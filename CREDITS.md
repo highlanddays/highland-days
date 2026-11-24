@@ -9,10 +9,12 @@ Setiap aset pihak ketiga **wajib** dicatat di sini (lihat `docs/42-aset-lisensi.
 |---|---|---|---|---|
 | `public/assets/ui/icons/*.png` (ikon aplikasi stroberi 16×16, diperbesar nearest-neighbor) | Dibuat sendiri untuk proyek ini (AI agent, palet `config/palette.ts`) | — | Milik proyek | — |
 | `public/assets/models/characters/*.glb` + `Textures/colormap.png` (karakter pemain & NPC) | Kenney (www.kenney.nl), Mini Characters 2.0 | https://www.kenney.nl/assets/mini-characters-1 | CC0 1.0 (`public/assets/licenses/CC0-Kenney-MiniCharacters.txt`) | Diwarnai ulang saat runtime (palet per karakter) |
+| `public/assets/models/nature/*.glb` (pohon, pinus, semak, bunga, batu, pagar, pot) | Kenney (www.kenney.nl), Nature Kit 2.1 | https://www.kenney.nl/assets/nature-kit | CC0 1.0 (`public/assets/licenses/CC0-Kenney-NatureKit.txt`) | Material diganti Lambert, warna alami + tekstur pixel proyek (UV diproyeksikan saat runtime), ukuran diseragamkan |
+| `public/assets/models/roads/light-curved.glb` + `Textures/colormap.png` (lampu jalan) | Kenney (www.kenney.nl), City Kit (Roads) | https://www.kenney.nl/assets/city-kit-roads | CC0 1.0 (`public/assets/licenses/CC0-Kenney-CityKitRoads.txt`) | Ukuran diseragamkan, filter nearest |
 | `public/assets/tilesets/ground.png` (atlas tanah placeholder 16px: rumput, jalan, tanah garapan, pasir, air, batu, lantai kayu, tebing, aspal, paving, keramik, karpet + penanda ketinggian/garapan) | Dibuat sendiri untuk proyek ini (AI agent, digambar lewat kode) | — | Milik proyek | — |
 | `public/assets/maps/*.tmj` (`sandbox`, `lembang`, `buahbatu`, `kos_a`, `rumah_pemain`; prototipe) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/maps/`) | — | Milik proyek | — |
 
-*Belum ada grafis pihak ketiga: tekstur prop 3D (`src/world/props/textures.ts`) digambar lewat kode.*
+*Tekstur prop 3D (`src/world/props/textures.ts`) digambar lewat kode (milik proyek).*
 
 ## Audio
 | Aset (path) | Pembuat | Sumber (URL) | Lisensi | Modifikasi |
