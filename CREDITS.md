@@ -16,6 +16,8 @@ Setiap aset pihak ketiga **wajib** dicatat di sini (lihat `docs/42-aset-lisensi.
 | `public/assets/tilesets/ground.png` (atlas tanah placeholder 16px: rumput, jalan, tanah garapan, pasir, air, batu, lantai kayu, tebing, aspal, paving, keramik, karpet + penanda ketinggian/garapan) | Dibuat sendiri untuk proyek ini (AI agent, digambar lewat kode) | — | Milik proyek | — |
 | `public/assets/maps/*.tmj` (`sandbox`, `lembang`, `buahbatu`, `kos_a`, `rumah_pemain`; prototipe) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/maps/`) | — | Milik proyek | — |
 
+| `public/assets/textures/ground/*.webp` (tekstur tanah bergaya lukis: albedo, normal map, roughness untuk 14 jenis tanah) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/textures/`) | — | Milik proyek | — |
+
 *Tekstur prop 3D (`src/world/props/textures.ts`) digambar lewat kode (milik proyek).*
 
 ## Audio

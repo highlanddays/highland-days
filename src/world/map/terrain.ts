@@ -1,4 +1,5 @@
 import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, WATER } from '../../config/world';
+import { cornerMix, layerIndex, quadBlend, solidBlend, type QuadBlend } from './blend';
 import { cornerHill, elevation, tileIndex, tileLevel, type AreaData } from './logic';
 import { exitRect, riverExits } from '../water/logic';
 
@@ -7,6 +8,8 @@ export interface TerrainMesh {
   normals: number[];
   uvs: number[];
   colors: number[];
+  layers: number[];
+  weights: number[];
   indices: number[];
   quads: { top: number; side: number };
 }
@@ -40,9 +43,22 @@ export function atlasRect(tileset: Area['tileset'], tile: number, fraction = 1):
 const NO_LIFT: readonly number[] = [0, 0, 0, 0];
 
 export function buildTerrain(area: Area): TerrainMesh {
-  const mesh: TerrainMesh = { positions: [], normals: [], uvs: [], colors: [], indices: [], quads: { top: 0, side: 0 } };
-  const organic = new Set<string>(TERRAIN_LOOK.organic);
-  const tileOf = (terrain: string) => area.tileset.terrainTiles[terrain] ?? 0;
+  const mesh: TerrainMesh = {
+    positions: [],
+    normals: [],
+    uvs: [],
+    colors: [],
+    layers: [],
+    weights: [],
+    indices: [],
+    quads: { top: 0, side: 0 },
+  };
+  const blendArea = {
+    width: area.width,
+    height: area.height,
+    terrain: area.terrain,
+    level: (x: number, y: number) => tileLevel(area, x, y),
+  };
   const normal = (a: Vec3, b: Vec3, c: Vec3): Vec3 => {
     const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
     const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
@@ -52,15 +68,12 @@ export function buildTerrain(area: Area): TerrainMesh {
   };
   const quad = (
     corners: [Vec3, Vec3, Vec3, Vec3],
-    [u0, u1, vTop, vBottom]: [number, number, number, number],
+    uvs: readonly number[],
+    blend: QuadBlend,
     shade = 1,
-    turns = 0,
     lift: readonly number[] = NO_LIFT,
   ) => {
     const [a, b, c, d] = corners;
-    const uv = [u0, vTop, u0, vBottom, u1, vBottom, u1, vTop];
-    const k = (turns % 4) * 2;
-    const uvs = [...uv.slice(k), ...uv.slice(0, k)];
     const n1 = normal(a, b, c);
     const n2 = normal(a, c, d);
     const planar = Math.abs(n1[0] - n2[0]) + Math.abs(n1[1] - n2[1]) + Math.abs(n1[2] - n2[2]) < 1e-6;
@@ -76,6 +89,8 @@ export function buildTerrain(area: Area): TerrainMesh {
       mesh.normals.push(...n);
       mesh.uvs.push(uvs[i * 2] ?? 0, uvs[i * 2 + 1] ?? 0);
       mesh.colors.push(tone, tone, tone);
+      mesh.layers.push(...blend.layers);
+      mesh.weights.push(...(blend.weights[i] ?? [1, 0, 0, 0]));
     });
     if (planar) mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     else mesh.indices.push(base, base + 1, base + 2, base + 3, base + 4, base + 5);
@@ -86,6 +101,12 @@ export function buildTerrain(area: Area): TerrainMesh {
       const top = tileLevel(area, x, y);
       const lift = (cx: number, cy: number) => cornerHill(area, cx, cy);
       const hills = [lift(x, y), lift(x, y + 1), lift(x + 1, y + 1), lift(x + 1, y)];
+      const cornerXY = [
+        [x, y],
+        [x, y + 1],
+        [x + 1, y + 1],
+        [x + 1, y],
+      ] as const;
       quad(
         [
           [x, top + (hills[0] ?? 0), y],
@@ -93,9 +114,12 @@ export function buildTerrain(area: Area): TerrainMesh {
           [x + 1, top + (hills[2] ?? 0), y + 1],
           [x + 1, top + (hills[3] ?? 0), y],
         ],
-        atlasRect(area.tileset, tileOf(terrain)),
+        cornerXY.flatMap(([cx, cy]) => [cx, cy]),
+        quadBlend(
+          cornerXY.map(([cx, cy]) => cornerMix(blendArea, x, y, cx, cy)),
+          layerIndex(terrain),
+        ),
         1 + (tileHash(x, y, 1) - 0.5) * 2 * TERRAIN_LOOK.jitter,
-        organic.has(terrain) ? Math.floor(tileHash(x, y, 2) * 4) : 0,
         hills.some((h) => h !== 0) ? hills : NO_LIFT,
       );
       mesh.quads.top++;
@@ -105,7 +129,8 @@ export function buildTerrain(area: Area): TerrainMesh {
         if (nx < 0 || ny < 0 || nx >= area.width || ny >= area.height) continue;
         const low = tileLevel(area, nx, ny);
         if (low >= top) continue;
-        const tile = tileOf(top - low >= HEIGHT_STEP ? 'cliff' : terrain);
+        const layer = layerIndex(top - low >= HEIGHT_STEP ? 'cliff' : terrain);
+        const along = (px: number, pz: number) => (side.dx === 0 ? px : pz);
         const [lx, lz] = [x + side.left[0], y + side.left[1]];
         const [rx, rz] = [x + side.right[0], y + side.right[1]];
         const [hl, hr] = [lift(lx, lz), lift(rx, rz)];
@@ -118,7 +143,8 @@ export function buildTerrain(area: Area): TerrainMesh {
               [rx, lo + hr, rz],
               [rx, hi + hr, rz],
             ],
-            atlasRect(area.tileset, tile, hi - lo),
+            [along(lx, lz), -(hi + hl), along(lx, lz), -(lo + hl), along(rx, rz), -(lo + hr), along(rx, rz), -(hi + hr)],
+            solidBlend(layer, 4),
             TERRAIN_LOOK.sideShade,
           );
           mesh.quads.side++;

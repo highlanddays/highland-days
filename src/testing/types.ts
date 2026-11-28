@@ -42,6 +42,7 @@ export interface TestApi {
     loops: Record<string, number>;
     music: { mood: string | null; track: string | null; playing: boolean };
   };
+  terrain(): { material: string | null; layers: number };
   lighting(): {
     hour: number;
     phase: string;

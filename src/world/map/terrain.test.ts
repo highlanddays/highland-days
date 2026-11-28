@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HEIGHT_STEP, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerHill, elevation, hillAt, hillShape, type MapObject } from './logic';
 import { atlasRect, buildTerrain, buildWater, scatterTufts, tileHash } from './terrain';
+import { layerIndex } from './blend';
 
 const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: { grass: 0, water: 1, sand: 2, cliff: 5 } };
 const area = (terrain: string[], heights: number[], width = terrain.length, height = 1, objects: MapObject[] = []) => ({
@@ -59,9 +60,7 @@ describe('buildTerrain', () => {
     const normals = normalsOf(mesh);
     expect(normals).toContainEqual([1, 0, 0]);
     expect(normals).toContainEqual([-1, 0, 0]);
-    const uvU = mesh.uvs[2 * 8] ?? 0;
-    expect(uvU).toBeGreaterThan(0.25);
-    expect(uvU).toBeLessThan(0.5);
+    expect(mesh.layers[2 * 16]).toBe(layerIndex('cliff'));
   });
   it('tebing lebih dari 1 satuan dipecah per satuan supaya tekstur tidak gepeng', () => {
     const mesh = buildTerrain(area(['grass', 'grass'], [0, 3]));
@@ -72,9 +71,22 @@ describe('buildTerrain', () => {
   it('tepi air memakai tekstur tile di atasnya (pasir), bukan tebing', () => {
     const mesh = buildTerrain(area(['sand', 'water'], [0, 0]));
     expect(mesh.quads.side).toBe(1);
-    const sideU = mesh.uvs[1 * 8] ?? 0;
-    expect(sideU).toBeGreaterThan(0.5);
-    expect(sideU).toBeLessThan(0.75);
+    expect(mesh.layers[1 * 16]).toBe(layerIndex('sand'));
+  });
+  it('UV atas memakai koordinat dunia (tekstur tidak berulang per petak) & atribut lapisan lengkap', () => {
+    const mesh = buildTerrain(area(['grass', 'path'], [0, 0]));
+    const vertices = mesh.positions.length / 3;
+    expect(mesh.uvs.length).toBe(vertices * 2);
+    expect(mesh.layers.length).toBe(vertices * 4);
+    expect(mesh.weights.length).toBe(vertices * 4);
+    for (let v = 0; v < 4; v++) {
+      expect(mesh.uvs[v * 2]).toBe(mesh.positions[v * 3]);
+      expect(mesh.uvs[v * 2 + 1]).toBe(mesh.positions[v * 3 + 2]);
+    }
+    for (let v = 0; v < vertices; v++) {
+      const w = mesh.weights.slice(v * 4, v * 4 + 4);
+      expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+    }
   });
   it('arah dinding utara/selatan pada peta 2D', () => {
     const mesh = buildTerrain(area(['grass', 'grass', 'grass'], [0, 1, 0], 1, 3));

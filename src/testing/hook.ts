@@ -79,6 +79,11 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       await nextFrame();
     },
     audio: () => ({ settings: structuredClone(audio.settings), ...audio.engine.stats() }),
+    terrain: () => {
+      const node = world.world.scene.getObjectByName('terrain');
+      const material = node && 'material' in node ? (node.material as { name?: string; userData?: Record<string, unknown> }) : null;
+      return { material: material?.name ?? null, layers: Number(material?.userData?.layers ?? 0) };
+    },
     lighting: () => {
       const light = world.environment.light;
       return {

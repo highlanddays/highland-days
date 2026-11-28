@@ -7,6 +7,7 @@ import {
   Mesh,
   Object3D,
   MeshLambertMaterial,
+  type MeshStandardMaterial,
   PlaneGeometry,
   type Material,
   type Texture,
@@ -25,17 +26,31 @@ import { PROP_FACTORIES, isPropModel } from './props/registry';
 import { TEX, repeated } from './props/textures';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
+import { groundMaterial, type GroundTextures } from '../render/ground';
 
-export function terrainMesh(area: AreaData, atlas: Texture): Mesh {
+let groundShared: { textures: GroundTextures; material: MeshStandardMaterial } | null = null;
+
+function sharedGround(textures: GroundTextures): MeshStandardMaterial {
+  if (groundShared?.textures !== textures) {
+    const material = groundMaterial(textures);
+    material.userData.shared = true;
+    groundShared = { textures, material };
+  }
+  return groundShared.material;
+}
+
+export function terrainMesh(area: AreaData, ground: GroundTextures): Mesh {
   const data = buildTerrain(area);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
   geometry.setAttribute('normal', new Float32BufferAttribute(data.normals, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2));
   geometry.setAttribute('color', new Float32BufferAttribute(data.colors, 3));
+  geometry.setAttribute('aLayers', new Float32BufferAttribute(data.layers, 4));
+  geometry.setAttribute('aWeights', new Float32BufferAttribute(data.weights, 4));
   geometry.setIndex(data.indices);
   geometry.computeBoundingSphere();
-  const mesh = new Mesh(geometry, new MeshLambertMaterial({ map: atlas, vertexColors: true }));
+  const mesh = new Mesh(geometry, sharedGround(ground));
   mesh.name = 'terrain';
   mesh.receiveShadow = true;
   return mesh;
@@ -131,10 +146,10 @@ export function skirt(area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'hei
 export const preloadArea = (area: AreaData): Promise<void> =>
   preloadAssets(assetsFor(area.objects.filter((o) => o.kind === 'prop').map((o) => o.props.model)));
 
-export function buildArea(area: AreaData, atlas: Texture): Group {
+export function buildArea(area: AreaData, ground: GroundTextures): Group {
   const root = new Group();
   root.name = `area:${area.id}`;
-  root.add(terrainMesh(area, atlas));
+  root.add(terrainMesh(area, ground));
   const outdoor = area.settings.interior !== true;
   if (outdoor) {
     const s = skirt(area);

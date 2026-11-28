@@ -1,15 +1,4 @@
-import {
-  PerspectiveCamera,
-  SRGBColorSpace,
-  Scene,
-  TextureLoader,
-  Vector3,
-  type Group,
-  type Object3D,
-  type Texture,
-  Mesh,
-  MeshLambertMaterial,
-} from 'three';
+import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D, type Texture, Mesh, MeshLambertMaterial } from 'three';
 import { PLAYER } from '../config/balance';
 import { DEBUG, DEFAULT_AREA, INTERACTION, TRAVEL, INTERIOR, WATER, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
@@ -26,7 +15,7 @@ import { t } from '../content/i18n';
 import { NEUTRAL, cameraOffset, rotateVec, stepCamera, type CameraInput, type CameraRig } from '../world/camera/logic';
 import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entities/player/wet';
 import { logger } from '../core/logger';
-import { assetUrl, versioned } from '../core/assetUrl';
+import { assetUrl } from '../core/assetUrl';
 import type { Engine, GameScene } from '../engine/engine';
 import { APPEARANCE, PlayerView, jumpHeight, stepJump, stepMotion, type Appearance, type Direction, type PlayerMotion } from '../entities';
 import { uiStore } from '../ui/uiState';
@@ -39,8 +28,8 @@ import { SCENE } from './keys';
 import { DebugOverlay } from '../debug/overlay';
 import { EXIT_MARK } from '../world/props/furniture';
 import { FpsMeter } from '../debug/logic';
-import { filterTexture } from '../render/look';
 import { worldCurve } from '../render/curve';
+import { groundTextures } from '../render/ground';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -55,13 +44,6 @@ const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 }
 
 const mapUrl = (id: string) => new URL(assetUrl(`maps/${id}.tmj`), location.href);
 
-async function loadAtlas(url: URL): Promise<Texture> {
-  const texture = await new TextureLoader().loadAsync(url.href);
-  filterTexture(texture, false);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
-}
-
 export class WorldScene implements GameScene {
   readonly key = SCENE.world;
   readonly world: { scene: Scene; camera: PerspectiveCamera; grade: Grade };
@@ -70,7 +52,6 @@ export class WorldScene implements GameScene {
   private target: { area: string; spawn?: string } = { area: DEFAULT_AREA };
   private root: Group | null = null;
   private readonly maps = new Map<string, Promise<AreaData>>();
-  private readonly atlases = new Map<string, Promise<Texture>>();
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
   private engine: Engine | null = null;
@@ -317,18 +298,8 @@ export class WorldScene implements GameScene {
     if (!response.ok) throw new Error(`peta ${id} tidak ditemukan (${String(response.status)})`);
     const { area, issues } = parseArea(id, await response.json());
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
-    await Promise.all([this.atlasFor(versioned(new URL(area.tileset.image, url))), preloadArea(area)]);
+    await Promise.all([groundTextures(), preloadArea(area)]);
     return area;
-  }
-
-  private atlasFor(url: URL): Promise<Texture> {
-    let p = this.atlases.get(url.href);
-    if (!p) {
-      p = loadAtlas(url);
-      p.catch(() => this.atlases.delete(url.href));
-      this.atlases.set(url.href, p);
-    }
-    return p;
   }
 
   private async preloadNeighbours(area: AreaData): Promise<void> {
@@ -373,13 +344,13 @@ export class WorldScene implements GameScene {
     const falls = area.objects.filter((o) => o.kind === 'waterfall');
     const bodies = waterBodies(area, falls);
     this.waterZones = { stream: bodies.flowing, still: bodies.still, falls };
-    const atlas = await this.atlasFor(versioned(new URL(area.tileset.image, mapUrl(id))));
+    const ground = await groundTextures();
     this.occlusion.clear();
     this.fx.clear();
     this.wet = DRY;
     this.playerView.setWet(0);
     if (this.root) disposeTree(this.root);
-    this.root = buildArea(area, atlas);
+    this.root = buildArea(area, ground);
     this.root.updateMatrixWorld(true);
     this.occlusion.setCandidates(this.root.children.filter((n) => n.name.startsWith('prop:')));
     const water = this.root.getObjectByName('water');
