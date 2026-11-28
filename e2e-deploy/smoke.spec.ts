@@ -21,18 +21,18 @@ test('aset statis & header keamanan', async ({ request }) => {
   expect(home.headers()['x-frame-options']).toBe('DENY');
 });
 
-test('pratinjau ?area=sandbox memuat peta, atlas & model 3D tanpa error', async ({ page }) => {
+test('pratinjau ?area=sandbox memuat peta, tekstur tanah & model 3D tanpa error', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(`${m.type()}: ${m.text()}`));
   const map = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/maps/sandbox.tmj'));
-  const atlas = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/tilesets/ground.png'));
+  const ground = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/textures/ground/albedo.webp'));
   const tree = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/models/nature/tree_oak.glb'));
   await page.goto('/?area=sandbox');
   expect((await map).status()).toBe(200);
-  expect((await atlas).status()).toBe(200);
+  expect((await ground).status()).toBe(200);
   expect((await tree).status()).toBe(200);
-  for (const r of [await map, await atlas, await tree]) {
+  for (const r of [await map, await ground, await tree]) {
     expect(new URL(r.url()).searchParams.get('v')).toMatch(/^[0-9a-f]{10}$/);
     expect(r.headers()['cache-control']).toContain('immutable');
   }
