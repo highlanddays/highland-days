@@ -88,28 +88,29 @@ vec3 gNormal;
 float gRough;
 {
   vec4 w = vWeights;
+  float top = vLayers.x;
   vec3 a0 = texture( groundAlbedo, vec3( vGroundUv, vLayers.x ) ).rgb;
   if ( w.y + w.z + w.w < 0.002 ) {
     gAlbedo = a0;
-    gNormal = texture( groundNormal, vec3( vGroundUv, vLayers.x ) ).xyz;
-    gRough = texture( groundRough, vec3( vGroundUv, vLayers.x ) ).r;
   } else {
     vec3 a1 = texture( groundAlbedo, vec3( vGroundUv, vLayers.y ) ).rgb;
-    vec3 a2 = texture( groundAlbedo, vec3( vGroundUv, vLayers.z ) ).rgb;
-    vec3 a3 = texture( groundAlbedo, vec3( vGroundUv, vLayers.w ) ).rgb;
+    vec3 a2 = a0;
+    vec3 a3 = a0;
+    if ( w.z + w.w >= 0.002 ) {
+      a2 = texture( groundAlbedo, vec3( vGroundUv, vLayers.z ) ).rgb;
+      a3 = texture( groundAlbedo, vec3( vGroundUv, vLayers.w ) ).rgb;
+    }
     vec4 lum = vec4( dot( a0, vec3( 0.333 ) ), dot( a1, vec3( 0.333 ) ), dot( a2, vec3( 0.333 ) ), dot( a3, vec3( 0.333 ) ) );
     vec4 h = pow( max( w * ( 0.55 + lum ), vec4( 1e-4 ) ), vec4( groundSharp ) );
     h /= max( h.x + h.y + h.z + h.w, 1e-4 );
     gAlbedo = a0 * h.x + a1 * h.y + a2 * h.z + a3 * h.w;
-    gNormal = texture( groundNormal, vec3( vGroundUv, vLayers.x ) ).xyz * h.x
-      + texture( groundNormal, vec3( vGroundUv, vLayers.y ) ).xyz * h.y
-      + texture( groundNormal, vec3( vGroundUv, vLayers.z ) ).xyz * h.z
-      + texture( groundNormal, vec3( vGroundUv, vLayers.w ) ).xyz * h.w;
-    gRough = texture( groundRough, vec3( vGroundUv, vLayers.x ) ).r * h.x
-      + texture( groundRough, vec3( vGroundUv, vLayers.y ) ).r * h.y
-      + texture( groundRough, vec3( vGroundUv, vLayers.z ) ).r * h.z
-      + texture( groundRough, vec3( vGroundUv, vLayers.w ) ).r * h.w;
+    float best = h.x;
+    if ( h.y > best ) { best = h.y; top = vLayers.y; }
+    if ( h.z > best ) { best = h.z; top = vLayers.z; }
+    if ( h.w > best ) { top = vLayers.w; }
   }
+  gNormal = texture( groundNormal, vec3( vGroundUv, top ) ).xyz;
+  gRough = texture( groundRough, vec3( vGroundUv, top ) ).r;
 }
 diffuseColor.rgb *= gAlbedo;
 `;
