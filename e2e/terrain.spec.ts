@@ -39,7 +39,7 @@ test('naik bukit landai lalu turun lagi tanpa tersangkut', async ({ game: { page
   await page.keyboard.down('KeyD');
   const r = await walk;
   await page.keyboard.up('KeyD');
-  expect(r.max).toBeGreaterThan(1.1);
+  expect(r.max).toBeGreaterThan(1);
   expect(r.end).toBeLessThan(0.1);
   expect((await player(page))?.x).toBeGreaterThan(39.55);
 });
@@ -82,3 +82,40 @@ for (const [area, x, y, facing] of [
     );
     await expect(page).toHaveScreenshot(`kontur-${area}.png`);
   });
+
+test('menanjak bukit terasa lebih berat (pemain melambat), di datar normal', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.placePlayer(32.3, 7.5, 'e');
+  });
+  const lowest = page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let min = 1;
+        const until = performance.now() + 6000;
+        const sample = () => {
+          min = Math.min(min, window.__BB__?.terrain().climb ?? 1);
+          if (performance.now() > until) resolve(min);
+          else requestAnimationFrame(sample);
+        };
+        sample();
+      }),
+  );
+  await page.keyboard.down('KeyD');
+  const min = await lowest;
+  await page.keyboard.up('KeyD');
+  expect(min).toBeLessThan(0.9);
+  await page.evaluate(() => window.__BB__?.placePlayer(32.3, 7.5, 'e'));
+  expect((await page.evaluate(() => window.__BB__?.terrain()))?.climb).toBe(1);
+});
+
+test('tanah lapang bergelombang alami (tidak datar total), tetap bisa dijalani', async ({ game: { page } }) => {
+  const heights = await page.evaluate(async () => {
+    await window.__BB__?.enterArea('buahbatu');
+    const out: number[] = [];
+    for (let y = 1; y < 33; y += 1.3) for (let x = 1; x < 43; x += 1.7) out.push(window.__BB__?.ground(x, y) ?? 0);
+    return out;
+  });
+  expect(heights.filter((h) => Math.abs(h) > 0.03).length).toBeGreaterThan(15);
+  expect(Math.max(...heights.map(Math.abs))).toBeLessThan(0.6);
+});

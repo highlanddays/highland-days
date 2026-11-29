@@ -1,6 +1,7 @@
-import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, WATER } from '../../config/world';
-import { cornerMix, layerIndex, quadBlend, solidBlend, type QuadBlend } from './blend';
-import { cornerHill, elevation, tileIndex, tileLevel, type AreaData } from './logic';
+import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER } from '../../config/world';
+import { cornerMix, layerIndex, quadBlend, solidBlend } from './blend';
+import { elevation, heightfieldOf, tileIndex, tileLevel, type AreaData } from './logic';
+import { normalAt, sampleAt } from './height';
 import { exitRect, riverExits } from '../water/logic';
 import { cornerFlow, flowAt, flowField, type FlowField } from '../water/flow';
 
@@ -12,18 +13,10 @@ export interface TerrainMesh {
   layers: number[];
   weights: number[];
   indices: number[];
-  quads: { top: number; side: number };
+  quads: { top: number; rock: number };
 }
 
-type Vec3 = [number, number, number];
 type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'tileset' | 'objects'>;
-
-const SIDES = [
-  { dx: 0, dy: 1, left: [0, 1], right: [1, 1] },
-  { dx: 0, dy: -1, left: [1, 0], right: [0, 0] },
-  { dx: 1, dy: 0, left: [1, 1], right: [1, 0] },
-  { dx: -1, dy: 0, left: [0, 0], right: [0, 1] },
-] as const;
 
 export function tileHash(x: number, y: number, salt = 0): number {
   let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
@@ -41,7 +34,16 @@ export function atlasRect(tileset: Area['tileset'], tile: number, fraction = 1):
   return [u0, u1, vTop, vBottom];
 }
 
-const NO_LIFT: readonly number[] = [0, 0, 0, 0];
+type Weights = [number, number, number, number];
+
+const lerpWeights = (w: Weights[], u: number, v: number): Weights => {
+  const [a, b, c, d] = [w[0] ?? [1, 0, 0, 0], w[1] ?? [1, 0, 0, 0], w[2] ?? [1, 0, 0, 0], w[3] ?? [1, 0, 0, 0]];
+  return a.map((_, k) => {
+    const left = (a[k] ?? 0) * (1 - v) + (b[k] ?? 0) * v;
+    const right = (d[k] ?? 0) * (1 - v) + (c[k] ?? 0) * v;
+    return left * (1 - u) + right * u;
+  }) as Weights;
+};
 
 export function buildTerrain(area: Area): TerrainMesh {
   const mesh: TerrainMesh = {
@@ -52,7 +54,7 @@ export function buildTerrain(area: Area): TerrainMesh {
     layers: [],
     weights: [],
     indices: [],
-    quads: { top: 0, side: 0 },
+    quads: { top: 0, rock: 0 },
   };
   const blendArea = {
     width: area.width,
@@ -60,97 +62,52 @@ export function buildTerrain(area: Area): TerrainMesh {
     terrain: area.terrain,
     level: (x: number, y: number) => tileLevel(area, x, y),
   };
-  const normal = (a: Vec3, b: Vec3, c: Vec3): Vec3 => {
-    const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    const [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n: Vec3 = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    const len = Math.hypot(...n) || 1;
-    return [n[0] / len, n[1] / len, n[2] / len];
-  };
-  const quad = (
-    corners: [Vec3, Vec3, Vec3, Vec3],
-    uvs: readonly number[],
-    blend: QuadBlend,
-    shade = 1,
-    lift: readonly number[] = NO_LIFT,
-  ) => {
-    const [a, b, c, d] = corners;
-    const n1 = normal(a, b, c);
-    const n2 = normal(a, c, d);
-    const planar = Math.abs(n1[0] - n2[0]) + Math.abs(n1[1] - n2[1]) + Math.abs(n1[2] - n2[2]) < 1e-6;
-    const base = mesh.positions.length / 3;
-    const order = planar ? [0, 1, 2, 3] : [0, 1, 2, 0, 2, 3];
-    order.forEach((i, j) => {
-      const n = planar || j < 3 ? n1 : n2;
-      const tone =
-        shade *
-        (1 + TERRAIN_LOOK.hillTint * (lift[i] ?? 0)) *
-        (1 - TERRAIN_LOOK.slopeShade * (1 - Math.abs(n[1])) * (lift === NO_LIFT ? 0 : 1));
-      mesh.positions.push(...(corners[i] ?? a));
-      mesh.normals.push(...n);
-      mesh.uvs.push(uvs[i * 2] ?? 0, uvs[i * 2 + 1] ?? 0);
-      mesh.colors.push(tone, tone, tone);
-      mesh.layers.push(...blend.layers);
-      mesh.weights.push(...(blend.weights[i] ?? [1, 0, 0, 0]));
-    });
-    if (planar) mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-    else mesh.indices.push(base, base + 1, base + 2, base + 3, base + 4, base + 5);
-  };
+  const hf = heightfieldOf(area);
+  const per = Math.round(1 / hf.cell);
+  const rock = solidBlend(layerIndex('cliff'), 4);
   for (let y = 0; y < area.height; y++)
     for (let x = 0; x < area.width; x++) {
       const terrain = area.terrain[tileIndex(area, x, y)] ?? 'grass';
-      const top = tileLevel(area, x, y);
-      const lift = (cx: number, cy: number) => cornerHill(area, cx, cy);
-      const hills = [lift(x, y), lift(x, y + 1), lift(x + 1, y + 1), lift(x + 1, y)];
-      const cornerXY = [
-        [x, y],
-        [x, y + 1],
-        [x + 1, y + 1],
-        [x + 1, y],
-      ] as const;
-      quad(
-        [
-          [x, top + (hills[0] ?? 0), y],
-          [x, top + (hills[1] ?? 0), y + 1],
-          [x + 1, top + (hills[2] ?? 0), y + 1],
-          [x + 1, top + (hills[3] ?? 0), y],
-        ],
-        cornerXY.flatMap(([cx, cy]) => [cx, cy]),
-        quadBlend(
-          cornerXY.map(([cx, cy]) => cornerMix(blendArea, x, y, cx, cy)),
-          layerIndex(terrain),
-        ),
-        1 + (tileHash(x, y, 1) - 0.5) * 2 * TERRAIN_LOOK.jitter,
-        hills.some((h) => h !== 0) ? hills : NO_LIFT,
+      const tile = quadBlend(
+        (
+          [
+            [x, y],
+            [x, y + 1],
+            [x + 1, y + 1],
+            [x + 1, y],
+          ] as const
+        ).map(([cx, cy]) => cornerMix(blendArea, x, y, cx, cy)),
+        layerIndex(terrain),
       );
-      mesh.quads.top++;
-      for (const side of SIDES) {
-        const nx = x + side.dx;
-        const ny = y + side.dy;
-        if (nx < 0 || ny < 0 || nx >= area.width || ny >= area.height) continue;
-        const low = tileLevel(area, nx, ny);
-        if (low >= top) continue;
-        const layer = layerIndex(top - low >= HEIGHT_STEP ? 'cliff' : terrain);
-        const along = (px: number, pz: number) => (side.dx === 0 ? px : pz);
-        const [lx, lz] = [x + side.left[0], y + side.left[1]];
-        const [rx, rz] = [x + side.right[0], y + side.right[1]];
-        const [hl, hr] = [lift(lx, lz), lift(rx, rz)];
-        for (let hi = top; hi > low + 1e-6; hi -= 1) {
-          const lo = Math.max(low, hi - 1);
-          quad(
-            [
-              [lx, hi + hl, lz],
-              [lx, lo + hl, lz],
-              [rx, lo + hr, rz],
-              [rx, hi + hr, rz],
-            ],
-            [along(lx, lz), -(hi + hl), along(lx, lz), -(lo + hl), along(rx, rz), -(lo + hr), along(rx, rz), -(hi + hr)],
-            solidBlend(layer, 4),
-            TERRAIN_LOOK.sideShade,
-          );
-          mesh.quads.side++;
+      const shade = 1 + (tileHash(x, y, 1) - 0.5) * 2 * TERRAIN_LOOK.jitter;
+      for (let sj = 0; sj < per; sj++)
+        for (let si = 0; si < per; si++) {
+          const i0 = x * per + si;
+          const j0 = y * per + sj;
+          const corners = [
+            [i0, j0],
+            [i0, j0 + 1],
+            [i0 + 1, j0 + 1],
+            [i0 + 1, j0],
+          ] as const;
+          const normals = corners.map(([i, j]) => normalAt(hf, i, j));
+          const hs = corners.map(([i, j]) => sampleAt(hf, i, j));
+          const steep = (Math.max(...hs) - Math.min(...hs)) / hf.cell > TERRAIN_SHAPE.rockGrade;
+          const base = mesh.positions.length / 3;
+          corners.forEach(([i, j], k) => {
+            const px = i * hf.cell;
+            const pz = j * hf.cell;
+            mesh.positions.push(px, hs[k] ?? 0, pz);
+            mesh.normals.push(...(normals[k] ?? [0, 1, 0]));
+            mesh.uvs.push(px, pz);
+            mesh.colors.push(shade, shade, shade);
+            mesh.layers.push(...(steep ? rock.layers : tile.layers));
+            mesh.weights.push(...(steep ? [1, 0, 0, 0] : lerpWeights(tile.weights, px - x, pz - y)));
+          });
+          mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          if (steep) mesh.quads.rock++;
+          else mesh.quads.top++;
         }
-      }
     }
   return mesh;
 }

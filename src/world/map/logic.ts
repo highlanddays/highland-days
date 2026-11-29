@@ -1,4 +1,5 @@
-import { BRIDGE, HEIGHT_STEP, HILL, MAP_LAYERS, OBJECT_RULES, TILE_PX, WATER_DEPTH } from '../../config/world';
+import { BRIDGE, HEIGHT_STEP, HILL, MAP_LAYERS, OBJECT_RULES, TERRAIN_SHAPE, TILE_PX, WATER_DEPTH } from '../../config/world';
+import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
 import { tiledMapSchema, type PropertyValue, type TiledMap, type TiledObject } from './schema';
 
 export type ObjectKind = keyof typeof OBJECT_RULES;
@@ -174,8 +175,79 @@ export function hillAt(area: Surface, x: number, y: number): number {
   return v >= u ? a + (c - b) * u + (b - a) * v : a + (d - a) * u + (c - d) * v;
 }
 
-export function elevation(area: Surface, x: number, y: number): number {
-  return tileLevel(area, Math.floor(x), Math.floor(y)) + hillAt(area, x, y);
+type Ground = Surface & Partial<Pick<AreaData, 'id' | 'collisions' | 'settings'>>;
+
+const levelElevation = (area: Surface, x: number, y: number): number => tileLevel(area, Math.floor(x), Math.floor(y)) + hillAt(area, x, y);
+
+function hillHeight(area: Surface, x: number, y: number): number {
+  let sum = 0;
+  for (const o of area.objects) {
+    if (o.kind !== 'hill' || o.w <= 0 || o.h <= 0) continue;
+    const d = Math.hypot((x - o.x - o.w / 2) / (o.w / 2), (y - o.y - o.h / 2) / (o.h / 2));
+    sum += Number(o.props.height) * hillShape(d, Number(o.props.flat ?? HILL.flat));
+  }
+  return sum;
+}
+
+const FLAT_TERRAIN = new Set<string>(TERRAIN_SHAPE.flatTerrain);
+const FLAT_KINDS = new Set<string>(TERRAIN_SHAPE.flatKinds);
+
+export function flatTiles(area: Ground): Uint8Array {
+  const flat = new Uint8Array(area.width * area.height);
+  area.terrain.forEach((t, i) => {
+    if (FLAT_TERRAIN.has(t)) flat[i] = 1;
+  });
+  const m = TERRAIN_SHAPE.flatMargin;
+  const mark = (r: Rect) => {
+    for (let ty = Math.max(0, Math.floor(r.y - m)); ty < Math.min(area.height, Math.ceil(r.y + r.h + m)); ty++)
+      for (let tx = Math.max(0, Math.floor(r.x - m)); tx < Math.min(area.width, Math.ceil(r.x + r.w + m)); tx++)
+        flat[ty * area.width + tx] = 1;
+  };
+  for (const r of area.collisions ?? []) mark(r);
+  for (const o of area.objects) if (FLAT_KINDS.has(o.kind) || (o.kind === 'prop' && o.props.model === 'stairs')) mark(o);
+  return flat;
+}
+
+export function reliefOf(area: Ground): Relief | null {
+  if (!area.settings || area.settings.interior === true) return null;
+  const k = Number(area.settings.relief ?? 1);
+  if (!(k > 0)) return null;
+  const { large, small, falloff } = TERRAIN_SHAPE.relief;
+  return { large: { amp: large.amp * k, size: large.size }, small: { amp: small.amp * k, size: small.size }, falloff };
+}
+
+function seedOf(id: string): number {
+  let h = 7;
+  for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
+  return h;
+}
+
+const fieldCache = new WeakMap<object, Heightfield>();
+
+export function heightfieldOf(area: Ground): Heightfield {
+  const cached = fieldCache.get(area);
+  if (cached) return cached;
+  const ramps = 'collisions' in area && 'settings' in area && 'id' in area ? rampsOf(area as AreaData) : [];
+  const field = bakeHeights({
+    width: area.width,
+    height: area.height,
+    cell: TERRAIN_SHAPE.cell,
+    level: (tx, ty) => tileLevel(area, tx, ty),
+    lift: (x, z) => hillHeight(area, x, z),
+    override: (x, z) => {
+      const ramp = ramps.find((r) => x >= r.x && x <= r.x + r.w && z >= r.y && z <= r.y + r.h);
+      return ramp ? ramp.base + rampProgress(ramp, x, z) * ramp.rise : null;
+    },
+    flat: flatTiles(area),
+    relief: reliefOf(area),
+    seed: seedOf(area.id ?? 'area'),
+  });
+  fieldCache.set(area, field);
+  return field;
+}
+
+export function elevation(area: Ground, x: number, y: number): number {
+  return heightAt(heightfieldOf(area), x, y);
 }
 
 export function isBlocked(area: AreaData, x: number, y: number): boolean {
@@ -211,7 +283,7 @@ export function rampsOf(area: AreaData): Ramp[] {
       const [ux, uy] = UP[dir];
       const cx = o.x + o.w / 2;
       const cy = o.y + o.h / 2;
-      const base = elevation(area, cx - (ux * w) / 2 + ux * 0.01, cy - (uy * h) / 2 + uy * 0.01);
+      const base = levelElevation(area, cx - (ux * w) / 2 + ux * 0.01, cy - (uy * h) / 2 + uy * 0.01);
       return { x: cx - w / 2, y: cy - h / 2, w, h, dir, base, rise: Number(o.props.rise ?? 1) * HEIGHT_STEP };
     });
   rampCache.set(area, ramps);
@@ -255,9 +327,7 @@ export const bridgeAt = (area: AreaData, x: number, y: number): Bridge | null =>
 
 export function standHeight(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
-  if (bridge) return bridge.deck;
-  const ramp = rampsOf(area).find((r) => inside(r, x, y));
-  return ramp ? ramp.base + rampProgress(ramp, x, y) * ramp.rise : elevation(area, x, y);
+  return bridge ? bridge.deck : elevation(area, x, y);
 }
 
 export interface Body {
@@ -305,8 +375,10 @@ export function waterAt(area: AreaData, x: number, y: number, shallowTiles: numb
 export function walkLevel(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
   if (bridge) return bridge.deck;
-  const lowered = area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water' ? WATER_DEPTH : 0;
-  return standHeight(area, x, y) + (x >= 0 && y >= 0 && x < area.width && y < area.height ? lowered : 0);
+  const inMap = x >= 0 && y >= 0 && x < area.width && y < area.height;
+  if (inMap && area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water')
+    return tileLevel(area, Math.floor(x), Math.floor(y)) + WATER_DEPTH;
+  return standHeight(area, x, y);
 }
 
 export function bodyBlocked(area: AreaData, x: number, y: number, from: number, body: Body): boolean {

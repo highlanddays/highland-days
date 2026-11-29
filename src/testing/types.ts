@@ -63,7 +63,7 @@ export interface TestApi {
     terrain: 'full' | 'soft' | 'none' | null;
     water: 'full' | 'soft' | 'none' | null;
   };
-  terrain(): { material: string | null; layers: number };
+  terrain(): { material: string | null; layers: number; climb: number };
   surfaces(): { ready: boolean; pbr: number };
   lighting(): {
     hour: number;

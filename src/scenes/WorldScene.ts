@@ -21,7 +21,18 @@ import { APPEARANCE, PlayerView, jumpHeight, stepJump, stepMotion, type Appearan
 import { uiStore } from '../ui/uiState';
 import { buildArea, disposeTree, preloadArea } from '../world/build';
 import { Environment, type Grade } from '../world/environment';
-import { bodyBlocked, bridgeAt, parseArea, standHeight, tileIndex, walkLevel, waterAt, type AreaData } from '../world/map/logic';
+import {
+  bodyBlocked,
+  bridgeAt,
+  heightfieldOf,
+  parseArea,
+  standHeight,
+  tileIndex,
+  walkLevel,
+  waterAt,
+  type AreaData,
+} from '../world/map/logic';
+import { climbFactor, gradeAlong } from '../world/map/height';
 import { moodAt, nearest, stepClock, waterBodies, type Box, type StepClock } from '../systems/audio/logic';
 import type { SoundCues } from '../systems/audio/runtime';
 import { SCENE } from './keys';
@@ -58,6 +69,7 @@ export class WorldScene implements GameScene {
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
   private engine: Engine | null = null;
+  private climb = 1;
   private readonly playerView = new PlayerView();
   readonly occlusion = new OcclusionFader();
   private readonly fx = new WaterFx();
@@ -176,9 +188,19 @@ export class WorldScene implements GameScene {
     this.dialog.update(dt, engine.input);
     const raw = talking ? { x: 0, y: 0 } : rotateVec(engine.input.move(), this.rig.yaw);
     const wade = waterAt(area, player.x, player.y, PLAYER.shallowTiles) === 'none' ? 1 : PLAYER.wadeFactor;
+    const climb = bridgeAt(area, player.x, player.y)
+      ? 1
+      : climbFactor(gradeAlong(heightfieldOf(area), player.x, player.y, raw.x, raw.y, PLAYER.climbProbe), PLAYER.climbSlow);
+    this.climb = climb;
     const body = { ...PLAYER, maxStep: PLAYER.maxStep + jumpHeight(player, PLAYER) };
-    const moved = stepMotion(player, { x: raw.x * wade, y: raw.y * wade }, engine.input.isDown('run'), dt, area, PLAYER, (x, y, fx, fy) =>
-      bodyBlocked(area, x, y, walkLevel(area, fx, fy), body),
+    const moved = stepMotion(
+      player,
+      { x: raw.x * wade * climb, y: raw.y * wade * climb },
+      engine.input.isDown('run'),
+      dt,
+      area,
+      PLAYER,
+      (x, y, fx, fy) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), body),
     );
     this.player = stepJump(moved, !talking && engine.input.justPressed('jump'), dt, PLAYER);
     this.cueSound(area, player, this.player, dt, engine.input.isDown('run'));
@@ -247,6 +269,10 @@ export class WorldScene implements GameScene {
 
   cameraState(): CameraRig {
     return { ...this.rig, focus: { ...this.rig.focus }, pan: { ...this.rig.pan } };
+  }
+
+  climbNow(): number {
+    return this.climb;
   }
 
   waterState(): { inWater: boolean; wetness: number; particles: number; ripples: number; splashes: number; waterfalls: number } {

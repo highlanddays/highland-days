@@ -21,7 +21,7 @@ function makeArea(opts: { water?: [number, number][]; high?: [number, number][];
     objects: opts.objects ?? [],
     spawns: { start: { x: 1, y: 1 } },
     tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
-    settings: {},
+    settings: { relief: 0 },
   };
 }
 

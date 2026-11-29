@@ -143,7 +143,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     terrain: () => {
       const node = world.world.scene.getObjectByName('terrain');
       const material = node && 'material' in node ? (node.material as { name?: string; userData?: Record<string, unknown> }) : null;
-      return { material: material?.name ?? null, layers: Number(material?.userData?.layers ?? 0) };
+      return { material: material?.name ?? null, layers: Number(material?.userData?.layers ?? 0), climb: world.climbNow() };
     },
     lighting: () => {
       const light = world.environment.light;

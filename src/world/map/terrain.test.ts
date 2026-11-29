@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEIGHT_STEP, WATER, WATER_DEPTH } from '../../config/world';
+import { HEIGHT_STEP, TERRAIN_LOOK, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerHill, elevation, hillAt, hillShape, type MapObject } from './logic';
 import { atlasRect, buildTerrain, buildWater, scatterTufts, tileHash } from './terrain';
 import { layerIndex } from './blend';
@@ -20,7 +20,9 @@ describe('elevation', () => {
   it('ketinggian × HEIGHT_STEP, air lebih rendah, di luar peta dijepit ke tepi', () => {
     const a = area(['grass', 'water', 'grass'], [0, 0, 2]);
     expect(elevation(a, 0.5, 0.5)).toBe(0);
-    expect(elevation(a, 1.2, 0.9)).toBe(-WATER_DEPTH);
+    expect(elevation(a, 1.5, 0.5)).toBeCloseTo(-WATER_DEPTH);
+    expect(elevation(a, 1.2, 0.5)).toBeGreaterThan(-WATER_DEPTH);
+    expect(elevation(a, 1.2, 0.5)).toBeLessThan(0);
     expect(elevation(a, 2.9, 0)).toBe(2 * HEIGHT_STEP);
     expect(elevation(a, 99, -5)).toBe(2 * HEIGHT_STEP);
   });
@@ -42,58 +44,56 @@ describe('atlasRect', () => {
   });
 });
 
-describe('buildTerrain', () => {
-  it('peta datar: satu permukaan per tile menghadap atas, tanpa dinding', () => {
+describe('buildTerrain (heightfield 0,5 m)', () => {
+  it('peta datar: 2×2 sub-petak per tile menghadap atas, tanpa dinding', () => {
     const mesh = buildTerrain(area(['grass', 'grass', 'grass'], [0, 0, 0]));
-    expect(mesh.quads).toEqual({ top: 3, side: 0 });
-    expect(mesh.positions).toHaveLength(3 * 4 * 3);
-    expect(mesh.indices).toHaveLength(3 * 6);
-    expect(normalsOf(mesh)).toEqual([
-      [0, 1, 0],
-      [0, 1, 0],
-      [0, 1, 0],
-    ]);
+    expect(mesh.quads).toEqual({ top: 12, rock: 0 });
+    expect(mesh.positions).toHaveLength(12 * 4 * 3);
+    expect(mesh.indices).toHaveLength(12 * 6);
+    expect(new Set(normalsOf(mesh).map((n) => n.join()))).toEqual(new Set(['0,1,0']));
   });
-  it('dataran tinggi: dinding tebing menghadap keluar ke tile yang lebih rendah', () => {
+  it('dataran tinggi: tepinya jadi lereng batu miring ke petak yang lebih rendah, puncak tetap utuh', () => {
     const mesh = buildTerrain(area(['grass', 'grass', 'grass'], [0, 1, 0]));
-    expect(mesh.quads).toEqual({ top: 3, side: 2 });
-    const normals = normalsOf(mesh);
-    expect(normals).toContainEqual([1, 0, 0]);
-    expect(normals).toContainEqual([-1, 0, 0]);
-    expect(mesh.layers[2 * 16]).toBe(layerIndex('cliff'));
+    expect(mesh.quads.rock).toBeGreaterThan(0);
+    const steep = mesh.normals.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...steep)).toBeGreaterThan(0.5);
+    expect(Math.min(...steep)).toBeLessThan(-0.5);
+    expect(mesh.layers).toContain(layerIndex('cliff'));
+    const a = area(['grass', 'grass', 'grass'], [0, 1, 0]);
+    for (const x of [1, 1.25, 1.5, 1.75, 2]) expect(elevation(a, x, 0.5)).toBeCloseTo(HEIGHT_STEP);
+    expect(elevation(a, 0.5, 0.5)).toBeCloseTo(0);
   });
-  it('tebing lebih dari 1 satuan dipecah per satuan supaya tekstur tidak gepeng', () => {
+  it('tebing tinggi tetap satu lereng utuh sampai puncaknya', () => {
     const mesh = buildTerrain(area(['grass', 'grass'], [0, 3]));
-    expect(mesh.quads.side).toBe(Math.ceil(3 * HEIGHT_STEP));
     const ys = mesh.positions.filter((_, i) => i % 3 === 1);
     expect(Math.max(...ys)).toBeCloseTo(3 * HEIGHT_STEP);
+    expect(Math.min(...ys)).toBeCloseTo(0);
   });
-  it('tepi air memakai tekstur tile di atasnya (pasir), bukan tebing', () => {
+  it('tepi air landai memakai tekstur tile di atasnya (pasir), bukan batu', () => {
     const mesh = buildTerrain(area(['sand', 'water'], [0, 0]));
-    expect(mesh.quads.side).toBe(1);
-    expect(mesh.layers[1 * 16]).toBe(layerIndex('sand'));
+    expect(mesh.quads.rock).toBe(0);
+    expect(mesh.layers[0]).toBe(layerIndex('sand'));
+    const ys = mesh.positions.filter((_, i) => i % 3 === 1);
+    expect(Math.min(...ys)).toBeCloseTo(-WATER_DEPTH);
   });
-  it('UV atas memakai koordinat dunia (tekstur tidak berulang per petak) & atribut lapisan lengkap', () => {
+  it('UV memakai koordinat dunia (tekstur tidak berulang per petak) & atribut lapisan lengkap', () => {
     const mesh = buildTerrain(area(['grass', 'path'], [0, 0]));
     const vertices = mesh.positions.length / 3;
     expect(mesh.uvs.length).toBe(vertices * 2);
     expect(mesh.layers.length).toBe(vertices * 4);
     expect(mesh.weights.length).toBe(vertices * 4);
-    for (let v = 0; v < 4; v++) {
+    for (let v = 0; v < vertices; v++) {
       expect(mesh.uvs[v * 2]).toBe(mesh.positions[v * 3]);
       expect(mesh.uvs[v * 2 + 1]).toBe(mesh.positions[v * 3 + 2]);
-    }
-    for (let v = 0; v < vertices; v++) {
       const w = mesh.weights.slice(v * 4, v * 4 + 4);
       expect(w.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
     }
   });
-  it('arah dinding utara/selatan pada peta 2D', () => {
+  it('lereng utara/selatan menghadap petak yang lebih rendah pada peta 2D', () => {
     const mesh = buildTerrain(area(['grass', 'grass', 'grass'], [0, 1, 0], 1, 3));
-    expect(normalsOf(mesh).filter(([x, y]) => x === 0 && y === 0)).toEqual([
-      [0, 0, 1],
-      [0, 0, -1],
-    ]);
+    const nz = mesh.normals.filter((_, i) => i % 3 === 2);
+    expect(Math.max(...nz)).toBeGreaterThan(0.5);
+    expect(Math.min(...nz)).toBeLessThan(-0.5);
   });
 });
 
@@ -107,11 +107,10 @@ describe('tampilan tanah alami (P1-04b)', () => {
       expect(h).toBeLessThan(1);
     }
   });
-  it('setiap vertex punya warna; dinding tebing lebih gelap dari permukaan', () => {
+  it('setiap vertex punya warna variasi halus per petak', () => {
     const mesh = buildTerrain(area(['grass', 'grass'], [0, 1]));
     expect(mesh.colors).toHaveLength(mesh.positions.length);
-    const sideShade = mesh.colors[4 * 3 * 2] ?? 1;
-    expect(sideShade).toBeLessThan(0.9);
+    for (const c of mesh.colors) expect(Math.abs(c - 1)).toBeLessThanOrEqual(TERRAIN_LOOK.jitter + 1e-9);
   });
   it('air: satu permukaan transparan per petak air, di bawah tanah & di atas dasar kolam', () => {
     const water = buildWater(area(['grass', 'water', 'water'], [0, 0, 0]));
@@ -179,20 +178,20 @@ describe('kontur bukit & lembah (objek hill)', () => {
   });
   it('mesh: petak di lereng jadi 2 segitiga ber-normal miring, petak datar tetap 4 titik', () => {
     const flat = buildTerrain(grassField(4, []));
-    expect(flat.positions.length / 3).toBe(16 * 4);
+    expect(flat.positions.length / 3).toBe(16 * 4 * 4);
     const m = buildTerrain(grassField(8, [hill(4, 4, 3, 1)]));
-    expect(m.positions.length / 3).toBeGreaterThan(64 * 4);
+    expect(m.positions.length / 3).toBe(64 * 4 * 4);
     const tilted = m.normals.filter((_, i) => i % 3 === 1).some((ny) => ny < 0.99);
     expect(tilted).toBe(true);
-    expect(m.quads.top).toBe(64);
+    expect(m.quads.top + m.quads.rock).toBe(64 * 4);
   });
-  it('dinding tebing ikut terangkat bila tebing berada di lereng', () => {
+  it('tebing di lereng bukit ikut terangkat', () => {
     const t = new Array<string>(36).fill('grass');
     const h = new Array<number>(36).fill(0);
     for (let y = 0; y < 6; y++) for (let x = 3; x < 6; x++) h[y * 6 + x] = 1;
     const m = buildTerrain(area(t, h, 6, 6, [hill(3, 3, 3, 0.8, 0.4)]));
     const ys = m.positions.filter((_, i) => i % 3 === 1);
-    expect(Math.max(...ys)).toBeCloseTo(1.8);
-    expect(m.quads.side).toBe(6);
+    expect(Math.max(...ys)).toBeGreaterThan(1.6);
+    expect(m.quads.rock).toBeGreaterThan(0);
   });
 });

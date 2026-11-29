@@ -20,6 +20,8 @@ export const PLAYER = {
   turnDelay: 0.06,
   radius: 0.28,
   maxStep: 0.35,
+  climbSlow: 0.9,
+  climbProbe: 0.4,
   shallowTiles: 1,
   wadeFactor: 0.5,
   jumpTime: 0.55,

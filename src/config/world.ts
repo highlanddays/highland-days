@@ -14,6 +14,14 @@ export const WATER = {
   foam: { color: '#f4fbff', amount: 0.5, stretch: [2.2, 0.55] },
   glow: { crest: 0.18, strength: 0.35, facing: 0.2, fallback: '#bfe3ff' },
 } as const;
+export const TERRAIN_SHAPE = {
+  cell: 0.5,
+  relief: { large: { amp: 0.32, size: 12 }, small: { amp: 0.07, size: 2.6 }, falloff: 2 },
+  flatTerrain: ['tilled', 'paving', 'asphalt', 'stone', 'wood_floor', 'ceramic', 'carpet', 'water'],
+  flatMargin: 0.6,
+  flatKinds: ['road', 'bridge', 'door', 'spawn', 'edge', 'waterfall'],
+  rockGrade: 1.2,
+} as const;
 export const TERRAIN_LOOK = {
   jitter: 0.02,
   sideShade: 0.8,
