@@ -2,6 +2,7 @@ import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, WATER } from '../../config/worl
 import { cornerMix, layerIndex, quadBlend, solidBlend, type QuadBlend } from './blend';
 import { cornerHill, elevation, tileIndex, tileLevel, type AreaData } from './logic';
 import { exitRect, riverExits } from '../water/logic';
+import { cornerFlow, flowAt, flowField, type FlowField } from '../water/flow';
 
 export interface TerrainMesh {
   positions: number[];
@@ -157,44 +158,45 @@ export function buildTerrain(area: Area): TerrainMesh {
 export interface WaterMesh {
   positions: number[];
   uvs: number[];
+  flows: number[];
   indices: number[];
 }
 
-export function buildWater(area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'>, margin = 0): WaterMesh {
-  const mesh: WaterMesh = { positions: [], uvs: [], indices: [] };
-  const quad = (x0: number, z0: number, x1: number, z1: number, y: number) => {
-    const base = mesh.positions.length / 3;
-    for (const [cx, cz] of [
+export function buildWater(
+  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'>,
+  margin = 0,
+  field: FlowField = flowField(area),
+): WaterMesh {
+  const mesh: WaterMesh = { positions: [], uvs: [], flows: [], indices: [] };
+  const corners = (x0: number, z0: number, x1: number, z1: number) =>
+    [
       [x0, z0],
       [x0, z1],
       [x1, z1],
       [x1, z0],
-    ] as const) {
-      mesh.positions.push(cx, y, cz);
-      mesh.uvs.push(cx, -cz);
-    }
-    mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    ] as const;
+  const push = (x: number, y: number, z: number, flow: { x: number; z: number }) => {
+    mesh.positions.push(x, y, z);
+    mesh.uvs.push(x, -z);
+    mesh.flows.push(flow.x, flow.z);
   };
+  const close = (base: number) => mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   if (margin > 0)
     for (const e of riverExits(area)) {
       const r = exitRect(e, area, margin);
-      quad(r.x, r.z, r.x + r.w, r.z + r.d, WATER.surface);
+      const base = mesh.positions.length / 3;
+      const inner = (n: number, lo: number, span: number) => Math.min(lo + span - 0.5, Math.max(lo + 0.5, n));
+      for (const [cx, cz] of corners(r.x, r.z, r.x + r.w, r.z + r.d))
+        push(cx, WATER.surface, cz, flowAt(field, inner(cx, r.x, r.w), inner(cz, r.z, r.d)));
+      close(base);
     }
   for (let y = 0; y < area.height; y++)
     for (let x = 0; x < area.width; x++) {
       if (area.terrain[tileIndex(area, x, y)] !== 'water') continue;
       const surface = (area.heights[tileIndex(area, x, y)] ?? 0) * HEIGHT_STEP + WATER.surface;
       const base = mesh.positions.length / 3;
-      for (const [cx, cy] of [
-        [x, y],
-        [x, y + 1],
-        [x + 1, y + 1],
-        [x + 1, y],
-      ] as const) {
-        mesh.positions.push(cx, surface, cy);
-        mesh.uvs.push(cx, -cy);
-      }
-      mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      for (const [cx, cy] of corners(x, y, x + 1, y + 1)) push(cx, surface, cy, cornerFlow(field, x, y, cx, cy));
+      close(base);
     }
   return mesh;
 }

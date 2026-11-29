@@ -1,7 +1,19 @@
 export const TILE_PX = 16;
 export const HEIGHT_STEP = 1;
 export const WATER_DEPTH = 0.55;
-export const WATER = { surface: -0.14, opacity: 0.62, color: '#5aa6d6', flow: 0.05, bed: '#4f86b8' } as const;
+export const WATER = {
+  surface: -0.14,
+  opacity: 0.78,
+  color: '#3f95c8',
+  bed: '#4f86b8',
+  roughness: 0.12,
+  normalScale: 0.9,
+  textureTiles: 3,
+  flow: { speed: 0.9, steep: 0.35, cycle: 1.8, smoothing: 2 },
+  still: { drift: 0.018, calm: 0.35 },
+  foam: { color: '#f4fbff', amount: 0.5, stretch: [2.2, 0.55] },
+  glow: { crest: 0.18, strength: 0.55, fallback: '#bfe3ff' },
+} as const;
 export const TERRAIN_LOOK = {
   jitter: 0.02,
   sideShade: 0.8,

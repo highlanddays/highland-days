@@ -1,3 +1,4 @@
+import { Mesh, type BufferGeometry } from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -11,6 +12,7 @@ import { standHeight } from '../world/map/logic';
 import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfacesReady } from '../render/surfaces';
+import { waterTime } from '../render/water';
 import { uiStore } from '../ui/uiState';
 import type { TestApi } from './types';
 
@@ -88,6 +90,33 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         if (list.some((m) => m.normalMap)) pbr++;
       });
       return { ready: surfacesReady(), pbr };
+    },
+    waterSurface: (x?: number, z?: number) => {
+      const node = world.world.scene.getObjectByName('water');
+      const mesh = node instanceof Mesh ? node : null;
+      const material = mesh?.material as { name?: string; normalMap?: unknown; roughness?: number } | undefined;
+      const geometry = mesh?.geometry as BufferGeometry | undefined;
+      const flow = geometry?.getAttribute('aFlow');
+      const position = geometry?.getAttribute('position');
+      let flowing = 0;
+      let nearest = { d: Infinity, x: 0, z: 0 };
+      for (let i = 0; flow && position && i < flow.count; i++) {
+        const fx = flow.getX(i);
+        const fz = flow.getY(i);
+        if (Math.hypot(fx, fz) > 1e-6) flowing++;
+        if (x === undefined || z === undefined) continue;
+        const d = Math.hypot(position.getX(i) - x, position.getZ(i) - z);
+        if (d < nearest.d) nearest = { d, x: fx, z: fz };
+      }
+      return {
+        material: material?.name ?? null,
+        normalMap: Boolean(material?.normalMap),
+        roughness: material?.roughness ?? 1,
+        vertices: flow?.count ?? 0,
+        flowing,
+        time: waterTime(),
+        flow: { x: nearest.x, z: nearest.z },
+      };
     },
     terrain: () => {
       const node = world.world.scene.getObjectByName('terrain');

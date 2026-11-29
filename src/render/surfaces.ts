@@ -67,6 +67,8 @@ export function loadSurfaces(): Promise<void> {
 
 export const surfaceTexture = (name: SurfaceName): Texture | null => library.get(name)?.map ?? null;
 
+export const surfaceSet = (name: SurfaceName): SurfaceSet | null => library.get(name) ?? null;
+
 export const surfaceOf = (map: Texture): SurfaceSet | null => byAlbedo.get(map.source.uuid) ?? null;
 
 export const surfacesReady = (): boolean => library.size === SURFACE_NAMES.length;

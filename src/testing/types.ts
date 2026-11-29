@@ -42,6 +42,18 @@ export interface TestApi {
     loops: Record<string, number>;
     music: { mood: string | null; track: string | null; playing: boolean };
   };
+  waterSurface(
+    x?: number,
+    z?: number,
+  ): {
+    material: string | null;
+    normalMap: boolean;
+    roughness: number;
+    vertices: number;
+    flowing: number;
+    time: number;
+    flow: { x: number; z: number };
+  };
   terrain(): { material: string | null; layers: number };
   surfaces(): { ready: boolean; pbr: number };
   lighting(): {

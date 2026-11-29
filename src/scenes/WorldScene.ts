@@ -1,6 +1,6 @@
-import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D, type Texture, Mesh, MeshLambertMaterial } from 'three';
+import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D } from 'three';
 import { PLAYER } from '../config/balance';
-import { DEBUG, DEFAULT_AREA, INTERACTION, TRAVEL, INTERIOR, WATER, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
+import { DEBUG, DEFAULT_AREA, INTERACTION, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
 import { WaterFx } from '../world/waterFx';
 import { WaterfallView } from '../world/water/mesh';
@@ -31,6 +31,7 @@ import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
+import { setWaterTime } from '../render/water';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -56,7 +57,6 @@ export class WorldScene implements GameScene {
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
   private engine: Engine | null = null;
-  private water: Texture | null = null;
   private readonly playerView = new PlayerView();
   readonly occlusion = new OcclusionFader();
   private readonly fx = new WaterFx();
@@ -160,7 +160,7 @@ export class WorldScene implements GameScene {
     this.sound.music(moodAt(this.environment.hour));
     worldCurve.attach(this.world.scene);
     worldCurve.update(dt);
-    this.water?.offset.set(time * WATER.flow, time * WATER.flow * 0.6);
+    setWaterTime(time);
     this.falls.update(time);
     for (const m of this.exitMarks) {
       m.node.position.y = Number(m.node.userData.baseY) + Math.sin(time * INTERIOR.exit.speed) * INTERIOR.exit.bob;
@@ -354,8 +354,6 @@ export class WorldScene implements GameScene {
     this.root = buildArea(area, ground);
     this.root.updateMatrixWorld(true);
     this.occlusion.setCandidates(this.root.children.filter((n) => n.name.startsWith('prop:')));
-    const water = this.root.getObjectByName('water');
-    this.water = water instanceof Mesh && water.material instanceof MeshLambertMaterial ? water.material.map : null;
     this.exitMarks = [];
     this.root.traverse((n) => {
       if (n.name !== EXIT_MARK) return;

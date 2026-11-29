@@ -85,6 +85,31 @@ const curb = (seed: number): Painter => {
   };
 };
 
+const WAVES = [
+  [3, 1, 1],
+  [-2, 3, 0.8],
+  [1, -4, 0.6],
+  [4, 3, 0.45],
+  [-5, 1, 0.35],
+  [2, 6, 0.25],
+] as const;
+
+const ripples = (seed: number): Painter => (u, v) => {
+  const warp = (fbm(u, v, 3, 3, seed + 1) - 0.5) * 2.4;
+  let wave = 0;
+  let total = 0;
+  WAVES.forEach(([kx, ky, a], i) => {
+    const phase = hash2(i, 3, seed) * Math.PI * 2;
+    const s = 0.5 + 0.5 * Math.sin(Math.PI * 2 * (kx * u + ky * v) + phase + warp * (1 + i * 0.3));
+    wave += a * s * s;
+    total += a;
+  });
+  const chop = fbm(u, v, 12, 3, seed + 8);
+  const froth = smoothstep(0.56, 0.78, fbm(u + warp * 0.05, v, 6, 3, seed + 13));
+  const foam = Math.round(clamp01(froth * (0.7 + 0.3 * chop)) * 255);
+  return { color: [foam, foam, foam], height: (wave / total) * 0.85 + chop * 0.15, rough: 0.08 };
+};
+
 export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   planks: GROUND_PAINTERS.wood_floor,
   plaster: { paint: plaster(31, '#ead9b4', '#f6ead0'), normal: 1.2 },
@@ -104,4 +129,5 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   asphalt: GROUND_PAINTERS.asphalt,
   paving: GROUND_PAINTERS.paving,
   curb: { paint: curb(38), normal: 1.8 },
+  water: { paint: ripples(39), normal: 6 },
 };

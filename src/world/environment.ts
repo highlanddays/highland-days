@@ -4,6 +4,7 @@ import { SHADOW } from '../config/world';
 import { lightingAt, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
 import { profile } from '../render/look';
 import { SkyDome } from '../render/sky';
+import { setWaterSky } from '../render/water';
 
 export interface Grade {
   exposure: number;
@@ -126,6 +127,7 @@ export class Environment {
     this.sky.mesh.visible = !indoor;
     this.scene.background = indoor ? new Color(indoor.background) : new Color(light.fog);
     this.sky.apply(light, this.offset);
+    setWaterSky(light.skyHorizon);
     const g = this.grade;
     g.exposure = light.exposure;
     g.saturation = light.saturation;

@@ -40,16 +40,6 @@ export const TEX = {
       ] as const)
         px(x, 16 - h, 1, h, c);
     }),
-  ripple: () =>
-    make('ripple', 32, (px, rnd) => {
-      px(0, 0, 32, 32, '#ffffff');
-      for (let i = 0; i < 9; i++) {
-        const x = Math.floor(rnd() * 28);
-        const y = Math.floor(rnd() * 30);
-        px(x, y, 3 + Math.floor(rnd() * 5), 1, '#cfe6f5');
-      }
-      for (let i = 0; i < 14; i++) px(Math.floor(rnd() * 32), Math.floor(rnd() * 32), 1, 1, '#e8f4fb');
-    }),
 
   plasterWhite: () =>
     surfaceTexture('plasterWhite') ??

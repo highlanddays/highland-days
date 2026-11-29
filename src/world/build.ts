@@ -23,11 +23,12 @@ import { buildTerrain, buildWater, scatterTufts, tileHash } from './map/terrain'
 import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
 import { PROP_FACTORIES, isPropModel } from './props/registry';
-import { TEX, repeated } from './props/textures';
+import { TEX } from './props/textures';
 import { textured } from './props/kit';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
 import { groundMaterial, type GroundTextures } from '../render/ground';
+import { waterMaterial } from '../render/water';
 
 let groundShared: { textures: GroundTextures; material: MeshStandardMaterial } | null = null;
 
@@ -63,13 +64,10 @@ export function waterMesh(area: AreaData): Mesh | null {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2));
+  geometry.setAttribute('aFlow', new Float32BufferAttribute(data.flows, 2));
   geometry.setIndex(data.indices);
   geometry.computeVertexNormals();
-  const map = repeated(TEX.ripple(), 0.5, 0.5);
-  const mesh = new Mesh(
-    geometry,
-    new MeshLambertMaterial({ color: WATER.color, map, transparent: true, opacity: WATER.opacity, depthWrite: false }),
-  );
+  const mesh = new Mesh(geometry, waterMaterial());
   mesh.name = 'water';
   mesh.receiveShadow = true;
   mesh.renderOrder = 1;
