@@ -29,6 +29,7 @@ import { DebugOverlay } from '../debug/overlay';
 import { EXIT_MARK } from '../world/props/furniture';
 import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
+import { softShading } from '../render/shading';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime } from '../render/water';
@@ -159,6 +160,7 @@ export class WorldScene implements GameScene {
   update(dt: number, time: number): void {
     this.sound.music(moodAt(this.environment.hour));
     worldCurve.attach(this.world.scene);
+    softShading.attach(this.world.scene);
     worldCurve.update(dt);
     setWaterTime(time);
     this.falls.update(time);

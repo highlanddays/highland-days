@@ -191,3 +191,8 @@ export const LIGHTING = {
   areaBlend: 0.55,
   keys: KEYS,
 } as const;
+
+export const SHADING = {
+  wrap: 0.5,
+  rim: { strength: 0.45, width: 0.6, tint: 0.55, sunMix: 0.35, night: 0.45, indoor: 0.4 },
+} as const;

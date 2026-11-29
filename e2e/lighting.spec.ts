@@ -61,3 +61,22 @@ for (const [name, hour] of [
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`lembang-${name}.png`, { maxDiffPixelRatio: 0.01, timeout: 60_000 });
   });
+
+test('shading lembut + rim light: karakter & bangunan berpendar tepi sesuai jam, tanah & air hanya shading lembut', async ({
+  game: { page },
+}) => {
+  const shading = () => page.evaluate(() => window.__BB__?.shading() ?? null);
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('buahbatu');
+    await window.__BB__?.setHour(12.5);
+  });
+  await expect.poll(async () => (await shading())?.player).toBe('full');
+  const noon = await shading();
+  expect(noon).toMatchObject({ terrain: 'soft', water: 'soft' });
+  expect(noon?.roles.full).toBeGreaterThan(20);
+  expect(noon?.wrap).toBeGreaterThan(0);
+  await page.evaluate(() => window.__BB__?.setHour(22));
+  const night = await shading();
+  expect(night?.strength).toBeLessThan(noon?.strength ?? 0);
+  expect(night?.color).not.toBe(noon?.color);
+});

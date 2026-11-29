@@ -1,4 +1,4 @@
-import { Mesh, type BufferGeometry } from 'three';
+import { Mesh, type BufferGeometry, type Material } from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -13,6 +13,7 @@ import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfacesReady } from '../render/surfaces';
 import { waterTime } from '../render/water';
+import { softShading } from '../render/shading';
 import { uiStore } from '../ui/uiState';
 import type { TestApi } from './types';
 
@@ -117,6 +118,27 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         time: waterTime(),
         flow: { x: nearest.x, z: nearest.z },
       };
+    },
+    shading: () => {
+      const roles = { full: 0, soft: 0, none: 0 };
+      const at = (name: string) => {
+        const node = world.world.scene.getObjectByName(name);
+        const material = node instanceof Mesh ? (node.material as Material | Material[]) : null;
+        const first = Array.isArray(material) ? material[0] : material;
+        return first ? softShading.roleOf(first) : null;
+      };
+      world.world.scene.traverse((n) => {
+        if (!(n instanceof Mesh)) return;
+        for (const m of Array.isArray(n.material) ? (n.material as Material[]) : [n.material as Material]) {
+          const role = softShading.roleOf(m);
+          if (role) roles[role]++;
+        }
+      });
+      let player: string | null = null;
+      world.world.scene.getObjectByName('player')?.traverse((n) => {
+        if (player === null && n instanceof Mesh) player = softShading.roleOf(n.material as Material);
+      });
+      return { ...softShading.rim(), roles, player, terrain: at('terrain'), water: at('water') };
     },
     terrain: () => {
       const node = world.world.scene.getObjectByName('terrain');

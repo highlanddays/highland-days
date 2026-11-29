@@ -12,7 +12,7 @@ export const WATER = {
   flow: { speed: 0.9, steep: 0.35, cycle: 1.8, smoothing: 2 },
   still: { drift: 0.018, calm: 0.35 },
   foam: { color: '#f4fbff', amount: 0.5, stretch: [2.2, 0.55] },
-  glow: { crest: 0.18, strength: 0.55, fallback: '#bfe3ff' },
+  glow: { crest: 0.18, strength: 0.35, facing: 0.2, fallback: '#bfe3ff' },
 } as const;
 export const TERRAIN_LOOK = {
   jitter: 0.02,

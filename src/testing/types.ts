@@ -54,6 +54,15 @@ export interface TestApi {
     time: number;
     flow: { x: number; z: number };
   };
+  shading(): {
+    color: string;
+    strength: number;
+    wrap: number;
+    roles: { full: number; soft: number; none: number };
+    player: 'full' | 'soft' | 'none' | null;
+    terrain: 'full' | 'soft' | 'none' | null;
+    water: 'full' | 'soft' | 'none' | null;
+  };
   terrain(): { material: string | null; layers: number };
   surfaces(): { ready: boolean; pbr: number };
   lighting(): {

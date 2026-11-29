@@ -36,6 +36,7 @@ uniform float waterDrift;
 uniform float waterCalm;
 uniform vec3 waterSky;
 uniform vec4 waterGlow;
+uniform float waterFacing;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
 `;
@@ -79,7 +80,7 @@ const GLOW = `
   vec2 slope = wNormal.xy * 2.0 - 1.0;
   float crest = smoothstep( waterGlow.x, waterGlow.x + 0.35, length( slope ) );
   float facing = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
-  totalEmissiveRadiance += waterSky * ( crest * waterGlow.y + facing * facing * 0.35 ) * ( 1.0 - wFoam );
+  totalEmissiveRadiance += waterSky * ( crest * waterGlow.y + facing * facing * waterFacing ) * ( 1.0 - wFoam );
 }
 `;
 
@@ -107,6 +108,7 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterCalm = { value: WATER.still.calm };
     shader.uniforms.waterSky = sky;
     shader.uniforms.waterGlow = { value: glow };
+    shader.uniforms.waterFacing = { value: WATER.glow.facing };
     shader.vertexShader =
       VERTEX_HEAD +
       shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvFlow = vec2( aFlow.x, -aFlow.y );\nvWaterUv = uv;');

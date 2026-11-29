@@ -1,10 +1,11 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, type Scene } from 'three';
-import { LIGHTING } from '../config/lighting';
+import { LIGHTING, SHADING } from '../config/lighting';
 import { SHADOW } from '../config/world';
-import { lightingAt, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
+import { lightingAt, rimLight, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
 import { profile } from '../render/look';
 import { SkyDome } from '../render/sky';
 import { setWaterSky } from '../render/water';
+import { softShading } from '../render/shading';
 
 export interface Grade {
   exposure: number;
@@ -128,6 +129,8 @@ export class Environment {
     this.scene.background = indoor ? new Color(indoor.background) : new Color(light.fog);
     this.sky.apply(light, this.offset);
     setWaterSky(light.skyHorizon);
+    const rim = rimLight(light, Boolean(indoor), SHADING.rim);
+    softShading.setRim(rim.color, rim.strength);
     const g = this.grade;
     g.exposure = light.exposure;
     g.saturation = light.saturation;
