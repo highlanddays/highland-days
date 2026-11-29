@@ -1,16 +1,6 @@
-import {
-  ConeGeometry,
-  CylinderGeometry,
-  DoubleSide,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
-  Shape,
-  ShapeGeometry,
-} from 'three';
+import { ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry } from 'three';
 import { box, color, textured, texturedBox } from './kit';
-import { TEX, repeated } from './textures';
+import { TEX } from './textures';
 
 function windowUnit(x: number, y: number, z: number, faceZ: number): Group {
   const g = new Group();
@@ -52,7 +42,7 @@ export function farmhouse(): Group {
   const slope = rise / (D / 2);
   g.add(texturedBox(W + 0.3, base, D + 0.3, TEX.stone(), 1.2, 0, base / 2, 0));
   g.add(texturedBox(W, wallH, D, TEX.planks(), 1.1, 0, base + wallH / 2, 0));
-  const wallMat = new MeshLambertMaterial({ map: repeated(TEX.planks(), D * 1.1, rise * 1.1), side: DoubleSide });
+  const wallMat = textured(TEX.planks(), D * 1.1, rise * 1.1, undefined, DoubleSide);
   for (const x of [-W / 2, W / 2]) {
     const end = new Mesh(gable(D, rise), wallMat);
     end.position.set(x, top, 0);

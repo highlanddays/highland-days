@@ -18,7 +18,19 @@ interface Piece {
   receive: boolean;
 }
 
-type Mapped = Material & { map?: Texture | null; color?: { getHexString(): string }; flatShading?: boolean; vertexColors: boolean };
+type Mapped = Material & {
+  map?: Texture | null;
+  normalMap?: Texture | null;
+  roughnessMap?: Texture | null;
+  roughness?: number;
+  metalness?: number;
+  color?: { getHexString(): string };
+  flatShading?: boolean;
+  vertexColors: boolean;
+};
+
+const texKey = (t: Texture | null | undefined) =>
+  t ? `${t.source.uuid}:${String(t.wrapS)}:${String(t.wrapT)}:${String(t.magFilter)}:${String(t.minFilter)}` : '-';
 
 const canonical = new Map<string, Material>();
 const plainMaps = new Map<string, Texture>();
@@ -31,7 +43,11 @@ function keyOf(m: Mapped): string {
   return [
     m.type,
     m.color ? m.color.getHexString() : '',
-    map ? `${map.source.uuid}:${String(map.wrapS)}:${String(map.wrapT)}:${String(map.magFilter)}:${String(map.minFilter)}` : '-',
+    texKey(map),
+    texKey(m.normalMap),
+    texKey(m.roughnessMap),
+    String(m.roughness ?? ''),
+    String(m.metalness ?? ''),
     String(m.transparent),
     String(m.opacity),
     String(m.side),
@@ -62,8 +78,10 @@ function shared(m: Mapped): Material {
   let c = canonical.get(key);
   if (!c) {
     c = m.clone();
-    const map = (c as Mapped).map;
-    if (map) (c as Mapped).map = plainMap(map);
+    const cm = c as Mapped;
+    if (cm.map) cm.map = plainMap(cm.map);
+    if (cm.normalMap) cm.normalMap = plainMap(cm.normalMap);
+    if (cm.roughnessMap) cm.roughnessMap = plainMap(cm.roughnessMap);
     c.userData.shared = true;
     canonical.set(key, c);
   }

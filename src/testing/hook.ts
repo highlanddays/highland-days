@@ -10,6 +10,7 @@ import { SCENE } from '../scenes/keys';
 import { standHeight } from '../world/map/logic';
 import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
+import { surfacesReady } from '../render/surfaces';
 import { uiStore } from '../ui/uiState';
 import type { TestApi } from './types';
 
@@ -79,6 +80,15 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       await nextFrame();
     },
     audio: () => ({ settings: structuredClone(audio.settings), ...audio.engine.stats() }),
+    surfaces: () => {
+      let pbr = 0;
+      world.world.scene.traverse((n) => {
+        const material = 'material' in n ? (n.material as { normalMap?: unknown } | { normalMap?: unknown }[]) : null;
+        const list = Array.isArray(material) ? material : material ? [material] : [];
+        if (list.some((m) => m.normalMap)) pbr++;
+      });
+      return { ready: surfacesReady(), pbr };
+    },
     terrain: () => {
       const node = world.world.scene.getObjectByName('terrain');
       const material = node && 'material' in node ? (node.material as { name?: string; userData?: Record<string, unknown> }) : null;

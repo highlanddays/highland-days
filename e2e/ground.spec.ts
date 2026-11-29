@@ -19,3 +19,10 @@ test('tekstur tanah diminta dengan versi (?v=) & format WebP', async ({ game: { 
   expect(urls.length).toBeGreaterThanOrEqual(3);
   for (const u of urls) expect(u).toMatch(/\.webp\?v=/);
 });
+
+test('bangunan, jalan & pinggiran peta memakai material permukaan PBR (normal & roughness map)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
+  const info = await page.evaluate(() => window.__BB__?.surfaces());
+  expect(info?.ready).toBe(true);
+  expect(info?.pbr).toBeGreaterThan(5);
+});

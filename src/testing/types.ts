@@ -43,6 +43,7 @@ export interface TestApi {
     music: { mood: string | null; track: string | null; playing: boolean };
   };
   terrain(): { material: string | null; layers: number };
+  surfaces(): { ready: boolean; pbr: number };
   lighting(): {
     hour: number;
     phase: string;

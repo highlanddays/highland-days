@@ -1,12 +1,12 @@
-import { Group, Mesh, MeshLambertMaterial, type Texture } from 'three';
+import { Group, Mesh, MeshLambertMaterial, type Material, type Texture } from 'three';
 import { bendablePlane } from '../../render/segments';
 import { ROAD, WORLD_SKIRT } from '../../config/world';
 import { elevation, type AreaData, type MapObject, type Rect } from '../map/logic';
-import { texturedBox } from '../props/kit';
-import { TEX, repeated } from '../props/textures';
+import { textured, texturedBox } from '../props/kit';
+import { TEX } from '../props/textures';
 import { roadLayout, type Axis } from './logic';
 
-function flat(area: AreaData, r: Rect, lift: number, material: MeshLambertMaterial): Mesh {
+function flat(area: AreaData, r: Rect, lift: number, material: Material): Mesh {
   const mesh = new Mesh(bendablePlane(r.w, r.h), material);
   mesh.rotation.x = -Math.PI / 2;
   const cx = r.x + r.w / 2;
@@ -16,7 +16,7 @@ function flat(area: AreaData, r: Rect, lift: number, material: MeshLambertMateri
   return mesh;
 }
 
-const tiled = (texture: Texture, r: Rect, tiles: number) => new MeshLambertMaterial({ map: repeated(texture, r.w / tiles, r.h / tiles) });
+const tiled = (texture: Texture, r: Rect, tiles: number) => textured(texture, r.w / tiles, r.h / tiles);
 
 function curb(area: AreaData, r: Rect, along: Axis): Mesh {
   const { height, stripe } = ROAD.curb;

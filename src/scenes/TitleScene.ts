@@ -14,6 +14,7 @@ import { bendablePlane } from '../render/segments';
 import { preloadAssets } from '../world/props/assets';
 import { assetsFor } from '../world/props/logic';
 import { farmhouse, strawberryPlot } from '../world/props/models';
+import { loadSurfaces } from '../render/surfaces';
 import { fence, tree } from '../world/props/nature';
 import { SCENE } from './keys';
 
@@ -81,11 +82,12 @@ export class TitleScene implements GameScene {
     this.environment = environment;
     scene.add(plane(160, 160, PALETTE.grass, 0, 0, 0), plane(2.2, 40, PALETTE.path, -1.6, 0.01, 4));
     this.world = { scene, camera: new PerspectiveCamera(CAMERA.fov, 16 / 9, 0.1, 200), grade: environment.grade };
-    scene.add(placed(farmhouse(), -7, -4, 0.62), placed(strawberryPlot(6, 4), 4, -1), ...hills());
+    scene.add(...hills());
     this.update(0, 0);
   }
 
   private decorate(): void {
+    this.world.scene.add(placed(farmhouse(), -7, -4, 0.62), placed(strawberryPlot(6, 4), 4, -1));
     const trees: [number, number, number][] = [
       [-11, -9, 1.2],
       [10, -8, 1],
@@ -110,7 +112,7 @@ export class TitleScene implements GameScene {
     worldCurve.setFlat(false, true);
     this.update(0, 0);
     const visit = ++this.visits;
-    this.decorated ??= Promise.all([preloadAssets(assetsFor(['tree', 'fence'])), this.addCast()]).then(() => {
+    this.decorated ??= Promise.all([preloadAssets(assetsFor(['tree', 'fence'])), this.addCast(), loadSurfaces()]).then(() => {
       this.decorate();
     });
     await this.decorated;

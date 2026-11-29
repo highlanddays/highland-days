@@ -1,4 +1,17 @@
-import { Color, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material, type Texture } from 'three';
+import {
+  Color,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  Vector2,
+  type Material,
+  type Side,
+  type Texture,
+} from 'three';
+import { SURFACES } from '../../config/surfaces';
+import { surfaceOf } from '../../render/surfaces';
 import { repeated } from './textures';
 import { bendableBox } from '../../render/segments';
 
@@ -13,8 +26,20 @@ export function color(hex: number | string): MeshLambertMaterial {
   return created;
 }
 
-export const textured = (texture: Texture, rx = 1, ry = 1, tint?: string): MeshLambertMaterial =>
-  new MeshLambertMaterial({ map: repeated(texture, rx, ry), ...(tint ? { color: new Color(tint) } : {}) });
+export function textured(texture: Texture, rx = 1, ry = 1, tint?: string, side?: Side): MeshLambertMaterial | MeshStandardMaterial {
+  const extra = { ...(tint ? { color: new Color(tint) } : {}), ...(side === undefined ? {} : { side }) };
+  const set = surfaceOf(texture);
+  if (!set) return new MeshLambertMaterial({ map: repeated(texture, rx, ry), ...extra });
+  return new MeshStandardMaterial({
+    map: repeated(set.map, rx, ry),
+    normalMap: repeated(set.normalMap, rx, ry),
+    roughnessMap: repeated(set.roughnessMap, rx, ry),
+    normalScale: new Vector2(SURFACES.normalScale, SURFACES.normalScale),
+    roughness: 1,
+    metalness: 0,
+    ...extra,
+  });
+}
 
 export function box(w: number, h: number, d: number, material: Material | Material[], x = 0, y = 0, z = 0): Mesh {
   const mesh = new Mesh(bendableBox(w, h, d), material);

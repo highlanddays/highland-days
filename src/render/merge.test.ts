@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshLambertMaterial, SkinnedMesh, Texture } from 'three';
+import { BoxGeometry, Group, Mesh, MeshLambertMaterial, MeshStandardMaterial, SkinnedMesh, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
 import { mergeStatic } from './merge';
 
@@ -75,6 +75,35 @@ describe('penggabungan geometri statis (ADR-030: kurangi draw call)', () => {
     const us = Array.from({ length: uv?.count ?? 0 }, (_, i) => uv?.getX(i) ?? 0);
     expect(Math.max(...us)).toBeCloseTo(4);
     expect((m?.material as MeshLambertMaterial).map?.repeat.x).toBe(1);
+  });
+
+  it('material PBR: normal & roughness map ikut disatukan & diulang lewat UV yang sama', () => {
+    const [albedo, normal, rough] = [new Texture(), new Texture(), new Texture()];
+    const pbr = (rx: number) => {
+      const r = (t: Texture) => {
+        const c = t.clone();
+        c.repeat.set(rx, rx);
+        return c;
+      };
+      return new MeshStandardMaterial({ map: r(albedo), normalMap: r(normal), roughnessMap: r(rough) });
+    };
+    const g = new Group();
+    g.add(new Mesh(new BoxGeometry(), pbr(3)), new Mesh(new BoxGeometry(), pbr(1)));
+    expect(mergeStatic(g)).toBe(1);
+    const mat = meshes(g)[0]?.material as MeshStandardMaterial;
+    expect(mat.normalMap?.repeat.x).toBe(1);
+    expect(mat.roughnessMap?.repeat.x).toBe(1);
+    expect(mat.normalMap?.source.uuid).toBe(normal.source.uuid);
+  });
+
+  it('normal map berbeda tidak digabung', () => {
+    const g = new Group();
+    const albedo = new Texture();
+    g.add(
+      new Mesh(new BoxGeometry(), new MeshStandardMaterial({ map: albedo, normalMap: new Texture() })),
+      new Mesh(new BoxGeometry(), new MeshStandardMaterial({ map: albedo, normalMap: new Texture() })),
+    );
+    expect(mergeStatic(g)).toBe(2);
   });
 
   it('mesh dinamis, skinned & bayangan berbeda tidak dicampur', () => {

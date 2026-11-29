@@ -24,6 +24,7 @@ import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
 import { PROP_FACTORIES, isPropModel } from './props/registry';
 import { TEX, repeated } from './props/textures';
+import { textured } from './props/kit';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
 import { groundMaterial, type GroundTextures } from '../render/ground';
@@ -101,7 +102,7 @@ export function skirt(area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'hei
   g.name = 'skirt';
   const { grass, beds } = skirtLayout(area, margin);
   const flat = (r: { x: number; z: number; w: number; d: number }, y: number, map: Texture) => {
-    const plane = new Mesh(bendablePlane(r.w, r.d), new MeshLambertMaterial({ map: repeated(map, r.w, r.d) }));
+    const plane = new Mesh(bendablePlane(r.w, r.d), textured(map, r.w, r.d));
     plane.rotation.x = -Math.PI / 2;
     plane.position.set(r.x + r.w / 2, y, r.z + r.d / 2);
     return plane;
@@ -109,10 +110,7 @@ export function skirt(area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'hei
   for (const r of grass) g.add(flat(r, 0, TEX.grass()));
   for (const w of edgeWalls(area)) {
     const length = w.to - w.from;
-    const wall = new Mesh(
-      bendablePlane(length, w.height),
-      new MeshLambertMaterial({ map: repeated(TEX.rock(), length, w.height), side: DoubleSide }),
-    );
+    const wall = new Mesh(bendablePlane(length, w.height), textured(TEX.rock(), length, w.height, undefined, DoubleSide));
     const mid = (w.from + w.to) / 2;
     if (w.side === 'n' || w.side === 's') wall.position.set(mid, w.height / 2, w.side === 'n' ? 0 : area.height);
     else {
@@ -128,10 +126,7 @@ export function skirt(area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'hei
     const alongX = b.w > b.d;
     for (const side of [0, 1]) {
       const length = alongX ? b.w : b.d;
-      const wall = new Mesh(
-        bendablePlane(length, WATER_DEPTH),
-        new MeshLambertMaterial({ map: repeated(TEX.soil(), length, WATER_DEPTH), side: DoubleSide }),
-      );
+      const wall = new Mesh(bendablePlane(length, WATER_DEPTH), textured(TEX.soil(), length, WATER_DEPTH, undefined, DoubleSide));
       if (alongX) wall.position.set(b.x + b.w / 2, -WATER_DEPTH / 2, b.z + side * b.d);
       else {
         wall.rotation.y = Math.PI / 2;

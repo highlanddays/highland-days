@@ -8,7 +8,7 @@ export interface Layer {
   normalStrength: number;
 }
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 
 export interface Sample {
   color: Rgb;
@@ -16,7 +16,7 @@ export interface Sample {
   rough: number;
 }
 
-type Painter = (u: number, v: number) => Sample;
+export type Painter = (u: number, v: number) => Sample;
 
 export function hex(color: string): Rgb {
   const n = parseInt(color.slice(1), 16);
@@ -28,7 +28,7 @@ export const mix = (a: Rgb, b: Rgb, t: number): Rgb => {
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 };
 
-const shade = (c: Rgb, f: number): Rgb => [c[0] * f, c[1] * f, c[2] * f];
+export const shade = (c: Rgb, f: number): Rgb => [c[0] * f, c[1] * f, c[2] * f];
 
 export function stretched(u: number, v: number, px: number, py: number, seed: number): number {
   const x = u * px;
@@ -46,7 +46,7 @@ export function stretched(u: number, v: number, px: number, py: number, seed: nu
   return top + (bottom - top) * sy;
 }
 
-const grass = (seed: number): Painter => {
+export const grass = (seed: number): Painter => {
   const deep = hex('#4f9443');
   const mid = hex('#6db456');
   const light = hex('#93cf6c');
@@ -88,7 +88,15 @@ const pebbles = (seed: number, cells: number, size: number, density: number, dar
   return { color: mix(dark, light, hash2(cell.id, 3, seed)), dome };
 };
 
-const earth = (seed: number, a: string, b: string, stones: [string, string], rough: number, cracks: boolean, density = 0.45): Painter => {
+export const earth = (
+  seed: number,
+  a: string,
+  b: string,
+  stones: [string, string],
+  rough: number,
+  cracks: boolean,
+  density = 0.45,
+): Painter => {
   const ca = hex(a);
   const cb = hex(b);
   const stone = pebbles(seed + 9, 24, 0.3, density, hex(stones[0]), hex(stones[1]));
@@ -154,7 +162,7 @@ const riverbed = (seed: number): Painter => {
   };
 };
 
-const cobbles = (seed: number): Painter => {
+export const cobbles = (seed: number): Painter => {
   const tones = [hex('#a29e9a'), hex('#958f8a'), hex('#aba69f'), hex('#8f8a8f')];
   const mortar = hex('#6d6862');
   return (u, v) => {
@@ -167,7 +175,7 @@ const cobbles = (seed: number): Painter => {
   };
 };
 
-const cliff = (seed: number): Painter => {
+export const cliff = (seed: number): Painter => {
   const bands = [hex('#8b8173'), hex('#9e9483'), hex('#7b7366'), hex('#a89d8b')];
   return (u, v) => {
     const warp = fbm(u, v, 3, 4, seed) * 0.35;
@@ -182,7 +190,7 @@ const cliff = (seed: number): Painter => {
   };
 };
 
-const asphalt = (seed: number): Painter => {
+export const asphalt = (seed: number): Painter => {
   const base = hex('#545351');
   return (u, v) => {
     const n = fbm(u, v, 6, 4, seed);
@@ -193,7 +201,7 @@ const asphalt = (seed: number): Painter => {
   };
 };
 
-const blocks = (
+export const blocks = (
   cols: number,
   rows: number,
   offset: boolean,
@@ -220,7 +228,7 @@ const blocks = (
   };
 };
 
-const planks = (seed: number): Painter => {
+export const planks = (seed: number): Painter => {
   const tones = [hex('#b07a46'), hex('#a46f3e'), hex('#ba8650'), hex('#9f6a3b')];
   const seam = hex('#5e3a20');
   const rows = 6;
@@ -250,7 +258,12 @@ const carpet = (seed: number): Painter => {
   };
 };
 
-const PAINTERS: Record<GroundLayer, { paint: Painter; normal: number }> = {
+export interface PainterSpec {
+  paint: Painter;
+  normal: number;
+}
+
+export const GROUND_PAINTERS: Record<GroundLayer, PainterSpec> = {
   grass: { paint: grass(11), normal: 2.2 },
   grass_flowers: { paint: flowers(12), normal: 2.2 },
   dirt: { paint: earth(13, '#8a5a36', '#a06c43', ['#6e4529', '#c09670'], 0.95, false), normal: 2.6 },
@@ -274,7 +287,10 @@ const PAINTERS: Record<GroundLayer, { paint: Painter; normal: number }> = {
 };
 
 export function paintLayer(layer: GroundLayer, size: number): Layer {
-  const { paint, normal } = PAINTERS[layer];
+  return paintWith(GROUND_PAINTERS[layer], size);
+}
+
+export function paintWith({ paint, normal }: PainterSpec, size: number): Layer {
   const albedo = new Uint8ClampedArray(size * size * 4);
   const height = new Float32Array(size * size);
   const rough = new Float32Array(size * size);

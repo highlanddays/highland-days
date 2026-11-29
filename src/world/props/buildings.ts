@@ -155,10 +155,7 @@ function roof(spec: BuildingSpec, top: number): Group {
   }
   const rise = Math.min(2.2, spec.d * 0.42);
   if (spec.roof === 'hip') {
-    const mesh = new Mesh(
-      hipGeometry(W, D, rise),
-      new MeshLambertMaterial({ map: repeated(tex, 0.6, 0.6), color: tint ?? '#ffffff', side: DoubleSide }),
-    );
+    const mesh = new Mesh(hipGeometry(W, D, rise), textured(tex, 0.6, 0.6, tint, DoubleSide));
     mesh.position.y = top - 0.05;
     g.add(mesh);
     eaves(g, spec, W, D, top - 0.08, true);
@@ -176,11 +173,13 @@ function roof(spec: BuildingSpec, top: number): Group {
   }
   g.add(box(W + 0.05, 0.18, 0.26, color(spec.zinc ? '#858c91' : spec.roofColor), 0, top + rise + 0.02, 0));
   eaves(g, spec, W, D, top - 0.04, false);
-  const endMat = new MeshLambertMaterial({
-    map: repeated(WALL_TEX[spec.wall](), spec.d * 0.8, rise * 0.8),
-    color: spec.wall === 'plaster' ? spec.wallColor : '#ffffff',
-    side: DoubleSide,
-  });
+  const endMat = textured(
+    WALL_TEX[spec.wall](),
+    spec.d * 0.8,
+    rise * 0.8,
+    spec.wall === 'plaster' ? spec.wallColor : undefined,
+    DoubleSide,
+  );
   for (const x of [-spec.w / 2, spec.w / 2]) {
     const end = new Mesh(gableEnd(spec.d, rise * (spec.d / D)), endMat);
     end.position.set(x, top, 0);

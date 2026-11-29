@@ -30,6 +30,7 @@ import { EXIT_MARK } from '../world/props/furniture';
 import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
 import { groundTextures } from '../render/ground';
+import { loadSurfaces } from '../render/surfaces';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -298,7 +299,7 @@ export class WorldScene implements GameScene {
     if (!response.ok) throw new Error(`peta ${id} tidak ditemukan (${String(response.status)})`);
     const { area, issues } = parseArea(id, await response.json());
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
-    await Promise.all([groundTextures(), preloadArea(area)]);
+    await Promise.all([groundTextures(), loadSurfaces(), preloadArea(area)]);
     return area;
   }
 

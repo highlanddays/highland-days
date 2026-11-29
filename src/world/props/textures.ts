@@ -1,5 +1,6 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three';
 import { filterTexture } from '../../render/look';
+import { surfaceTexture } from '../../render/surfaces';
 
 type Paint = (px: (x: number, y: number, w: number, h: number, color: string) => void, rnd: () => number) => void;
 
@@ -51,6 +52,7 @@ export const TEX = {
     }),
 
   plasterWhite: () =>
+    surfaceTexture('plasterWhite') ??
     make('plasterWhite', 32, (px, rnd) => {
       px(0, 0, 32, 32, '#f4f1ea');
       for (let i = 0; i < 46; i++) px(Math.floor(rnd() * 32), Math.floor(rnd() * 32), 1, 1, rnd() > 0.5 ? '#e2ddd2' : '#fbf9f4');
@@ -66,6 +68,7 @@ export const TEX = {
         }
     }),
   brick: () =>
+    surfaceTexture('brick') ??
     make('brick', 32, (px, rnd) => {
       px(0, 0, 32, 32, '#b5583d');
       for (let row = 0; row < 8; row++) {
@@ -75,6 +78,7 @@ export const TEX = {
       }
     }),
   bamboo: () =>
+    surfaceTexture('bamboo') ??
     make('bamboo', 16, (px) => {
       px(0, 0, 16, 16, '#d8bc7c');
       for (let y = 0; y < 16; y += 4)
@@ -86,6 +90,7 @@ export const TEX = {
         }
     }),
   roofGray: () =>
+    surfaceTexture('roofGray') ??
     make('roofGray', 32, (px) => {
       px(0, 0, 32, 32, '#d6d6d6');
       for (let row = 0; row < 4; row++) {
@@ -96,6 +101,7 @@ export const TEX = {
       }
     }),
   zinc: () =>
+    surfaceTexture('zinc') ??
     make('zinc', 16, (px, rnd) => {
       px(0, 0, 16, 16, '#a9b0b5');
       for (let x = 0; x < 16; x += 4) {
@@ -106,6 +112,7 @@ export const TEX = {
     }),
 
   planks: () =>
+    surfaceTexture('planks') ??
     make('planks', 32, (px, rnd) => {
       for (let row = 0; row < 4; row++) {
         const base = ['#b07a46', '#a46f3e', '#ba8650', '#a8723f'][row] ?? '#b07a46';
@@ -118,11 +125,13 @@ export const TEX = {
       }
     }),
   plaster: () =>
+    surfaceTexture('plaster') ??
     make('plaster', 32, (px, rnd) => {
       px(0, 0, 32, 32, '#f1e3c4');
       for (let i = 0; i < 40; i++) px(Math.floor(rnd() * 32), Math.floor(rnd() * 32), 1, 1, rnd() > 0.5 ? '#e3d1ab' : '#f8eed6');
     }),
   roofTiles: () =>
+    surfaceTexture('roofTiles') ??
     make('roof', 32, (px) => {
       px(0, 0, 32, 32, '#c9473d');
       for (let row = 0; row < 4; row++) {
@@ -133,6 +142,7 @@ export const TEX = {
       }
     }),
   stone: () =>
+    surfaceTexture('stone') ??
     make('stone', 32, (px, rnd) => {
       px(0, 0, 32, 32, '#7e7a86');
       for (let row = 0; row < 4; row++)
@@ -173,6 +183,7 @@ export const TEX = {
       for (let i = 0; i < 10; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 12), 1, 4, '#5e3820');
     }),
   rock: () =>
+    surfaceTexture('rock') ??
     make('rock', 32, (px, rnd) => {
       px(0, 0, 32, 32, '#8f8b86');
       for (let i = 0; i < 90; i++)
@@ -191,17 +202,20 @@ export const TEX = {
         px(Math.floor(rnd() * 31), Math.floor(rnd() * 31), 2, 2, ['#2c6b37', '#58a85e', '#357a40'][i % 3] ?? '#2c6b37');
     }),
   grass: () =>
+    surfaceTexture('grass') ??
     make('grass', 16, (px, rnd) => {
       px(0, 0, 16, 16, '#6fb35f');
       for (let i = 0; i < 22; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1, i % 2 ? '#58994d' : '#8fcc72');
     }),
   soil: () =>
+    surfaceTexture('soil') ??
     make('soil', 16, (px, rnd) => {
       px(0, 0, 16, 16, '#7a4a2a');
       for (let y = 2; y < 16; y += 5) px(0, y, 16, 2, '#5e3820');
       for (let i = 0; i < 12; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1, '#94603a');
     }),
   asphalt: () =>
+    surfaceTexture('asphalt') ??
     make('asphalt', 64, (px, rnd) => {
       const r = (n: number) => Math.floor(rnd() * n);
       px(0, 0, 64, 64, '#5e5c59');
@@ -246,6 +260,7 @@ export const TEX = {
       }
     }),
   curb: () =>
+    surfaceTexture('curb') ??
     make('curb', 16, (px, rnd) => {
       px(0, 0, 8, 16, '#2f2f33');
       px(8, 0, 8, 16, '#e9e5da');
@@ -256,6 +271,7 @@ export const TEX = {
       px(0, 15, 16, 1, '#00000040');
     }),
   paving: () =>
+    surfaceTexture('paving') ??
     make('paving', 16, (px, rnd) => {
       px(0, 0, 16, 16, '#b9aea0');
       for (const r of [0, 8]) {

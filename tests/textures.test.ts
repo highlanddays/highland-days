@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND, GROUND_LAYERS } from '../src/config/ground';
 import { fbm, valueNoise, voronoi } from '../scripts/textures/noise';
-import { grayscale, normalFromHeight, paintLayer } from '../scripts/textures/paint';
+import { grayscale, normalFromHeight, paintLayer, paintWith } from '../scripts/textures/paint';
+import { SURFACE_PAINTERS } from '../scripts/textures/surfaces';
+import { SURFACE_NAMES } from '../src/config/surfaces';
 
 describe('noise periodik (tekstur bisa diulang tanpa sambungan)', () => {
   it('valueNoise, fbm & voronoi berulang tepat di periodenya', () => {
@@ -53,4 +55,29 @@ describe('lukisan tekstur tanah', () => {
     expect(GROUND_LAYERS.length).toBeGreaterThan(10);
     expect(GROUND.size % 64).toBe(0);
   });
+});
+
+describe('pustaka permukaan prop & bangunan', () => {
+  const size = 64;
+  it('setiap nama permukaan punya pelukis', () => {
+    for (const n of SURFACE_NAMES) expect(SURFACE_PAINTERS[n]).toBeDefined();
+  });
+  it.each(SURFACE_NAMES)(
+    '%s: bisa diulang tanpa sambungan',
+    (name) => {
+      const { albedo } = paintWith(SURFACE_PAINTERS[name], size);
+      const px = (x: number, y: number) => {
+        const i = (y * size + x) * 4;
+        return (albedo[i] ?? 0) + (albedo[i + 1] ?? 0) + (albedo[i + 2] ?? 0);
+      };
+      let seam = 0;
+      let inner = 0;
+      for (let i = 0; i < size; i++) {
+        seam += Math.abs(px(size - 1, i) - px(0, i)) + Math.abs(px(i, size - 1) - px(i, 0));
+        inner += Math.abs(px(size / 2 - 1, i) - px(size / 2, i)) + Math.abs(px(i, size / 2 - 1) - px(i, size / 2));
+      }
+      expect(seam).toBeLessThan(inner * 1.6 + size * 6);
+    },
+    60_000,
+  );
 });
