@@ -35,7 +35,13 @@ export function flowField(area: Surface, options: FlowOptions = {}): FlowField {
   const { speed = WATER.flow.speed, steep = WATER.flow.steep, smoothing = WATER.flow.smoothing } = options;
   const { width: W, height: H } = area;
   const size = W * H;
-  const field: FlowField = { width: W, height: H, x: new Float32Array(size), z: new Float32Array(size), body: new Int32Array(size).fill(-1) };
+  const field: FlowField = {
+    width: W,
+    height: H,
+    x: new Float32Array(size),
+    z: new Float32Array(size),
+    body: new Int32Array(size).fill(-1),
+  };
   const level = (i: number) => area.heights[i] ?? 0;
   const isWater = (i: number) => area.terrain[i] === 'water';
   const around = (i: number, steps: readonly (readonly [number, number])[]) => {

@@ -63,7 +63,8 @@ test('snapshot pemain terendam & basah di air dangkal', async ({ game: { page } 
   await expect(page).toHaveScreenshot('air-terendam-basah.png');
 });
 
-const surface = (page: Page, x?: number, z?: number) => page.evaluate(([px, pz]) => window.__BB__?.waterSurface(px, pz) ?? null, [x, z] as const);
+const surface = (page: Page, x?: number, z?: number) =>
+  page.evaluate(([px, pz]) => window.__BB__?.waterSurface(px, pz) ?? null, [x, z] as const);
 
 test('air sungai mengalir searah arus (hulu → hilir), kolam taman tetap tenang', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('lembang'));

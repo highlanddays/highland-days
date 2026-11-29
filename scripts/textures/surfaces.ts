@@ -94,21 +94,23 @@ const WAVES = [
   [2, 6, 0.25],
 ] as const;
 
-const ripples = (seed: number): Painter => (u, v) => {
-  const warp = (fbm(u, v, 3, 3, seed + 1) - 0.5) * 2.4;
-  let wave = 0;
-  let total = 0;
-  WAVES.forEach(([kx, ky, a], i) => {
-    const phase = hash2(i, 3, seed) * Math.PI * 2;
-    const s = 0.5 + 0.5 * Math.sin(Math.PI * 2 * (kx * u + ky * v) + phase + warp * (1 + i * 0.3));
-    wave += a * s * s;
-    total += a;
-  });
-  const chop = fbm(u, v, 12, 3, seed + 8);
-  const froth = smoothstep(0.56, 0.78, fbm(u + warp * 0.05, v, 6, 3, seed + 13));
-  const foam = Math.round(clamp01(froth * (0.7 + 0.3 * chop)) * 255);
-  return { color: [foam, foam, foam], height: (wave / total) * 0.85 + chop * 0.15, rough: 0.08 };
-};
+const ripples =
+  (seed: number): Painter =>
+  (u, v) => {
+    const warp = (fbm(u, v, 3, 3, seed + 1) - 0.5) * 2.4;
+    let wave = 0;
+    let total = 0;
+    WAVES.forEach(([kx, ky, a], i) => {
+      const phase = hash2(i, 3, seed) * Math.PI * 2;
+      const s = 0.5 + 0.5 * Math.sin(Math.PI * 2 * (kx * u + ky * v) + phase + warp * (1 + i * 0.3));
+      wave += a * s * s;
+      total += a;
+    });
+    const chop = fbm(u, v, 12, 3, seed + 8);
+    const froth = smoothstep(0.56, 0.78, fbm(u + warp * 0.05, v, 6, 3, seed + 13));
+    const foam = Math.round(clamp01(froth * (0.7 + 0.3 * chop)) * 255);
+    return { color: [foam, foam, foam], height: (wave / total) * 0.85 + chop * 0.15, rough: 0.08 };
+  };
 
 export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   planks: GROUND_PAINTERS.wood_floor,
