@@ -39,6 +39,8 @@ Setiap aset pihak ketiga **wajib** dicatat di sini (lihat `docs/42-aset-lisensi.
 |---|---|---|---|
 | Pixelify Sans (`public/assets/fonts/pixelify-sans-400.woff2`, `-700.woff2`) | Copyright 2021 The Pixelify Sans Project Authors | https://github.com/eifetx/Pixelify-Sans · file woff2 subset latin dari https://fontsource.org/fonts/pixelify-sans | SIL OFL 1.1 (`public/assets/licenses/OFL-PixelifySans.txt`) |
 | Press Start 2P (`public/assets/fonts/press-start-2p-400.woff2`) | Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), Reserved Font Name "Press Start 2P" | https://fonts.google.com/specimen/Press+Start+2P · file woff2 subset latin dari https://fontsource.org/fonts/press-start-2p | SIL OFL 1.1 (`public/assets/licenses/OFL-PressStart2P.txt`) |
+| Nunito (`public/assets/fonts/nunito-400.woff2`, `-700`, `-800`) | Copyright 2014 The Nunito Project Authors | https://github.com/googlefonts/nunito · file woff2 subset latin dari https://fontsource.org/fonts/nunito | SIL OFL 1.1 (`public/assets/licenses/OFL-Nunito.txt`) |
+| Fredoka (`public/assets/fonts/fredoka-500.woff2`, `-600`, `-700`) | Copyright 2016 The Fredoka Project Authors | https://github.com/hafontia/Fredoka-One · file woff2 subset latin dari https://fontsource.org/fonts/fredoka | SIL OFL 1.1 (`public/assets/licenses/OFL-Fredoka.txt`) |
 
 ## Library
 Library open source mengikuti lisensi masing-masing (lihat `package.json` dan `node_modules/<paket>/LICENSE`). Yang dibundel ke game: Three.js (MIT), Preact (MIT), zod (MIT), Immer (MIT), idb-keyval (Apache-2.0), EasyStar.js (MIT), supabase-js (MIT).

@@ -89,3 +89,27 @@ test('logo tetap emas & terbaca saat animasi berjalan (bukan hanya saat gerak di
   }, shot);
   expect(gold).toBeGreaterThan(0.12);
 });
+
+test('font UI bersih: teks Nunito, judul Fredoka, font pixel hanya untuk logo & aksen', async ({ game: { page } }) => {
+  await page.evaluate(() => document.fonts.ready);
+  const fonts = await page.evaluate(async () => {
+    await Promise.all([document.fonts.load('400 16px Nunito'), document.fonts.load('600 16px Fredoka')]);
+    const family = (selector: string) => {
+      const el = document.querySelector(selector);
+      return el ? getComputedStyle(el).fontFamily : null;
+    };
+    return {
+      loaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')),
+      ui: family('#ui'),
+      logo: family('.logo-word'),
+      smoothing: getComputedStyle(document.querySelector('#ui') ?? document.body).getPropertyValue('-webkit-font-smoothing'),
+    };
+  });
+  expect(fonts.loaded).toEqual(expect.arrayContaining(['Nunito', 'Fredoka']));
+  expect(fonts.ui).toMatch(/^"?Nunito/);
+  expect(fonts.logo).toMatch(/Pixelify Sans/);
+  expect(fonts.smoothing).toBe('antialiased');
+  await page.locator('.settings-button').click();
+  const title = await page.locator('.settings-title').evaluate((el) => getComputedStyle(el).fontFamily);
+  expect(title).toMatch(/^"?Fredoka/);
+});

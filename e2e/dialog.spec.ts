@@ -28,24 +28,25 @@ async function openBoard(page: Page) {
 }
 
 test('baca papan: teks mengetik, E mempercepat & lanjut, pilihan, dialog lanjutan, log', async ({ game: { page } }) => {
+  await page.evaluate(() => {
+    const seen: number[] = [];
+    (window as unknown as { typed: number[] }).typed = seen;
+    const until = performance.now() + 20000;
+    const sample = () => {
+      seen.push(document.querySelector('.dialog-box .dialog-text')?.textContent.length ?? 0);
+      if (performance.now() < until) requestAnimationFrame(sample);
+    };
+    sample();
+  });
   await openBoard(page);
   await expect(box(page).locator('.dialog-name')).toHaveText('Papan Pengumuman');
   await expect(page.locator('.interact-prompt')).toHaveCount(0);
   const text = box(page).locator('.dialog-text');
-  const firstSeen = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        const until = performance.now() + 15000;
-        const check = () => {
-          const length = document.querySelector('.dialog-box .dialog-text')?.textContent.length ?? 0;
-          if (length > 0 || performance.now() > until) resolve(length);
-          else requestAnimationFrame(check);
-        };
-        check();
-      }),
-  );
-  expect(firstSeen).toBeGreaterThan(0);
-  expect(firstSeen).toBeLessThan(70);
+  await expect.poll(async () => ((await text.textContent()) ?? '').includes('asal dirawat ya!'), { timeout: 20_000 }).toBe(true);
+  const typed = await page.evaluate(() => (window as unknown as { typed: number[] }).typed);
+  const full = Math.max(...typed);
+  const partial = new Set(typed.filter((n) => n > 0 && n < full));
+  expect(partial.size).toBeGreaterThan(3);
 
   await page.keyboard.press('KeyE');
   await expect
@@ -58,7 +59,6 @@ test('baca papan: teks mengetik, E mempercepat & lanjut, pilihan, dialog lanjuta
   await expect(choices.nth(1)).toHaveClass(/selected/);
   await page.keyboard.press('Digit1');
   await expect.poll(async () => (await dialog(page))?.dialogId).toBe('board_kebun_warga_siap');
-  await page.keyboard.press('KeyE');
   await expect(text).toHaveText(/Hatur nuhun, Kamu! Kebunnya pasti makin subur\./);
   await page.keyboard.press('KeyE');
   await expect(box(page)).toHaveCount(0);

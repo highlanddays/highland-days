@@ -1,4 +1,40 @@
 @font-face {
+  font-family: 'Nunito';
+  src: url('/assets/fonts/nunito-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito';
+  src: url('/assets/fonts/nunito-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nunito';
+  src: url('/assets/fonts/nunito-800.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('/assets/fonts/fredoka-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('/assets/fonts/fredoka-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fredoka';
+  src: url('/assets/fonts/fredoka-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
   font-family: 'Pixelify Sans';
   src: url('/assets/fonts/pixelify-sans-400.woff2') format('woff2');
   font-weight: 400;
@@ -26,11 +62,13 @@
   --color-wood-dark: #5c3a22;
   --color-strawberry: #d9465b;
   --color-leaf: #4f8f4a;
-  --font-body: 'Pixelify Sans', system-ui, sans-serif;
-  --font-title: 'Press Start 2P', monospace;
-  --text-s: calc(var(--px) * 8);
-  --text-m: calc(var(--px) * 10);
-  --text-l: calc(var(--px) * 12);
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-title: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-pixel: 'Pixelify Sans', system-ui, sans-serif;
+  --font-pixel-title: 'Press Start 2P', monospace;
+  --text-s: calc(var(--px) * 9);
+  --text-m: calc(var(--px) * 11);
+  --text-l: calc(var(--px) * 13);
   --dur-fast: 120ms;
   --dur-base: 180ms;
 }
@@ -45,9 +83,8 @@
   font-size: var(--text-m);
   line-height: 1.25;
   color: var(--color-ink);
-  -webkit-font-smoothing: none;
-  font-smooth: never;
-  text-rendering: optimizeSpeed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .ui-root {
@@ -91,7 +128,7 @@
   background: var(--color-wood-dark);
   color: var(--color-cream);
   text-align: center;
-  font-family: var(--font-title);
+  font-family: var(--font-pixel-title);
   font-size: var(--text-s);
 }
 
@@ -126,7 +163,8 @@
   outline-offset: calc(var(--px) * -5);
   color: var(--color-cream);
   font-family: var(--font-title);
-  font-size: calc(var(--px) * 22);
+  font-size: calc(var(--px) * 28);
+  font-weight: 600;
 }
 
 .dialog-body {
@@ -136,7 +174,8 @@
 
 .dialog-name {
   font-family: var(--font-title);
-  font-size: var(--text-s);
+  font-size: var(--text-l);
+  font-weight: 600;
   color: var(--color-wood-dark);
   margin-bottom: calc(var(--px) * 4);
 }
@@ -227,8 +266,8 @@
 
 .travel-place {
   font-family: var(--font-title);
-  font-size: calc(var(--px) * 18);
-  font-weight: 400;
+  font-size: calc(var(--px) * 26);
+  font-weight: 600;
   line-height: 1;
   padding-bottom: calc(var(--px) * 6);
   border-bottom: calc(var(--px) * 2) solid var(--color-strawberry);
@@ -352,7 +391,7 @@
 .logo-word {
   display: flex;
   justify-content: center;
-  font-family: var(--font-body);
+  font-family: var(--font-pixel);
   font-weight: 700;
   font-size: calc(var(--px) * 58);
   line-height: 1;
@@ -431,7 +470,7 @@
   position: relative;
   display: inline-block;
   padding: calc(var(--px) * 6) calc(var(--px) * 16) calc(var(--px) * 5);
-  font-family: var(--font-title);
+  font-family: var(--font-pixel-title);
   font-size: calc(var(--px) * 13);
   line-height: 1;
   letter-spacing: calc(var(--px) * 3);
@@ -643,7 +682,8 @@
 .settings-title {
   margin: 0 0 calc(var(--px) * 8);
   font-family: var(--font-title);
-  font-size: var(--text-s);
+  font-size: var(--text-l);
+  font-weight: 600;
   color: var(--color-wood-dark);
 }
 
@@ -758,7 +798,7 @@
   }
 
   .settings-title {
-    font-size: var(--text-m);
+    font-size: calc(var(--px) * 15);
   }
 
   .settings-choice,
@@ -831,7 +871,8 @@
 .controls-title {
   margin: 0 0 calc(var(--px) * 4);
   font-family: var(--font-title);
-  font-size: var(--text-s);
+  font-size: var(--text-l);
+  font-weight: 600;
   color: var(--color-wood-dark);
 }
 
@@ -937,7 +978,8 @@
 .rotate-title {
   margin: 0;
   font-family: var(--font-title);
-  font-size: 16px;
+  font-size: 20px;
+  font-weight: 600;
 }
 .rotate-body {
   margin: 0;
