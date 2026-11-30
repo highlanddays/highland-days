@@ -27,8 +27,10 @@
     "textures": "node scripts/textures/build.ts",
     "build:test": "vite build --mode test --outDir dist-test",
     "e2e": "playwright test",
+    "e2e:desktop": "playwright test --project=desktop",
     "e2e:update": "playwright test --update-snapshots",
-    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e"
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e:desktop",
+    "verify:full": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
