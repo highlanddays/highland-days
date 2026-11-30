@@ -13,10 +13,10 @@ test('curug Lembang: dua air terjun terbangun tanpa error', async ({ game: { pag
 test('sungai di dataran atas: bisa diarungi, tapi tidak bisa ikut jatuh lewat tebing air terjun', async ({ game: { page } }) => {
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('lembang');
-    window.__BB__?.placePlayer(14.6, 5.2, 's');
+    window.__BB__?.placePlayer(14.6, 6.75, 's');
   });
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(true);
-  const ground = await page.evaluate(() => window.__BB__?.ground(14.6, 5.2) ?? null);
+  const ground = await page.evaluate(() => window.__BB__?.ground(14.6, 6.75) ?? null);
   expect(ground).toBeGreaterThan(0.3);
   await page.keyboard.down('KeyS');
   await expect.poll(async () => (await player(page))?.y ?? 0, { timeout: 15_000 }).toBeGreaterThan(7.3);

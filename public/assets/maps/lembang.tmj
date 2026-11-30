@@ -5338,7 +5338,7 @@
      "id": 34,
      "name": "",
      "x": 214.4,
-     "y": 103.67999999999999,
+     "y": 100.48,
      "width": 51.2,
      "height": 1.92,
      "rotation": 0,
@@ -6677,7 +6677,7 @@
      "x": 214.4,
      "y": 80,
      "width": 51.2,
-     "height": 25.6,
+     "height": 22.4,
      "rotation": 0,
      "visible": true,
      "properties": [

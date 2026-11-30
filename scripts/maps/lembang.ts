@@ -100,7 +100,7 @@ m.building(
     { targetArea: 'kandang_sapi', targetSpawn: 'pintu', doorX: -0.5 },
   );
 
-m.bridge(24.6, 18, 2.8, 2, 'wood').bridge(13.4, 5, 3.2, 1.6, 'wood');
+m.bridge(24.6, 18, 2.8, 2, 'wood').bridge(13.4, 5, 3.2, 1.4, 'wood');
 m.prop('stairs', 22, 4, { w: 2, d: 2, dir: 'w', rise: 1 })
   .prop('stairs', 10.5, 5, { w: 2, d: 2, dir: 'n', rise: 1 })
   .prop('stairs', 30, 9, { w: 2, d: 2, dir: 'n', rise: 1 })
