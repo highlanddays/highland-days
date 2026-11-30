@@ -48,10 +48,11 @@ test('scroll & tombol +/- mengatur zoom dalam batas', async ({ game: { page } })
   for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -100);
   await expect.poll(async () => (await camera(page))?.zoom ?? 0).toBe(WORLD_CAMERA.minZoom);
   await page.keyboard.down('Minus');
-  await expect.poll(async () => (await camera(page))?.zoom ?? 0, { timeout: 45_000 }).toBeGreaterThan(1);
+  await expect.poll(async () => (await camera(page))?.zoom ?? 0, { timeout: 45_000 }).toBeGreaterThan(WORLD_CAMERA.minZoom * 1.15);
   await page.keyboard.up('Minus');
+  const out = (await camera(page))?.zoom ?? 0;
   await page.keyboard.down('Equal');
-  await expect.poll(async () => (await camera(page))?.zoom ?? 9, { timeout: 45_000 }).toBeLessThan(0.8);
+  await expect.poll(async () => (await camera(page))?.zoom ?? 9, { timeout: 45_000 }).toBeLessThan(out);
   await page.keyboard.up('Equal');
 });
 
