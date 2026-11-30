@@ -1,5 +1,5 @@
 import { HEIGHT_STEP, WATER } from '../../config/world';
-import { RAMP_DIRS, tileIndex, tileLevel, type AreaData, type MapObject, type RampDir } from '../map/logic';
+import { RAMP_DIRS, tileIndex, type AreaData, type MapObject, type RampDir } from '../map/logic';
 
 export interface Waterfall {
   dir: RampDir;
@@ -115,59 +115,4 @@ export function exitRect(e: Exit, area: Pick<AreaData, 'width' | 'height'>, marg
     case 'e':
       return { x: area.width, z: e.from, w: margin, d: span };
   }
-}
-
-function cut(strip: Rect2, gaps: Rect2[], alongX: boolean): Rect2[] {
-  const [a0, a1] = alongX ? [strip.x, strip.x + strip.w] : [strip.z, strip.z + strip.d];
-  const holes = gaps
-    .map((g): [number, number] => (alongX ? [g.x, g.x + g.w] : [g.z, g.z + g.d]))
-    .filter(([s, e]) => e > a0 && s < a1)
-    .sort((p, q) => p[0] - q[0]);
-  const out: Rect2[] = [];
-  let at = a0;
-  const end: [number, number] = [a1, a1];
-  for (const [s, e] of [...holes, end]) {
-    if (s > at) out.push(alongX ? { ...strip, x: at, w: s - at } : { ...strip, z: at, d: s - at });
-    at = Math.max(at, e);
-  }
-  return out;
-}
-
-export function skirtLayout(area: Surface, margin: number): { grass: Rect2[]; beds: Rect2[] } {
-  const { width: W, height: H } = area;
-  const beds = riverExits(area).map((e) => exitRect(e, area, margin));
-  const of = (side: Side) => beds.filter((_, i) => riverExits(area)[i]?.side === side);
-  const grass = [
-    ...cut({ x: -margin, z: -margin, w: W + margin * 2, d: margin }, of('n'), true),
-    ...cut({ x: -margin, z: H, w: W + margin * 2, d: margin }, of('s'), true),
-    ...cut({ x: -margin, z: 0, w: margin, d: H }, of('w'), false),
-    ...cut({ x: W, z: 0, w: margin, d: H }, of('e'), false),
-  ];
-  return { grass, beds };
-}
-
-export interface EdgeWall {
-  side: Side;
-  from: number;
-  to: number;
-  height: number;
-}
-
-export function edgeWalls(area: Surface): EdgeWall[] {
-  const { width: W, height: H } = area;
-  const out: EdgeWall[] = [];
-  const scan = (side: Side, length: number, at: (i: number) => number) => {
-    let start = 0;
-    for (let i = 1; i <= length; i++) {
-      const prev = at(start);
-      if (i < length && at(i) === prev) continue;
-      if (prev > 0) out.push({ side, from: start, to: i, height: prev });
-      start = i;
-    }
-  };
-  scan('n', W, (x) => tileLevel(area, x, 0));
-  scan('s', W, (x) => tileLevel(area, x, H - 1));
-  scan('w', H, (y) => tileLevel(area, 0, y));
-  scan('e', H, (y) => tileLevel(area, W - 1, y));
-  return out;
 }

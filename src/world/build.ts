@@ -10,21 +10,18 @@ import {
   type MeshStandardMaterial,
   PlaneGeometry,
   type Material,
-  type Texture,
 } from 'three';
-import { bendablePlane } from '../render/segments';
-import { OCCLUSION, WATER, WATER_DEPTH, WORLD_SKIRT } from '../config/world';
-import { edgeWalls, skirtLayout } from './water/logic';
+import { OCCLUSION, WORLD_SKIRT } from '../config/world';
 import { mergeStatic } from '../render/merge';
 
-const MERGED = ['prop:', 'road', 'bridge:', 'skirt'] as const;
+const MERGED = ['prop:', 'road', 'bridge:'] as const;
 import { bridgesOf, elevation, isBlocked, type AreaData } from './map/logic';
-import { buildTerrain, buildWater, scatterTufts, tileHash } from './map/terrain';
+import { buildTerrain, buildWater, scatterTufts, tileHash, type TerrainMesh } from './map/terrain';
+import { buildSkirt } from './map/skirt';
 import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
 import { PROP_FACTORIES, isPropModel } from './props/registry';
 import { TEX } from './props/textures';
-import { textured } from './props/kit';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
 import { groundMaterial, type GroundTextures } from '../render/ground';
@@ -41,8 +38,7 @@ function sharedGround(textures: GroundTextures): MeshStandardMaterial {
   return groundShared.material;
 }
 
-export function terrainMesh(area: AreaData, ground: GroundTextures): Mesh {
-  const data = buildTerrain(area);
+function groundMesh(data: TerrainMesh, ground: GroundTextures, name: string): Mesh {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
   geometry.setAttribute('normal', new Float32BufferAttribute(data.normals, 3));
@@ -53,10 +49,14 @@ export function terrainMesh(area: AreaData, ground: GroundTextures): Mesh {
   geometry.setIndex(data.indices);
   geometry.computeBoundingSphere();
   const mesh = new Mesh(geometry, sharedGround(ground));
-  mesh.name = 'terrain';
+  mesh.name = name;
   mesh.receiveShadow = true;
   return mesh;
 }
+
+export const terrainMesh = (area: AreaData, ground: GroundTextures): Mesh => groundMesh(buildTerrain(area), ground, 'terrain');
+
+export const skirtMesh = (area: AreaData, ground: GroundTextures): Mesh => groundMesh(buildSkirt(area), ground, 'terrain-skirt');
 
 export function waterMesh(area: AreaData): Mesh | null {
   const data = buildWater(area, area.settings.interior === true ? 0 : WORLD_SKIRT);
@@ -95,47 +95,6 @@ export function tuftMesh(area: AreaData): InstancedMesh | null {
   return mesh;
 }
 
-export function skirt(area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'>, margin = WORLD_SKIRT): Group {
-  const g = new Group();
-  g.name = 'skirt';
-  const { grass, beds } = skirtLayout(area, margin);
-  const flat = (r: { x: number; z: number; w: number; d: number }, y: number, map: Texture) => {
-    const plane = new Mesh(bendablePlane(r.w, r.d), textured(map, r.w, r.d));
-    plane.rotation.x = -Math.PI / 2;
-    plane.position.set(r.x + r.w / 2, y, r.z + r.d / 2);
-    return plane;
-  };
-  for (const r of grass) g.add(flat(r, 0, TEX.grass()));
-  for (const w of edgeWalls(area)) {
-    const length = w.to - w.from;
-    const wall = new Mesh(bendablePlane(length, w.height), textured(TEX.rock(), length, w.height, undefined, DoubleSide));
-    const mid = (w.from + w.to) / 2;
-    if (w.side === 'n' || w.side === 's') wall.position.set(mid, w.height / 2, w.side === 'n' ? 0 : area.height);
-    else {
-      wall.rotation.y = Math.PI / 2;
-      wall.position.set(w.side === 'w' ? 0 : area.width, w.height / 2, mid);
-    }
-    g.add(wall);
-  }
-  for (const b of beds) {
-    const bed = flat(b, -WATER_DEPTH, TEX.soil());
-    bed.material = new MeshLambertMaterial({ color: WATER.bed });
-    g.add(bed);
-    const alongX = b.w > b.d;
-    for (const side of [0, 1]) {
-      const length = alongX ? b.w : b.d;
-      const wall = new Mesh(bendablePlane(length, WATER_DEPTH), textured(TEX.soil(), length, WATER_DEPTH, undefined, DoubleSide));
-      if (alongX) wall.position.set(b.x + b.w / 2, -WATER_DEPTH / 2, b.z + side * b.d);
-      else {
-        wall.rotation.y = Math.PI / 2;
-        wall.position.set(b.x + side * b.w, -WATER_DEPTH / 2, b.z + b.d / 2);
-      }
-      g.add(wall);
-    }
-  }
-  return g;
-}
-
 export const preloadArea = (area: AreaData): Promise<void> =>
   preloadAssets(assetsFor(area.objects.filter((o) => o.kind === 'prop').map((o) => o.props.model)));
 
@@ -145,11 +104,7 @@ export function buildArea(area: AreaData, ground: GroundTextures): Group {
   root.add(terrainMesh(area, ground));
   const outdoor = area.settings.interior !== true;
   if (outdoor) {
-    const s = skirt(area);
-    s.traverse((n) => {
-      n.receiveShadow = true;
-    });
-    root.add(s);
+    root.add(skirtMesh(area, ground));
     const tufts = tuftMesh(area);
     if (tufts) root.add(tufts);
   }

@@ -143,7 +143,22 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     terrain: () => {
       const node = world.world.scene.getObjectByName('terrain');
       const material = node && 'material' in node ? (node.material as { name?: string; userData?: Record<string, unknown> }) : null;
-      return { material: material?.name ?? null, layers: Number(material?.userData?.layers ?? 0), climb: world.climbNow() };
+      let meshes = 0;
+      let triangles = 0;
+      world.world.scene.traverse((n) => {
+        if (!(n instanceof Mesh) || (n.material as Material).name !== 'ground') return;
+        meshes++;
+        triangles += ((n.geometry as BufferGeometry).index?.count ?? 0) / 3;
+      });
+      const skirt = world.world.scene.getObjectByName('terrain-skirt');
+      return {
+        material: material?.name ?? null,
+        layers: Number(material?.userData?.layers ?? 0),
+        climb: world.climbNow(),
+        meshes,
+        triangles,
+        skirt: skirt instanceof Mesh ? (skirt.material as Material).name : null,
+      };
     },
     lighting: () => {
       const light = world.environment.light;

@@ -192,7 +192,7 @@ function hillHeight(area: Surface, x: number, y: number): number {
 const FLAT_TERRAIN = new Set<string>(TERRAIN_SHAPE.flatTerrain);
 const FLAT_KINDS = new Set<string>(TERRAIN_SHAPE.flatKinds);
 
-export function flatTiles(area: Ground): Uint8Array {
+export function flatTiles(area: Ground, collisions = true): Uint8Array {
   const flat = new Uint8Array(area.width * area.height);
   area.terrain.forEach((t, i) => {
     if (FLAT_TERRAIN.has(t)) flat[i] = 1;
@@ -203,7 +203,7 @@ export function flatTiles(area: Ground): Uint8Array {
       for (let tx = Math.max(0, Math.floor(r.x - m)); tx < Math.min(area.width, Math.ceil(r.x + r.w + m)); tx++)
         flat[ty * area.width + tx] = 1;
   };
-  for (const r of area.collisions ?? []) mark(r);
+  if (collisions) for (const r of area.collisions ?? []) mark(r);
   for (const o of area.objects) if (FLAT_KINDS.has(o.kind) || (o.kind === 'prop' && o.props.model === 'stairs')) mark(o);
   return flat;
 }
@@ -216,7 +216,7 @@ export function reliefOf(area: Ground): Relief | null {
   return { large: { amp: large.amp * k, size: large.size }, small: { amp: small.amp * k, size: small.size }, falloff };
 }
 
-function seedOf(id: string): number {
+export function seedOf(id: string): number {
   let h = 7;
   for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
   return h;

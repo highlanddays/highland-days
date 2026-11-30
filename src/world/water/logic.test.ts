@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HEIGHT_STEP, WATER, WATER_DEPTH } from '../../config/world';
+import { HEIGHT_STEP, WATER } from '../../config/world';
 import type { AreaData, MapObject } from '../map/logic';
-import { edgeWalls, foamPuffs, riverExits, ringPhase, skirtLayout, waterSurface, waterfallOf, waterfallsOf } from './logic';
+import { foamPuffs, riverExits, ringPhase, waterSurface, waterfallOf, waterfallsOf } from './logic';
 
 const W = 6;
 const H = 8;
@@ -123,35 +123,5 @@ describe('sungai tidak buntu: keluar peta lewat tepi', () => {
     const a = area();
     expect(riverExits(a).filter((e) => e.side === 'n')).toEqual([]);
     expect(riverExits(a).filter((e) => e.side === 's')).toEqual([{ side: 's', from: 2, to: 4 }]);
-  });
-
-  it('rumput di luar peta diberi celah selebar sungai; celah diisi alur sungai sepanjang margin', () => {
-    const a = flat(6, 4, [
-      [0, 1],
-      [0, 2],
-    ]);
-    const { grass, beds } = skirtLayout(a, 10);
-    expect(beds).toEqual([{ x: -10, z: 1, w: 10, d: 2 }]);
-    const west = grass.filter((g) => g.x === -10 && g.z >= 0 && g.z < 4);
-    expect(west).toEqual([
-      { x: -10, z: 0, w: 10, d: 1 },
-      { x: -10, z: 3, w: 10, d: 1 },
-    ]);
-    const area2 = (r: { w: number; d: number }) => r.w * r.d;
-    const total = (6 + 20) * (4 + 20) - 6 * 4;
-    expect(grass.reduce((s, g) => s + area2(g), 0) + beds.reduce((s, b) => s + area2(b), 0)).toBeCloseTo(total);
-  });
-});
-
-describe('dinding tepi peta untuk dataran tinggi (tidak tembus langit)', () => {
-  it('petak tinggi di tepi peta diberi dinding setinggi petaknya, dikelompokkan per tinggi', () => {
-    const walls = edgeWalls(area());
-    expect(walls.filter((w) => w.side === 'w')).toEqual([{ side: 'w', from: 0, to: 4, height: HEIGHT_STEP }]);
-    expect(walls.filter((w) => w.side === 'n')).toEqual([
-      { side: 'n', from: 0, to: 2, height: HEIGHT_STEP },
-      { side: 'n', from: 2, to: 4, height: expect.closeTo(HEIGHT_STEP - WATER_DEPTH) as number },
-      { side: 'n', from: 4, to: 6, height: HEIGHT_STEP },
-    ]);
-    expect(walls.filter((w) => w.side === 's')).toEqual([]);
   });
 });

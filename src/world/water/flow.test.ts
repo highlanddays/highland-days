@@ -1,3 +1,4 @@
+import { GRAPHICS } from '../../config/graphics';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../../config/world';
 import { buildWater } from '../map/terrain';
@@ -72,5 +73,20 @@ describe('medan arus air (sungai mengalir, kolam diam)', () => {
     const water = buildWater(area, 4);
     const skirt = water.flows.slice(0, 8 * 2);
     expect(skirt.some((v) => v !== 0)).toBe(true);
+  });
+
+  it('air muara di luar peta dipecah per langkah lengkung dunia (tidak tenggelam di bawah dasar alur)', () => {
+    const water = buildWater(grid(['.00.', '.00.', '.00.']), 40);
+    const xs = new Set<number>();
+    const zs: number[] = [];
+    for (let v = 0; v < water.positions.length / 3; v++)
+      if ((water.positions[v * 3 + 2] ?? 0) < 0) {
+        xs.add(water.positions[v * 3] ?? 0);
+        zs.push(water.positions[v * 3 + 2] ?? 0);
+      }
+    const steps = [...new Set(zs)].sort((a, b) => a - b);
+    expect(steps[0]).toBe(-40);
+    for (let i = 1; i < steps.length; i++) expect((steps[i] ?? 0) - (steps[i - 1] ?? 0)).toBeLessThanOrEqual(GRAPHICS.curve.step);
+    expect([...xs].sort()).toEqual([1, 3]);
   });
 });

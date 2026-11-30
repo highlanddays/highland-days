@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { HEIGHT_STEP, TERRAIN_LOOK, WATER, WATER_DEPTH } from '../../config/world';
-import { cornerHill, elevation, hillAt, hillShape, type MapObject } from './logic';
-import { atlasRect, buildTerrain, buildWater, scatterTufts, tileHash } from './terrain';
+import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
+import { cornerHill, elevation, heightfieldOf, hillAt, hillShape, type MapObject } from './logic';
+import { heightAt } from './height';
+import { atlasRect, buildTerrain, buildWater, rockPoint, scatterTufts, shoreShade, shoreSurface, tileHash, withLayer } from './terrain';
 import { layerIndex } from './blend';
 
 const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: { grass: 0, water: 1, sand: 2, cliff: 5 } };
@@ -193,5 +194,115 @@ describe('kontur bukit & lembah (objek hill)', () => {
     const ys = m.positions.filter((_, i) => i % 3 === 1);
     expect(Math.max(...ys)).toBeGreaterThan(1.6);
     expect(m.quads.rock).toBeGreaterThan(0);
+  });
+});
+
+describe('tebing batu alami (P1B-04b)', () => {
+  const cliffArea = () => area(['grass', 'grass', 'grass', 'grass'], [0, 0, 2, 2], 2, 2);
+  const projected = (mesh: ReturnType<typeof buildTerrain>) => {
+    const signs = new Set<number>();
+    let total = 0;
+    for (let t = 0; t < mesh.indices.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => (mesh.indices[t + k] ?? 0) * 3);
+      const p = (i: number | undefined, o: number) => mesh.positions[(i ?? 0) + o] ?? 0;
+      const cross = (p(b, 0) - p(a, 0)) * (p(c, 2) - p(a, 2)) - (p(b, 2) - p(a, 2)) * (p(c, 0) - p(a, 0));
+      signs.add(Math.sign(cross));
+      total += Math.abs(cross) / 2;
+    }
+    return { signs, total };
+  };
+  it('lereng curam dipecah halus & permukaannya bergeser tak beraturan (bukan bidang rata)', () => {
+    const mesh = buildTerrain(cliffArea());
+    expect(mesh.quads.rock).toBeGreaterThan(0);
+    const sub = TERRAIN_SHAPE.rock.subdiv;
+    expect(mesh.positions.length / 3).toBe(mesh.quads.top * 4 + mesh.quads.rock * (sub + 1) ** 2);
+    const lattice = (v: number) => Math.abs(v * 2 * sub - Math.round(v * 2 * sub)) < 1e-6;
+    const moved = Array.from({ length: mesh.positions.length / 3 }, (_, v) => v).filter(
+      (v) => !lattice(mesh.positions[v * 3] ?? 0) || !lattice(mesh.positions[v * 3 + 2] ?? 0),
+    );
+    expect(moved.length).toBeGreaterThan(0);
+  });
+  it('tanpa retak/celah: proyeksi semua segitiga menutup peta tepat sekali', () => {
+    for (const a of [cliffArea(), area(['grass', 'grass', 'grass'], [0, 3, 0], 3, 1), area(['grass', 'water', 'sand'], [1, 0, 0])]) {
+      const { signs, total } = projected(buildTerrain(a));
+      expect(signs.size).toBe(1);
+      expect(total).toBeCloseTo(a.width * a.height, 4);
+    }
+  });
+  it('batu memudar halus ke rumput: tengah tebing penuh batu, bibir tebing campuran, rumput jauh tanpa batu', () => {
+    const mesh = buildTerrain(cliffArea());
+    const cliff = layerIndex('cliff');
+    const rockWeights = Array.from({ length: mesh.positions.length / 3 }, (_, v) => {
+      const slot = mesh.layers.slice(v * 4, v * 4 + 4).indexOf(cliff);
+      return slot < 0 ? 0 : (mesh.weights[v * 4 + slot] ?? 0);
+    });
+    expect(Math.max(...rockWeights)).toBeCloseTo(1);
+    expect(rockWeights.some((w) => w > 0.1 && w < 0.9)).toBe(true);
+    expect(rockWeights.filter((w) => w === 0).length).toBeGreaterThan(0);
+    for (let v = 0; v < mesh.weights.length / 4; v++)
+      expect(mesh.weights.slice(v * 4, v * 4 + 4).reduce((s, w) => s + w, 0)).toBeCloseTo(1);
+  });
+  it('normal tebing tetap satuan & menghadap keluar (tidak terbalik)', () => {
+    const mesh = buildTerrain(cliffArea());
+    for (let v = 0; v < mesh.normals.length / 3; v++) {
+      const n = mesh.normals.slice(v * 3, v * 3 + 3);
+      expect(Math.hypot(...n)).toBeCloseTo(1, 4);
+      expect(n[1] ?? 0).toBeGreaterThan(0);
+    }
+  });
+  it('tepi peta & tepi lereng yang bersebelahan dengan petak landai tidak ikut bergeser', () => {
+    const hf = heightfieldOf(cliffArea());
+    expect(rockPoint(hf, 1, 0.5)).not.toEqual([1, heightAt(hf, 1, 0.5), 0.5]);
+    const mesh = buildTerrain(cliffArea());
+    for (let v = 0; v < mesh.positions.length / 3; v++) {
+      const x = mesh.positions[v * 3] ?? 0;
+      const z = mesh.positions[v * 3 + 2] ?? 0;
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(z).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(2);
+      expect(z).toBeLessThanOrEqual(2);
+    }
+  });
+  it('withLayer menyisipkan batu ke slot paling kosong & menormalkan bobot', () => {
+    const cliff = layerIndex('cliff');
+    const grass = layerIndex('grass');
+    const out = withLayer(
+      [grass, grass, grass, grass],
+      [
+        [1, 0, 0, 0],
+        [1, 0, 0, 0],
+      ],
+      [0, 0.5],
+      cliff,
+    );
+    expect(out.layers).toContain(cliff);
+    expect(out.layers[0]).toBe(grass);
+    expect(out.weights[0]).toEqual([1, 0, 0, 0]);
+    expect(out.weights[1]?.[out.layers.indexOf(cliff)]).toBeCloseTo(0.5);
+    expect(withLayer([grass, grass, grass, grass], [[1, 0, 0, 0]], [0], cliff).layers).toEqual([grass, grass, grass, grass]);
+  });
+});
+
+describe('tepi air menyatu (P1B-04b)', () => {
+  it('pasir dekat permukaan air tampak basah, dasar makin dalam makin gelap, darat jauh tetap', () => {
+    const { wet, deep, band } = TERRAIN_SHAPE.shore;
+    expect(shoreShade(1, null)).toBe(1);
+    expect(shoreShade(WATER.surface + band + 0.01, WATER.surface)).toBe(1);
+    expect(shoreShade(WATER.surface, WATER.surface)).toBeCloseTo(1 - wet);
+    expect(shoreShade(-WATER_DEPTH, WATER.surface)).toBeCloseTo(1 - deep);
+    expect(shoreShade(WATER.surface + band / 2, WATER.surface)).toBeGreaterThan(1 - wet);
+  });
+  it('vertex di tepi & dasar kolam lebih gelap dari rumput jauh dari air', () => {
+    const mesh = buildTerrain(area(['grass', 'grass', 'grass', 'sand', 'water'], [0, 0, 0, 0, 0]));
+    const tone = (x: number) => {
+      const vs = Array.from({ length: mesh.positions.length / 3 }, (_, v) => v).filter(
+        (v) => Math.abs((mesh.positions[v * 3] ?? 0) - x) < 1e-6,
+      );
+      return Math.min(...vs.map((v) => mesh.colors[v * 3] ?? 0));
+    };
+    expect(tone(0.5)).toBeGreaterThan(1 - TERRAIN_LOOK.jitter - 1e-6);
+    expect(tone(4.5)).toBeLessThan(1 - TERRAIN_SHAPE.shore.deep + TERRAIN_LOOK.jitter + 1e-6);
+    expect(shoreSurface(area(['grass', 'water'], [0, 0]), 1, 0.5)).toBeCloseTo(WATER.surface);
+    expect(shoreSurface(area(['grass', 'grass', 'grass', 'water'], [0, 0, 0, 0]), 0.5, 0.5)).toBeNull();
   });
 });

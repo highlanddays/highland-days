@@ -1,7 +1,8 @@
-import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER } from '../../config/world';
-import { cornerMix, layerIndex, quadBlend, solidBlend } from './blend';
+import { GRAPHICS } from '../../config/graphics';
+import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
+import { cornerMix, layerIndex, quadBlend } from './blend';
 import { elevation, heightfieldOf, tileIndex, tileLevel, type AreaData } from './logic';
-import { normalAt, sampleAt } from './height';
+import { heightAt, normalAt, sampleAt, valueNoise, type Heightfield } from './height';
 import { exitRect, riverExits } from '../water/logic';
 import { cornerFlow, flowAt, flowField, type FlowField } from '../water/flow';
 
@@ -34,9 +35,10 @@ export function atlasRect(tileset: Area['tileset'], tile: number, fraction = 1):
   return [u0, u1, vTop, vBottom];
 }
 
-type Weights = [number, number, number, number];
+export type Weights = [number, number, number, number];
+type Layers = [number, number, number, number];
 
-const lerpWeights = (w: Weights[], u: number, v: number): Weights => {
+export const lerpWeights = (w: Weights[], u: number, v: number): Weights => {
   const [a, b, c, d] = [w[0] ?? [1, 0, 0, 0], w[1] ?? [1, 0, 0, 0], w[2] ?? [1, 0, 0, 0], w[3] ?? [1, 0, 0, 0]];
   return a.map((_, k) => {
     const left = (a[k] ?? 0) * (1 - v) + (b[k] ?? 0) * v;
@@ -44,6 +46,128 @@ const lerpWeights = (w: Weights[], u: number, v: number): Weights => {
     return left * (1 - u) + right * u;
   }) as Weights;
 };
+
+const lerp4 = (q: readonly number[], u: number, v: number) =>
+  ((q[0] ?? 0) * (1 - v) + (q[1] ?? 0) * v) * (1 - u) + ((q[3] ?? 0) * (1 - v) + (q[2] ?? 0) * v) * u;
+
+export function withLayer(layers: Layers, weights: Weights[], amounts: number[], layer: number): { layers: Layers; weights: Weights[] } {
+  if (amounts.every((r) => r <= 0)) return { layers, weights };
+  let slot = layers.indexOf(layer);
+  const keep = slot >= 0;
+  if (!keep) {
+    const load = [0, 1, 2, 3].map((k) => weights.reduce((sum, w) => sum + (w[k] ?? 0), 0));
+    slot = load.reduce((best, l, k) => (l <= (load[best] ?? Infinity) ? k : best), 0);
+  }
+  const out = [...layers] as Layers;
+  out[slot] = layer;
+  return {
+    layers: out,
+    weights: weights.map((w, v) => {
+      const r = Math.min(1, Math.max(0, amounts[v] ?? 0));
+      const rest = keep ? [...w] : w.map((x, k) => (k === slot ? 0 : x));
+      const sum = rest.reduce((a, b) => a + b, 0);
+      const mixed = rest.map((x) => (sum > 0 ? (x / sum) * (1 - r) : 0)) as Weights;
+      mixed[slot] = (mixed[slot] ?? 0) + (sum > 0 ? r : 1);
+      return mixed;
+    }),
+  };
+}
+
+export function steepQuads(hf: Heightfield): Uint8Array {
+  const out = new Uint8Array(hf.cols * hf.rows);
+  for (let j = 0; j < hf.rows; j++)
+    for (let i = 0; i < hf.cols; i++) {
+      const hs = [sampleAt(hf, i, j), sampleAt(hf, i, j + 1), sampleAt(hf, i + 1, j + 1), sampleAt(hf, i + 1, j)];
+      if ((Math.max(...hs) - Math.min(...hs)) / hf.cell > TERRAIN_SHAPE.rockGrade) out[j * hf.cols + i] = 1;
+    }
+  return out;
+}
+
+const around = (f: number) => (Number.isInteger(f) ? [f - 1, f] : [Math.floor(f)]);
+
+function touchingQuads(hf: Heightfield, steep: Uint8Array, fi: number, fj: number): { steep: number; total: number } {
+  let count = 0;
+  let total = 0;
+  for (const j of around(fj))
+    for (const i of around(fi)) {
+      if (i < 0 || j < 0 || i >= hf.cols || j >= hf.rows) continue;
+      total++;
+      count += steep[j * hf.cols + i] ?? 0;
+    }
+  return { steep: count, total };
+}
+
+export function rockAmount(hf: Heightfield, steep: Uint8Array, i: number, j: number): number {
+  const t = touchingQuads(hf, steep, i, j);
+  return t.total > 0 ? t.steep / t.total : 0;
+}
+
+function smoothNormal(hf: Heightfield, x: number, z: number): [number, number, number] {
+  const fi = Math.min(hf.cols - 1, Math.max(0, Math.floor(x / hf.cell)));
+  const fj = Math.min(hf.rows - 1, Math.max(0, Math.floor(z / hf.cell)));
+  const u = x / hf.cell - fi;
+  const v = z / hf.cell - fj;
+  const ns = [normalAt(hf, fi, fj), normalAt(hf, fi, fj + 1), normalAt(hf, fi + 1, fj + 1), normalAt(hf, fi + 1, fj)];
+  const n = [0, 1, 2].map((k) =>
+    lerp4(
+      ns.map((q) => q[k] ?? 0),
+      u,
+      v,
+    ),
+  );
+  const len = Math.hypot(n[0] ?? 0, n[1] ?? 1, n[2] ?? 0) || 1;
+  return [(n[0] ?? 0) / len, (n[1] ?? 1) / len, (n[2] ?? 0) / len];
+}
+
+export function rockPoint(hf: Heightfield, x: number, z: number): [number, number, number] {
+  const y = heightAt(hf, x, z);
+  const [nx, , nz] = smoothNormal(hf, x, z);
+  const h = Math.hypot(nx, nz);
+  if (h < 1e-3) return [x, y, z];
+  const { amp, size } = TERRAIN_SHAPE.rock;
+  const k = amp * valueNoise(x / size + y * 0.9, z / size - y * 0.7, 29);
+  return [x + (nx / h) * k, y, z + (nz / h) * k];
+}
+
+function rockNormal(hf: Heightfield, x: number, z: number): [number, number, number] {
+  const e = hf.cell * 0.08;
+  const px = rockPoint(hf, x + e, z);
+  const mx = rockPoint(hf, x - e, z);
+  const pz = rockPoint(hf, x, z + e);
+  const mz = rockPoint(hf, x, z - e);
+  const dx = [px[0] - mx[0], px[1] - mx[1], px[2] - mx[2]] as const;
+  const dz = [pz[0] - mz[0], pz[1] - mz[1], pz[2] - mz[2]] as const;
+  const n = [dz[1] * dx[2] - dz[2] * dx[1], dz[2] * dx[0] - dz[0] * dx[2], dz[0] * dx[1] - dz[1] * dx[0]] as const;
+  const len = Math.hypot(...n);
+  return len > 1e-9 ? [n[0] / len, n[1] / len, n[2] / len] : smoothNormal(hf, x, z);
+}
+
+export function shoreShade(y: number, surface: number | null): number {
+  if (surface === null) return 1;
+  const { band, wet, deep } = TERRAIN_SHAPE.shore;
+  const above = y - surface;
+  if (above >= 0) {
+    const t = Math.min(1, above / band);
+    return 1 - wet * (1 - t * t * (3 - 2 * t));
+  }
+  const t = Math.min(1, -above / Math.max(0.05, WATER_DEPTH + WATER.surface));
+  return 1 - wet - (deep - wet) * t;
+}
+
+export function shoreSurface(area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'>, x: number, z: number): number | null {
+  let best: number | null = null;
+  for (const dz of [-0.6, 0, 0.6])
+    for (const dx of [-0.6, 0, 0.6]) {
+      const tx = Math.floor(x + dx);
+      const tz = Math.floor(z + dz);
+      if (tx < 0 || tz < 0 || tx >= area.width || tz >= area.height) continue;
+      const i = tileIndex(area, tx, tz);
+      if (area.terrain[i] !== 'water') continue;
+      const s = (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface;
+      best = best === null ? s : Math.max(best, s);
+    }
+  return best;
+}
 
 export function buildTerrain(area: Area): TerrainMesh {
   const mesh: TerrainMesh = {
@@ -64,7 +188,10 @@ export function buildTerrain(area: Area): TerrainMesh {
   };
   const hf = heightfieldOf(area);
   const per = Math.round(1 / hf.cell);
-  const rock = solidBlend(layerIndex('cliff'), 4);
+  const cliff = layerIndex('cliff');
+  const steep = steepQuads(hf);
+  const rockAt = (i: number, j: number) => rockAmount(hf, steep, i, j);
+  const sub = TERRAIN_SHAPE.rock.subdiv;
   for (let y = 0; y < area.height; y++)
     for (let x = 0; x < area.width; x++) {
       const terrain = area.terrain[tileIndex(area, x, y)] ?? 'grass';
@@ -84,28 +211,41 @@ export function buildTerrain(area: Area): TerrainMesh {
         for (let si = 0; si < per; si++) {
           const i0 = x * per + si;
           const j0 = y * per + sj;
-          const corners = [
-            [i0, j0],
-            [i0, j0 + 1],
-            [i0 + 1, j0 + 1],
-            [i0 + 1, j0],
-          ] as const;
-          const normals = corners.map(([i, j]) => normalAt(hf, i, j));
-          const hs = corners.map(([i, j]) => sampleAt(hf, i, j));
-          const steep = (Math.max(...hs) - Math.min(...hs)) / hf.cell > TERRAIN_SHAPE.rockGrade;
+          const rocky = steep[j0 * hf.cols + i0] === 1;
+          const k = rocky ? sub : 1;
+          const corners = [rockAt(i0, j0), rockAt(i0, j0 + 1), rockAt(i0 + 1, j0 + 1), rockAt(i0 + 1, j0)];
+          const points: { u: number; v: number }[] = [];
+          for (let b = 0; b <= k; b++) for (let a = 0; a <= k; a++) points.push({ u: a / k, v: b / k });
+          const blend = withLayer(
+            tile.layers,
+            points.map(({ u, v }) => lerpWeights(tile.weights, (si + u) * hf.cell, (sj + v) * hf.cell)),
+            points.map(({ u, v }) => (rocky && u > 0 && u < 1 && v > 0 && v < 1 ? 1 : lerp4(corners, u, v))),
+            cliff,
+          );
           const base = mesh.positions.length / 3;
-          corners.forEach(([i, j], k) => {
-            const px = i * hf.cell;
-            const pz = j * hf.cell;
-            mesh.positions.push(px, hs[k] ?? 0, pz);
-            mesh.normals.push(...(normals[k] ?? [0, 1, 0]));
+          points.forEach(({ u, v }, n) => {
+            const fi = i0 + u;
+            const fj = j0 + v;
+            const px = fi * hf.cell;
+            const pz = fj * hf.cell;
+            const t = touchingQuads(hf, steep, fi, fj);
+            const moved = rocky && t.steep === t.total && fi > 0 && fj > 0 && fi < hf.cols && fj < hf.rows;
+            const exact = u % 1 === 0 && v % 1 === 0;
+            const pos = moved ? rockPoint(hf, px, pz) : ([px, heightAt(hf, px, pz), pz] as const);
+            mesh.positions.push(...pos);
+            mesh.normals.push(...(moved ? rockNormal(hf, px, pz) : exact ? normalAt(hf, fi, fj) : smoothNormal(hf, px, pz)));
             mesh.uvs.push(px, pz);
-            mesh.colors.push(shade, shade, shade);
-            mesh.layers.push(...(steep ? rock.layers : tile.layers));
-            mesh.weights.push(...(steep ? [1, 0, 0, 0] : lerpWeights(tile.weights, px - x, pz - y)));
+            const tone = shade * shoreShade(pos[1], shoreSurface(area, px, pz));
+            mesh.colors.push(tone, tone, tone);
+            mesh.layers.push(...blend.layers);
+            mesh.weights.push(...(blend.weights[n] ?? [1, 0, 0, 0]));
           });
-          mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-          if (steep) mesh.quads.rock++;
+          for (let b = 0; b < k; b++)
+            for (let a = 0; a < k; a++) {
+              const q = base + b * (k + 1) + a;
+              mesh.indices.push(q, q + k + 1, q + k + 2, q, q + k + 2, q + 1);
+            }
+          if (rocky) mesh.quads.rock++;
           else mesh.quads.top++;
         }
     }
@@ -141,11 +281,18 @@ export function buildWater(
   if (margin > 0)
     for (const e of riverExits(area)) {
       const r = exitRect(e, area, margin);
-      const base = mesh.positions.length / 3;
       const inner = (n: number, lo: number, span: number) => Math.min(lo + span - 0.5, Math.max(lo + 0.5, n));
-      for (const [cx, cz] of corners(r.x, r.z, r.x + r.w, r.z + r.d))
-        push(cx, WATER.surface, cz, flowAt(field, inner(cx, r.x, r.w), inner(cz, r.z, r.d)));
-      close(base);
+      const alongX = e.side === 'w' || e.side === 'e';
+      const count = Math.max(1, Math.ceil((alongX ? r.w : r.d) / GRAPHICS.curve.step));
+      for (let k = 0; k < count; k++) {
+        const base = mesh.positions.length / 3;
+        const [x0, z0, x1, z1] = alongX
+          ? [r.x + (r.w * k) / count, r.z, r.x + (r.w * (k + 1)) / count, r.z + r.d]
+          : [r.x, r.z + (r.d * k) / count, r.x + r.w, r.z + (r.d * (k + 1)) / count];
+        for (const [cx, cz] of corners(x0, z0, x1, z1))
+          push(cx, WATER.surface, cz, flowAt(field, inner(cx, r.x, r.w), inner(cz, r.z, r.d)));
+        close(base);
+      }
     }
   for (let y = 0; y < area.height; y++)
     for (let x = 0; x < area.width; x++) {

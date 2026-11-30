@@ -21,6 +21,18 @@ export const TERRAIN_SHAPE = {
   flatMargin: 0.6,
   flatKinds: ['road', 'bridge', 'door', 'spawn', 'edge', 'waterfall'],
   rockGrade: 1.2,
+  rock: { subdiv: 3, amp: 0.11, size: 0.55, sharp: 4, stretch: 1 },
+  shore: { band: 0.22, wet: 0.22, deep: 0.42 },
+  budget: { triangles: 40000, meshes: 2 },
+} as const;
+export const WORLD_EDGE = {
+  rings: [0.5, 1, 1.5, 2, 3, 4, 6, 9, 13, 18, 24, 31, 40],
+  spring: 1,
+  near: 2,
+  blend: [0.5, 3],
+  flatFalloff: 2,
+  flatSpread: 0.35,
+  hill: { amp: 3.2, size: 15, from: 5, to: 30 },
 } as const;
 export const TERRAIN_LOOK = {
   jitter: 0.02,
