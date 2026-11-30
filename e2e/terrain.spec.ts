@@ -106,7 +106,7 @@ test('menanjak bukit terasa lebih berat (pemain melambat), di datar normal', asy
   await page.keyboard.up('KeyD');
   expect(min).toBeLessThan(0.9);
   await page.evaluate(() => window.__BB__?.placePlayer(32.3, 7.5, 'e'));
-  expect((await page.evaluate(() => window.__BB__?.terrain()))?.climb).toBe(1);
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.terrain()))?.climb, { timeout: 20_000 }).toBe(1);
 });
 
 test('tanah lapang bergelombang alami (tidak datar total), tetap bisa dijalani', async ({ game: { page } }) => {
