@@ -29,7 +29,8 @@ export const WORLD_VECTOR = {
   chunk: 64,
   edge: { cliff: 0.5, slope: 3 },
   pond: { shore: 1.4, slope: 1.2, depth: 0.55 },
-  soft: 0.35,
+  soft: 0.75,
+  fieldSoft: 0.3,
   flowers: { size: 2.4, soft: 0.08, seed: 41 },
 } as const;
 export const WORLD_EDGE = {

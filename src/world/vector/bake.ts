@@ -1,9 +1,10 @@
 import { GROUND_LAYERS } from '../../config/ground';
 import { HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
-import { bakeHeights, valueNoise, type Heightfield } from '../map/height';
-import { flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData, type MapObject } from '../map/logic';
+import { bakeHeights, valueNoise } from '../map/height';
+import { flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData } from '../map/logic';
 import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
-import { bakedAreaSchema, vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
+import { bytesOf, toBase64 } from './codec';
+import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
 
 type Shape<K extends VectorShape['kind']> = Extract<VectorShape, { kind: K }>;
 
@@ -52,8 +53,8 @@ export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
     for (let k = 0; k < LAYER_COUNT; k++) w[k] = (w[k] ?? 0) * (1 - cover);
     w[layer] = (w[layer] ?? 0) + cover;
   };
-  const { soft, flowers } = WORLD_VECTOR;
-  const inside = (points: readonly Point[]) => smoothstep(-soft, soft, signedDistance(points, x, z));
+  const { soft, fieldSoft, flowers } = WORLD_VECTOR;
+  const inside = (points: readonly Point[], edge: number = soft) => smoothstep(-edge, edge, signedDistance(points, x, z));
   for (const f of only(area, 'flowers')) {
     const n = valueNoise(x / flowers.size, z / flowers.size, flowers.seed) * 0.5 + 0.5;
     const cut = 1 - f.density;
@@ -63,19 +64,22 @@ export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
   for (const f of only(area, 'field'))
     paint(
       layerOf('tilled'),
-      inside([
-        [f.x, f.y],
-        [f.x + f.w, f.y],
-        [f.x + f.w, f.y + f.h],
-        [f.x, f.y + f.h],
-      ]),
+      inside(
+        [
+          [f.x, f.y],
+          [f.x + f.w, f.y],
+          [f.x + f.w, f.y + f.h],
+          [f.x, f.y + f.h],
+        ],
+        fieldSoft,
+      ),
     );
   for (const p of only(area, 'path')) paint(layerOf(p.material), smoothstep(-soft, soft, p.width / 2 - lineDistance(p.points, x, z)));
   for (const pond of only(area, 'pond')) {
     const d = signedDistance(pond.points, x, z);
     const shore = pond.shoreWidth ?? WORLD_VECTOR.pond.shore;
     paint(layerOf(pond.shore ?? 'sand'), smoothstep(-shore - soft, -shore + soft, d));
-    paint(layerOf('water'), smoothstep(0.2 - soft, 0.2 + soft, d));
+    paint(layerOf('water'), smoothstep(0.6 - soft, 0.6 + soft, d));
   }
   return w;
 }
@@ -95,16 +99,6 @@ export interface BakeResult {
   issues: string[];
 }
 
-const toBase64 = (bytes: Uint8Array): string => {
-  let s = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-};
-
-const fromBase64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-
-const bytesOf = (a: Float32Array | Int8Array | Uint8Array) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-
 export function logicGrid(area: VectorArea): Pick<AreaData, 'terrain' | 'heights' | 'farmable'> {
   const terrain: string[] = [];
   const heights: number[] = [];
@@ -120,6 +114,21 @@ export function logicGrid(area: VectorArea): Pick<AreaData, 'terrain' | 'heights
       farmable.push(only(area, 'field').some((f) => x >= f.x && x < f.x + f.w && z >= f.y && z < f.y + f.h));
     }
   return { terrain, heights, farmable };
+}
+
+export function aroundWater(area: Pick<AreaData, 'width' | 'height' | 'terrain'>, flat: Uint8Array): Uint8Array {
+  const out = flat.slice();
+  for (let y = 0; y < area.height; y++)
+    for (let x = 0; x < area.width; x++) {
+      if (area.terrain[y * area.width + x] !== 'water') continue;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx >= 0 && ny >= 0 && nx < area.width && ny < area.height) out[ny * area.width + nx] = 1;
+        }
+    }
+  return out;
 }
 
 export function bakeVector(input: unknown): BakeResult {
@@ -160,7 +169,7 @@ export function bakeVector(input: unknown): BakeResult {
       const ramp = ramps.find((r) => x >= r.x && x <= r.x + r.w && z >= r.y && z <= r.y + r.h);
       return ramp ? ramp.base + rampProgress(ramp, x, z) * ramp.rise : baseHeight(area, x, z);
     },
-    flat: flatTiles(ground),
+    flat: aroundWater(ground, flatTiles(ground)),
     relief: reliefOf(ground),
     seed: seedOf(area.id),
   });
@@ -206,54 +215,4 @@ export function bakeVector(input: unknown): BakeResult {
     objects,
   };
   return { baked: issues.length === 0 ? baked : null, issues };
-}
-
-export interface LoadedArea {
-  area: AreaData;
-  field: Heightfield;
-  splat: Uint8Array;
-}
-
-export function loadBaked(input: unknown): { loaded: LoadedArea | null; issues: string[] } {
-  const parsed = bakedAreaSchema.safeParse(input);
-  if (!parsed.success) return { loaded: null, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) };
-  const b = parsed.data;
-  const cols = Math.round(b.width / b.cell);
-  const rows = Math.round(b.height / b.cell);
-  const per = Math.round(b.chunk / b.cell);
-  const data = new Float32Array((cols + 1) * (rows + 1));
-  const splat = new Uint8Array(data.length * 3);
-  for (const c of b.chunks) {
-    const h = new Float32Array(fromBase64(c.heights).slice().buffer);
-    const s = fromBase64(c.splat);
-    for (let j = 0; j <= c.rows; j++)
-      for (let i = 0; i <= c.cols; i++) {
-        const dst = (c.cz * per + j) * (cols + 1) + c.cx * per + i;
-        const src = j * (c.cols + 1) + i;
-        data[dst] = h[src] ?? 0;
-        splat.set(s.subarray(src * 3, src * 3 + 3), dst * 3);
-      }
-  }
-  const terrain = Array.from(fromBase64(b.grid.terrain), (k) => b.layers[k] ?? 'grass');
-  const heights = Array.from(new Int8Array(fromBase64(b.grid.levels).buffer));
-  const farmable = Array.from(fromBase64(b.grid.farmable), (v) => v === 1);
-  const issues: string[] = [];
-  if (terrain.length !== b.width * b.height) issues.push(`grid logika harus ${String(b.width * b.height)} petak`);
-  const objects = b.objects as MapObject[];
-  const spawns: AreaData['spawns'] = {};
-  for (const o of objects.filter((x) => x.kind === 'spawn')) spawns[String(o.props.id)] = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
-  const area: AreaData = {
-    id: b.id,
-    width: b.width,
-    height: b.height,
-    terrain,
-    heights,
-    farmable,
-    collisions: b.collisions,
-    objects,
-    spawns,
-    settings: b.settings,
-    tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
-  };
-  return { loaded: issues.length === 0 ? { area, field: { cols, rows, cell: b.cell, data }, splat } : null, issues };
 }

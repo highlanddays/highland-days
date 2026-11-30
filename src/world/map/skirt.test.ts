@@ -6,6 +6,7 @@ import { heightAt } from './height';
 import { heightfieldOf, parseArea, type AreaData, type MapObject } from './logic';
 import { buildSkirt, edgeLines, edgeShape } from './skirt';
 import { buildTerrain } from './terrain';
+import { readBaked } from '../vector/load';
 
 const outdoor = (w: number, h: number, over: Partial<AreaData> = {}): AreaData => ({
   id: 'tepi',
@@ -113,9 +114,11 @@ describe('pinggir peta menyatu (P1B-04b)', () => {
 });
 
 describe('anggaran performa medan (P1B-04b)', () => {
-  const { areas: ids } = JSON.parse(readFileSync('public/assets/maps/index.json', 'utf8')) as { areas: string[] };
+  const { areas: ids, vector } = JSON.parse(readFileSync('public/assets/maps/index.json', 'utf8')) as { areas: string[]; vector: string[] };
   it.each(ids)('peta %s: medan + skirt di bawah anggaran segitiga', (id) => {
-    const { area } = parseArea(id, JSON.parse(readFileSync(`public/assets/maps/${id}.tmj`, 'utf8')));
+    const { area } = vector.includes(id)
+      ? readBaked(JSON.parse(readFileSync(`public/assets/world/${id}.json`, 'utf8')))
+      : parseArea(id, JSON.parse(readFileSync(`public/assets/maps/${id}.tmj`, 'utf8')));
     expect(area).not.toBeNull();
     if (!area) return;
     const triangles = buildTerrain(area).indices.length / 3 + (area.settings.interior === true ? 0 : buildSkirt(area).indices.length / 3);

@@ -31,6 +31,8 @@ export interface AreaData {
   spawns: Record<string, { x: number; y: number }>;
   tileset: { image: string; columns: number; rows: number; terrainTiles: Record<string, number> };
   settings: Props;
+  field?: Heightfield;
+  splat?: Uint8Array;
 }
 
 export interface ParseResult {
@@ -175,7 +177,7 @@ export function hillAt(area: Surface, x: number, y: number): number {
   return v >= u ? a + (c - b) * u + (b - a) * v : a + (d - a) * u + (c - d) * v;
 }
 
-type Ground = Surface & Partial<Pick<AreaData, 'id' | 'collisions' | 'settings'>>;
+type Ground = Surface & Partial<Pick<AreaData, 'id' | 'collisions' | 'settings' | 'field'>>;
 
 const levelElevation = (area: Surface, x: number, y: number): number => tileLevel(area, Math.floor(x), Math.floor(y)) + hillAt(area, x, y);
 
@@ -225,6 +227,7 @@ export function seedOf(id: string): number {
 const fieldCache = new WeakMap<object, Heightfield>();
 
 export function heightfieldOf(area: Ground): Heightfield {
+  if (area.field) return area.field;
   const cached = fieldCache.get(area);
   if (cached) return cached;
   const ramps = 'collisions' in area && 'settings' in area && 'id' in area ? rampsOf(area as AreaData) : [];

@@ -3,7 +3,8 @@ import { GROUND_LAYERS } from '../../config/ground';
 import { HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
 import { steepQuads } from '../map/terrain';
-import { baseHeight, bakeVector, hillLift, loadBaked, logicGrid, paintAt, plateauLevel, topTwo } from './bake';
+import { baseHeight, bakeVector, hillLift, logicGrid, paintAt, plateauLevel, topTwo } from './bake';
+import { loadBaked } from './load';
 import { vectorAreaSchema, type VectorAreaInput } from './schema';
 
 const rect = (x: number, z: number, w: number, d: number): [number, number][] => [

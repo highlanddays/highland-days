@@ -4,22 +4,47 @@ import { describe, expect, it } from 'vitest';
 import { AREA_IDS, HILL, PROP_MODELS } from '../src/config/world';
 import { isI18nKey } from '../src/content/i18n';
 import { PLAYER } from '../src/config/balance';
-import { bodyBlocked, bridgesOf, cornerHill, parseArea, tileIndex, walkLevel, type AreaData } from '../src/world/map/logic';
+import {
+  bodyBlocked,
+  bridgesOf,
+  cornerHill,
+  elevation,
+  parseArea,
+  tileIndex,
+  tileLevel,
+  walkLevel,
+  type AreaData,
+} from '../src/world/map/logic';
+import { readBaked } from '../src/world/vector/load';
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
 
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
+const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
 const files = readdirSync(dir).filter((f) => f.endsWith('.tmj'));
-const idOf = (file: string) => file.slice(0, -'.tmj'.length);
-const raw = new Map(files.map((f) => [idOf(f), JSON.parse(readFileSync(join(dir, f), 'utf8')) as { tilesets?: { image?: string }[] }]));
-const parsed = new Map<string, ReturnType<typeof parseArea>>([...raw].map(([id, json]) => [id, parseArea(id, json)]));
+const worldFiles = readdirSync(worldDir).filter((f) => f.endsWith('.json'));
+const idOf = (file: string, ext: string) => file.slice(0, -ext.length);
+const tiled = new Map(
+  files.map((f) => [idOf(f, '.tmj'), JSON.parse(readFileSync(join(dir, f), 'utf8')) as { tilesets?: { image?: string }[] }]),
+);
+const vector = new Set(worldFiles.map((f) => idOf(f, '.json')));
+const parsed = new Map<string, ReturnType<typeof parseArea>>([
+  ...[...tiled].map(([id, json]): [string, ReturnType<typeof parseArea>] => [id, parseArea(id, json)]),
+  ...[...vector].map((id): [string, ReturnType<typeof parseArea>] => [
+    id,
+    readBaked(JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'))),
+  ]),
+]);
+const raw = new Map([...parsed.keys()].map((id) => [id, tiled.get(id)]));
 const planned = new Set<string>(AREA_IDS);
 
 describe('peta di public/assets/maps (docs/10 §6)', () => {
   it('index.json mendaftar semua peta yang ada (dipakai transisi area)', () => {
-    const manifest = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) as { areas: string[] };
+    const manifest = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')) as { areas: string[]; vector: string[] };
     expect(manifest.areas).toEqual([...raw.keys()].sort());
+    expect(manifest.vector).toEqual([...vector].sort());
+    expect([...vector].filter((id) => tiled.has(id))).toEqual([]);
   });
   it('minimal ada peta sandbox & setiap peta terdaftar di AREA_IDS', () => {
     expect(raw.has('sandbox')).toBe(true);
@@ -57,7 +82,10 @@ describe('peta di public/assets/maps (docs/10 §6)', () => {
     });
     it('kontur: ladang, air, bangunan & tepi peta tetap datar; lereng tidak terlalu curam', () => {
       if (!area) return;
-      const h = (x: number, y: number) => cornerHill(area, x, y);
+      const h = (x: number, y: number) =>
+        area.field
+          ? elevation(area, x, y) - tileLevel(area, Math.min(area.width - 1, x), Math.min(area.height - 1, y))
+          : cornerHill(area, x, y);
       const spread = (x0: number, y0: number, x1: number, y1: number) => {
         const v: number[] = [];
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) v.push(h(x, y));
@@ -69,6 +97,7 @@ describe('peta di public/assets/maps (docs/10 §6)', () => {
           const i = tileIndex(area, x, y);
           if (area.farmable[i] && spread(x, y, x + 1, y + 1) > HILL.flatTolerance) bad.push(`ladang ${x},${y}`);
           if (
+            !area.field &&
             area.terrain[i] === 'water' &&
             Math.max(...[h(x, y), h(x + 1, y), h(x, y + 1), h(x + 1, y + 1)].map(Math.abs)) > HILL.flatTolerance
           )
@@ -81,10 +110,12 @@ describe('peta di public/assets/maps (docs/10 §6)', () => {
       for (const c of area.collisions.filter((r) => r.w >= HILL.solidMin && r.h >= HILL.solidMin))
         if (spread(Math.floor(c.x), Math.floor(c.y), Math.ceil(c.x + c.w), Math.ceil(c.y + c.h)) > HILL.flatTolerance)
           bad.push(`bangunan ${c.x},${c.y}`);
-      for (let y = 0; y <= area.height; y++)
-        for (let x = 0; x < area.width; x++) if (Math.abs(h(x + 1, y) - h(x, y)) > HILL.maxGrade) bad.push(`curam ${x},${y}`);
-      for (let y = 0; y < area.height; y++)
-        for (let x = 0; x <= area.width; x++) if (Math.abs(h(x, y + 1) - h(x, y)) > HILL.maxGrade) bad.push(`curam ${x},${y}`);
+      if (!area.field) {
+        for (let y = 0; y <= area.height; y++)
+          for (let x = 0; x < area.width; x++) if (Math.abs(h(x + 1, y) - h(x, y)) > HILL.maxGrade) bad.push(`curam ${x},${y}`);
+        for (let y = 0; y < area.height; y++)
+          for (let x = 0; x <= area.width; x++) if (Math.abs(h(x, y + 1) - h(x, y)) > HILL.maxGrade) bad.push(`curam ${x},${y}`);
+      }
       expect(bad).toEqual([]);
     });
     it('air terjun sah: ada air di atas & di bawah tebing, dan air jatuh ke bawah', () => {

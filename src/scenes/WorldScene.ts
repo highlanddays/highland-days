@@ -1,3 +1,4 @@
+import { readBaked } from '../world/vector/load';
 import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D } from 'three';
 import { PLAYER } from '../config/balance';
 import { DEBUG, DEFAULT_AREA, INTERACTION, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
@@ -56,7 +57,7 @@ export interface InteractionEvent {
 const SILENT: SoundCues = { step: () => undefined, water: () => undefined, silence: () => undefined, music: () => undefined };
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
-const mapUrl = (id: string) => new URL(assetUrl(`maps/${id}.tmj`), location.href);
+const mapUrl = (id: string, vector: boolean) => new URL(assetUrl(vector ? `world/${id}.json` : `maps/${id}.tmj`), location.href);
 
 export class WorldScene implements GameScene {
   readonly key = SCENE.world;
@@ -80,7 +81,7 @@ export class WorldScene implements GameScene {
   private splashes = 0;
   private trip: Promise<boolean> | null = null;
   private trips = 0;
-  private manifest: Promise<Set<string>> | null = null;
+  private manifest: Promise<{ areas: Set<string>; vector: Set<string> }> | null = null;
   private insideEdge: number | null = null;
   private rig: CameraRig = NEUTRAL;
   private nearby: Interactable | null = null;
@@ -142,11 +143,15 @@ export class WorldScene implements GameScene {
     return ok;
   }
 
-  private availableAreas(): Promise<Set<string>> {
+  private catalog(): Promise<{ areas: Set<string>; vector: Set<string> }> {
     this.manifest ??= fetch(new URL(assetUrl('maps/index.json'), location.href))
-      .then((r) => r.json() as Promise<{ areas: string[] }>)
-      .then((m) => new Set(m.areas));
+      .then((r) => r.json() as Promise<{ areas: string[]; vector?: string[] }>)
+      .then((m) => ({ areas: new Set(m.areas), vector: new Set(m.vector ?? []) }));
     return this.manifest;
+  }
+
+  private availableAreas(): Promise<Set<string>> {
+    return this.catalog().then((c) => c.areas);
   }
 
   travelState(): { travelling: boolean; trips: number; preloaded: string[] } {
@@ -322,10 +327,10 @@ export class WorldScene implements GameScene {
   }
 
   private async readArea(id: string): Promise<AreaData> {
-    const url = mapUrl(id);
-    const response = await fetch(url);
+    const vector = (await this.catalog()).vector.has(id);
+    const response = await fetch(mapUrl(id, vector));
     if (!response.ok) throw new Error(`peta ${id} tidak ditemukan (${String(response.status)})`);
-    const { area, issues } = parseArea(id, await response.json());
+    const { area, issues } = vector ? readBaked(await response.json()) : parseArea(id, await response.json());
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
     await Promise.all([groundTextures(), loadSurfaces(), preloadArea(area)]);
     return area;

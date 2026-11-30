@@ -1,0 +1,68 @@
+import { VectorBuilder, ellipse, roundedRect } from '../lib.ts';
+
+const m = new VectorBuilder('sandbox', 40, 30);
+m.shape({ kind: 'flowers', density: 0.22 })
+  .shape({ kind: 'plateau', points: roundedRect(2, 19, 10, 9, 1.2), height: 1, edge: 'cliff' })
+  .shape({ kind: 'plateau', points: roundedRect(4, 22, 5, 4, 0.8), height: 2, edge: 'cliff' })
+  .shape({ kind: 'patch', points: roundedRect(7, 10, 5, 2, 0.5), material: 'stone' })
+  .shape({ kind: 'field', x: 23, y: 5, w: 9, h: 6 })
+  .shape({
+    kind: 'path',
+    points: [
+      [0, 16],
+      [40, 16],
+    ],
+    width: 2,
+    material: 'path',
+  })
+  .shape({
+    kind: 'path',
+    points: [
+      [20, 0],
+      [20, 30],
+    ],
+    width: 2,
+    material: 'path',
+  })
+  .shape({
+    kind: 'path',
+    points: [
+      [9.5, 11.5],
+      [9.5, 15],
+    ],
+    width: 1.1,
+    material: 'path',
+  })
+  .shape({ kind: 'pond', points: ellipse(31, 22, 4.4, 3.1, 0.06, 7), shore: 'sand' })
+  .shape({ kind: 'hill', x: 36, z: 7, rx: 3.5, rz: 4, height: 1.3, flat: 0.2 })
+  .shape({ kind: 'hill', x: 23, z: 26.5, rx: 2.5, rz: 2, height: -0.6, flat: 0.2 });
+m.bridge(33.4, 18.5, 2, 7, 'concrete');
+m.prop('stairs', 13, 21, { w: 2, d: 2, dir: 'w', rise: 1 }).prop('stairs', 10, 24, { w: 2, d: 2, dir: 'w', rise: 1 });
+m.object('spawn', 20.5, 17.5, { id: 'start' })
+  .object('spawn', 9.5, 12, { id: 'depan_rumah' })
+  .object('spawn', 16.5, 20.5, { id: 'bukit' })
+  .prop('farmhouse', 9.5, 7, { rotation: 0 })
+  .block(6.5, 4.6, 6, 4.8)
+  .object('door', 9, 9.5, { targetArea: 'sandbox', targetSpawn: 'depan_rumah' }, 1, 0.5)
+  .fence(23, 4.5, 32, 4.5)
+  .fence(23, 11.5, 32, 11.5)
+  .object('interact', 22, 8, { action: 'shipping_bin' }, 1, 1)
+  .object('zone', 26.5, 18.8, { name: 'fishing:pond' }, 9, 6.4);
+for (const [x, y, s] of [
+  [2, 2, 1.2],
+  [15, 3, 1],
+  [16, 9, 0.9],
+  [3, 12, 1.1],
+  [36, 3, 1.3],
+  [37, 11, 1],
+  [26, 14, 0.9],
+  [14, 23, 1.2],
+  [24, 27, 1.1],
+  [38, 27, 1.2],
+  [5, 21, 1],
+  [10, 26, 1.1],
+  [33, 13, 1],
+] as const)
+  m.tree('tree', x + 0.5, y + 0.5, s);
+
+export default m;

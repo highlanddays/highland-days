@@ -24,6 +24,7 @@
     "prepare": "node scripts/hooks.ts",
     "setup": "node scripts/setup.ts",
     "maps": "node scripts/maps/index.ts",
+    "world": "node scripts/world/index.ts",
     "textures": "node scripts/textures/build.ts",
     "build:test": "vite build --mode test --outDir dist-test",
     "e2e": "playwright test",

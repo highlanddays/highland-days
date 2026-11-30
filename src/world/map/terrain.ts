@@ -17,7 +17,7 @@ export interface TerrainMesh {
   quads: { top: number; rock: number };
 }
 
-type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'tileset' | 'objects'>;
+type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'tileset' | 'objects'> & Partial<Pick<AreaData, 'field' | 'splat'>>;
 
 export function tileHash(x: number, y: number, salt = 0): number {
   let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
@@ -69,6 +69,39 @@ export function withLayer(layers: Layers, weights: Weights[], amounts: number[],
       const mixed = rest.map((x) => (sum > 0 ? (x / sum) * (1 - r) : 0)) as Weights;
       mixed[slot] = (mixed[slot] ?? 0) + (sum > 0 ? r : 1);
       return mixed;
+    }),
+  };
+}
+
+export function splatBlend(splat: Uint8Array, hf: Heightfield, i0: number, j0: number): { layers: Layers; weights: Weights[] } {
+  const corners = [
+    [i0, j0],
+    [i0, j0 + 1],
+    [i0 + 1, j0 + 1],
+    [i0 + 1, j0],
+  ].map(([i, j]) => {
+    const k = ((j ?? 0) * (hf.cols + 1) + (i ?? 0)) * 3;
+    const w = (splat[k + 2] ?? 0) / 255;
+    return new Map<number, number>([
+      [splat[k] ?? 0, 1 - w],
+      [splat[k + 1] ?? 0, w],
+    ]);
+  });
+  const totals = new Map<number, number>();
+  for (const c of corners) for (const [l, w] of c) totals.set(l, (totals.get(l) ?? 0) + w);
+  const picked = [...totals.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, 4)
+    .map(([l]) => l);
+  while (picked.length < 4) picked.push(picked[0] ?? 0);
+  const layers = picked as Layers;
+  const unique = layers.map((l, i) => layers.indexOf(l) === i);
+  return {
+    layers,
+    weights: corners.map((c) => {
+      const w = layers.map((l, i) => (unique[i] ? (c.get(l) ?? 0) : 0)) as Weights;
+      const sum = w[0] + w[1] + w[2] + w[3];
+      return sum > 0 ? (w.map((x) => x / sum) as Weights) : [1, 0, 0, 0];
     }),
   };
 }
@@ -216,9 +249,12 @@ export function buildTerrain(area: Area): TerrainMesh {
           const corners = [rockAt(i0, j0), rockAt(i0, j0 + 1), rockAt(i0 + 1, j0 + 1), rockAt(i0 + 1, j0)];
           const points: { u: number; v: number }[] = [];
           for (let b = 0; b <= k; b++) for (let a = 0; a <= k; a++) points.push({ u: a / k, v: b / k });
+          const painted = area.splat ? splatBlend(area.splat, hf, i0, j0) : null;
           const blend = withLayer(
-            tile.layers,
-            points.map(({ u, v }) => lerpWeights(tile.weights, (si + u) * hf.cell, (sj + v) * hf.cell)),
+            painted?.layers ?? tile.layers,
+            points.map(({ u, v }) =>
+              painted ? lerpWeights(painted.weights, u, v) : lerpWeights(tile.weights, (si + u) * hf.cell, (sj + v) * hf.cell),
+            ),
             points.map(({ u, v }) => (rocky && u > 0 && u < 1 && v > 0 && v < 1 ? 1 : lerp4(corners, u, v))),
             cliff,
           );
@@ -260,7 +296,7 @@ export interface WaterMesh {
 }
 
 export function buildWater(
-  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'>,
+  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'> & Partial<Pick<AreaData, 'field'>>,
   margin = 0,
   field: FlowField = flowField(area),
 ): WaterMesh {
@@ -294,10 +330,16 @@ export function buildWater(
         close(base);
       }
     }
+  const surfaceOf = (x: number, y: number) => (area.heights[tileIndex(area, x, y)] ?? 0) * HEIGHT_STEP + WATER.surface;
+  const isWater = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < area.width && y < area.height && area.terrain[tileIndex(area, x, y)] === 'water';
   for (let y = 0; y < area.height; y++)
     for (let x = 0; x < area.width; x++) {
-      if (area.terrain[tileIndex(area, x, y)] !== 'water') continue;
-      const surface = (area.heights[tileIndex(area, x, y)] ?? 0) * HEIGHT_STEP + WATER.surface;
+      let surface: number | null = isWater(x, y) ? surfaceOf(x, y) : null;
+      if (surface === null && area.field)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) if (isWater(x + dx, y + dy)) surface = Math.max(surface ?? -Infinity, surfaceOf(x + dx, y + dy));
+      if (surface === null) continue;
       const base = mesh.positions.length / 3;
       for (const [cx, cy] of corners(x, y, x + 1, y + 1)) push(cx, surface, cy, cornerFlow(field, x, y, cx, cy));
       close(base);
