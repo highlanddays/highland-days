@@ -25,7 +25,7 @@ test('pratinjau ?area=sandbox memuat peta, tekstur tanah & model 3D tanpa error'
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(`${m.type()}: ${m.text()}`));
-  const map = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/maps/sandbox.tmj'));
+  const map = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/world/sandbox.json'));
   const ground = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/textures/ground/albedo.webp'));
   const tree = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/models/nature/tree_oak.glb'));
   await page.goto('/?area=sandbox');
