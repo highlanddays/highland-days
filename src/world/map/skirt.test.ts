@@ -93,7 +93,7 @@ describe('pinggir peta menyatu (P1B-04b)', () => {
     expect(shape.height(4.5, -WORLD_EDGE.spring)).toBeGreaterThan(HEIGHT_STEP - 0.05);
     expect(shape.surface(4.5, -2)).toBeNull();
     const mesh = buildSkirt(outdoor(8, 6, { terrain, heights }));
-    expect(mesh.layers.filter((_, i) => i % 4 === 0)).not.toContain(layerIndex('water'));
+    expect(mesh.layers).not.toContain(layerIndex('water'));
   });
   it('jalan & pintu keluar tetap rata ke luar, tanah lain naik jadi perbukitan di kejauhan', () => {
     const road: MapObject = { id: 1, kind: 'road', name: 'jalan', x: 3, y: 0, w: 2, h: 6, props: {} };

@@ -131,6 +131,21 @@ export function buildSkirt(area: Edge): TerrainMesh {
     const len = Math.hypot(dx, 1, dz);
     return [-dx / len, 1 / len, -dz / len];
   };
+  const water = layerIndex('water');
+  const mixAt = (x: number, z: number): Map<number, number> => {
+    const p = shape.project(x, z);
+    const fade = 1 - smoothstep(WORLD_EDGE.blend[0], WORLD_EDGE.blend[1], p.d);
+    const river = shape.surface(p.x, p.z) !== null;
+    const tiles = edgeTiles(area, p.x, p.z);
+    const mix = new Map<number, number>();
+    for (const i of tiles) {
+      const t = area.terrain[i] ?? 'grass';
+      const l = t === 'water' && !river ? grass : layerIndex(t);
+      const w = (l === water ? 1 : fade) / tiles.length;
+      if (l !== grass) mix.set(l, (mix.get(l) ?? 0) + w);
+    }
+    return mix;
+  };
   for (let b = 0; b + 1 < zs.length; b++)
     for (let a = 0; a + 1 < xs.length; a++) {
       const x0 = xs[a] ?? 0;
@@ -138,31 +153,36 @@ export function buildSkirt(area: Edge): TerrainMesh {
       const z0 = zs[b] ?? 0;
       const z1 = zs[b + 1] ?? 0;
       if (x0 >= 0 && x1 <= area.width && z0 >= 0 && z1 <= area.height) continue;
-      const mid = shape.project((x0 + x1) / 2, (z0 + z1) / 2);
-      const tx = Math.min(area.width - 1, Math.max(0, Math.floor(mid.x - (mid.x >= area.width ? 1e-6 : 0))));
-      const tz = Math.min(area.height - 1, Math.max(0, Math.floor(mid.z - (mid.z >= area.height ? 1e-6 : 0))));
-      const tile = area.terrain[tileIndex(area, tx, tz)] ?? 'grass';
-      const terrain = tile === 'water' && shape.surface(mid.x, mid.z) === null ? 'grass' : tile;
-      const own = layerIndex(terrain);
+      const corners = (
+        [
+          [a, b],
+          [a, b + 1],
+          [a + 1, b + 1],
+          [a + 1, b],
+        ] as const
+      ).map(([ga, gb]) => ({ ga, gb, mix: mixAt(xs[ga] ?? 0, zs[gb] ?? 0) }));
+      const totals = new Map<number, number>([[grass, 0]]);
+      for (const c of corners) for (const [l, w] of c.mix) totals.set(l, (totals.get(l) ?? 0) + w);
+      const picked = [...totals.entries()]
+        .sort((p, q) => (p[0] === grass ? -1 : q[0] === grass ? 1 : q[1] - p[1] || p[0] - q[0]))
+        .slice(0, 4)
+        .map(([l]) => l);
+      while (picked.length < 4) picked.push(grass);
+      const layers = picked as [number, number, number, number];
       const base = mesh.positions.length / 3;
-      for (const [ga, gb] of [
-        [a, b],
-        [a, b + 1],
-        [a + 1, b + 1],
-        [a + 1, b],
-      ] as const) {
+      for (const { ga, gb, mix } of corners) {
         const x = xs[ga] ?? 0;
         const z = zs[gb] ?? 0;
         const y = at(ga, gb);
-        const d = shape.project(x, z).d;
         mesh.positions.push(x, y, z);
         mesh.normals.push(...normal(ga, gb));
         mesh.uvs.push(x, z);
         const tone = shoreShade(y, shape.surface(x, z));
         mesh.colors.push(tone, tone, tone);
-        mesh.layers.push(own, grass, grass, grass);
-        const w = own === grass || terrain === 'water' ? 1 : 1 - smoothstep(WORLD_EDGE.blend[0], WORLD_EDGE.blend[1], d);
-        mesh.weights.push(w, 1 - w, 0, 0);
+        mesh.layers.push(...layers);
+        const w = layers.map((l, k) => (k === 0 || layers.indexOf(l) !== k ? 0 : (mix.get(l) ?? 0)));
+        w[0] = Math.max(0, 1 - w.reduce((sum, v) => sum + v, 0));
+        mesh.weights.push(...w);
       }
       mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
       mesh.quads.top++;
