@@ -3,9 +3,9 @@ import { GROUND_LAYERS } from '../../config/ground';
 import { HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
 import { steepQuads } from '../map/terrain';
-import { baseHeight, bakeVector, hillLift, logicGrid, paintAt, plateauLevel, topTwo } from './bake';
+import { baseHeight, bakeVector, cliffness, hillLift, logicGrid, paintAt, plateauLevel, topTwo } from './bake';
 import { loadBaked } from './load';
-import { vectorAreaSchema, type VectorAreaInput } from './schema';
+import { vectorAreaSchema, type VectorArea, type VectorAreaInput, type VectorShape } from './schema';
 
 const rect = (x: number, z: number, w: number, d: number): [number, number][] => [
   [x, z],
@@ -27,6 +27,7 @@ const area = (over: Partial<VectorAreaInput> = {}): VectorAreaInput => ({
 });
 
 const parsed = (over: Partial<VectorAreaInput> = {}) => vectorAreaSchema.parse(area(over));
+const only = (a: VectorArea) => a.shapes.filter((s): s is Extract<VectorShape, { kind: 'plateau' }> => s.kind === 'plateau');
 const layer = (name: string) => GROUND_LAYERS.indexOf(name as (typeof GROUND_LAYERS)[number]);
 
 describe('format dunia vektor (zod)', () => {
@@ -63,6 +64,29 @@ describe('tinggi dari bentuk vektor', () => {
     expect(plateauLevel(a, 10 - w / 2, 9)).toBeCloseTo(HEIGHT_STEP / 2);
     expect(plateauLevel(a, 10 - w - 0.1, 9)).toBe(0);
     expect(plateauLevel(a, 10 - w * 0.25, 9)).toBeGreaterThan(plateauLevel(a, 10 - w * 0.75, 9));
+  });
+  it('tepi campuran: lereng rumput di satu sisi, tebing batu di sisi lain, peralihan halus', () => {
+    const a = parsed({
+      shapes: [
+        {
+          kind: 'plateau',
+          points: rect(10, 5, 8, 8),
+          height: 1,
+          edge: 'slope',
+          width: 2,
+          edges: [{ edge: 'cliff', points: rect(16, 0, 10, 20) }],
+        },
+      ],
+    });
+    const [p] = only(a);
+    if (!p) return;
+    expect(cliffness(p, 8, 9)).toBe(0);
+    expect(cliffness(p, 19, 9)).toBe(1);
+    expect(plateauLevel(a, 9, 9)).toBeCloseTo(HEIGHT_STEP / 2);
+    expect(plateauLevel(a, 18.6, 9)).toBe(0);
+    expect(plateauLevel(a, 18.25, 9)).toBeCloseTo(HEIGHT_STEP / 2);
+    const north = [10.5, 12, 13.5, 15, 16.5].map((x) => plateauLevel(a, x, 4));
+    for (let k = 1; k < north.length; k++) expect(north[k] ?? 0).toBeLessThanOrEqual((north[k - 1] ?? 0) + 1e-9);
   });
   it('dataran bertingkat: tebing atas turun ke tingkat di bawahnya, bukan ke tanah dasar', () => {
     const a = parsed({

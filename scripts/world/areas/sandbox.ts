@@ -2,8 +2,16 @@ import { VectorBuilder, ellipse, roundedRect } from '../lib.ts';
 
 const m = new VectorBuilder('sandbox', 40, 30);
 m.shape({ kind: 'flowers', density: 0.22 })
-  .shape({ kind: 'plateau', points: roundedRect(2, 19, 10, 9, 1.2), height: 1, edge: 'cliff' })
+  .shape({
+    kind: 'plateau',
+    points: roundedRect(2, 19, 10, 9, 1.2),
+    height: 1,
+    edge: 'slope',
+    width: 2,
+    edges: [{ edge: 'cliff', points: roundedRect(10.5, 17, 4, 13, 0.5) }],
+  })
   .shape({ kind: 'plateau', points: roundedRect(4, 22, 5, 4, 0.8), height: 2, edge: 'cliff' })
+  .shape({ kind: 'plateau', points: roundedRect(1.2, 4, 4, 5.5, 0.8), height: 0.7, edge: 'cliff' })
   .shape({ kind: 'patch', points: roundedRect(7, 10, 5, 2, 0.5), material: 'stone' })
   .shape({ kind: 'field', x: 23, y: 5, w: 9, h: 6 })
   .shape({

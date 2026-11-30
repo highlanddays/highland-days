@@ -5,6 +5,7 @@ import { bakedAreaSchema } from './schema';
 
 export interface LoadedArea {
   area: AreaData;
+  ledges: Uint8Array;
   field: Heightfield;
   splat: Uint8Array;
 }
@@ -32,8 +33,10 @@ export function loadBaked(input: unknown): { loaded: LoadedArea | null; issues: 
   const terrain = Array.from(fromBase64(b.grid.terrain), (k) => b.layers[k] ?? 'grass');
   const heights = Array.from(new Int8Array(fromBase64(b.grid.levels).buffer));
   const farmable = Array.from(fromBase64(b.grid.farmable), (v) => v === 1);
+  const ledges = fromBase64(b.grid.ledges);
   const issues: string[] = [];
   if (terrain.length !== b.width * b.height) issues.push(`grid logika harus ${String(b.width * b.height)} petak`);
+  if (ledges.length !== cols * rows) issues.push(`pita tebing harus ${String(cols * rows)} sel`);
   const objects = b.objects as MapObject[];
   const spawns: AreaData['spawns'] = {};
   for (const o of objects.filter((x) => x.kind === 'spawn')) spawns[String(o.props.id)] = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
@@ -50,10 +53,10 @@ export function loadBaked(input: unknown): { loaded: LoadedArea | null; issues: 
     settings: b.settings,
     tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
   };
-  return { loaded: issues.length === 0 ? { area, field: { cols, rows, cell: b.cell, data }, splat } : null, issues };
+  return { loaded: issues.length === 0 ? { area, ledges, field: { cols, rows, cell: b.cell, data }, splat } : null, issues };
 }
 
 export function readBaked(input: unknown): { area: AreaData | null; issues: string[] } {
   const { loaded, issues } = loadBaked(input);
-  return { area: loaded ? { ...loaded.area, field: loaded.field, splat: loaded.splat } : null, issues };
+  return { area: loaded ? { ...loaded.area, field: loaded.field, splat: loaded.splat, ledges: loaded.ledges } : null, issues };
 }

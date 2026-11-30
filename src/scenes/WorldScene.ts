@@ -197,7 +197,7 @@ export class WorldScene implements GameScene {
       ? 1
       : climbFactor(gradeAlong(heightfieldOf(area), player.x, player.y, raw.x, raw.y, PLAYER.climbProbe), PLAYER.climbSlow);
     this.climb = climb;
-    const body = { ...PLAYER, maxStep: PLAYER.maxStep + jumpHeight(player, PLAYER) };
+    const lift = jumpHeight(player, PLAYER);
     const moved = stepMotion(
       player,
       { x: raw.x * wade * climb, y: raw.y * wade * climb },
@@ -205,7 +205,7 @@ export class WorldScene implements GameScene {
       dt,
       area,
       PLAYER,
-      (x, y, fx, fy) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), body),
+      (x, y, fx, fy) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER, lift),
     );
     this.player = stepJump(moved, !talking && engine.input.justPressed('jump'), dt, PLAYER);
     this.cueSound(area, player, this.player, dt, engine.input.isDown('run'));

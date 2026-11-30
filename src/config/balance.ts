@@ -26,4 +26,6 @@ export const PLAYER = {
   wadeFactor: 0.5,
   jumpTime: 0.55,
   jumpHeight: 0.6,
+  ledge: 0.85,
+  ledgeProbe: 0.6,
 } as const;

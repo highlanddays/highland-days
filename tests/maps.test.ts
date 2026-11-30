@@ -15,11 +15,13 @@ import {
   walkLevel,
   type AreaData,
 } from '../src/world/map/logic';
+import { pockets, reachFrom } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
 
+const REACH = { step: 0.25, pocket: 0.5 };
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
 const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
 const files = readdirSync(dir).filter((f) => f.endsWith('.tmj'));
@@ -79,6 +81,20 @@ describe('peta di public/assets/maps (docs/10 §6)', () => {
       if (!area) return;
       const stuck = Object.entries(area.spawns).filter(([, p]) => bodyBlocked(area, p.x, p.y, walkLevel(area, p.x, p.y), PLAYER));
       expect(stuck.map(([k]) => k)).toEqual([]);
+    });
+    it('semua dataran & spawn terjangkau dari titik awal (jalan kaki, tangga, atau lompat undakan rendah)', () => {
+      if (!area) return;
+      const start = area.spawns.start ?? Object.values(area.spawns)[0];
+      if (!start) return;
+      const reach = reachFrom(area, start, PLAYER, REACH.step, PLAYER.jumpHeight);
+      const lost = pockets(area, reach)
+        .filter((p) => p.size >= REACH.pocket)
+        .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
+      expect(lost).toEqual([]);
+      const away = Object.entries(area.spawns).filter(
+        ([, p]) => reach.seen[Math.floor(p.y / reach.step) * reach.cols + Math.floor(p.x / reach.step)] !== 1,
+      );
+      expect(away.map(([k]) => k)).toEqual([]);
     });
     it('kontur: ladang, air, bangunan & tepi peta tetap datar; lereng tidak terlalu curam', () => {
       if (!area) return;

@@ -1,7 +1,7 @@
 import { GROUND_LAYERS } from '../../config/ground';
 import { HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
-import { bakeHeights, valueNoise } from '../map/height';
-import { flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData } from '../map/logic';
+import { bakeHeights, sampleAt, valueNoise, type Heightfield } from '../map/height';
+import { LEDGE_SCALE, flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData, type Rect } from '../map/logic';
 import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
 import { bytesOf, toBase64 } from './codec';
 import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
@@ -14,12 +14,25 @@ const layerOf = (name: string) => Math.max(0, GROUND_LAYERS.indexOf(name as (typ
 const only = <K extends VectorShape['kind']>(area: VectorArea, kind: K): Shape<K>[] =>
   area.shapes.filter((s): s is Shape<K> => s.kind === kind);
 
+export function cliffness(p: Shape<'plateau'>, x: number, z: number): number {
+  let c = p.edge === 'cliff' ? 1 : 0;
+  const blend = WORLD_VECTOR.edgeBlend;
+  for (const e of p.edges ?? []) {
+    const m = smoothstep(-blend, blend, signedDistance(e.points, x, z));
+    c += ((e.edge === 'cliff' ? 1 : 0) - c) * m;
+  }
+  return c;
+}
+
 export function plateauLevel(area: VectorArea, x: number, z: number): number {
   let h = 0;
   for (const p of [...only(area, 'plateau')].sort((a, b) => a.height - b.height)) {
     const d = signedDistance(p.points, x, z);
-    const w = p.width ?? WORLD_VECTOR.edge[p.edge];
-    const t = d >= 0 ? 1 : p.edge === 'cliff' ? Math.max(0, 1 + d / w) : smoothstep(-w, 0, d);
+    const c = cliffness(p, x, z);
+    const width = (kind: 'slope' | 'cliff') => (p.edge === kind ? p.width : undefined) ?? WORLD_VECTOR.edge[kind];
+    const steep = Math.max(0, 1 + d / width('cliff'));
+    const gentle = smoothstep(-width('slope'), 0, d);
+    const t = d >= 0 ? 1 : gentle + (steep - gentle) * c;
     if (t > 0) h = h + (p.height * HEIGHT_STEP - h) * t;
   }
   return h;
@@ -92,6 +105,36 @@ export function topTwo(w: Float32Array): [number, number, number] {
   const wa = w[a] ?? 0;
   const wb = w[b] ?? 0;
   return wb > 0 ? [a, b, Math.round((wb / (wa + wb)) * 255)] : [a, a, 0];
+}
+
+export function ledgeBand(area: VectorArea, field: Heightfield, ramps: readonly Rect[]): Uint8Array {
+  const out = new Uint8Array(field.cols * field.rows);
+  const { cell } = field;
+  const { band, reach, stairs } = WORLD_VECTOR.ledge;
+  const plateaus = only(area, 'plateau');
+  const near = Math.ceil(reach / cell);
+  for (let j = 0; j < field.rows; j++)
+    for (let i = 0; i < field.cols; i++) {
+      const x = (i + 0.5) * cell;
+      const z = (j + 0.5) * cell;
+      if (ramps.some((r) => x >= r.x - stairs && x <= r.x + r.w + stairs && z >= r.y - stairs && z <= r.y + r.h + stairs)) continue;
+      const cliff = plateaus.some((p) => {
+        const d = signedDistance(p.points, x, z);
+        const w = (p.edge === 'cliff' ? p.width : undefined) ?? WORLD_VECTOR.edge.cliff;
+        return d <= band && d >= -w - band && cliffness(p, x, z) >= 0.5;
+      });
+      if (!cliff) continue;
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let dj = -near; dj <= near + 1; dj++)
+        for (let di = -near; di <= near + 1; di++) {
+          const h = sampleAt(field, i + di, j + dj);
+          lo = Math.min(lo, h);
+          hi = Math.max(hi, h);
+        }
+      out[j * field.cols + i] = Math.min(255, Math.max(1, Math.round((hi - lo) * LEDGE_SCALE)));
+    }
+  return out;
 }
 
 export interface BakeResult {
@@ -209,6 +252,7 @@ export function bakeVector(input: unknown): BakeResult {
       terrain: toBase64(Uint8Array.from(grid.terrain, (t) => palette.indexOf(t))),
       levels: toBase64(bytesOf(Int8Array.from(grid.heights))),
       farmable: toBase64(Uint8Array.from(grid.farmable, Number)),
+      ledges: toBase64(ledgeBand(area, field, ramps)),
     },
     chunks,
     collisions: area.collisions,

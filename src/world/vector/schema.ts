@@ -7,14 +7,16 @@ const polygon = z.array(point).min(3);
 const line = z.array(point).min(2);
 const material = z.enum(GROUND_LAYERS);
 const value = z.union([z.string(), z.number(), z.boolean()]);
+const edgeKind = z.enum(['slope', 'cliff']);
 const rect = z.object({ x: z.number(), y: z.number(), w: z.number().positive(), h: z.number().positive() });
 
 const plateau = z.object({
   kind: z.literal('plateau'),
   points: polygon,
   height: z.number(),
-  edge: z.enum(['slope', 'cliff']),
+  edge: edgeKind,
   width: z.number().positive().optional(),
+  edges: z.array(z.object({ edge: edgeKind, points: polygon })).optional(),
 });
 const hill = z.object({
   kind: z.literal('hill'),
@@ -85,7 +87,7 @@ export const bakedAreaSchema = z.object({
   chunk: z.number().positive(),
   layers: z.array(z.string()),
   settings: z.record(z.string(), value),
-  grid: z.object({ terrain: z.string(), levels: z.string(), farmable: z.string() }),
+  grid: z.object({ terrain: z.string(), levels: z.string(), farmable: z.string(), ledges: z.string() }),
   chunks: z.array(chunkSchema).min(1),
   collisions: z.array(rect),
   objects: z.array(vectorObjectSchema.required({ id: true })),

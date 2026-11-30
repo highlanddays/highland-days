@@ -5,7 +5,7 @@ import { bodyBlocked, rampProgress, rampsOf, shoreDistance, standHeight, walkLev
 
 const W = 10;
 const H = 6;
-const body = { radius: 0.28, maxStep: 0.35, shallowTiles: 1 };
+const body = { radius: 0.28, maxStep: 0.35, shallowTiles: 1, ledge: 0.6, ledgeProbe: 0.6 };
 const lake = Array.from({ length: 5 }, (_, y) => [4, 5, 6, 7, 8].map((x) => [x, y] as [number, number])).flat();
 
 function makeArea(
@@ -63,12 +63,14 @@ describe('bodyBlocked', () => {
     expect(bodyBlocked(area, 3.4, 2, 0, body)).toBe(false);
   });
 
-  it('tebing tidak bisa dipanjat maupun dilompati turun', () => {
+  it('tebing 1 m tidak bisa dipanjat maupun dilompati, naik atau turun', () => {
     const area = makeArea({ high: plateau });
     expect(bodyBlocked(area, 7.5, 2, 0, body)).toBe(true);
     expect(bodyBlocked(area, 6.5, 2, 1, body)).toBe(true);
     expect(bodyBlocked(area, 6.8, 2, 0, body)).toBe(true);
     expect(bodyBlocked(area, 8.5, 2, 1, body)).toBe(false);
+    expect(bodyBlocked(area, 6.8, 2, 0, body, 0.6)).toBe(true);
+    expect(bodyBlocked(area, 7.05, 2, 1, body, 0.6)).toBe(true);
   });
 });
 

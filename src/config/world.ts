@@ -28,6 +28,8 @@ export const TERRAIN_SHAPE = {
 export const WORLD_VECTOR = {
   chunk: 64,
   edge: { cliff: 0.5, slope: 3 },
+  edgeBlend: 1.2,
+  ledge: { band: 0.25, reach: 0.75, stairs: 0.5 },
   pond: { shore: 1.4, slope: 1.2, depth: 0.55 },
   soft: 0.75,
   fieldSoft: 0.3,

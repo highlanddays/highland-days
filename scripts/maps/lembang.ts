@@ -100,7 +100,11 @@ m.building(
     { targetArea: 'kandang_sapi', targetSpawn: 'pintu', doorX: -0.5 },
   );
 
-m.bridge(24.6, 18, 2.8, 2, 'wood');
+m.bridge(24.6, 18, 2.8, 2, 'wood').bridge(13.4, 5, 3.2, 1.6, 'wood');
+m.prop('stairs', 22, 4, { w: 2, d: 2, dir: 'w', rise: 1 })
+  .prop('stairs', 10.5, 5, { w: 2, d: 2, dir: 'n', rise: 1 })
+  .prop('stairs', 30, 9, { w: 2, d: 2, dir: 'n', rise: 1 })
+  .prop('stairs', 46.5, 5, { w: 2, d: 2, dir: 'n', rise: 1 });
 m.fence(3, 22.5, 10.5, 22.5)
   .fence(12.5, 22.5, 21, 22.5)
   .fence(3, 22.5, 3, 30)
@@ -146,7 +150,7 @@ for (const [x, y, s] of [
   [44, 2.5, 1.1],
   [38, 6.5, 1],
   [43, 6.5, 0.9],
-  [46, 5, 1.2],
+  [47.2, 1.2, 1.2],
   [1.5, 11, 1],
   [46, 11, 1.1],
   [1.5, 27, 1],

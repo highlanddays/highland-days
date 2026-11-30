@@ -48,6 +48,50 @@ test('tebing menghalangi, tangga batu membawa pemain naik ke dataran tinggi', as
   await page.keyboard.up('KeyA');
 });
 
+test('undakan batu rendah hanya bisa dinaiki sambil melompat', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.placePlayer(3.2, 11, 'n');
+  });
+  const stopped = await walk(page, ['KeyW'], 1500);
+  expect(stopped?.y).toBeGreaterThan(9.5);
+  await page.keyboard.down('KeyW');
+  await expect
+    .poll(
+      async () => {
+        await page.keyboard.press('Space');
+        return (await player(page))?.y ?? 99;
+      },
+      { timeout: 20_000, intervals: [400] },
+    )
+    .toBeLessThan(8.5);
+  await page.keyboard.up('KeyW');
+});
+
+test('tebing batu 1 m tetap menghalangi walau melompat', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.placePlayer(14.5, 25, 'w');
+  });
+  await page.keyboard.down('KeyA');
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(400);
+  }
+  await page.keyboard.up('KeyA');
+  expect((await player(page))?.x).toBeGreaterThan(12);
+});
+
+test('dataran berlereng rumput bisa didaki tanpa tangga', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.placePlayer(6.5, 16.5, 's');
+  });
+  await page.keyboard.down('KeyS');
+  await expect.poll(async () => (await player(page))?.y ?? 0, { timeout: 20_000 }).toBeGreaterThan(20.5);
+  await page.keyboard.up('KeyS');
+});
+
 test('pohon di antara kamera & pemain memudar supaya pemain tetap terlihat', async ({ game: { page } }) => {
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');

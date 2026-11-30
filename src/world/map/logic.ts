@@ -33,6 +33,7 @@ export interface AreaData {
   settings: Props;
   field?: Heightfield;
   splat?: Uint8Array;
+  ledges?: Uint8Array;
 }
 
 export interface ParseResult {
@@ -337,6 +338,8 @@ export interface Body {
   radius: number;
   maxStep: number;
   shallowTiles: number;
+  ledge: number;
+  ledgeProbe: number;
 }
 
 export type WaterDepth = 'none' | 'shallow' | 'deep';
@@ -384,22 +387,52 @@ export function walkLevel(area: AreaData, x: number, y: number): number {
   return standHeight(area, x, y);
 }
 
-export function bodyBlocked(area: AreaData, x: number, y: number, from: number, body: Body): boolean {
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+] as const;
+export const LEDGE_SCALE = 20;
+const RING = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)] as const);
+
+export function ledgeSpan(area: AreaData, x: number, y: number, probe: number): number {
+  let lo = walkLevel(area, x, y);
+  let hi = lo;
+  for (const [cx, cy] of RING) {
+    const h = walkLevel(area, x + cx * probe, y + cy * probe);
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  return hi - lo;
+}
+
+export function ledgeAt(area: AreaData, x: number, y: number): number {
+  const f = area.field;
+  if (!area.ledges || !f) return 0;
+  const i = Math.floor(x / f.cell);
+  const j = Math.floor(y / f.cell);
+  if (i < 0 || j < 0 || i >= f.cols || j >= f.rows) return 0;
+  return (area.ledges[j * f.cols + i] ?? 0) / LEDGE_SCALE;
+}
+
+export function bodyBlocked(area: AreaData, x: number, y: number, from: number, body: Body, lift = 0): boolean {
   const r = body.radius;
   if (x - r < 0 || y - r < 0 || x + r > area.width || y + r > area.height) return true;
   const here = walkLevel(area, x, y);
-  if (Math.abs(here - from) > body.maxStep) return true;
+  let worst = Math.abs(here - from);
+  for (const [dx, dy] of CORNERS) worst = Math.max(worst, Math.abs(walkLevel(area, x + dx * r, y + dy * r) - here));
+  if (worst > body.maxStep + lift) return true;
+  if (worst > body.maxStep && ledgeSpan(area, x, y, body.ledgeProbe) > body.ledge) return true;
+  if (area.ledges) {
+    let ledge = ledgeAt(area, x, y);
+    for (const [dx, dy] of CORNERS) ledge = Math.max(ledge, ledgeAt(area, x + dx * r, y + dy * r));
+    if (ledge > 0 && (lift <= 0 || ledge > body.ledge)) return true;
+  }
   const shore = shoreDistance(area);
   if (!bridgeAt(area, x, y))
     for (let ty = Math.floor(y - r); ty <= Math.floor(y + r - 1e-6); ty++)
       for (let tx = Math.floor(x - r); tx <= Math.floor(x + r - 1e-6); tx++)
         if ((shore[tileIndex(area, tx, ty)] ?? 0) > body.shallowTiles) return true;
-  for (const [dx, dy] of [
-    [-r, -r],
-    [r, -r],
-    [-r, r],
-    [r, r],
-  ] as const)
-    if (Math.abs(walkLevel(area, x + dx, y + dy) - here) > body.maxStep) return true;
   return area.collisions.some((c) => x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h);
 }
