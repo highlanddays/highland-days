@@ -1,0 +1,217 @@
+import { describe, expect, it } from 'vitest';
+import { GROUND_LAYERS } from '../../config/ground';
+import { HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
+import { heightAt } from '../map/height';
+import { steepQuads } from '../map/terrain';
+import { baseHeight, bakeVector, hillLift, loadBaked, logicGrid, paintAt, plateauLevel, topTwo } from './bake';
+import { vectorAreaSchema, type VectorAreaInput } from './schema';
+
+const rect = (x: number, z: number, w: number, d: number): [number, number][] => [
+  [x, z],
+  [x + w, z],
+  [x + w, z + d],
+  [x, z + d],
+];
+
+const spawn = { kind: 'spawn' as const, x: 1, y: 1, props: { id: 'start' } };
+
+const area = (over: Partial<VectorAreaInput> = {}): VectorAreaInput => ({
+  id: 'uji',
+  width: 30,
+  height: 20,
+  settings: { relief: 0 },
+  shapes: [],
+  objects: [spawn],
+  ...over,
+});
+
+const parsed = (over: Partial<VectorAreaInput> = {}) => vectorAreaSchema.parse(area(over));
+const layer = (name: string) => GROUND_LAYERS.indexOf(name as (typeof GROUND_LAYERS)[number]);
+
+describe('format dunia vektor (zod)', () => {
+  it('menolak bentuk/material/id tak dikenal dan menerima area minimal', () => {
+    expect(vectorAreaSchema.safeParse(area()).success).toBe(true);
+    expect(vectorAreaSchema.safeParse(area({ id: 'Bukan Id' })).success).toBe(false);
+    expect(vectorAreaSchema.safeParse({ ...area(), shapes: [{ kind: 'gunung' }] }).success).toBe(false);
+    expect(
+      vectorAreaSchema.safeParse({ ...area(), shapes: [{ kind: 'path', points: [[0, 0]], width: 2, material: 'path' }] }).success,
+    ).toBe(false);
+    expect(vectorAreaSchema.safeParse({ ...area(), shapes: [{ kind: 'patch', points: rect(0, 0, 2, 2), material: 'lava' }] }).success).toBe(
+      false,
+    );
+  });
+  it('pemanggang melaporkan objek tanpa properti wajib & area tanpa spawn', () => {
+    const bad = bakeVector(area({ objects: [{ kind: 'door', x: 2, y: 2, props: { targetArea: 'x' } }] }));
+    expect(bad.baked).toBeNull();
+    expect(bad.issues.join()).toContain('targetSpawn');
+    expect(bad.issues.join()).toContain('spawn');
+  });
+});
+
+describe('tinggi dari bentuk vektor', () => {
+  it('dataran bertepi tebing: puncak utuh sampai tepi poligon, turun curam 0,5 m di luarnya', () => {
+    const a = parsed({ shapes: [{ kind: 'plateau', points: rect(10, 5, 8, 8), height: 1, edge: 'cliff' }] });
+    expect(plateauLevel(a, 14, 9)).toBe(HEIGHT_STEP);
+    expect(plateauLevel(a, 10.01, 9)).toBe(HEIGHT_STEP);
+    expect(plateauLevel(a, 9.75, 9)).toBeCloseTo(HEIGHT_STEP / 2);
+    expect(plateauLevel(a, 9.4, 9)).toBe(0);
+  });
+  it('dataran bertepi lereng melandai halus sejauh lebar lereng', () => {
+    const a = parsed({ shapes: [{ kind: 'plateau', points: rect(10, 5, 8, 8), height: 1, edge: 'slope' }] });
+    const w = WORLD_VECTOR.edge.slope;
+    expect(plateauLevel(a, 10 - w / 2, 9)).toBeCloseTo(HEIGHT_STEP / 2);
+    expect(plateauLevel(a, 10 - w - 0.1, 9)).toBe(0);
+    expect(plateauLevel(a, 10 - w * 0.25, 9)).toBeGreaterThan(plateauLevel(a, 10 - w * 0.75, 9));
+  });
+  it('dataran bertingkat: tebing atas turun ke tingkat di bawahnya, bukan ke tanah dasar', () => {
+    const a = parsed({
+      shapes: [
+        { kind: 'plateau', points: rect(4, 4, 14, 12), height: 1, edge: 'cliff' },
+        { kind: 'plateau', points: rect(8, 7, 6, 6), height: 2, edge: 'cliff' },
+      ],
+    });
+    expect(plateauLevel(a, 11, 10)).toBe(2 * HEIGHT_STEP);
+    expect(plateauLevel(a, 7.75, 10)).toBeCloseTo(1.5 * HEIGHT_STEP);
+    expect(plateauLevel(a, 6, 10)).toBe(HEIGHT_STEP);
+  });
+  it('kolam: tepian landai ke garis air, dasar sedalam depth di tengah', () => {
+    const a = parsed({ shapes: [{ kind: 'pond', points: rect(10, 5, 8, 8) }] });
+    expect(baseHeight(a, 14, 9)).toBeCloseTo(-WORLD_VECTOR.pond.depth);
+    expect(baseHeight(a, 10, 9)).toBeCloseTo(WATER.surface);
+    expect(baseHeight(a, 10 - WORLD_VECTOR.pond.slope - 0.1, 9)).toBe(0);
+  });
+  it('bukit & lembah vektor', () => {
+    const a = parsed({ shapes: [{ kind: 'hill', x: 15, z: 10, rx: 4, rz: 3, height: 1.2 }] });
+    expect(hillLift(a, 15, 10)).toBeCloseTo(1.2);
+    expect(hillLift(a, 20, 10)).toBe(0);
+    expect(hillLift(parsed({ shapes: [{ kind: 'hill', x: 15, z: 10, rx: 4, rz: 3, height: -0.8 }] }), 15, 10)).toBeCloseTo(-0.8);
+  });
+});
+
+describe('material (splat) mengikuti bentuk, bukan petak', () => {
+  const a = parsed({
+    shapes: [
+      { kind: 'field', x: 2, y: 2, w: 4, h: 3 },
+      {
+        kind: 'path',
+        points: [
+          [0, 10],
+          [30, 10],
+        ],
+        width: 2,
+        material: 'path',
+      },
+      { kind: 'pond', points: rect(18, 2, 6, 5) },
+      { kind: 'flowers', density: 0.5 },
+    ],
+  });
+  it('setapak, ladang, tepian pasir & dasar kolam', () => {
+    expect(topTwo(paintAt(a, 15, 10))[0]).toBe(layer('path'));
+    expect(topTwo(paintAt(a, 4, 3.5))[0]).toBe(layer('tilled'));
+    expect(topTwo(paintAt(a, 17.2, 4))[0]).toBe(layer('sand'));
+    expect(topTwo(paintAt(a, 21, 4.5))[0]).toBe(layer('water'));
+  });
+  it('tepi setapak memudar halus (dua lapisan berbagi bobot)', () => {
+    const [top, second, w] = topTwo(paintAt(a, 15, 11));
+    expect([top, second]).toContain(layer('path'));
+    expect(top).not.toBe(second);
+    expect(w).toBeGreaterThan(0);
+    expect(w).toBeLessThan(255);
+  });
+  it('zona bunga menyebar bunga sebagian (deterministik)', () => {
+    const tops = Array.from({ length: 200 }, (_, i) => topTwo(paintAt(a, (i % 20) + 5.3, Math.floor(i / 20) + 11.7))[0]);
+    expect(tops.filter((t) => t === layer('grass_flowers')).length).toBeGreaterThan(10);
+    expect(tops.filter((t) => t === layer('grass')).length).toBeGreaterThan(10);
+    expect(topTwo(paintAt(a, 7.3, 13.1))).toEqual(topTwo(paintAt(a, 7.3, 13.1)));
+  });
+  it('grid logika 1 m: air, ladang bisa ditanami, tingkat dataran', () => {
+    const b = parsed({
+      shapes: [
+        { kind: 'field', x: 2, y: 2, w: 4, h: 3 },
+        { kind: 'pond', points: rect(18, 2, 6, 5) },
+        { kind: 'plateau', points: rect(4, 12, 6, 5), height: 2, edge: 'cliff' },
+      ],
+    });
+    const g = logicGrid(b);
+    const at = (x: number, y: number) => y * 30 + x;
+    expect(g.terrain[at(20, 4)]).toBe('water');
+    expect(g.terrain[at(3, 3)]).toBe('tilled');
+    expect(g.farmable[at(3, 3)]).toBe(true);
+    expect(g.farmable[at(10, 3)]).toBe(false);
+    expect(g.heights[at(6, 14)]).toBe(2);
+    expect(g.heights[at(12, 14)]).toBe(0);
+  });
+});
+
+describe('pemanggang → hasil panggang → dimuat lagi', () => {
+  const source = area({
+    width: 70,
+    height: 12,
+    settings: {},
+    shapes: [
+      { kind: 'plateau', points: rect(30, 2, 10, 6), height: 1, edge: 'cliff' },
+      {
+        kind: 'path',
+        points: [
+          [0, 10],
+          [70, 10],
+        ],
+        width: 1.5,
+        material: 'path',
+      },
+      { kind: 'field', x: 50, y: 2, w: 6, h: 4 },
+      { kind: 'pond', points: rect(5, 2, 8, 5) },
+      { kind: 'hill', x: 62, z: 6, rx: 4, rz: 4, height: 1 },
+    ],
+    collisions: [{ x: 20, y: 3, w: 2, h: 2 }],
+  });
+  const { baked, issues } = bakeVector(source);
+  it('dipotong per chunk 64 m & bisa jadi JSON', () => {
+    expect(issues).toEqual([]);
+    expect(baked?.chunks.map((c) => [c.cx, c.cz])).toEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+    expect(baked?.chunks[0]?.cols).toBe(WORLD_VECTOR.chunk / 0.5);
+    expect(baked?.chunks[1]?.cols).toBe((70 - WORLD_VECTOR.chunk) / 0.5);
+  });
+  const { loaded } = loadBaked(JSON.parse(JSON.stringify(baked)));
+  it('dimuat utuh: heightfield, splat & grid logika sama, sambungan chunk mulus', () => {
+    expect(loaded).not.toBeNull();
+    if (!loaded) return;
+    expect(loaded.field.cols).toBe(140);
+    expect(loaded.field.rows).toBe(24);
+    const { large, small } = TERRAIN_SHAPE.relief;
+    expect(Math.abs(heightAt(loaded.field, 35, 5) - HEIGHT_STEP)).toBeLessThanOrEqual(large.amp + small.amp);
+    expect(loaded.area.heights[5 * 70 + 35]).toBe(1);
+    expect(heightAt(loaded.field, 9, 4.5)).toBeCloseTo(-WORLD_VECTOR.pond.depth);
+    expect(heightAt(loaded.field, 62, 6)).toBeGreaterThan(0.9);
+    const seam = [63.75, 64, 64.25].map((x) => heightAt(loaded.field, x, 9.3));
+    expect(Math.abs((seam[0] ?? 0) - (seam[1] ?? 0)) + Math.abs((seam[1] ?? 0) - (seam[2] ?? 0))).toBeLessThan(0.2);
+    expect(loaded.splat.length).toBe(141 * 25 * 3);
+    expect(loaded.area.terrain[2 * 70 + 52]).toBe('tilled');
+    expect(loaded.area.farmable[2 * 70 + 52]).toBe(true);
+    expect(loaded.area.terrain[4 * 70 + 8]).toBe('water');
+    expect(loaded.area.heights[4 * 70 + 35]).toBe(1);
+    expect(loaded.area.spawns.start).toEqual({ x: 1, y: 1 });
+    expect(loaded.area.collisions).toEqual([{ x: 20, y: 3, w: 2, h: 2 }]);
+  });
+  it('gelombang alami tetap ada, tapi ladang, jalan aspal & tapak tabrakan rata', () => {
+    if (!loaded) return;
+    expect(heightAt(loaded.field, 53, 4)).toBe(0);
+    expect(heightAt(loaded.field, 21, 4)).toBe(0);
+    const open = Array.from({ length: 20 }, (_, i) => heightAt(loaded.field, 15 + i * 0.7, 8.2));
+    expect(Math.max(...open) - Math.min(...open)).toBeGreaterThan(0.01);
+  });
+  it('tepi tebing jadi sub-petak curam (batu), lereng landai tidak', () => {
+    if (!loaded) return;
+    expect([...steepQuads(loaded.field)].some((v) => v === 1)).toBe(true);
+    const gentle = bakeVector(area({ shapes: [{ kind: 'plateau', points: rect(10, 5, 8, 8), height: 1, edge: 'slope' }] }));
+    const field = loadBaked(gentle.baked).loaded?.field;
+    expect(field && [...steepQuads(field)].every((v) => v === 0)).toBe(true);
+  });
+  it('hasil panggang rusak ditolak', () => {
+    expect(loadBaked({ ...baked, version: 2 }).loaded).toBeNull();
+    expect(loadBaked({ ...baked, grid: { ...baked?.grid, terrain: btoa('ab') } }).issues.join()).toContain('grid logika');
+  });
+});

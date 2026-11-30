@@ -25,6 +25,13 @@ export const TERRAIN_SHAPE = {
   shore: { band: 0.22, wet: 0.22, deep: 0.42 },
   budget: { triangles: 40000, meshes: 2 },
 } as const;
+export const WORLD_VECTOR = {
+  chunk: 64,
+  edge: { cliff: 0.5, slope: 3 },
+  pond: { shore: 1.4, slope: 1.2, depth: 0.55 },
+  soft: 0.35,
+  flowers: { size: 2.4, soft: 0.08, seed: 41 },
+} as const;
 export const WORLD_EDGE = {
   rings: [0.5, 1, 1.5, 2, 3, 4, 6, 9, 13, 18, 24, 31, 40],
   spring: 1,
