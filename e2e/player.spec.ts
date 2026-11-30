@@ -5,11 +5,13 @@ import { expect, test } from './fixtures';
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
 async function speed(page: Page, keys: string[]) {
-  for (const k of keys) await page.keyboard.down(k);
-  await page.waitForTimeout(150);
   const sample = () => page.evaluate(() => ({ x: window.__BB__?.player()?.x ?? 0, t: window.__BB__?.clock() ?? 0 }));
+  const after = (t: number, span: number) =>
+    page.waitForFunction(([from, s]) => (window.__BB__?.clock() ?? 0) - from >= s, [t, span] as const, { timeout: 20_000 });
+  for (const k of keys) await page.keyboard.down(k);
+  await after((await sample()).t, 0.15);
   const a = await sample();
-  await page.waitForTimeout(600);
+  await after(a.t, 0.5);
   const b = await sample();
   for (const k of keys) await page.keyboard.up(k);
   return (b.x - a.x) / (b.t - a.t);
