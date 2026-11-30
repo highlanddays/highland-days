@@ -85,6 +85,14 @@ export interface TestApi {
   prompt(): { key: string; text: string; x: number; y: number } | null;
   interactions(): { id: number; kind: string; action: string; area: string }[];
   setCamera(change: { yaw?: number; zoom?: number }): void;
+  setHeld(kind: 'tool' | 'seed' | 'decor' | null): void;
+  grid(): {
+    visible: boolean;
+    mode: string | null;
+    target: { x: number; y: number } | null;
+    valid: boolean;
+    center: { x: number; y: number } | null;
+  };
   camera(): { yaw: number; zoom: number; focus: { x: number; y: number }; pan: { x: number; y: number } };
   water(): { inWater: boolean; wetness: number; particles: number; ripples: number; splashes: number; waterfalls: number };
   player(): (PlayerMotion & { area: string }) | null;

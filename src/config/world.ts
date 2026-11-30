@@ -352,6 +352,17 @@ export const AREA_IDS = [
   'kandang_sapi',
   'warung_buahbatu',
 ] as const;
+export const GRID_OVERLAY = {
+  radius: 4,
+  reach: 0.8,
+  lift: 0.035,
+  cell: 0.5,
+  flat: 0.25,
+  line: 1.4,
+  opacity: 0.55,
+  fill: 0.32,
+  colors: { line: '#fffaf0', ok: '#9be27a', bad: '#ff7a6b' },
+} as const;
 export const DEBUG = {
   fpsWindow: 0.5,
   panelHz: 4,

@@ -38,6 +38,8 @@ import { moodAt, nearest, stepClock, waterBodies, type Box, type StepClock } fro
 import type { SoundCues } from '../systems/audio/runtime';
 import { SCENE } from './keys';
 import { DebugOverlay } from '../debug/overlay';
+import { GridOverlay, type GridState } from '../render/gridOverlay';
+import type { HeldKind } from '../world/grid/logic';
 import { EXIT_MARK } from '../world/props/furniture';
 import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
@@ -71,6 +73,8 @@ export class WorldScene implements GameScene {
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
   private engine: Engine | null = null;
   private climb = 1;
+  private held: HeldKind | null = null;
+  private readonly grid = new GridOverlay();
   private readonly playerView = new PlayerView();
   readonly occlusion = new OcclusionFader();
   private readonly fx = new WaterFx();
@@ -222,6 +226,8 @@ export class WorldScene implements GameScene {
       const id = dialogFor(this.nearby.action);
       if (id && this.dialog.has(id)) this.dialog.start(id, { player: t('player.defaultName') });
     }
+    if (!talking && engine.input.justPressed('decor')) this.held = this.held === 'decor' ? null : 'decor';
+    this.grid.update(area, this.player, this.held);
     this.splashAndDrip(area, this.player, dt);
     const g = engine.input.gestures();
     const key = Number(engine.input.isDown('zoomOut')) - Number(engine.input.isDown('zoomIn'));
@@ -274,6 +280,14 @@ export class WorldScene implements GameScene {
 
   cameraState(): CameraRig {
     return { ...this.rig, focus: { ...this.rig.focus }, pan: { ...this.rig.pan } };
+  }
+
+  setHeld(kind: HeldKind | null): void {
+    this.held = kind;
+  }
+
+  gridState(): GridState {
+    return this.grid.state();
   }
 
   climbNow(): number {
@@ -394,7 +408,8 @@ export class WorldScene implements GameScene {
       this.exitMarks.push({ node: n, x: at.x, z: at.z });
     });
     this.falls.build(area);
-    this.world.scene.add(this.root, this.falls.object);
+    this.grid.reset();
+    this.world.scene.add(this.root, this.falls.object, this.grid.mesh);
     this.area = area;
     this.debug?.overlay.build(area);
     this.applySettings(area);
