@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND_LAYERS } from '../../config/ground';
-import { HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
+import { BRIDGE, HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
 import { steepQuads } from '../map/terrain';
 import { bakeFlow, baseHeight, bakeVector, cliffness, hillLift, logicGrid, paintAt, plateauLevel, riverIssues, topTwo } from './bake';
@@ -323,5 +323,53 @@ describe('sungai vektor (P1B-05a)', () => {
     expect(loaded?.flow.length).toBe(30 * 20 * 2);
     expect(loaded?.flow[(4 * 30 + 5) * 2]).toBeCloseTo(WATER.flow.speed, 1);
     expect(loadBaked({ ...baked, grid: { ...baked?.grid, flow: btoa('ab') } }).issues.join()).toContain('arus');
+  });
+});
+
+describe('jembatan otomatis di jalan yang memotong sungai (P1B-05c1)', () => {
+  const river = {
+    kind: 'river' as const,
+    points: [
+      [10, -1],
+      [10, 21],
+    ] as [number, number][],
+    width: 3,
+    depth: 0.7,
+  };
+  const road = (material: 'path' | 'asphalt', z = 8) => ({
+    kind: 'path' as const,
+    points: [
+      [0, z],
+      [30, z],
+    ] as [number, number][],
+    width: 2,
+    material,
+  });
+
+  it('jalan tanah memotong sungai → jembatan kayu selebar jalan + pendaratan, lengkap dengan pagar tabrakan', () => {
+    const { baked, issues } = bakeVector(area({ shapes: [river, road('path')] }));
+    expect(issues).toEqual([]);
+    const bridges = baked?.objects.filter((o) => o.kind === 'bridge') ?? [];
+    expect(bridges).toHaveLength(1);
+    const [b] = bridges;
+    expect(b?.props).toMatchObject({ style: 'wood', auto: true });
+    expect(b?.x).toBeLessThan(8.5 - BRIDGE.landing + 0.3);
+    expect((b?.x ?? 0) + (b?.w ?? 0)).toBeGreaterThan(11.5 + BRIDGE.landing - 0.3);
+    expect(b).toMatchObject({ y: 7, h: 2 });
+    expect(baked?.collisions.filter((c) => c.y === 7 || c.y === 9 - WORLD_VECTOR.rail)).toHaveLength(2);
+  });
+
+  it('jalan aspal → jembatan beton; jembatan manual di tempat itu tidak digandakan; jalan tanpa sungai tanpa jembatan', () => {
+    const concrete = bakeVector(area({ shapes: [river, road('asphalt')] })).baked;
+    expect(concrete?.objects.find((o) => o.kind === 'bridge')?.props.style).toBe('concrete');
+    const manual = bakeVector(
+      area({
+        shapes: [river, road('path')],
+        objects: [spawn, { kind: 'bridge', x: 7.5, y: 7, w: 5, h: 2, props: { style: 'wood' } }],
+      }),
+    ).baked;
+    expect(manual?.objects.filter((o) => o.kind === 'bridge')).toHaveLength(1);
+    const dry = bakeVector(area({ shapes: [road('path')] })).baked;
+    expect(dry?.objects.filter((o) => o.kind === 'bridge')).toHaveLength(0);
   });
 });

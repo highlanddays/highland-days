@@ -1,5 +1,5 @@
 import { GROUND_LAYERS } from '../../config/ground';
-import { HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
+import { BRIDGE, HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { bakeHeights, sampleAt, valueNoise, type Heightfield } from '../map/height';
 import { LEDGE_SCALE, flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData, type Rect } from '../map/logic';
 import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
@@ -259,6 +259,69 @@ export function riverIssues(area: VectorArea): string[] {
   });
 }
 
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+export function autoBridges(area: VectorArea, taken: readonly Box[]): { bridges: (Box & { style: string })[]; rails: Box[] } {
+  const rivers = watersOf(area).filter((w) => w.river);
+  const bridges: (Box & { style: string })[] = [];
+  const rails: Box[] = [];
+  const { landing, minWidth } = BRIDGE;
+  const wet = (x: number, z: number) => rivers.some((w) => (w.hit(x, z)?.inside ?? -1) > 0);
+  for (const p of only(area, 'path'))
+    for (let k = 0; k < p.points.length - 1; k++) {
+      const [ax = 0, az = 0] = p.points[k] ?? [];
+      const [bx = 0, bz = 0] = p.points[k + 1] ?? [];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len === 0) continue;
+      const ux = (bx - ax) / len;
+      const uz = (bz - az) / len;
+      const step = WORLD_VECTOR.river.sample;
+      let from = -1;
+      for (let d = 0; d <= len + step; d += step) {
+        const t = Math.min(d, len);
+        const inside = d <= len && wet(ax + ux * t, az + uz * t);
+        if (inside && from < 0) from = t;
+        if (inside || from < 0) continue;
+        const x0 = ax + ux * from;
+        const z0 = az + uz * from;
+        const x1 = ax + ux * t;
+        const z1 = az + uz * t;
+        from = -1;
+        const width = Math.max(p.width, minWidth);
+        const cx = (x0 + x1) / 2;
+        const cz = (z0 + z1) / 2;
+        const along = Math.abs(ux) >= Math.abs(uz);
+        const rect: Box = along
+          ? { x: Math.min(x0, x1) - landing, y: cz - width / 2, w: Math.abs(x1 - x0) + landing * 2, h: width }
+          : { x: cx - width / 2, y: Math.min(z0, z1) - landing, w: width, h: Math.abs(z1 - z0) + landing * 2 };
+        if ([...taken, ...bridges].some((b) => overlaps(b, rect))) continue;
+        const style = ['asphalt', 'paving', 'stone'].includes(p.material) ? 'concrete' : 'wood';
+        bridges.push({ ...rect, style });
+        const t2 = WORLD_VECTOR.rail;
+        rails.push(
+          ...(along
+            ? [
+                { x: rect.x, y: rect.y, w: rect.w, h: t2 },
+                { x: rect.x, y: rect.y + rect.h - t2, w: rect.w, h: t2 },
+              ]
+            : [
+                { x: rect.x, y: rect.y, w: t2, h: rect.h },
+                { x: rect.x + rect.w - t2, y: rect.y, w: t2, h: rect.h },
+              ]),
+        );
+      }
+    }
+  return { bridges, rails };
+}
+
+const autoProps = (style: string): Record<string, string | number | boolean> => ({ style, auto: true });
+
 export interface BakeResult {
   baked: BakedArea | null;
   issues: string[];
@@ -302,7 +365,21 @@ export function bakeVector(input: unknown): BakeResult {
   const area = parsed.data;
   const issues: string[] = [];
   let next = Math.max(0, ...area.objects.map((o) => o.id ?? 0)) + 1;
-  const objects = area.objects.map((o) => ({ ...o, id: o.id ?? next++ }));
+  const auto = autoBridges(
+    area,
+    area.objects.filter((o) => o.kind === 'bridge'),
+  );
+  const objects = [
+    ...area.objects.map((o) => ({ ...o, id: o.id ?? next++ })),
+    ...auto.bridges.map(({ style, ...r }) => ({
+      id: next++,
+      kind: 'bridge' as const,
+      name: '',
+      ...r,
+      props: autoProps(style),
+    })),
+  ];
+  const collisions = [...area.collisions, ...auto.rails];
   for (const o of objects)
     for (const key of OBJECT_RULES[o.kind])
       if (o.props[key] === undefined || o.props[key] === '')
@@ -317,7 +394,7 @@ export function bakeVector(input: unknown): BakeResult {
     width: area.width,
     height: area.height,
     ...grid,
-    collisions: area.collisions,
+    collisions,
     objects,
     spawns: {},
     settings: area.settings,
@@ -379,7 +456,7 @@ export function bakeVector(input: unknown): BakeResult {
       flow: toBase64(bytesOf(bakeFlow(area, grid.terrain))),
     },
     chunks,
-    collisions: area.collisions,
+    collisions,
     objects,
   };
   return { baked: issues.length === 0 ? baked : null, issues };

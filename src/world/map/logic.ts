@@ -305,7 +305,18 @@ const inside = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y
 export interface Bridge extends Rect {
   along: 'x' | 'y';
   deck: number;
+  arch: number;
   style: string;
+}
+
+export function archOf(style: string, length: number, wanted?: number): number {
+  const fallback = style === 'concrete' ? BRIDGE.arch.concrete : BRIDGE.arch.wood;
+  return Math.max(0, Math.min(wanted ?? fallback, (BRIDGE.maxSlope * length) / Math.PI));
+}
+
+export function deckAt(b: Bridge, x: number, y: number): number {
+  const t = b.along === 'x' ? (x - b.x) / b.w : (y - b.y) / b.h;
+  return b.deck + b.arch * Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
 }
 
 const bridgeCache = new WeakMap<AreaData, Bridge[]>();
@@ -322,7 +333,10 @@ export function bridgesOf(area: AreaData): Bridge[] {
           ? [o.x - 0.5, o.y + o.h / 2, o.x + o.w + 0.5, o.y + o.h / 2]
           : [o.x + o.w / 2, o.y - 0.5, o.x + o.w / 2, o.y + o.h + 0.5];
       const deck = Math.max(elevation(area, ax, ay), elevation(area, bx, by)) + BRIDGE.deck;
-      return { x: o.x, y: o.y, w: o.w, h: o.h, along, deck, style: String(o.props.style ?? 'wood') } as const;
+      const style = String(o.props.style ?? 'wood');
+      const wanted = typeof o.props.arch === 'number' ? o.props.arch : undefined;
+      const arch = archOf(style, along === 'x' ? o.w : o.h, wanted);
+      return { x: o.x, y: o.y, w: o.w, h: o.h, along, deck, arch, style } as const;
     });
   bridgeCache.set(area, bridges);
   return bridges;
@@ -332,7 +346,7 @@ export const bridgeAt = (area: AreaData, x: number, y: number): Bridge | null =>
 
 export function standHeight(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
-  return bridge ? bridge.deck : elevation(area, x, y);
+  return bridge ? deckAt(bridge, x, y) : elevation(area, x, y);
 }
 
 export interface Body {
@@ -404,7 +418,7 @@ export function waterAt(area: AreaData, x: number, y: number, shallowTiles: numb
 
 export function walkLevel(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
-  if (bridge) return bridge.deck;
+  if (bridge) return deckAt(bridge, x, y);
   const inMap = x >= 0 && y >= 0 && x < area.width && y < area.height;
   if (inMap && area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water')
     return tileLevel(area, Math.floor(x), Math.floor(y)) + WATER_DEPTH;

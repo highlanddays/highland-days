@@ -28,9 +28,31 @@ test('pagar jembatan menahan pemain supaya tidak tercebur dari samping', async (
   expect((await player(page))?.y).toBeGreaterThan(18.1);
 });
 
+test('jembatan kayu sandbox dipasang otomatis di jalan yang memotong sungai & melengkung: pijakan naik di tengah lalu turun', async ({
+  game: { page },
+}) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.placePlayer(22.5, 16, 'e');
+  });
+  const ground = (x: number) => page.evaluate(([gx]) => window.__BB__?.ground(gx, 16) ?? null, [x] as const);
+  const start = (await ground(24.3)) ?? 0;
+  const top = (await ground(26.4)) ?? 0;
+  const end = (await ground(28.5)) ?? 0;
+  expect(top - start).toBeGreaterThan(0.35);
+  expect(top - end).toBeGreaterThan(0.35);
+  expect(top).toBeGreaterThan(0.3);
+  await page.keyboard.down('KeyD');
+  await expect.poll(async () => (await player(page))?.x ?? 0, { timeout: 20_000 }).toBeGreaterThan(29.5);
+  await page.keyboard.up('KeyD');
+  expect((await player(page))?.y).toBeCloseTo(16, 0);
+  expect((await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(false);
+});
+
 for (const [name, area, x, y, yaw, zoom] of [
   ['jembatan-kayu', 'lembang', 26, 19, 0.6, 1.3],
   ['jembatan-beton', 'sandbox', 34.4, 27, -0.4, 1.3],
+  ['jembatan-kayu-melengkung', 'sandbox', 22.5, 18.5, -0.3, 1.1],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     await page.evaluate(

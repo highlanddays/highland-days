@@ -42,6 +42,7 @@ export const WORLD_VECTOR = {
   edgeBlend: 1.2,
   ledge: { band: 0.25, reach: 0.75, stairs: 0.5 },
   pond: { shore: 1.4, slope: 1.2, depth: 0.55 },
+  rail: 0.12,
   river: { width: 2.4, depth: 0.5, shore: 0.6, bank: 0.7, sample: 0.25, fade: 2, flowScale: 64 },
   soft: 0.75,
   fieldSoft: 0.3,
@@ -150,6 +151,11 @@ export const WATERFALL = {
 } as const;
 export const BRIDGE = {
   deck: 0.1,
+  arch: { wood: 0.55, concrete: 0 },
+  maxSlope: 0.42,
+  landing: 0.9,
+  minWidth: 1.6,
+  plank: 0.32,
   thickness: 0.16,
   rail: 0.7,
   railInset: 0.06,

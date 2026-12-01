@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Group, type Mesh } from 'three';
 import { BRIDGE, WATER_DEPTH } from '../../config/world';
 import type { Bridge } from '../map/logic';
 import { box, color, textured } from '../props/kit';
@@ -6,35 +6,44 @@ import { TEX } from '../props/textures';
 
 const { colors: C, rail: RAIL, thickness: T } = BRIDGE;
 
-function wood(length: number, width: number, deck: number): Group {
+function slanted(mesh: Mesh, angle: number): Mesh {
+  mesh.rotation.z = angle;
+  return mesh;
+}
+
+function wood(length: number, width: number, deck: number, arch: number): Group {
   const g = new Group();
-  const n = Math.max(2, Math.round(length / 0.32));
+  const height = (x: number) => deck + arch * Math.sin(Math.PI * (x / length + 0.5));
+  const slope = (x: number) => Math.atan((arch * Math.PI * Math.cos(Math.PI * (x / length + 0.5))) / length);
+  const n = Math.max(2, Math.round(length / BRIDGE.plank));
   const step = length / n;
-  for (let i = 0; i < n; i++)
-    g.add(
-      box(
-        step * 0.9,
-        T,
-        width,
-        i % 3 === 1 ? color(C.woodDark) : textured(TEX.planks(), 0.3, width),
-        -length / 2 + step * (i + 0.5),
-        deck - T / 2,
-        0,
-      ),
-    );
+  for (let i = 0; i < n; i++) {
+    const x = -length / 2 + step * (i + 0.5);
+    const material = i % 3 === 1 ? color(C.woodDark) : textured(TEX.planks(), 0.3, width);
+    g.add(slanted(box(step * 0.9, T, width, material, x, height(x) - T / 2, 0), slope(x)));
+  }
   const side = width / 2 - BRIDGE.railInset;
+  const posts = Math.max(2, Math.round(length / BRIDGE.postEvery) + 1);
+  const at = (i: number) => -length / 2 + (length * i) / (posts - 1);
   for (const z of [-side, side]) {
-    g.add(box(length, 0.12, 0.1, color(C.woodDark), 0, deck - T - 0.06, z * 0.8));
-    g.add(
-      box(length + 0.1, 0.08, 0.09, color(C.wood), 0, deck + RAIL, z),
-      box(length, 0.06, 0.06, color(C.woodDark), 0, deck + RAIL * 0.5, z),
-    );
-    const posts = Math.max(2, Math.round(length / BRIDGE.postEvery) + 1);
+    for (let i = 0; i < posts - 1; i++) {
+      const a = at(i);
+      const b = at(i + 1);
+      const mid = (a + b) / 2;
+      const span = Math.hypot(b - a, height(b) - height(a));
+      const angle = Math.atan2(height(b) - height(a), b - a);
+      const beam = (y: number, h: number, d: number, tone: string, zz: number, extra = 0) =>
+        g.add(slanted(box(span + extra, h, d, color(tone), mid, (height(a) + height(b)) / 2 + y, zz), angle));
+      beam(-T - 0.06, 0.12, 0.1, C.woodDark, z * 0.8);
+      beam(RAIL, 0.08, 0.09, C.wood, z, 0.06);
+      beam(RAIL * 0.5, 0.06, 0.06, C.woodDark, z);
+    }
     for (let i = 0; i < posts; i++) {
-      const x = -length / 2 + (length * i) / (posts - 1);
-      g.add(box(0.13, RAIL + 0.08, 0.13, color(C.woodDark), x, deck + RAIL / 2, z));
-      const leg = deck + WATER_DEPTH;
-      if (i > 0 && i < posts - 1) g.add(box(0.15, leg, 0.15, color(C.woodDark), x, deck - leg / 2 - T, z * 0.8));
+      const x = at(i);
+      const top = height(x);
+      g.add(box(0.13, RAIL + 0.08, 0.13, color(C.woodDark), x, top + RAIL / 2, z));
+      const leg = top + WATER_DEPTH;
+      if (i > 0 && i < posts - 1) g.add(box(0.15, leg, 0.15, color(C.woodDark), x, top - leg / 2 - T, z * 0.8));
     }
   }
   return g;
@@ -57,7 +66,7 @@ function concrete(length: number, width: number, deck: number): Group {
 
 export function bridgeMesh(b: Bridge): Group {
   const [length, width] = b.along === 'x' ? [b.w, b.h] : [b.h, b.w];
-  const g = b.style === 'concrete' ? concrete(length, width, b.deck) : wood(length, width, b.deck);
+  const g = b.style === 'concrete' ? concrete(length, width, b.deck) : wood(length, width, b.deck, b.arch);
   g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
   if (b.along === 'y') g.rotation.y = Math.PI / 2;
   g.name = `bridge:${b.style}`;
