@@ -1,7 +1,7 @@
 import { WATER } from '../../config/world';
 import type { AreaData } from '../map/logic';
 
-type Surface = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain'>;
+type Surface = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain'> & Partial<Pick<AreaData, 'flow'>>;
 
 export interface FlowField {
   width: number;
@@ -91,6 +91,14 @@ export function flowField(area: Surface, options: FlowOptions = {}): FlowField {
           tiles.push(n.i);
         }
     tiles.sort((a, b) => a - b);
+    const baked = area.flow;
+    if (baked) {
+      for (const t of tiles) {
+        field.x[t] = baked[t * 2] ?? 0;
+        field.z[t] = baked[t * 2 + 1] ?? 0;
+      }
+      continue;
+    }
 
     const edges = tiles.filter(onEdge);
     const varied = tiles.some((t) => level(t) !== level(start));

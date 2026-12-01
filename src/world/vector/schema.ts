@@ -34,12 +34,25 @@ const pond = z.object({
   shoreWidth: z.number().positive().optional(),
   depth: z.number().positive().optional(),
 });
+const riverPoint = z.union([
+  point,
+  z.tuple([z.number(), z.number(), z.number().positive()]),
+  z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]),
+]);
+const river = z.object({
+  kind: z.literal('river'),
+  points: z.array(riverPoint).min(2),
+  width: z.number().positive().optional(),
+  depth: z.number().positive().optional(),
+  shore: material.optional(),
+  shoreWidth: z.number().positive().optional(),
+});
 const path = z.object({ kind: z.literal('path'), points: line, width: z.number().positive(), material });
 const patch = z.object({ kind: z.literal('patch'), points: polygon, material });
 const field = z.object({ kind: z.literal('field'), ...rect.shape });
 const flowers = z.object({ kind: z.literal('flowers'), points: polygon.optional(), density: z.number().min(0).max(1) });
 
-export const shapeSchema = z.discriminatedUnion('kind', [plateau, hill, pond, path, patch, field, flowers]);
+export const shapeSchema = z.discriminatedUnion('kind', [plateau, hill, pond, river, path, patch, field, flowers]);
 
 const objectKind = z.enum(Object.keys(OBJECT_RULES) as [keyof typeof OBJECT_RULES, ...(keyof typeof OBJECT_RULES)[]]);
 
@@ -66,6 +79,7 @@ export const vectorAreaSchema = z.object({
 });
 
 export type VectorShape = z.infer<typeof shapeSchema>;
+export type RiverShape = z.infer<typeof river>;
 export type VectorArea = z.infer<typeof vectorAreaSchema>;
 export type VectorAreaInput = z.input<typeof vectorAreaSchema>;
 
@@ -87,7 +101,7 @@ export const bakedAreaSchema = z.object({
   chunk: z.number().positive(),
   layers: z.array(z.string()),
   settings: z.record(z.string(), value),
-  grid: z.object({ terrain: z.string(), levels: z.string(), farmable: z.string(), ledges: z.string() }),
+  grid: z.object({ terrain: z.string(), levels: z.string(), farmable: z.string(), ledges: z.string(), flow: z.string() }),
   chunks: z.array(chunkSchema).min(1),
   collisions: z.array(rect),
   objects: z.array(vectorObjectSchema.required({ id: true })),

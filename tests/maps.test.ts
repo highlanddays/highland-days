@@ -119,10 +119,23 @@ describe('peta di public/assets/maps (docs/10 §6)', () => {
           )
             bad.push(`air ${x},${y}`);
         }
-      for (let x = 0; x <= area.width; x++)
-        for (const y of [0, area.height]) if (Math.abs(h(x, y)) > HILL.flatTolerance) bad.push(`tepi ${x},${y}`);
-      for (let y = 0; y <= area.height; y++)
-        for (const x of [0, area.width]) if (Math.abs(h(x, y)) > HILL.flatTolerance) bad.push(`tepi ${x},${y}`);
+      const bank = [-2, -1, 0, 1];
+      const wet = (x: number, y: number) =>
+        area.field !== undefined &&
+        bank.some((dy) =>
+          bank.some((dx) => {
+            const tx = x + dx;
+            const ty = y + dy;
+            return tx >= 0 && ty >= 0 && tx < area.width && ty < area.height && area.terrain[tileIndex(area, tx, ty)] === 'water';
+          }),
+        );
+      const edgeBad = (x: number, y: number) =>
+        wet(x, y)
+          ? elevation(area, x, y) - (area.heights[tileIndex(area, Math.min(area.width - 1, x), Math.min(area.height - 1, y))] ?? 0) >
+            HILL.flatTolerance
+          : Math.abs(h(x, y)) > HILL.flatTolerance;
+      for (let x = 0; x <= area.width; x++) for (const y of [0, area.height]) if (edgeBad(x, y)) bad.push(`tepi ${x},${y}`);
+      for (let y = 0; y <= area.height; y++) for (const x of [0, area.width]) if (edgeBad(x, y)) bad.push(`tepi ${x},${y}`);
       for (const c of area.collisions.filter((r) => r.w >= HILL.solidMin && r.h >= HILL.solidMin))
         if (spread(Math.floor(c.x), Math.floor(c.y), Math.ceil(c.x + c.w), Math.ceil(c.y + c.h)) > HILL.flatTolerance)
           bad.push(`bangunan ${c.x},${c.y}`);

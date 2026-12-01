@@ -1,5 +1,5 @@
 import { HEIGHT_STEP } from '../config/world';
-import { cornerHill, elevation, rampsOf, shoreDistance, tileIndex, type AreaData, type Body } from '../world/map/logic';
+import { cornerHill, elevation, rampsOf, isDeep, tileIndex, type AreaData, type Body } from '../world/map/logic';
 
 export type Segment = readonly [number, number, number, number, number, number];
 
@@ -65,10 +65,9 @@ export function cliffSegments(area: AreaData, maxStep: number, lift: number): Se
 }
 
 export function deepTiles(area: AreaData, body: Pick<Body, 'shallowTiles'>): { x: number; y: number }[] {
-  const shore = shoreDistance(area);
   const out: { x: number; y: number }[] = [];
   for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) if ((shore[tileIndex(area, x, y)] ?? 0) > body.shallowTiles) out.push({ x, y });
+    for (let x = 0; x < area.width; x++) if (isDeep(area, tileIndex(area, x, y), body.shallowTiles)) out.push({ x, y });
   return out;
 }
 

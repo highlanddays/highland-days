@@ -13,6 +13,7 @@ export const WATER = {
   still: { drift: 0.018, calm: 0.35 },
   foam: { color: '#f4fbff', amount: 0.5, stretch: [2.2, 0.55] },
   glow: { crest: 0.18, strength: 0.35, facing: 0.2, fallback: '#bfe3ff' },
+  deep: 0.35,
 } as const;
 export const TERRAIN_SHAPE = {
   cell: 0.5,
@@ -31,6 +32,7 @@ export const WORLD_VECTOR = {
   edgeBlend: 1.2,
   ledge: { band: 0.25, reach: 0.75, stairs: 0.5 },
   pond: { shore: 1.4, slope: 1.2, depth: 0.55 },
+  river: { width: 2.4, depth: 0.5, shore: 0.6, bank: 0.7, sample: 0.25, fade: 2, flowScale: 64 },
   soft: 0.75,
   fieldSoft: 0.3,
   flowers: { size: 2.4, soft: 0.08, seed: 41 },

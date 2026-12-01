@@ -42,9 +42,31 @@ m.shape({ kind: 'flowers', density: 0.22 })
     material: 'path',
   })
   .shape({ kind: 'pond', points: ellipse(31, 22, 4.4, 3.1, 0.06, 7), shore: 'sand' })
+  .shape({
+    kind: 'river',
+    points: [
+      [40.8, 13.3, 2, 0.35],
+      [36.5, 13.5, 2.2, 0.35],
+      [32, 13.2, 2.3, 0.4],
+      [28.4, 13.5, 2.6, 0.6],
+      [26.5, 15.2, 2.8, 0.7],
+      [26.4, 17.4, 2.8, 0.7],
+      [27.4, 19.4, 3, 0.65],
+      [28.8, 20.9, 3, 0.6],
+    ],
+  })
+  .shape({
+    kind: 'river',
+    points: [
+      [31.2, 24.2, 2, 0.4],
+      [30.4, 27, 2, 0.35],
+      [31.4, 30.8, 2.2, 0.35],
+    ],
+  })
   .shape({ kind: 'hill', x: 36, z: 7, rx: 3.5, rz: 4, height: 1.3, flat: 0.2 })
   .shape({ kind: 'hill', x: 23, z: 26.5, rx: 2.5, rz: 2, height: -0.6, flat: 0.2 });
 m.bridge(33.4, 18.5, 2, 7, 'concrete');
+m.bridge(23.8, 15, 5.2, 2, 'wood');
 m.prop('stairs', 13, 21, { w: 2, d: 2, dir: 'w', rise: 1 }).prop('stairs', 10, 24, { w: 2, d: 2, dir: 'w', rise: 1 });
 m.object('spawn', 20.5, 17.5, { id: 'start' })
   .object('spawn', 9.5, 12, { id: 'depan_rumah' })
@@ -63,13 +85,13 @@ for (const [x, y, s] of [
   [3, 12, 1.1],
   [36, 3, 1.3],
   [37, 11, 1],
-  [26, 14, 0.9],
+  [17, 12.5, 0.9],
   [14, 23, 1.2],
   [24, 27, 1.1],
   [38, 27, 1.2],
   [5, 21, 1],
   [10, 26, 1.1],
-  [33, 13, 1],
+  [38.5, 17.5, 1],
 ] as const)
   m.tree('tree', x + 0.5, y + 0.5, s);
 

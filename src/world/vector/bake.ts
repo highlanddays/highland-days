@@ -4,6 +4,7 @@ import { bakeHeights, sampleAt, valueNoise, type Heightfield } from '../map/heig
 import { LEDGE_SCALE, flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData, type Rect } from '../map/logic';
 import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
 import { bytesOf, toBase64 } from './codec';
+import { riverHit, riverMouth, riverPath } from './river';
 import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
 
 type Shape<K extends VectorShape['kind']> = Extract<VectorShape, { kind: K }>;
@@ -38,15 +39,69 @@ export function plateauLevel(area: VectorArea, x: number, z: number): number {
   return h;
 }
 
+export interface WaterHit {
+  inside: number;
+  slope: number;
+  depth: number;
+  dx: number;
+  dz: number;
+}
+
+export interface WaterBody {
+  river: boolean;
+  shore: string;
+  shoreWidth: number;
+  hit(x: number, z: number): WaterHit | null;
+}
+
+const waterCache = new WeakMap<VectorArea, WaterBody[]>();
+
+export function watersOf(area: VectorArea): WaterBody[] {
+  const cached = waterCache.get(area);
+  if (cached) return cached;
+  const { pond: P, soft } = WORLD_VECTOR;
+  const ponds = only(area, 'pond').map((p): WaterBody => ({
+    river: false,
+    shore: p.shore ?? 'sand',
+    shoreWidth: p.shoreWidth ?? P.shore,
+    hit: (x, z) => ({ inside: signedDistance(p.points, x, z), slope: P.slope, depth: p.depth ?? P.depth, dx: 0, dz: 0 }),
+  }));
+  const rivers = only(area, 'river').map((r): WaterBody => {
+    const path = riverPath(r);
+    const shoreWidth = r.shoreWidth ?? WORLD_VECTOR.river.shore;
+    const reach = Math.max(P.slope, shoreWidth + soft) + 0.5;
+    const hit = (x: number, z: number): WaterHit | null => {
+      const h = riverHit(path, x, z, reach);
+      return h ? { ...h, slope: Math.min(P.slope, h.half * WORLD_VECTOR.river.bank) } : null;
+    };
+    return { river: true, shore: r.shore ?? 'sand', shoreWidth, hit };
+  });
+  const out = [...ponds, ...rivers];
+  waterCache.set(area, out);
+  return out;
+}
+
+export function riverFlow(area: VectorArea, x: number, z: number): { x: number; z: number } | null {
+  let best: WaterHit | null = null;
+  for (const w of watersOf(area)) {
+    if (!w.river) continue;
+    const hit = w.hit(x, z);
+    if (hit && hit.inside > 0 && (!best || hit.inside > best.inside)) best = hit;
+  }
+  return best ? { x: best.dx * WATER.flow.speed, z: best.dz * WATER.flow.speed } : null;
+}
+
+export const inWater = (area: VectorArea, x: number, z: number): boolean => watersOf(area).some((w) => (w.hit(x, z)?.inside ?? -1) > 0);
+
 export function baseHeight(area: VectorArea, x: number, z: number): number {
   let h = plateauLevel(area, x, z);
   const { slope } = WORLD_VECTOR.pond;
-  for (const pond of only(area, 'pond')) {
-    const d = signedDistance(pond.points, x, z);
-    if (d < -slope) continue;
-    const depth = pond.depth ?? WORLD_VECTOR.pond.depth;
+  for (const w of watersOf(area)) {
+    const hit = w.hit(x, z);
+    if (!hit || hit.inside < -slope) continue;
+    const d = hit.inside;
     const bed =
-      d < 0 ? h + WATER.surface * smoothstep(-slope, 0, d) : h + WATER.surface - (depth + WATER.surface) * smoothstep(0, slope, d);
+      d < 0 ? h + WATER.surface * smoothstep(-slope, 0, d) : h + WATER.surface - (hit.depth + WATER.surface) * smoothstep(0, hit.slope, d);
     h = Math.min(h, bed);
   }
   return h;
@@ -88,10 +143,10 @@ export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
       ),
     );
   for (const p of only(area, 'path')) paint(layerOf(p.material), smoothstep(-soft, soft, p.width / 2 - lineDistance(p.points, x, z)));
-  for (const pond of only(area, 'pond')) {
-    const d = signedDistance(pond.points, x, z);
-    const shore = pond.shoreWidth ?? WORLD_VECTOR.pond.shore;
-    paint(layerOf(pond.shore ?? 'sand'), smoothstep(-shore - soft, -shore + soft, d));
+  for (const w of watersOf(area)) {
+    const d = w.hit(x, z)?.inside;
+    if (d === undefined) continue;
+    paint(layerOf(w.shore), smoothstep(-w.shoreWidth - soft, -w.shoreWidth + soft, d));
     paint(layerOf('water'), smoothstep(0.6 - soft, 0.6 + soft, d));
   }
   return w;
@@ -137,6 +192,73 @@ export function ledgeBand(area: VectorArea, field: Heightfield, ramps: readonly 
   return out;
 }
 
+export function bakeFlow(area: VectorArea, terrain: readonly string[]): Int8Array {
+  const { width: W, height: H } = area;
+  const fx = new Float32Array(W * H);
+  const fz = new Float32Array(W * H);
+  const done = new Uint8Array(W * H);
+  for (let ty = 0; ty < H; ty++)
+    for (let tx = 0; tx < W; tx++) {
+      const i = ty * W + tx;
+      if (terrain[i] !== 'water') continue;
+      const f = riverFlow(area, tx + 0.5, ty + 0.5);
+      if (!f) continue;
+      fx[i] = f.x;
+      fz[i] = f.z;
+      done[i] = 1;
+    }
+  for (let pass = 1; pass <= WORLD_VECTOR.river.fade; pass++) {
+    const fresh: [number, number, number][] = [];
+    for (let i = 0; i < W * H; i++) {
+      if (done[i] || terrain[i] !== 'water') continue;
+      const tx = i % W;
+      const ty = (i - tx) / W;
+      let x = 0;
+      let z = 0;
+      let k = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = tx + dx;
+          const ny = ty + dy;
+          const j = ny * W + nx;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || !done[j]) continue;
+          x += fx[j] ?? 0;
+          z += fz[j] ?? 0;
+          k++;
+        }
+      if (k > 0) fresh.push([i, (x / k) * 0.5, (z / k) * 0.5]);
+    }
+    for (const [i, x, z] of fresh) {
+      fx[i] = x;
+      fz[i] = z;
+      done[i] = 1;
+    }
+  }
+  const out = new Int8Array(W * H * 2);
+  const scale = WORLD_VECTOR.river.flowScale;
+  const q = (v: number) => Math.max(-127, Math.min(127, Math.round(v * scale)));
+  for (let i = 0; i < W * H; i++) {
+    out[i * 2] = q(fx[i] ?? 0);
+    out[i * 2 + 1] = q(fz[i] ?? 0);
+  }
+  return out;
+}
+
+export function riverIssues(area: VectorArea): string[] {
+  const rivers = only(area, 'river');
+  return rivers.flatMap((r, k) => {
+    const m = riverMouth(r);
+    const edge = m.x - m.half <= 0 || m.z - m.half <= 0 || m.x + m.half >= area.width || m.z + m.half >= area.height;
+    const pond = only(area, 'pond').some((p) => insidePolygon(p.points, m.x, m.z));
+    const other = rivers.some((o, j) => j !== k && (riverHit(riverPath(o), m.x, m.z, 0)?.inside ?? -1) > 0);
+    return edge || pond || other
+      ? []
+      : [
+          `sungai #${String(k + 1)} buntu di (${m.x.toFixed(1)}, ${m.z.toFixed(1)}): hilirnya harus sampai tepi peta, kolam/danau, atau sungai lain`,
+        ];
+  });
+}
+
 export interface BakeResult {
   baked: BakedArea | null;
   issues: string[];
@@ -150,7 +272,7 @@ export function logicGrid(area: VectorArea): Pick<AreaData, 'terrain' | 'heights
     for (let tx = 0; tx < area.width; tx++) {
       const x = tx + 0.5;
       const z = ty + 0.5;
-      const water = only(area, 'pond').some((p) => insidePolygon(p.points, x, z));
+      const water = inWater(area, x, z);
       const [top] = topTwo(paintAt(area, x, z));
       terrain.push(water ? 'water' : (GROUND_LAYERS[top] ?? 'grass'));
       heights.push(Math.round(plateauLevel(area, x, z) / HEIGHT_STEP));
@@ -186,6 +308,7 @@ export function bakeVector(input: unknown): BakeResult {
       if (o.props[key] === undefined || o.props[key] === '')
         issues.push(`objek #${String(o.id)} (${o.kind}) wajib punya properti "${key}"`);
   if (!objects.some((o) => o.kind === 'spawn')) issues.push('area wajib punya minimal satu objek spawn');
+  issues.push(...riverIssues(area));
   if (only(area, 'hill').length > 0 && objects.some((o) => o.kind === 'hill'))
     issues.push('bukit ditulis sebagai bentuk "hill", bukan objek');
   const grid = logicGrid(area);
@@ -253,6 +376,7 @@ export function bakeVector(input: unknown): BakeResult {
       levels: toBase64(bytesOf(Int8Array.from(grid.heights))),
       farmable: toBase64(Uint8Array.from(grid.farmable, Number)),
       ledges: toBase64(ledgeBand(area, field, ramps)),
+      flow: toBase64(bytesOf(bakeFlow(area, grid.terrain))),
     },
     chunks,
     collisions: area.collisions,

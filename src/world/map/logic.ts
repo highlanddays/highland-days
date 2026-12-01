@@ -1,4 +1,4 @@
-import { BRIDGE, HEIGHT_STEP, HILL, MAP_LAYERS, OBJECT_RULES, TERRAIN_SHAPE, TILE_PX, WATER_DEPTH } from '../../config/world';
+import { BRIDGE, HEIGHT_STEP, HILL, MAP_LAYERS, OBJECT_RULES, TERRAIN_SHAPE, TILE_PX, WATER, WATER_DEPTH } from '../../config/world';
 import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
 import { tiledMapSchema, type PropertyValue, type TiledMap, type TiledObject } from './schema';
 
@@ -34,6 +34,7 @@ export interface AreaData {
   field?: Heightfield;
   splat?: Uint8Array;
   ledges?: Uint8Array;
+  flow?: Float32Array;
 }
 
 export interface ParseResult {
@@ -372,10 +373,33 @@ export function shoreDistance(area: AreaData): number[] {
   return dist;
 }
 
+const deepCache = new WeakMap<AreaData, Uint8Array>();
+
+export function deepWater(area: AreaData): Uint8Array {
+  const cached = deepCache.get(area);
+  if (cached) return cached;
+  const out = new Uint8Array(area.width * area.height);
+  for (let y = 0; y < area.height; y++)
+    for (let x = 0; x < area.width; x++) {
+      const i = tileIndex(area, x, y);
+      if (area.terrain[i] !== 'water') continue;
+      const depth = (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface - elevation(area, x + 0.5, y + 0.5);
+      if (depth >= WATER.deep) out[i] = 1;
+    }
+  deepCache.set(area, out);
+  return out;
+}
+
+export function isDeep(area: AreaData, i: number, shallowTiles: number): boolean {
+  if (area.terrain[i] !== 'water') return false;
+  return area.field ? deepWater(area)[i] === 1 : (shoreDistance(area)[i] ?? 0) > shallowTiles;
+}
+
 export function waterAt(area: AreaData, x: number, y: number, shallowTiles: number): WaterDepth {
   if (x < 0 || y < 0 || x >= area.width || y >= area.height) return 'none';
-  const d = shoreDistance(area)[tileIndex(area, Math.floor(x), Math.floor(y))] ?? 0;
-  return d === 0 ? 'none' : d <= shallowTiles ? 'shallow' : 'deep';
+  const i = tileIndex(area, Math.floor(x), Math.floor(y));
+  if (area.terrain[i] !== 'water') return 'none';
+  return isDeep(area, i, shallowTiles) ? 'deep' : 'shallow';
 }
 
 export function walkLevel(area: AreaData, x: number, y: number): number {
@@ -429,10 +453,9 @@ export function bodyBlocked(area: AreaData, x: number, y: number, from: number, 
     for (const [dx, dy] of CORNERS) ledge = Math.max(ledge, ledgeAt(area, x + dx * r, y + dy * r));
     if (ledge > 0 && (lift <= 0 || ledge > body.ledge)) return true;
   }
-  const shore = shoreDistance(area);
   if (!bridgeAt(area, x, y))
     for (let ty = Math.floor(y - r); ty <= Math.floor(y + r - 1e-6); ty++)
       for (let tx = Math.floor(x - r); tx <= Math.floor(x + r - 1e-6); tx++)
-        if ((shore[tileIndex(area, tx, ty)] ?? 0) > body.shallowTiles) return true;
+        if (isDeep(area, tileIndex(area, tx, ty), body.shallowTiles)) return true;
   return area.collisions.some((c) => x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h);
 }

@@ -3,7 +3,7 @@ import { GROUND_LAYERS } from '../../config/ground';
 import { HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
 import { steepQuads } from '../map/terrain';
-import { baseHeight, bakeVector, cliffness, hillLift, logicGrid, paintAt, plateauLevel, topTwo } from './bake';
+import { bakeFlow, baseHeight, bakeVector, cliffness, hillLift, logicGrid, paintAt, plateauLevel, riverIssues, topTwo } from './bake';
 import { loadBaked } from './load';
 import { vectorAreaSchema, type VectorArea, type VectorAreaInput, type VectorShape } from './schema';
 
@@ -238,5 +238,90 @@ describe('pemanggang → hasil panggang → dimuat lagi', () => {
   it('hasil panggang rusak ditolak', () => {
     expect(loadBaked({ ...baked, version: 2 }).loaded).toBeNull();
     expect(loadBaked({ ...baked, grid: { ...baked?.grid, terrain: btoa('ab') } }).issues.join()).toContain('grid logika');
+  });
+});
+
+describe('sungai vektor (P1B-05a)', () => {
+  const river = {
+    kind: 'river' as const,
+    points: [
+      [-1, 4, 2, 0.3],
+      [12, 4, 2, 0.3],
+      [18, 10, 3, 0.8],
+      [18, 21, 3, 0.8],
+    ] as [number, number, number, number][],
+  };
+  const src = parsed({ shapes: [river, { kind: 'pond', points: rect(22, 2, 6, 6) }] });
+
+  it('alur bertepian landai: dasar sedalam kedalaman titik terdekat, tepian kembali ke tanah', () => {
+    expect(baseHeight(src, 5, 4)).toBeCloseTo(-0.3, 1);
+    expect(baseHeight(src, 18, 16)).toBeCloseTo(-0.8, 1);
+    expect(baseHeight(src, 5, 4 + 1 + WORLD_VECTOR.pond.slope + 0.1)).toBe(0);
+    expect(baseHeight(src, 5, 5.5)).toBeLessThan(0);
+    expect(baseHeight(src, 5, 5.5)).toBeGreaterThan(-0.3);
+  });
+
+  it('splat: air di alur, tepian pasir tipis, rumput sedikit di luarnya; grid logika air mengikuti lebar', () => {
+    const [top] = topTwo(paintAt(src, 5, 4));
+    expect(top).toBe(layer('water'));
+    expect(topTwo(paintAt(src, 5, 5.2))[0]).toBe(layer('sand'));
+    expect(topTwo(paintAt(src, 5, 7))[0]).toBe(layer('grass'));
+    const grid = logicGrid(src);
+    const at = (x: number, y: number) => grid.terrain[y * 30 + x];
+    expect(at(5, 4)).toBe('water');
+    expect(at(5, 6)).not.toBe('water');
+    expect([16, 17, 18, 19].filter((x) => at(x, 15) === 'water').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('arus per petak mengikuti kelokan (timur lalu selatan), kolam tetap tenang', () => {
+    const grid = logicGrid(src);
+    const flow = bakeFlow(src, grid.terrain);
+    const f = (x: number, y: number) => [(flow[(y * 30 + x) * 2] ?? 0) / 64, (flow[(y * 30 + x) * 2 + 1] ?? 0) / 64];
+    const [ex = 0, ez = 0] = f(5, 4);
+    expect(ex).toBeCloseTo(WATER.flow.speed, 1);
+    expect(Math.abs(ez)).toBeLessThan(0.1);
+    const [sx = 0, sz = 0] = f(18, 15);
+    expect(sz).toBeCloseTo(WATER.flow.speed, 1);
+    expect(Math.abs(sx)).toBeLessThan(0.1);
+    const [tx = 0, tz = 0] = f(15, 6);
+    expect(tx).toBeGreaterThan(0.2);
+    expect(tz).toBeGreaterThan(0.2);
+    expect(f(25, 5)).toEqual([0, 0]);
+  });
+
+  it('sungai tidak boleh buntu: hilir wajib sampai tepi peta, kolam/danau, atau sungai lain', () => {
+    expect(bakeVector(area({ shapes: [river] })).issues).toEqual([]);
+    const dead = {
+      kind: 'river' as const,
+      points: [
+        [2, 12],
+        [9, 13],
+      ] as [number, number][],
+    };
+    expect(bakeVector(area({ shapes: [dead] })).issues.join()).toContain('buntu');
+    const toPond = {
+      kind: 'river' as const,
+      points: [
+        [2, 12],
+        [24, 5],
+      ] as [number, number][],
+    };
+    expect(riverIssues(parsed({ shapes: [toPond, { kind: 'pond', points: rect(22, 2, 6, 6) }] }))).toEqual([]);
+    const tributary = {
+      kind: 'river' as const,
+      points: [
+        [2, 14],
+        [18, 14],
+      ] as [number, number][],
+    };
+    expect(riverIssues(parsed({ shapes: [river, tributary] }))).toEqual([]);
+  });
+
+  it('arus dipanggang & dimuat lagi; hasil panggang tanpa arus ditolak', () => {
+    const { baked } = bakeVector(area({ shapes: [river] }));
+    const { loaded } = loadBaked(JSON.parse(JSON.stringify(baked)));
+    expect(loaded?.flow.length).toBe(30 * 20 * 2);
+    expect(loaded?.flow[(4 * 30 + 5) * 2]).toBeCloseTo(WATER.flow.speed, 1);
+    expect(loadBaked({ ...baked, grid: { ...baked?.grid, flow: btoa('ab') } }).issues.join()).toContain('arus');
   });
 });

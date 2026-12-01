@@ -89,4 +89,15 @@ describe('medan arus air (sungai mengalir, kolam diam)', () => {
     for (let i = 1; i < steps.length; i++) expect((steps[i] ?? 0) - (steps[i - 1] ?? 0)).toBeLessThanOrEqual(GRAPHICS.curve.step);
     expect([...xs].sort()).toEqual([1, 3]);
   });
+
+  it('area vektor memakai arus hasil panggang (mengikuti kelokan sungai), bukan tebakan dari bentuk petak', () => {
+    const area = grid(['.00.', '.00.', '.00.']);
+    const flow = new Float32Array(4 * 3 * 2);
+    for (const i of [1, 2, 5, 6, 9, 10]) flow[i * 2] = 0.7;
+    const field = flowField({ ...area, flow });
+    expect(flowAt(field, 1.5, 1.5).x).toBeCloseTo(0.7, 5);
+    expect(flowAt(field, 1.5, 1.5).z).toBe(0);
+    expect(flowAt(field, 0.5, 0.5)).toEqual({ x: 0, z: 0 });
+    expect(field.body[1]).toBe(field.body[10]);
+  });
 });

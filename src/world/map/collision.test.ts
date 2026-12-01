@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../config/balance';
 import { stepMotion, type PlayerMotion } from '../../entities/player/logic';
-import { bodyBlocked, rampProgress, rampsOf, shoreDistance, standHeight, walkLevel, waterAt, type AreaData, type MapObject } from './logic';
+import { bakeVector } from '../vector/bake';
+import { readBaked } from '../vector/load';
+import {
+  bodyBlocked,
+  rampProgress,
+  rampsOf,
+  shoreDistance,
+  standHeight,
+  deepWater,
+  walkLevel,
+  waterAt,
+  type AreaData,
+  type MapObject,
+} from './logic';
 
 const W = 10;
 const H = 6;
@@ -144,5 +157,61 @@ describe('air dangkal & dalam', () => {
     for (let i = 0; i < 90; i++) m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
     expect(waterAt(area, m.x, m.y, 1)).toBe('shallow');
     expect(m.x).toBeLessThanOrEqual(6 - PLAYER.radius + 1e-9);
+  });
+});
+
+describe('kedalaman sungai menentukan bisa diarungi (P1B-05a)', () => {
+  const source = (depth: number) => ({
+    id: 'uji_arung',
+    width: 20,
+    height: 12,
+    settings: { relief: 0 },
+    shapes: [
+      {
+        kind: 'river' as const,
+        points: [
+          [-1, 6],
+          [21, 6],
+        ] as [number, number][],
+        width: 7,
+        depth,
+      },
+    ],
+    objects: [{ kind: 'spawn' as const, x: 1, y: 1, props: { id: 'start' } }],
+  });
+  const load = (depth: number) => {
+    const area = readBaked(bakeVector(source(depth)).baked).area;
+    if (!area) throw new Error('area uji gagal dimuat');
+    return area;
+  };
+
+  it('area vektor: dalam/dangkal dari kedalaman air sungguhan, bukan jarak ke tepi', () => {
+    const shallow = load(0.3);
+    const deep = load(0.9);
+    expect(shoreDistance(shallow)[6 * 20 + 10]).toBeGreaterThan(PLAYER.shallowTiles);
+    expect(deepWater(shallow)[6 * 20 + 10]).toBe(0);
+    expect(deepWater(deep)[6 * 20 + 10]).toBe(1);
+    expect(waterAt(shallow, 10.5, 6.5, PLAYER.shallowTiles)).toBe('shallow');
+    expect(waterAt(deep, 10.5, 6.5, PLAYER.shallowTiles)).toBe('deep');
+    expect(bodyBlocked(shallow, 10.5, 6.5, walkLevel(shallow, 10.5, 6.5), PLAYER)).toBe(false);
+    expect(bodyBlocked(deep, 10.5, 6.5, walkLevel(deep, 10.5, 6.5), PLAYER)).toBe(true);
+    const narrow = readBaked(
+      bakeVector({
+        ...source(0.9),
+        shapes: [
+          {
+            kind: 'river',
+            points: [
+              [-1, 6],
+              [21, 6],
+            ],
+            width: 2.2,
+            depth: 0.9,
+          },
+        ],
+      }).baked,
+    ).area;
+    expect(narrow && waterAt(narrow, 10.5, 6.5, PLAYER.shallowTiles)).toBe('deep');
+    expect(waterAt(deep, 10.5, 0.5, PLAYER.shallowTiles)).toBe('none');
   });
 });
