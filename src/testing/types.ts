@@ -53,6 +53,8 @@ export interface TestApi {
     flowing: number;
     time: number;
     flow: { x: number; z: number };
+    depth: number | null;
+    spacing: number;
   };
   shading(): {
     color: string;

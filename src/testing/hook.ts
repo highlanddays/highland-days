@@ -99,15 +99,16 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       const geometry = mesh?.geometry as BufferGeometry | undefined;
       const flow = geometry?.getAttribute('aFlow');
       const position = geometry?.getAttribute('position');
+      const depth = geometry?.getAttribute('aDepth');
       let flowing = 0;
-      let nearest = { d: Infinity, x: 0, z: 0 };
+      let nearest = { d: Infinity, x: 0, z: 0, depth: 0 };
       for (let i = 0; flow && position && i < flow.count; i++) {
         const fx = flow.getX(i);
         const fz = flow.getY(i);
         if (Math.hypot(fx, fz) > 1e-6) flowing++;
         if (x === undefined || z === undefined) continue;
         const d = Math.hypot(position.getX(i) - x, position.getZ(i) - z);
-        if (d < nearest.d) nearest = { d, x: fx, z: fz };
+        if (d < nearest.d) nearest = { d, x: fx, z: fz, depth: depth?.getX(i) ?? 0 };
       }
       return {
         material: material?.name ?? null,
@@ -117,6 +118,8 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         flowing,
         time: waterTime(),
         flow: { x: nearest.x, z: nearest.z },
+        depth: depth ? nearest.depth : null,
+        spacing: nearest.d,
       };
     },
     shading: () => {

@@ -2,7 +2,7 @@ import { GRAPHICS } from '../../config/graphics';
 import { describe, expect, it } from 'vitest';
 import { WATER } from '../../config/world';
 import { buildWater } from '../map/terrain';
-import { cornerFlow, flowAt, flowField, isFlowing } from './flow';
+import { cornerFlow, flowAt, flowField, isFlowing, smoothFlow } from './flow';
 
 const grid = (rows: string[]) => {
   const height = rows.length;
@@ -13,6 +13,7 @@ const grid = (rows: string[]) => {
     height,
     terrain: cells.map((c) => (c === '.' ? 'grass' : 'water')),
     heights: cells.map((c) => (c === '.' ? 0 : Number(c))),
+    objects: [],
   };
 };
 
@@ -71,7 +72,7 @@ describe('medan arus air (sungai mengalir, kolam diam)', () => {
   it('muara sungai di luar peta (rok tepi) ikut arus petak tepinya', () => {
     const area = grid(['.00.', '.00.', '.00.']);
     const water = buildWater(area, 4);
-    const skirt = water.flows.slice(0, 8 * 2);
+    const skirt = water.flows.slice(0, 20 * 2);
     expect(skirt.some((v) => v !== 0)).toBe(true);
   });
 
@@ -87,7 +88,7 @@ describe('medan arus air (sungai mengalir, kolam diam)', () => {
     const steps = [...new Set(zs)].sort((a, b) => a - b);
     expect(steps[0]).toBe(-40);
     for (let i = 1; i < steps.length; i++) expect((steps[i] ?? 0) - (steps[i - 1] ?? 0)).toBeLessThanOrEqual(GRAPHICS.curve.step);
-    expect([...xs].sort()).toEqual([1, 3]);
+    expect([...xs].sort()).toEqual([1, 1.5, 2, 2.5, 3]);
   });
 
   it('area vektor memakai arus hasil panggang (mengikuti kelokan sungai), bukan tebakan dari bentuk petak', () => {
@@ -99,5 +100,43 @@ describe('medan arus air (sungai mengalir, kolam diam)', () => {
     expect(flowAt(field, 1.5, 1.5).z).toBe(0);
     expect(flowAt(field, 0.5, 0.5)).toEqual({ x: 0, z: 0 });
     expect(field.body[1]).toBe(field.body[10]);
+  });
+
+  it('arus di mesh dihaluskan antar petak: titik yang sama di dua petak bertetangga punya arus sama (tanpa sambungan kotak)', () => {
+    const area = grid(['..0..', '..0..', '.000.', '0000.', '.....']);
+    const field = flowField(area);
+    const water = buildWater(area);
+    const seen = new Map<string, [number, number]>();
+    let shared = 0;
+    for (let v = 0; v < water.positions.length / 3; v++) {
+      const key = `${String(water.positions[v * 3])},${String(water.positions[v * 3 + 2])}`;
+      const f: [number, number] = [water.flows[v * 2] ?? 0, water.flows[v * 2 + 1] ?? 0];
+      const prev = seen.get(key);
+      if (prev) {
+        shared++;
+        expect(f[0]).toBeCloseTo(prev[0], 9);
+        expect(f[1]).toBeCloseTo(prev[1], 9);
+      } else seen.set(key, f);
+    }
+    expect(shared).toBeGreaterThan(0);
+    expect(water.depths).toHaveLength(water.positions.length / 3);
+    const mid = smoothFlow(field, 2.5, 2.5);
+    expect(mid).toEqual(flowAt(field, 2.5, 2.5));
+  });
+
+  it('semua segitiga air (termasuk alur muara di luar peta ke segala arah) menghadap ke atas', () => {
+    const area = grid(['....', '0000', '0000', '....']);
+    const tall = grid(['.00.', '.00.', '.00.', '.00.']);
+    for (const water of [buildWater(area, 6), buildWater(tall, 6)]) {
+      const p = water.positions;
+      for (let t = 0; t < water.indices.length; t += 3) {
+        const [a = 0, b = 0, c = 0] = water.indices.slice(t, t + 3);
+        const ux = (p[b * 3] ?? 0) - (p[a * 3] ?? 0);
+        const uz = (p[b * 3 + 2] ?? 0) - (p[a * 3 + 2] ?? 0);
+        const vx = (p[c * 3] ?? 0) - (p[a * 3] ?? 0);
+        const vz = (p[c * 3 + 2] ?? 0) - (p[a * 3 + 2] ?? 0);
+        expect(uz * vx - ux * vz).toBeGreaterThan(0);
+      }
+    }
   });
 });

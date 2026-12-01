@@ -196,4 +196,32 @@ export function cornerFlow(field: FlowField, tx: number, ty: number, cx: number,
   return k === 0 ? { x: 0, z: 0 } : { x: x / k, z: z / k };
 }
 
+export function smoothFlow(field: FlowField, x: number, z: number): Flow {
+  const fx = x - 0.5;
+  const fz = z - 0.5;
+  const x0 = Math.floor(fx);
+  const z0 = Math.floor(fz);
+  const tx = fx - x0;
+  const tz = fz - z0;
+  let sx = 0;
+  let sz = 0;
+  let sw = 0;
+  for (const [dx, dz, w] of [
+    [0, 0, (1 - tx) * (1 - tz)],
+    [1, 0, tx * (1 - tz)],
+    [0, 1, (1 - tx) * tz],
+    [1, 1, tx * tz],
+  ] as const) {
+    const cx = x0 + dx;
+    const cz = z0 + dz;
+    if (w <= 0 || cx < 0 || cz < 0 || cx >= field.width || cz >= field.height) continue;
+    const i = cz * field.width + cx;
+    if (field.body[i] === -1) continue;
+    sx += (field.x[i] ?? 0) * w;
+    sz += (field.z[i] ?? 0) * w;
+    sw += w;
+  }
+  return sw > 0 ? { x: sx / sw, z: sz / sw } : flowAt(field, x, z);
+}
+
 export const isFlowing = (field: FlowField, i: number): boolean => Math.hypot(field.x[i] ?? 0, field.z[i] ?? 0) > 1e-6;

@@ -58,3 +58,35 @@ test('snapshot sungai-berkelok', async ({ game: { page } }) => {
   });
   await expect(page).toHaveScreenshot('sungai-berkelok.png');
 });
+
+test('permukaan air mengikuti bentuk (titik tiap 0,5 m) & tahu kedalamannya: dangkal di tepi, dalam di tengah', async ({
+  game: { page },
+}) => {
+  await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
+  const mid = await surface(page, 31.5, 22.5);
+  expect(mid?.spacing).toBeLessThan(0.01);
+  expect(mid?.depth).toBeGreaterThan(0.35);
+  const shore = await surface(page, 31, 19.5);
+  expect(shore?.depth).toBeGreaterThan(-0.2);
+  expect(shore?.depth).toBeLessThan(0.25);
+  const ford = await surface(page, 35, 13.5);
+  expect(ford?.depth).toBeGreaterThan(0.05);
+  expect(ford?.depth).toBeLessThan(0.35);
+});
+
+for (const [name, x, y, zoom, yaw] of [
+  ['air-kolam-sungai', 32, 23.5, 2.2, 0.3],
+  ['air-tepi-dekat', 32, 23.5, 0.6, 0.3],
+] as const)
+  test(`snapshot ${name}`, async ({ game: { page } }) => {
+    await page.evaluate(
+      async ([px, py, cz, cy]) => {
+        await window.__BB__?.enterArea('sandbox');
+        window.__BB__?.placePlayer(px, py, 'n');
+        window.__BB__?.setCamera({ zoom: cz, yaw: cy });
+        window.__BB__?.freeze(true);
+      },
+      [x, y, zoom, yaw] as const,
+    );
+    await expect(page).toHaveScreenshot(`${name}.png`);
+  });

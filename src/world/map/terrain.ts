@@ -4,7 +4,7 @@ import { cornerMix, layerIndex, quadBlend } from './blend';
 import { elevation, heightfieldOf, tileIndex, tileLevel, type AreaData } from './logic';
 import { heightAt, normalAt, sampleAt, valueNoise, type Heightfield } from './height';
 import { exitRect, riverExits } from '../water/logic';
-import { cornerFlow, flowAt, flowField, type FlowField } from '../water/flow';
+import { flowAt, flowField, smoothFlow, type FlowField } from '../water/flow';
 
 export interface TerrainMesh {
   positions: number[];
@@ -292,43 +292,46 @@ export interface WaterMesh {
   positions: number[];
   uvs: number[];
   flows: number[];
+  depths: number[];
   indices: number[];
 }
 
 export function buildWater(
-  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'> & Partial<Pick<AreaData, 'field'>>,
+  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects'> & Partial<Pick<AreaData, 'field' | 'flow'>>,
   margin = 0,
   field: FlowField = flowField(area),
 ): WaterMesh {
-  const mesh: WaterMesh = { positions: [], uvs: [], flows: [], indices: [] };
-  const corners = (x0: number, z0: number, x1: number, z1: number) =>
-    [
-      [x0, z0],
-      [x0, z1],
-      [x1, z1],
-      [x1, z0],
-    ] as const;
-  const push = (x: number, y: number, z: number, flow: { x: number; z: number }) => {
+  const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], indices: [] };
+  const push = (x: number, y: number, z: number, flow: { x: number; z: number }, depth: number = WATER.look.range) => {
     mesh.positions.push(x, y, z);
     mesh.uvs.push(x, -z);
     mesh.flows.push(flow.x, flow.z);
+    mesh.depths.push(depth);
   };
-  const close = (base: number) => mesh.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   if (margin > 0)
     for (const e of riverExits(area)) {
       const r = exitRect(e, area, margin);
       const inner = (n: number, lo: number, span: number) => Math.min(lo + span - 0.5, Math.max(lo + 0.5, n));
       const alongX = e.side === 'w' || e.side === 'e';
       const count = Math.max(1, Math.ceil((alongX ? r.w : r.d) / GRAPHICS.curve.step));
-      for (let k = 0; k < count; k++) {
-        const base = mesh.positions.length / 3;
-        const [x0, z0, x1, z1] = alongX
-          ? [r.x + (r.w * k) / count, r.z, r.x + (r.w * (k + 1)) / count, r.z + r.d]
-          : [r.x, r.z + (r.d * k) / count, r.x + r.w, r.z + (r.d * (k + 1)) / count];
-        for (const [cx, cz] of corners(x0, z0, x1, z1))
-          push(cx, WATER.surface, cz, flowAt(field, inner(cx, r.x, r.w), inner(cz, r.z, r.d)));
-        close(base);
-      }
+      const across = Math.max(1, Math.ceil((alongX ? r.d : r.w) * WATER.look.subdiv));
+      const base = mesh.positions.length / 3;
+      for (let k = 0; k <= count; k++)
+        for (let a = 0; a <= across; a++) {
+          const cx = alongX ? r.x + (r.w * k) / count : r.x + (r.w * a) / across;
+          const cz = alongX ? r.z + (r.d * a) / across : r.z + (r.d * k) / count;
+          const reach = WATER.look.exitProbe;
+          const ex = e.side === 'w' ? reach : e.side === 'e' ? area.width - reach : Math.min(area.width - 0.01, Math.max(0.01, cx));
+          const ez = e.side === 'n' ? reach : e.side === 's' ? area.height - reach : Math.min(area.height - 0.01, Math.max(0.01, cz));
+          push(cx, WATER.surface, cz, flowAt(field, inner(cx, r.x, r.w), inner(cz, r.z, r.d)), WATER.surface - elevation(area, ex, ez));
+        }
+      for (let k = 0; k < count; k++)
+        for (let a = 0; a < across; a++) {
+          const p = base + k * (across + 1) + a;
+          const q = p + across + 1;
+          if (alongX) mesh.indices.push(p, p + 1, q + 1, p, q + 1, q);
+          else mesh.indices.push(p, q, q + 1, p, q + 1, p + 1);
+        }
     }
   const surfaceOf = (x: number, y: number) => (area.heights[tileIndex(area, x, y)] ?? 0) * HEIGHT_STEP + WATER.surface;
   const isWater = (x: number, y: number) =>
@@ -341,8 +344,19 @@ export function buildWater(
           for (let dx = -1; dx <= 1; dx++) if (isWater(x + dx, y + dy)) surface = Math.max(surface ?? -Infinity, surfaceOf(x + dx, y + dy));
       if (surface === null) continue;
       const base = mesh.positions.length / 3;
-      for (const [cx, cy] of corners(x, y, x + 1, y + 1)) push(cx, surface, cy, cornerFlow(field, x, y, cx, cy));
-      close(base);
+      const n = WATER.look.subdiv;
+      for (let j = 0; j <= n; j++)
+        for (let i = 0; i <= n; i++) {
+          const px = x + i / n;
+          const pz = y + j / n;
+          push(px, surface, pz, smoothFlow(field, px, pz), surface - elevation(area, px, pz));
+        }
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const a = base + j * (n + 1) + i;
+          const b = a + n + 1;
+          mesh.indices.push(a, b, b + 1, a, b + 1, a + 1);
+        }
     }
   return mesh;
 }

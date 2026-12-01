@@ -14,6 +14,16 @@ export const WATER = {
   foam: { color: '#f4fbff', amount: 0.5, stretch: [2.2, 0.55] },
   glow: { crest: 0.18, strength: 0.35, facing: 0.2, fallback: '#bfe3ff' },
   deep: 0.35,
+  look: {
+    subdiv: 2,
+    range: 0.5,
+    exitProbe: 1.5,
+    shallow: '#63d6cf',
+    deep: '#2a76bd',
+    clear: 0.5,
+    shore: { width: 0.1, bands: 2.2, speed: 0.9, noise: 0.45, amount: 0.9 },
+    sparkle: { cells: 1.3, rate: 0.12, speed: 2.2, strength: 1.4 },
+  },
 } as const;
 export const TERRAIN_SHAPE = {
   cell: 0.5,

@@ -113,9 +113,13 @@ describe('tampilan tanah alami (P1-04b)', () => {
     expect(mesh.colors).toHaveLength(mesh.positions.length);
     for (const c of mesh.colors) expect(Math.abs(c - 1)).toBeLessThanOrEqual(TERRAIN_LOOK.jitter + 1e-9);
   });
-  it('air: satu permukaan transparan per petak air, di bawah tanah & di atas dasar kolam', () => {
+  it('air: permukaan transparan per petak air dipecah sel 0,5 m, di bawah tanah & di atas dasar kolam', () => {
     const water = buildWater(area(['grass', 'water', 'water'], [0, 0, 0]));
-    expect(water.indices).toHaveLength(2 * 6);
+    const n = WATER.look.subdiv;
+    expect(water.indices).toHaveLength(2 * n * n * 6);
+    expect(water.positions).toHaveLength(2 * (n + 1) * (n + 1) * 3);
+    const xs = [...new Set(water.positions.filter((_, i) => i % 3 === 0))].sort((a, b) => a - b);
+    expect(xs).toEqual([1, 1.5, 2, 2, 2.5, 3].filter((v, i, a) => a.indexOf(v) === i));
     const ys = water.positions.filter((_, i) => i % 3 === 1);
     expect(new Set(ys)).toEqual(new Set([WATER.surface]));
     expect(WATER.surface).toBeLessThan(0);
@@ -124,8 +128,9 @@ describe('tampilan tanah alami (P1-04b)', () => {
   it('air di dataran tinggi (sungai antar-ketinggian) ikut naik sesuai tingkatnya', () => {
     const water = buildWater(area(['water', 'water'], [2, 0]));
     const ys = water.positions.filter((_, i) => i % 3 === 1);
-    expect(ys.slice(0, 4).every((y) => Math.abs(y - (2 * HEIGHT_STEP + WATER.surface)) < 1e-9)).toBe(true);
-    expect(ys.slice(4).every((y) => y === WATER.surface)).toBe(true);
+    const per = (WATER.look.subdiv + 1) ** 2;
+    expect(ys.slice(0, per).every((y) => Math.abs(y - (2 * HEIGHT_STEP + WATER.surface)) < 1e-9)).toBe(true);
+    expect(ys.slice(per).every((y) => y === WATER.surface)).toBe(true);
   });
   it('rumput 3D hanya di petak rumput, tidak di petak terhalang, & deterministik', () => {
     const a = area(['grass', 'dirt', 'grass_flowers', 'water'], [0, 0, 0, 0]);

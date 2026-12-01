@@ -65,6 +65,7 @@ export function waterMesh(area: AreaData): Mesh | null {
   geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2));
   geometry.setAttribute('aFlow', new Float32BufferAttribute(data.flows, 2));
+  geometry.setAttribute('aDepth', new Float32BufferAttribute(data.depths, 1));
   geometry.setIndex(data.indices);
   geometry.computeVertexNormals();
   const mesh = new Mesh(geometry, waterMaterial());
