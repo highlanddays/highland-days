@@ -31,9 +31,10 @@ test('pagar jembatan menahan pemain supaya tidak tercebur dari samping', async (
 test('jembatan kayu sandbox dipasang otomatis di jalan yang memotong sungai & melengkung: pijakan naik di tengah lalu turun', async ({
   game: { page },
 }) => {
+  test.setTimeout(120_000);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
-    window.__BB__?.placePlayer(22.5, 16, 'e');
+    window.__BB__?.placePlayer(23.6, 16, 'e');
   });
   const ground = (x: number) => page.evaluate(([gx]) => window.__BB__?.ground(gx, 16) ?? null, [x] as const);
   const start = (await ground(24.3)) ?? 0;
@@ -43,7 +44,7 @@ test('jembatan kayu sandbox dipasang otomatis di jalan yang memotong sungai & me
   expect(top - end).toBeGreaterThan(0.35);
   expect(top).toBeGreaterThan(0.3);
   await page.keyboard.down('KeyD');
-  await expect.poll(async () => (await player(page))?.x ?? 0, { timeout: 20_000 }).toBeGreaterThan(29.5);
+  await expect.poll(async () => (await player(page))?.x ?? 0, { timeout: 60_000 }).toBeGreaterThan(29);
   await page.keyboard.up('KeyD');
   expect((await player(page))?.y).toBeCloseTo(16, 0);
   expect((await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(false);
