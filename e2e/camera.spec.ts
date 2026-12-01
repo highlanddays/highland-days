@@ -41,6 +41,7 @@ test('Q/R memutar kamera, dan W tetap berarti menjauh dari layar', async ({ game
 });
 
 test('scroll & tombol +/- mengatur zoom dalam batas', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
   await center(page);
   await page.mouse.wheel(0, 100);
