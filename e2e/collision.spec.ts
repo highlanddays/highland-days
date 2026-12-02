@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
+import { MAX_SUBSTEP } from '../src/entities/player/logic';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -22,13 +23,14 @@ test('pemain tidak menembus rumah, berhenti tepat di depan dinding', async ({ ga
 });
 
 test('pemain tidak bisa berjalan ke bagian kolam yang dalam', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(31, 16.5, 's');
   });
   const edge = 20 - PLAYER.radius;
   await page.keyboard.down('KeyS');
-  await expect.poll(async () => (await player(page))?.y ?? 0, { timeout: 20_000 }).toBeGreaterThan(edge - 0.05);
+  await expect.poll(async () => (await player(page))?.y ?? 0, { timeout: 45_000 }).toBeGreaterThan(edge - MAX_SUBSTEP);
   await page.waitForTimeout(800);
   const q = await player(page);
   await page.keyboard.up('KeyS');

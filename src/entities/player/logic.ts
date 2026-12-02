@@ -21,7 +21,7 @@ export interface MotionRules {
   turnDelay: number;
 }
 
-const MAX_SUBSTEP = 0.1;
+export const MAX_SUBSTEP = 0.1;
 
 export function facingOf(x: number, y: number, fallback: Direction): Direction {
   if (x === 0 && y === 0) return fallback;
