@@ -28,7 +28,7 @@ function summary(line: string): void {
 function stale(): void {
   const base = git(['merge-base', 'origin/main', 'HEAD'])[0];
   if (!base) throw new Error('merge-base dengan origin/main tidak ditemukan');
-  const changed = git(['diff', '--name-only', base, 'HEAD']);
+  const changed = git(['diff', '--name-only', '-M', '--diff-filter=AM', base, 'HEAD']);
   const linux = git(['ls-files', SNAPSHOT_DIR]).filter(isLinuxSnapshot);
   const old = staleLinux(changed, linux);
   for (const path of old) rmSync(join(ROOT, path));
