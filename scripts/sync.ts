@@ -143,8 +143,10 @@ export function syncSecrets(): string[] {
     if (action === 'toProject') {
       copyFileSync(copy, project);
       notes.push('🔑 .env.local diperbarui dari GitHub');
-    } else if (action === 'toRepo') copyFileSync(project, copy);
-    else if (action === 'conflict')
+    } else if (action === 'toRepo') {
+      copyFileSync(project, copy);
+      storeGit(['rm', '--cached', '-q', '--ignore-unmatch', '--', ENV_FILE], dir);
+    } else if (action === 'conflict')
       notes.push('❗ .env.local di perangkat ini & di GitHub sama-sama berubah: tidak ada yang ditimpa, perlu dipilih manual');
   });
   const final = hashOf(copy);

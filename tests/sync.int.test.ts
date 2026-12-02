@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -108,22 +108,28 @@ describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
     laptop.run();
     expect(readFileSync(join(mine, 'b.md'), 'utf8')).toContain('dari PC');
   });
-  it('.env.local: dari laptop otomatis ke PC, ubahan di PC kembali ke laptop, bentrok tidak menimpa apa pun', { timeout: 90_000 }, () => {
-    const env = (d: string) => join(d, '.env.local');
-    writeFileSync(env(laptop.dir), 'A=1\n');
-    laptop.run();
-    expect(git(laptop.dir, 'status', '--porcelain')).not.toContain('.env.local');
-    pc.run();
-    expect(readFileSync(env(pc.dir), 'utf8')).toBe('A=1\n');
-    writeFileSync(env(pc.dir), 'A=2\n');
-    pc.run('save');
-    laptop.run();
-    expect(readFileSync(env(laptop.dir), 'utf8')).toBe('A=2\n');
-    writeFileSync(env(laptop.dir), 'A=laptop\n');
-    laptop.run();
-    writeFileSync(env(pc.dir), 'A=pc\n');
-    expect(pc.run()).toContain('sama-sama berubah');
-    expect(readFileSync(env(pc.dir), 'utf8')).toBe('A=pc\n');
-    expect(readFileSync(env(laptop.dir), 'utf8')).toBe('A=laptop\n');
-  });
+  it(
+    '.env.local: dari laptop otomatis ke PC, ubahan di PC kembali ke laptop (meski ukuran & waktu ubah sama), bentrok tidak menimpa apa pun',
+    { timeout: 90_000 },
+    () => {
+      const env = (d: string) => join(d, '.env.local');
+      writeFileSync(env(laptop.dir), 'A=1\n');
+      laptop.run();
+      expect(git(laptop.dir, 'status', '--porcelain')).not.toContain('.env.local');
+      pc.run();
+      expect(readFileSync(env(pc.dir), 'utf8')).toBe('A=1\n');
+      writeFileSync(env(pc.dir), 'A=2\n');
+      const checkedOut = statSync(join(tmp, 'pc', 'rahasia', 'env.local'));
+      utimesSync(env(pc.dir), checkedOut.atime, checkedOut.mtime);
+      pc.run('save');
+      laptop.run();
+      expect(readFileSync(env(laptop.dir), 'utf8')).toBe('A=2\n');
+      writeFileSync(env(laptop.dir), 'A=laptop\n');
+      laptop.run();
+      writeFileSync(env(pc.dir), 'A=pc\n');
+      expect(pc.run()).toContain('sama-sama berubah');
+      expect(readFileSync(env(pc.dir), 'utf8')).toBe('A=pc\n');
+      expect(readFileSync(env(laptop.dir), 'utf8')).toBe('A=laptop\n');
+    },
+  );
 });
