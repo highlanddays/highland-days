@@ -18,8 +18,31 @@ env:
   VERCEL_CLI_VERSION: '65.12.1'
 
 jobs:
+  reuse:
+    name: Pakai ulang CI hijau (commit identik)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      green: ${{ steps.reuse.outputs.green }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - id: reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/reuse.ts
+
   checks:
     name: Cek (gitleaks · lint · typecheck · unit · build)
+    needs: reuse
+    if: needs.reuse.outputs.green != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,36 +64,41 @@ jobs:
 
   e2e:
     name: E2E bagian ${{ matrix.shard }}/${{ strategy.job-total }}
+    needs: reuse
+    if: needs.reuse.outputs.green != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    env:
+      SNAPSHOTS: ${{ github.ref == 'refs/heads/main' && 'none' || 'missing' }}
     steps:
       - run: git config --global init.defaultBranch main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Baseline snapshot Linux (hanya kalau belum ada)
-        id: baseline
-        if: matrix.shard == 1
-        run: |
-          if ls e2e/__screenshots__/*/*-linux.png >/dev/null 2>&1; then echo "created=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          npx playwright test e2e/visual.spec.ts e2e/orientation.spec.ts --update-snapshots=all
-          echo "created=true" >> "$GITHUB_OUTPUT"
-          echo "### 📸 Baseline Linux dibuat di run ini, unggah sebagai artifact snapshots-linux untuk di-review & di-commit" >> "$GITHUB_STEP_SUMMARY"
+      - name: Snapshot Linux yang tampilannya sengaja diubah di branch ini dibuat ulang
+        if: env.SNAPSHOTS == 'missing'
+        run: node scripts/ci/snapshots.ts stale
+      - run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --update-snapshots=${{ env.SNAPSHOTS }}
+      - name: Kumpulkan snapshot Linux baru
+        if: env.SNAPSHOTS == 'missing'
+        run: node scripts/ci/snapshots.ts collect
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: steps.baseline.outputs.created == 'true'
+        if: env.SNAPSHOTS == 'missing'
         with:
-          name: snapshots-linux
-          path: e2e/__screenshots__/**/*-linux.png
+          name: snapshots-linux-${{ matrix.shard }}
+          path: snapshots-linux/
+          if-no-files-found: ignore
           retention-days: 14
-      - run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
@@ -80,20 +108,66 @@ jobs:
             test-results/
           retention-days: 7
 
+  recheck:
+    name: Cek ulang snapshot Linux baru (mesin lain)
+    needs: e2e
+    if: needs.e2e.result == 'success' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - run: git config --global init.defaultBranch main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - name: Ambil snapshot Linux baru dari semua bagian
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} -p 'snapshots-linux-*' --dir artifacts || true
+      - id: plan
+        run: |
+          mkdir -p snapshots-linux artifacts
+          for d in artifacts/*/; do [ -d "$d" ] && cp -r "$d". snapshots-linux/; done
+          node scripts/ci/snapshots.ts plan snapshots-linux
+      - if: steps.plan.outputs.any == 'true'
+        run: npm ci
+      - if: steps.plan.outputs.any == 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Render ulang dari awal & bandingkan dengan snapshot baru
+        if: steps.plan.outputs.any == 'true'
+        run: |
+          cp -r snapshots-linux/. e2e/__screenshots__/
+          npx playwright test ${{ steps.plan.outputs.args }} --update-snapshots=none
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
+        with:
+          name: playwright-report-recheck
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
   verify:
     name: Verify (gitleaks · lint · typecheck · unit · build · E2E)
-    needs: [checks, e2e]
+    needs: [reuse, checks, e2e, recheck]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Semua cek & semua bagian E2E wajib hijau
+      - name: Semua cek & semua bagian E2E wajib hijau (di run ini, atau di run commit identik)
         env:
+          REUSE: ${{ needs.reuse.outputs.green }}
           CHECKS: ${{ needs.checks.result }}
           E2E: ${{ needs.e2e.result }}
+          RECHECK: ${{ needs.recheck.result }}
         run: |
-          echo "checks=$CHECKS e2e=$E2E"
-          [ "$CHECKS" = success ] && [ "$E2E" = success ]
+          echo "reuse=$REUSE checks=$CHECKS e2e=$E2E recheck=$RECHECK"
+          [ "$REUSE" = true ] && exit 0
+          [ "$CHECKS" = success ] && [ "$E2E" = success ] && { [ "$RECHECK" = success ] || [ "$RECHECK" = skipped ]; }
 
   deploy:
     name: Deploy ${{ github.ref == 'refs/heads/main' && 'Production' || 'Preview' }}

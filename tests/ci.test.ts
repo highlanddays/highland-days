@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { SMOKE_SPEC, affectedSpecs, listedSpecs, parseSnapshot, recheckPlan, snapshotOnlyReuse, staleLinux } from '../scripts/lib/ci.ts';
+
+const shot = (spec: string, name: string, project: string, os: string) => `e2e/__screenshots__/${spec}/${name}-${project}-${os}.png`;
+
+describe('parseSnapshot', () => {
+  it('memisahkan spec, nama, perangkat & OS, termasuk nama yang mengandung tanda hubung', () => {
+    expect(parseSnapshot(shot('river.spec.ts', 'air-tepi-dekat', 'android-landscape', 'linux'))).toEqual({
+      spec: 'river.spec.ts',
+      name: 'air-tepi-dekat',
+      project: 'android-landscape',
+      platform: 'linux',
+    });
+    expect(parseSnapshot('e2e\\__screenshots__\\a.spec.ts\\x-desktop-win32.png')?.name).toBe('x');
+    expect(parseSnapshot('src/main.ts')).toBeNull();
+    expect(parseSnapshot('e2e/__screenshots__/a.spec.ts/x-tablet-linux.png')).toBeNull();
+  });
+});
+
+describe('staleLinux', () => {
+  const linux = [
+    shot('river.spec.ts', 'sungai', 'desktop', 'linux'),
+    shot('river.spec.ts', 'sungai', 'android-landscape', 'linux'),
+    shot('river.spec.ts', 'sungai-lain', 'desktop', 'linux'),
+    shot('bridge.spec.ts', 'jembatan', 'desktop', 'linux'),
+  ];
+  it('snapshot Windows yang sengaja diubah → versi Linux semua perangkat dibuat ulang, nama mirip tidak ikut', () => {
+    expect(staleLinux([shot('river.spec.ts', 'sungai', 'desktop', 'win32'), 'src/world/water/flow.ts'], linux)).toEqual([
+      shot('river.spec.ts', 'sungai', 'desktop', 'linux'),
+      shot('river.spec.ts', 'sungai', 'android-landscape', 'linux'),
+    ]);
+  });
+  it('snapshot Linux yang sudah ikut diperbarui di branch tidak dihapus lagi', () => {
+    const changed = [shot('bridge.spec.ts', 'jembatan', 'desktop', 'win32'), shot('bridge.spec.ts', 'jembatan', 'desktop', 'linux')];
+    expect(staleLinux(changed, linux)).toEqual([]);
+  });
+  it('tanpa perubahan tampilan → tidak ada yang dibuat ulang', () => {
+    expect(staleLinux(['src/main.ts'], linux)).toEqual([]);
+  });
+});
+
+describe('recheckPlan', () => {
+  it('mengumpulkan spec & perangkat unik dari snapshot Linux baru', () => {
+    expect(
+      recheckPlan([
+        shot('river.spec.ts', 'a', 'desktop', 'linux'),
+        shot('river.spec.ts', 'b', 'iphone-landscape', 'linux'),
+        shot('camera.spec.ts', 'c', 'desktop', 'linux'),
+        shot('camera.spec.ts', 'c', 'desktop', 'win32'),
+      ]),
+    ).toEqual({ specs: ['e2e/camera.spec.ts', 'e2e/river.spec.ts'], projects: ['desktop', 'iphone-landscape'] });
+    expect(recheckPlan([])).toEqual({ specs: [], projects: [] });
+  });
+});
+
+describe('snapshotOnlyReuse', () => {
+  const a = shot('river.spec.ts', 'a', 'desktop', 'linux');
+  const b = shot('river.spec.ts', 'b', 'desktop', 'linux');
+  const map = (entries: [string, string][]) => new Map(entries);
+  it('commit yang isinya persis snapshot Linux hasil CI hijau → boleh dipakai ulang', () => {
+    expect(
+      snapshotOnlyReuse(
+        [a, b],
+        map([
+          [a, '1'],
+          [b, '2'],
+        ]),
+        map([
+          [a, '1'],
+          [b, '2'],
+        ]),
+      ),
+    ).toEqual({ ok: true });
+  });
+  it('ada file lain, isi berbeda, snapshot dihapus, atau hasil CI belum lengkap di-commit → CI lengkap', () => {
+    expect(snapshotOnlyReuse([a, 'src/main.ts'], map([[a, '1']]), map([[a, '1']])).ok).toBe(false);
+    expect(snapshotOnlyReuse([a], map([[a, '9']]), map([[a, '1']])).ok).toBe(false);
+    expect(snapshotOnlyReuse([a], map([]), map([[a, '1']])).ok).toBe(false);
+    expect(
+      snapshotOnlyReuse(
+        [a],
+        map([[a, '1']]),
+        map([
+          [a, '1'],
+          [b, '2'],
+        ]),
+      ).ok,
+    ).toBe(false);
+    expect(snapshotOnlyReuse([], map([]), map([])).ok).toBe(false);
+    expect(snapshotOnlyReuse([shot('river.spec.ts', 'a', 'desktop', 'win32')], map([]), map([])).ok).toBe(false);
+  });
+});
+
+describe('affectedSpecs', () => {
+  const specs = ['e2e/camera.spec.ts', 'e2e/river.spec.ts', 'e2e/smoke.spec.ts', 'e2e/water.spec.ts'];
+  it('spec yang disentuh + spec yang snapshot-nya berubah + spec yang mengimpor file berubah + smoke', () => {
+    const changed = ['e2e/camera.spec.ts', shot('water.spec.ts', 'air', 'desktop', 'win32'), 'src/world/water/flow.ts'];
+    expect(affectedSpecs(changed, specs, ['e2e/river.spec.ts'])).toEqual({
+      all: false,
+      specs: ['e2e/camera.spec.ts', 'e2e/river.spec.ts', SMOKE_SPEC, 'e2e/water.spec.ts'],
+    });
+  });
+  it('perubahan infrastruktur tes (fixture, jam tes, hook, config) → E2E desktop lengkap', () => {
+    for (const path of ['e2e/fixtures.ts', 'e2e/clock.ts', 'src/testing/hook.ts', 'playwright.config.ts', 'package.json'])
+      expect(affectedSpecs([path], specs, []).all).toBe(true);
+  });
+  it('spec yang sudah dihapus tidak ikut dijalankan; smoke selalu ada', () => {
+    expect(affectedSpecs(['e2e/lama.spec.ts'], specs, [])).toEqual({ all: false, specs: [SMOKE_SPEC] });
+  });
+});
+
+describe('listedSpecs', () => {
+  it('membaca nama file spec dari keluaran playwright --list (Windows & Linux)', () => {
+    const out = [
+      'Listing tests:',
+      '  [desktop] › river.spec.ts:11:1 › hulu sungai',
+      '  [desktop] › e2e\\camera.spec.ts:15:1 › Q/R',
+      '  [desktop] › river.spec.ts:24:1 › alur',
+      'Total: 3 tests in 2 files',
+    ].join('\n');
+    expect(listedSpecs(out)).toEqual(['e2e/camera.spec.ts', 'e2e/river.spec.ts']);
+  });
+});
