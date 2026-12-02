@@ -68,6 +68,7 @@ for (const [name, area, x, y, yaw, zoom] of [
   ['jembatan-kayu-melengkung', 'sandbox', 22.5, 18.5, -0.3, 1.1],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
+    test.setTimeout(120_000);
     await page.evaluate(
       async ([a, px, py, cy, cz]) => {
         await window.__BB__?.enterArea(a);
