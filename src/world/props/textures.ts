@@ -28,19 +28,6 @@ function make(key: string, size: number, paint: Paint): Texture {
 }
 
 export const TEX = {
-  tuft: () =>
-    make('tuft', 16, (px) => {
-      for (const [x, h, c] of [
-        [2, 9, '#4f9a45'],
-        [5, 13, '#6fb35f'],
-        [7, 15, '#58994d'],
-        [9, 12, '#8fcc72'],
-        [12, 10, '#58994d'],
-        [14, 7, '#6fb35f'],
-      ] as const)
-        px(x, 16 - h, 1, h, c);
-    }),
-
   plasterWhite: () =>
     surfaceTexture('plasterWhite') ??
     make('plasterWhite', 32, (px, rnd) => {

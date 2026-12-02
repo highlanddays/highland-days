@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerHill, elevation, heightfieldOf, hillAt, hillShape, type MapObject } from './logic';
 import { heightAt } from './height';
-import { atlasRect, buildTerrain, buildWater, rockPoint, scatterTufts, shoreShade, shoreSurface, tileHash, withLayer } from './terrain';
+import { atlasRect, buildTerrain, buildWater, rockPoint, shoreShade, shoreSurface, tileHash, withLayer } from './terrain';
 import { layerIndex } from './blend';
 
 const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: { grass: 0, water: 1, sand: 2, cliff: 5 } };
@@ -131,13 +131,6 @@ describe('tampilan tanah alami (P1-04b)', () => {
     const per = (WATER.look.subdiv + 1) ** 2;
     expect(ys.slice(0, per).every((y) => Math.abs(y - (2 * HEIGHT_STEP + WATER.surface)) < 1e-9)).toBe(true);
     expect(ys.slice(per).every((y) => y === WATER.surface)).toBe(true);
-  });
-  it('rumput 3D hanya di petak rumput, tidak di petak terhalang, & deterministik', () => {
-    const a = area(['grass', 'dirt', 'grass_flowers', 'water'], [0, 0, 0, 0]);
-    const tufts = scatterTufts(a, () => false, 1);
-    expect(tufts.every((t) => t.x < 1 || (t.x >= 2 && t.x < 3))).toBe(true);
-    expect(scatterTufts(a, () => false, 1)).toEqual(tufts);
-    expect(scatterTufts(a, () => true, 1)).toEqual([]);
   });
 });
 

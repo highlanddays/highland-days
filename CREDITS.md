@@ -20,6 +20,7 @@ Setiap aset pihak ketiga **wajib** dicatat di sini (lihat `docs/42-aset-lisensi.
 | `public/assets/textures/surfaces/*.webp` (tekstur permukaan prop & bangunan bergaya lukis: kayu, plester, bata, genteng, seng, bilik bambu, batu, tebing, tanah, rumput, aspal, paving, kanstin, riak & buih air + normal map & roughness) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/textures/`) | — | Milik proyek | — |
 
 *Tekstur prop 3D (`src/world/props/textures.ts`) digambar lewat kode (milik proyek).*
+*Gerumbul rumput 3D (`src/render/foliage.ts`, P1B-06a) dimodelkan lewat kode oleh AI agent untuk proyek ini (milik proyek).*
 
 ## Audio
 | Aset (path) | Pembuat | Sumber (URL) | Lisensi | Modifikasi |

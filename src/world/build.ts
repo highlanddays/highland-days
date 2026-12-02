@@ -1,27 +1,27 @@
 import {
   BufferGeometry,
+  Color,
   Float32BufferAttribute,
-  DoubleSide,
   Group,
+  InstancedBufferAttribute,
   InstancedMesh,
   Mesh,
   Object3D,
-  MeshLambertMaterial,
   type MeshStandardMaterial,
-  PlaneGeometry,
   type Material,
 } from 'three';
-import { OCCLUSION, WORLD_SKIRT } from '../config/world';
+import { GRASS, OCCLUSION, WORLD_SKIRT } from '../config/world';
+import { clumpGeometry, grassMaterial } from '../render/foliage';
+import { distanceKeep, grassBlocks, scatterGrass, visibleCount, type Actor, type GrassClump } from './nature/grass';
 import { mergeStatic } from '../render/merge';
 
 const MERGED = ['prop:', 'road', 'bridge:'] as const;
 import { bridgesOf, elevation, isBlocked, type AreaData } from './map/logic';
-import { buildTerrain, buildWater, scatterTufts, tileHash, type TerrainMesh } from './map/terrain';
+import { buildTerrain, buildWater, tileHash, type TerrainMesh } from './map/terrain';
 import { buildSkirt } from './map/skirt';
 import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
 import { PROP_FACTORIES, isPropModel } from './props/registry';
-import { TEX } from './props/textures';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
 import { groundMaterial, type GroundTextures } from '../render/ground';
@@ -75,25 +75,59 @@ export function waterMesh(area: AreaData): Mesh | null {
   return mesh;
 }
 
-export function tuftMesh(area: AreaData): InstancedMesh | null {
-  const tufts = scatterTufts(area, (x, y) => isBlocked(area, x, y));
-  if (tufts.length === 0) return null;
-  const blade = new PlaneGeometry(0.55, 0.55);
-  blade.translate(0, 0.27, 0);
-  const mesh = new InstancedMesh(blade, new MeshLambertMaterial({ map: TEX.tuft(), alphaTest: 0.5, side: DoubleSide }), tufts.length * 2);
+let clump: BufferGeometry | null = null;
+
+function blockGeometry(): BufferGeometry {
+  clump ??= clumpGeometry();
+  const g = new BufferGeometry();
+  for (const [name, attribute] of Object.entries(clump.attributes)) g.setAttribute(name, attribute);
+  g.setIndex(clump.index);
+  g.boundingSphere = clump.boundingSphere?.clone() ?? null;
+  return g;
+}
+
+function grassBlock(key: string, clumps: readonly GrassClump[]): InstancedMesh {
+  const mesh = new InstancedMesh(blockGeometry(), grassMaterial(), clumps.length);
+  const shape = new Float32Array(clumps.length * 2);
   const dummy = new Object3D();
-  tufts.forEach((t, i) => {
-    for (let k = 0; k < 2; k++) {
-      dummy.position.set(t.x, t.y, t.z);
-      dummy.rotation.set(0, t.turn + (k * Math.PI) / 2, 0);
-      dummy.scale.setScalar(t.scale);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i * 2 + k, dummy.matrix);
-    }
+  const tint = new Color();
+  const dry = new Color(GRASS.color.dry);
+  clumps.forEach((c, i) => {
+    dummy.position.set(c.x, c.y, c.z);
+    dummy.rotation.set(0, c.turn, 0);
+    dummy.scale.set(c.width, c.height, c.width);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+    tint.setScalar(1 + c.tint * GRASS.color.tint).lerp(dry, c.dry * GRASS.color.dryAmount);
+    mesh.setColorAt(i, tint);
+    shape[i * 2] = c.blades;
+    shape[i * 2 + 1] = c.phase;
   });
-  mesh.name = 'tufts';
+  mesh.geometry.setAttribute('aGrass', new InstancedBufferAttribute(shape, 2));
+  mesh.name = `grass:${key}`;
+  mesh.userData.total = clumps.length;
   mesh.receiveShadow = true;
+  mesh.castShadow = false;
+  mesh.computeBoundingSphere();
   return mesh;
+}
+
+export function grassMesh(area: AreaData): Group | null {
+  const clumps = scatterGrass(area, (x, z) => isBlocked(area, x, z));
+  if (clumps.length === 0) return null;
+  const g = new Group();
+  g.name = 'grass';
+  for (const block of grassBlocks(clumps)) g.add(grassBlock(block.key, block.clumps));
+  return g;
+}
+
+export function setGrassDensity(grass: Object3D | null, density: number, focus: Actor | null): void {
+  grass?.children.forEach((m) => {
+    if (!(m instanceof InstancedMesh)) return;
+    const c = m.boundingSphere?.center;
+    const near = focus && c ? Math.max(0, Math.hypot(c.x - focus.x, c.z - focus.z) - GRASS.block * 0.5) : 0;
+    m.count = visibleCount(Number(m.userData.total), density * distanceKeep(near));
+  });
 }
 
 export const preloadArea = (area: AreaData): Promise<void> =>
@@ -106,8 +140,8 @@ export function buildArea(area: AreaData, ground: GroundTextures): Group {
   const outdoor = area.settings.interior !== true;
   if (outdoor) {
     root.add(skirtMesh(area, ground));
-    const tufts = tuftMesh(area);
-    if (tufts) root.add(tufts);
+    const grass = grassMesh(area);
+    if (grass) root.add(grass);
   }
   const water = waterMesh(area);
   if (water) root.add(water);

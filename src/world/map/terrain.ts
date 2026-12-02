@@ -362,38 +362,3 @@ export function buildWater(
     }
   return mesh;
 }
-
-export interface Tuft {
-  x: number;
-  y: number;
-  z: number;
-  turn: number;
-  scale: number;
-}
-
-export function scatterTufts(
-  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects'>,
-  blocked: (x: number, y: number) => boolean,
-  density: number = TERRAIN_LOOK.tuftDensity,
-): Tuft[] {
-  const tufts: Tuft[] = [];
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) {
-      const terrain = area.terrain[tileIndex(area, x, y)];
-      if (terrain !== 'grass' && terrain !== 'grass_flowers') continue;
-      const count = Math.floor(tileHash(x, y, 3) * density * 3);
-      for (let i = 0; i < count; i++) {
-        const tx = x + 0.15 + tileHash(x, y, 10 + i) * 0.7;
-        const ty = y + 0.15 + tileHash(x, y, 20 + i) * 0.7;
-        if (blocked(tx, ty)) continue;
-        tufts.push({
-          x: tx,
-          y: elevation(area, tx, ty),
-          z: ty,
-          turn: tileHash(x, y, 30 + i) * Math.PI,
-          scale: 0.7 + tileHash(x, y, 40 + i) * 0.6,
-        });
-      }
-    }
-  return tufts;
-}

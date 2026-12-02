@@ -31,6 +31,21 @@ export interface TestApi {
   travelCard(area: string | null): void;
   ground(x: number, y: number): number | null;
   renderStats(): { calls: number; triangles: number };
+  grass(): {
+    blocks: number;
+    total: number;
+    drawn: number;
+    density: number;
+    material: string | null;
+    shading: 'full' | 'soft' | 'none' | null;
+    castShadow: boolean;
+    clump: { triangles: number; vertices: number; height: number } | null;
+    instanced: boolean;
+    time: number;
+    actors: { x: number; z: number }[];
+    push: boolean;
+  };
+  grassPush(on: boolean): void;
   setFx(on: boolean): Promise<void>;
   graphics(): { tier: string; choice: string; fx: boolean; curve: string; bend: number };
   setGraphics(change: { tier?: 'auto' | 'low' | 'balanced' | 'high'; fx?: boolean; curve?: 'strong' | 'soft' | 'off' }): Promise<void>;

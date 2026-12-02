@@ -79,6 +79,10 @@ export function edgeShape(area: Edge): EdgeShape {
     return gap;
   };
   const { hill } = WORLD_EDGE;
+  const surfaces = new Map<number, number | null>();
+  const span = Math.max(area.width, area.height) + 3;
+  const sides = (v: number) => (Math.floor(v - 1e-6) + 1) * span + Math.floor(v + 1e-6) + 1;
+  const tileKey = (x: number, z: number) => sides(x) * span * span + sides(z);
   return {
     project,
     height: (x, z) => {
@@ -94,9 +98,14 @@ export function edgeShape(area: Edge): EdgeShape {
     },
     surface: (x, z) => {
       const p = project(x, z);
+      const key = tileKey(p.x, p.z);
+      const known = surfaces.get(key);
+      if (known !== undefined) return known;
       const tiles = edgeTiles(area, Math.min(area.width - 0.5, Math.max(0.5, p.x)), Math.min(area.height - 0.5, Math.max(0.5, p.z)));
       const water = tiles.filter((i) => area.terrain[i] === 'water' && (area.heights[i] ?? 0) === 0);
-      return water.length > 0 && spring(p.x, p.z) === null ? WATER.surface : null;
+      const surface = water.length > 0 && spring(p.x, p.z) === null ? WATER.surface : null;
+      surfaces.set(key, surface);
+      return surface;
     },
   };
 }

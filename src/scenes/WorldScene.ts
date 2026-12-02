@@ -20,7 +20,7 @@ import { assetUrl } from '../core/assetUrl';
 import type { Engine, GameScene } from '../engine/engine';
 import { APPEARANCE, PlayerView, jumpHeight, stepJump, stepMotion, type Appearance, type Direction, type PlayerMotion } from '../entities';
 import { uiStore } from '../ui/uiState';
-import { buildArea, disposeTree, preloadArea } from '../world/build';
+import { buildArea, disposeTree, preloadArea, setGrassDensity } from '../world/build';
 import { Environment, type Grade } from '../world/environment';
 import {
   bodyBlocked,
@@ -47,6 +47,8 @@ import { softShading } from '../render/shading';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime } from '../render/water';
+import { setGrassActors, setGrassTime } from '../render/foliage';
+import { profile } from '../render/look';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -68,6 +70,7 @@ export class WorldScene implements GameScene {
   area: AreaData | null = null;
   private target: { area: string; spawn?: string } = { area: DEFAULT_AREA };
   private root: Group | null = null;
+  private grass: Object3D | null = null;
   private readonly maps = new Map<string, Promise<AreaData>>();
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
@@ -184,6 +187,10 @@ export class WorldScene implements GameScene {
     softShading.attach(this.world.scene);
     worldCurve.update(dt);
     setWaterTime(time);
+    setGrassTime(time);
+    const focus = this.player ? { x: this.player.x, z: this.player.y } : null;
+    setGrassDensity(this.grass, profile().grass, focus);
+    if (focus) setGrassActors([focus]);
     this.falls.update(time);
     for (const m of this.exitMarks) {
       m.node.position.y = Number(m.node.userData.baseY) + Math.sin(time * INTERIOR.exit.speed) * INTERIOR.exit.bob;
@@ -400,6 +407,7 @@ export class WorldScene implements GameScene {
     if (this.root) disposeTree(this.root);
     this.root = buildArea(area, ground);
     this.root.updateMatrixWorld(true);
+    this.grass = this.root.getObjectByName('grass') ?? null;
     this.occlusion.setCandidates(this.root.children.filter((n) => n.name.startsWith('prop:')));
     this.exitMarks = [];
     this.root.traverse((n) => {

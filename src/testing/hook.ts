@@ -1,4 +1,4 @@
-import { Mesh, type BufferGeometry, type Material } from 'three';
+import { InstancedMesh, Mesh, type BufferGeometry, type Material } from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -13,6 +13,8 @@ import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfacesReady } from '../render/surfaces';
 import { waterTime } from '../render/water';
+import { grassUniforms, setGrassPush } from '../render/foliage';
+import { profile } from '../render/look';
 import { softShading } from '../render/shading';
 import { uiStore } from '../ui/uiState';
 import type { TestApi } from './types';
@@ -65,6 +67,36 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     scene: () => uiStore.get().scene,
     view: () => ({ ...engine.view }),
     renderStats: () => ({ ...engine.stats }),
+    grass() {
+      const blocks = (world.world.scene.getObjectByName('grass')?.children ?? []).filter(
+        (n): n is InstancedMesh<BufferGeometry, Material> => n instanceof InstancedMesh,
+      );
+      const first = blocks[0];
+      const material = first ? first.material : null;
+      const positions = first ? first.geometry.getAttribute('position') : null;
+      const ys = positions ? Array.from({ length: positions.count }, (_, i) => positions.getY(i)) : [];
+      return {
+        blocks: blocks.length,
+        total: blocks.reduce((s, b) => s + Number(b.userData.total), 0),
+        drawn: blocks.reduce((s, b) => s + b.count, 0),
+        density: profile().grass,
+        material: material?.name ?? null,
+        shading: material ? softShading.roleOf(material) : null,
+        castShadow: blocks.some((b) => b.castShadow),
+        clump: first
+          ? {
+              triangles: (first.geometry.index?.count ?? 0) / 3,
+              vertices: positions?.count ?? 0,
+              height: Math.max(0, ...ys),
+            }
+          : null,
+        instanced: blocks.every((b) => b.instanceColor !== null && b.geometry.getAttribute('aGrass').count === b.instanceMatrix.count),
+        ...grassUniforms(),
+      };
+    },
+    grassPush(on) {
+      setGrassPush(on);
+    },
     async setFx(on) {
       engine.fx = on;
       await engine.whenFxReady();
