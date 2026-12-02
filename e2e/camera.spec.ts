@@ -37,10 +37,13 @@ test('scroll & tombol +/- mengatur zoom dalam batas', async ({ game: { page } })
   await page.mouse.wheel(0, 100);
   await step(page, 0.1);
   expect((await camera(page))?.zoom).toBeGreaterThan(1);
-  for (let i = 0; i < 40; i++) {
-    await page.mouse.wheel(0, -100);
-    await step(page, 1 / 60);
-  }
+  await page.evaluate(() => {
+    const canvas = document.querySelector('#game canvas');
+    for (let i = 0; i < 40; i++) {
+      canvas?.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+      window.__BB__?.advance(1 / 60);
+    }
+  });
   expect((await camera(page))?.zoom).toBe(WORLD_CAMERA.minZoom);
   await hold(page, ['Minus'], 0.5);
   const out = (await camera(page))?.zoom ?? 0;
