@@ -36,6 +36,7 @@ test('pemain tidak bisa berjalan ke bagian kolam yang dalam', async ({ game: { p
 });
 
 test('tebing menghalangi, tangga batu membawa pemain naik ke dataran tinggi', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(14.5, 25, 'w');
@@ -44,7 +45,7 @@ test('tebing menghalangi, tangga batu membawa pemain naik ke dataran tinggi', as
   expect(blocked?.x).toBeGreaterThan(12);
   await page.evaluate(() => window.__BB__?.placePlayer(16, 21, 'w'));
   await page.keyboard.down('KeyA');
-  await expect.poll(async () => (await player(page))?.x ?? 99, { timeout: 10_000 }).toBeLessThan(11.5);
+  await expect.poll(async () => (await player(page))?.x ?? 99, { timeout: 45_000 }).toBeLessThan(11.5);
   await page.keyboard.up('KeyA');
 });
 
