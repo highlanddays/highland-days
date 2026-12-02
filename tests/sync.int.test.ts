@@ -1,0 +1,129 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { memorySlug } from '../scripts/lib/sync.ts';
+
+const tmp = mkdtempSync(join(tmpdir(), 'bb-sync-'));
+const ID = ['-c', 'user.name=tes', '-c', 'user.email=tes@contoh.invalid', '-c', 'init.defaultBranch=main', '-c', 'core.autocrlf=false'];
+
+function git(cwd: string, ...args: string[]): string {
+  const r = spawnSync('git', [...ID, ...args], { cwd, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+  return r.stdout.trim();
+}
+
+function device(name: string): { dir: string; run: (command?: string) => string } {
+  const dir = join(tmp, name, 'Highland Days');
+  git(tmp, 'clone', '-q', join(tmp, 'origin.git'), dir);
+  for (const [key, value] of [
+    ['user.name', 'tes'],
+    ['user.email', 'tes@contoh.invalid'],
+    ['core.autocrlf', 'false'],
+  ] as const)
+    git(dir, 'config', '--local', key, value);
+  const env = {
+    ...process.env,
+    CLAUDE_CONFIG_DIR: join(tmp, name, '.claude'),
+    BB_MEMORY_URL: join(tmp, 'memori.git'),
+    BB_SECRETS_URL: join(tmp, 'rahasia.git'),
+    BB_SECRETS_DIR: join(tmp, name, 'rahasia'),
+  };
+  return {
+    dir,
+    run: (command = 'start') =>
+      spawnSync('node', [join(dir, 'scripts', 'sync.ts'), command], { cwd: dir, env, encoding: 'utf8', input: '' }).stdout,
+  };
+}
+
+const branchOf = (dir: string) => git(dir, 'rev-parse', '--abbrev-ref', 'HEAD');
+const memoryOf = (name: string, root: string) => join(tmp, name, '.claude', 'projects', memorySlug(root), 'memory');
+
+afterAll(() => {
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
+  const seed = join(tmp, 'seed');
+  mkdirSync(seed);
+  git(seed, 'init', '-q');
+  cpSync(join(process.cwd(), 'scripts'), join(seed, 'scripts'), { recursive: true });
+  writeFileSync(join(seed, 'TODO.md'), '- [ ] **T-01** contoh\n');
+  writeFileSync(join(seed, '.gitignore'), 'node_modules/\n.env.local\n');
+  git(seed, 'add', '-A');
+  git(seed, 'commit', '-q', '-m', 'awal');
+  git(tmp, 'clone', '-q', '--bare', seed, join(tmp, 'origin.git'));
+  git(tmp, 'init', '-q', '--bare', join(tmp, 'memori.git'));
+  git(tmp, 'init', '-q', '--bare', join(tmp, 'rahasia.git'));
+  const laptop = device('laptop');
+  const pc = device('pc');
+
+  it('laptop menyimpan kerja di tengah task → PC otomatis lanjut di branch itu', { timeout: 60_000 }, () => {
+    writeFileSync(join(laptop.dir, 'TODO.md'), '- [~] **T-01** contoh\n');
+    writeFileSync(join(laptop.dir, 'kode.ts'), 'export const a = 1;\n');
+    expect(laptop.run('save')).toContain('feat/T-01');
+    expect(git(laptop.dir, 'log', '-1', '--format=%s')).toContain('[skip ci]');
+    const report = pc.run();
+    expect(report).toContain('feat/T-01');
+    expect(branchOf(pc.dir)).toBe('feat/T-01');
+    expect(readFileSync(join(pc.dir, 'kode.ts'), 'utf8')).toContain('a = 1');
+    expect(report).toContain('T-01');
+  });
+
+  it('PC menyelesaikan & merge ke main → laptop otomatis kembali ke main versi terbaru', { timeout: 60_000 }, () => {
+    writeFileSync(join(pc.dir, 'kode.ts'), 'export const a = 2;\n');
+    git(pc.dir, 'commit', '-q', '-am', 'selesai');
+    git(pc.dir, 'push', '-q');
+    git(pc.dir, 'checkout', '-q', 'main');
+    git(pc.dir, 'merge', '-q', '--ff-only', 'feat/T-01');
+    git(pc.dir, 'push', '-q', 'origin', 'main');
+    laptop.run();
+    expect(branchOf(laptop.dir)).toBe('main');
+    expect(readFileSync(join(laptop.dir, 'kode.ts'), 'utf8')).toContain('a = 2');
+  });
+
+  it('perubahan lokal yang belum disimpan tidak pernah ditimpa', { timeout: 60_000 }, () => {
+    writeFileSync(join(pc.dir, 'lain.ts'), 'export const b = 1;\n');
+    git(pc.dir, 'add', '-A');
+    git(pc.dir, 'commit', '-q', '-m', 'main maju');
+    git(pc.dir, 'push', '-q', 'origin', 'main');
+    writeFileSync(join(laptop.dir, 'kode.ts'), 'export const a = 99;\n');
+    const report = laptop.run();
+    expect(report).toContain('belum di-commit');
+    expect(readFileSync(join(laptop.dir, 'kode.ts'), 'utf8')).toContain('a = 99');
+    expect(existsSync(join(laptop.dir, 'lain.ts'))).toBe(false);
+  });
+
+  it('memori: dibuat di laptop → otomatis ada di PC; tambahan di PC → kembali ke laptop', { timeout: 60_000 }, () => {
+    const mine = memoryOf('laptop', laptop.dir);
+    mkdirSync(mine, { recursive: true });
+    writeFileSync(join(mine, 'MEMORY.md'), '- [a](a.md)\n');
+    laptop.run();
+    pc.run();
+    const theirs = memoryOf('pc', pc.dir);
+    expect(readFileSync(join(theirs, 'MEMORY.md'), 'utf8')).toContain('[a]');
+    writeFileSync(join(theirs, 'b.md'), 'catatan dari PC\n');
+    pc.run();
+    laptop.run();
+    expect(readFileSync(join(mine, 'b.md'), 'utf8')).toContain('dari PC');
+  });
+  it('.env.local: dari laptop otomatis ke PC, ubahan di PC kembali ke laptop, bentrok tidak menimpa apa pun', { timeout: 90_000 }, () => {
+    const env = (d: string) => join(d, '.env.local');
+    writeFileSync(env(laptop.dir), 'A=1\n');
+    laptop.run();
+    expect(git(laptop.dir, 'status', '--porcelain')).not.toContain('.env.local');
+    pc.run();
+    expect(readFileSync(env(pc.dir), 'utf8')).toBe('A=1\n');
+    writeFileSync(env(pc.dir), 'A=2\n');
+    pc.run('save');
+    laptop.run();
+    expect(readFileSync(env(laptop.dir), 'utf8')).toBe('A=2\n');
+    writeFileSync(env(laptop.dir), 'A=laptop\n');
+    laptop.run();
+    writeFileSync(env(pc.dir), 'A=pc\n');
+    expect(pc.run()).toContain('sama-sama berubah');
+    expect(readFileSync(env(pc.dir), 'utf8')).toBe('A=pc\n');
+    expect(readFileSync(env(laptop.dir), 'utf8')).toBe('A=laptop\n');
+  });
+});

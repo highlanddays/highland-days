@@ -7,6 +7,7 @@ import { ROOT, isMain } from './lib/proc.ts';
 
 export { ROOT };
 export const GITHUB_ACCOUNT = 'buahbatu';
+export const GIT_HELPER = `!f() { test "$1" = get && echo username=${GITHUB_ACCOUNT} && echo "password=$(gh auth token -u ${GITHUB_ACCOUNT})"; }; f`;
 export const VERCEL_CONFIG_DIR = join(ROOT, '.vercel-cli');
 export type Cli = [command: string, prefix: string[]];
 

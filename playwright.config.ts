@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { hostname } from 'node:os';
 import { chromiumArgs } from './e2e/chromium-args.ts';
+import { snapshotOs } from './scripts/lib/ci.ts';
 
 const PORT = 4321;
 const CI = Boolean(process.env.CI);
@@ -7,7 +9,7 @@ const CI = Boolean(process.env.CI);
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results',
-  snapshotPathTemplate: '{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-{platform}{ext}',
+  snapshotPathTemplate: `{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-${snapshotOs(process.platform, hostname())}{ext}`,
   fullyParallel: true,
   workers: 1,
   timeout: 60_000,

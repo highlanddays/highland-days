@@ -27,3 +27,4 @@ desktop.ini
 *.log
 .tools/
 snapshots-linux/
+.claude/settings.local.json

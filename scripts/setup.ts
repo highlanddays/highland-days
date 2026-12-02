@@ -9,7 +9,16 @@ import { readEnvFile, upsertEnv, type Env } from './lib/env.ts';
 import { ROOT, errorMessage, isMain, sh } from './lib/proc.ts';
 import { exitCode, formatReport, type CheckResult } from './lib/report.ts';
 import { currentTask, isRequiredNow } from './lib/tasks.ts';
-import { GITHUB_ACCOUNT, VERCEL_CONFIG_DIR, findVercel, githubScopes, tryGithubToken, vercelArgs, type Cli } from './platform.ts';
+import {
+  GIT_HELPER,
+  GITHUB_ACCOUNT,
+  VERCEL_CONFIG_DIR,
+  findVercel,
+  githubScopes,
+  tryGithubToken,
+  vercelArgs,
+  type Cli,
+} from './platform.ts';
 import { installGitleaks } from './tools.ts';
 
 export const REPO_NAME = 'highland-days';
@@ -153,7 +162,7 @@ function stepGitLocal(): CheckResult {
       status: 'fail',
       fix: 'isi GIT_USER_NAME & GIT_USER_EMAIL di .env.local',
     });
-  const helper = `!f() { test "$1" = get && echo username=${GITHUB_ACCOUNT} && echo "password=$(gh auth token -u ${GITHUB_ACCOUNT})"; }; f`;
+  const helper = GIT_HELPER;
   const wanted = {
     'user.name': name,
     'user.email': email,

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { refreshDevice } from './ci/snapshots.ts';
 import { affectedSpecs, listedSpecs } from './lib/ci.ts';
 import { ROOT, errorMessage, isMain, sh } from './lib/proc.ts';
 
@@ -27,7 +28,8 @@ function playwright(args: string[]): number {
 
 function main(): void {
   const from = base();
-  const changed = [...lines('git', ['diff', '--name-only', from]), ...lines('git', ['ls-files', '-o', '--exclude-standard'])];
+  const refreshed = refreshDevice();
+  const changed = [...refreshed, ...lines('git', ['diff', '--name-only', from]), ...lines('git', ['ls-files', '-o', '--exclude-standard'])];
   const specs = readdirSync(join(ROOT, 'e2e'))
     .filter((name) => name.endsWith('.spec.ts'))
     .map((name) => `e2e/${name}`);

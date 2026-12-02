@@ -1,7 +1,7 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { hostname, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { SNAPSHOT_DIR, isLinuxSnapshot, recheckPlan, staleLinux } from '../lib/ci.ts';
+import { SNAPSHOT_DIR, isLinuxSnapshot, lastChanged, recheckPlan, snapshotOs, staleDevice, staleLinux } from '../lib/ci.ts';
 import { ROOT, errorMessage, isMain, sh } from '../lib/proc.ts';
 
 const OUT = 'snapshots-linux';
@@ -73,13 +73,26 @@ function pull(run: string): void {
   console.log(`${String(files.length)} snapshot Linux disalin; nilai gambarnya, lalu commit tanpa perubahan lain`);
 }
 
+export function refreshDevice(): string[] {
+  const times = lastChanged(sh('git', ['log', '--format=%ct', '--name-only', '--', SNAPSHOT_DIR]).out);
+  const edited = new Set(git(['ls-files', '-m', SNAPSHOT_DIR]));
+  const old = staleDevice(times, snapshotOs(process.platform, hostname())).filter(
+    (path) => !edited.has(path) && existsSync(join(ROOT, path)),
+  );
+  for (const path of old) rmSync(join(ROOT, path));
+  if (old.length > 0)
+    console.log(`📸 ${String(old.length)} baseline snapshot perangkat ini dibuat ulang (tampilannya sudah diterima di perangkat lain/CI)`);
+  return old;
+}
+
 function main(): void {
   const [command, arg] = process.argv.slice(2);
   if (command === 'stale') stale();
   else if (command === 'collect') collect();
   else if (command === 'plan') plan(arg ?? OUT);
   else if (command === 'pull' && arg) pull(arg);
-  else throw new Error('pakai: snapshots.ts stale | collect | plan [dir] | pull <run-id>');
+  else if (command === 'device') refreshDevice();
+  else throw new Error('pakai: snapshots.ts stale | collect | plan [dir] | pull <run-id> | device');
 }
 
 if (isMain(import.meta.url))

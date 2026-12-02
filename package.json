@@ -23,6 +23,8 @@
     "tools": "node scripts/tools.ts",
     "prepare": "node scripts/hooks.ts",
     "setup": "node scripts/setup.ts",
+    "sync": "node scripts/sync.ts",
+    "sync:save": "node scripts/sync.ts save",
     "maps": "node scripts/maps/index.ts",
     "world": "node scripts/world/index.ts",
     "textures": "node scripts/textures/build.ts",
@@ -33,8 +35,8 @@
     "e2e:update": "playwright test --update-snapshots",
     "snapshots:pull": "node scripts/ci/snapshots.ts pull",
     "verify": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e:affected",
-    "verify:desktop": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e:desktop",
-    "verify:full": "npm run lint && npm run typecheck && npm test && npm run build && npm run e2e"
+    "verify:desktop": "npm run lint && npm run typecheck && npm test && npm run build && node scripts/ci/snapshots.ts device && npm run e2e:desktop",
+    "verify:full": "npm run lint && npm run typecheck && npm test && npm run build && node scripts/ci/snapshots.ts device && npm run e2e"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

@@ -16,7 +16,15 @@ export interface Snapshot {
   platform: string;
 }
 
-const SNAPSHOT_RE = new RegExp(`^${SNAPSHOT_DIR}/([^/]+)/(.+)-(${PROJECTS.join('|')})-(linux|win32|darwin)\\.png$`);
+const SNAPSHOT_RE = new RegExp(`^${SNAPSHOT_DIR}/([^/]+)/(.+)-(${PROJECTS.join('|')})-(linux|darwin|win32(?:-[a-z0-9-]+)?)\\.png$`);
+
+export const deviceSlug = (host: string): string =>
+  host
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'pc';
+
+export const snapshotOs = (platform: string, host: string): string => (platform === 'win32' ? `win32-${deviceSlug(host)}` : platform);
 
 export function parseSnapshot(path: string): Snapshot | null {
   const m = SNAPSHOT_RE.exec(path.replaceAll('\\', '/'));
@@ -39,6 +47,33 @@ export function staleLinux(changed: readonly string[], linux: readonly string[])
     const s = parseSnapshot(path);
     return s !== null && s.platform === 'linux' && looks.has(`${s.spec}/${s.name}`) && !keep.has(path);
   });
+}
+
+export function staleDevice(times: ReadonlyMap<string, number>, os: string): string[] {
+  const linux = new Map<string, number>();
+  for (const [path, time] of times) {
+    const s = parseSnapshot(path);
+    if (s?.platform === 'linux') linux.set(`${s.spec}/${s.name}/${s.project}`, time);
+  }
+  return [...times]
+    .filter(([path, time]) => {
+      const s = parseSnapshot(path);
+      if (s?.platform !== os) return false;
+      const accepted = linux.get(`${s.spec}/${s.name}/${s.project}`);
+      return accepted !== undefined && accepted > time;
+    })
+    .map(([path]) => path)
+    .sort();
+}
+
+export function lastChanged(log: string): Map<string, number> {
+  const times = new Map<string, number>();
+  let time = 0;
+  for (const line of log.split(/\r?\n/)) {
+    if (/^\d+$/.test(line)) time = Number(line);
+    else if (line && !times.has(line)) times.set(line, time);
+  }
+  return times;
 }
 
 export interface RecheckPlan {
