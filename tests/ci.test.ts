@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { SMOKE_SPEC, affectedSpecs, listedSpecs, parseSnapshot, recheckPlan, snapshotOnlyReuse, staleLinux } from '../scripts/lib/ci.ts';
+import {
+  SMOKE_SPEC,
+  affectedSpecs,
+  greenRuns,
+  listedSpecs,
+  parseSnapshot,
+  recheckPlan,
+  snapshotOnlyReuse,
+  staleLinux,
+} from '../scripts/lib/ci.ts';
 
 const shot = (spec: string, name: string, project: string, os: string) => `e2e/__screenshots__/${spec}/${name}-${project}-${os}.png`;
 
@@ -119,5 +128,26 @@ describe('listedSpecs', () => {
       'Total: 3 tests in 2 files',
     ].join('\n');
     expect(listedSpecs(out)).toEqual(['e2e/camera.spec.ts', 'e2e/river.spec.ts']);
+  });
+});
+
+describe('greenRuns', () => {
+  const run = (id: number, sha: string, conclusion: string | null, status = 'completed') => ({
+    id,
+    head_sha: sha,
+    status,
+    conclusion,
+    html_url: `u/${String(id)}`,
+  });
+  it('hanya run selesai & hijau untuk commit yang sama persis, bukan run ini sendiri', () => {
+    const runs = [
+      run(1, 'abc', 'success'),
+      run(2, 'abc', 'failure'),
+      run(3, 'abc', null, 'in_progress'),
+      run(4, 'def', 'success'),
+      run(5, 'abc', 'success'),
+    ];
+    expect(greenRuns(runs, 'abc', '5').map((r) => r.id)).toEqual([1]);
+    expect(greenRuns(runs, 'zzz', '5')).toEqual([]);
   });
 });

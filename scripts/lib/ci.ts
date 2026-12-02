@@ -133,3 +133,14 @@ export function listedSpecs(list: string): string[] {
   }
   return [...out].sort();
 }
+
+export interface Run {
+  id: number;
+  head_sha: string;
+  status: string;
+  conclusion: string | null;
+  html_url: string;
+}
+
+export const greenRuns = (runs: readonly Run[], sha: string, self: string): Run[] =>
+  runs.filter((run) => run.head_sha === sha && String(run.id) !== self && run.status === 'completed' && run.conclusion === 'success');

@@ -2,14 +2,8 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { SNAPSHOT_DIR, snapshotOnlyReuse } from '../lib/ci.ts';
+import { SNAPSHOT_DIR, greenRuns, snapshotOnlyReuse, type Run } from '../lib/ci.ts';
 import { ROOT, errorMessage, isMain, sh } from '../lib/proc.ts';
-
-interface Run {
-  id: number;
-  conclusion: string | null;
-  html_url: string;
-}
 
 const hash = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
@@ -37,14 +31,13 @@ function git(args: string[]): string {
   return r.out;
 }
 
-async function greenRuns(repo: string, sha: string, self: string): Promise<Run[]> {
+async function recentRuns(repo: string): Promise<Run[]> {
   const token = process.env.GH_TOKEN;
   if (!token) throw new Error('GH_TOKEN wajib diisi');
-  const url = `https://api.github.com/repos/${repo}/actions/workflows/ci.yml/runs?head_sha=${sha}&status=success&per_page=20`;
+  const url = `https://api.github.com/repos/${repo}/actions/workflows/ci.yml/runs?per_page=100`;
   const r = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } });
   if (!r.ok) throw new Error(`daftar run → ${String(r.status)}`);
-  const body = (await r.json()) as { workflow_runs: Run[] };
-  return body.workflow_runs.filter((run) => String(run.id) !== self && run.conclusion === 'success');
+  return ((await r.json()) as { workflow_runs: Run[] }).workflow_runs;
 }
 
 function generatedBy(run: number): Map<string, string> {
@@ -62,7 +55,8 @@ async function main(): Promise<void> {
   const repo = process.env.GITHUB_REPOSITORY ?? '';
   const sha = process.env.GITHUB_SHA ?? git(['rev-parse', 'HEAD']);
   const self = process.env.GITHUB_RUN_ID ?? '';
-  const same = await greenRuns(repo, sha, self);
+  const runs = await recentRuns(repo);
+  const same = greenRuns(runs, sha, self);
   if (same[0]) {
     output('green', 'true');
     summary(`### ♻️ Commit ${sha.slice(0, 7)} sudah hijau penuh di ${same[0].html_url} → cek & E2E tidak diulang`);
@@ -70,7 +64,7 @@ async function main(): Promise<void> {
   }
   const parent = sh('git', ['rev-parse', `${sha}^`]);
   if (parent.ok) {
-    const before = await greenRuns(repo, parent.out, self);
+    const before = greenRuns(runs, parent.out, self);
     const changed = git(['diff', '--name-only', parent.out, sha]).split('\n').filter(Boolean);
     for (const run of before) {
       const committed = new Map(changed.filter((path) => existsSync(join(ROOT, path))).map((path) => [path, hash(join(ROOT, path))]));
