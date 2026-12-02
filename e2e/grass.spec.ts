@@ -17,7 +17,10 @@ async function enterMeadow(page: Page, x = 33.5, y = 7.5) {
   await step(page, 0.5);
 }
 
-const crop = (page: Page, box: { x: number; y: number; width: number; height: number }) => page.screenshot({ clip: box });
+function crop(page: Page, x: number, y: number, width: number, height: number) {
+  const v = page.viewportSize() ?? { width: 1280, height: 720 };
+  return page.screenshot({ clip: { x: v.width * x, y: v.height * y, width: v.width * width, height: v.height * height } });
+}
 
 const differs = (a: Buffer, b: Buffer) => Buffer.compare(a, b) !== 0;
 
@@ -73,12 +76,11 @@ for (const [area, x, y] of [
 
 test('rumput bergoyang ditiup angin seiring waktu', async ({ game: { page } }) => {
   await enterMeadow(page);
-  const box = { x: 700, y: 420, width: 260, height: 200 };
-  const before = await crop(page, box);
+  const before = await crop(page, 0.55, 0.58, 0.2, 0.28);
   const t0 = (await grass(page))?.time ?? 0;
   await step(page, 0.6);
   expect((await grass(page))?.time).toBeGreaterThan(t0);
-  expect(differs(before, await crop(page, box))).toBe(true);
+  expect(differs(before, await crop(page, 0.55, 0.58, 0.2, 0.28))).toBe(true);
 });
 
 test('rumput menyibak di sekitar pemain yang lewat', async ({ game: { page } }) => {
@@ -88,11 +90,10 @@ test('rumput menyibak di sekitar pemain yang lewat', async ({ game: { page } }) 
   expect(g?.actors[0]?.x).toBeCloseTo(p?.x ?? 0, 3);
   expect(g?.actors[0]?.z).toBeCloseTo(p?.y ?? 0, 3);
   await page.evaluate(() => window.__BB__?.freeze(true));
-  const box = { x: 560, y: 380, width: 160, height: 120 };
-  const parted = await crop(page, box);
+  const parted = await crop(page, 0.44, 0.53, 0.125, 0.17);
   await page.evaluate(() => window.__BB__?.grassPush(false));
   await step(page, 0);
-  const upright = await crop(page, box);
+  const upright = await crop(page, 0.44, 0.53, 0.125, 0.17);
   await page.evaluate(() => window.__BB__?.grassPush(true));
   expect(differs(parted, upright)).toBe(true);
 });
