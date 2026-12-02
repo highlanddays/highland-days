@@ -12,6 +12,17 @@ m.shape({ kind: 'flowers', density: 0.22 })
   })
   .shape({ kind: 'plateau', points: roundedRect(4, 22, 5, 4, 0.8), height: 2, edge: 'cliff' })
   .shape({ kind: 'plateau', points: roundedRect(1.2, 4, 4, 5.5, 0.8), height: 0.7, edge: 'cliff' })
+  .shape({
+    kind: 'plateau',
+    points: roundedRect(37.5, 10, 4, 4.5, 0.6),
+    height: 1,
+    edge: 'slope',
+    width: 2,
+    edges: [
+      { edge: 'cliff', points: roundedRect(36, 11.4, 3, 3.8, 0.4) },
+      { edge: 'cliff', points: roundedRect(38.8, 7, 4, 12, 0.4) },
+    ],
+  })
   .shape({ kind: 'patch', points: roundedRect(7, 10, 5, 2, 0.5), material: 'stone' })
   .shape({ kind: 'field', x: 23, y: 5, w: 9, h: 6 })
   .shape({
@@ -83,7 +94,7 @@ for (const [x, y, s] of [
   [16, 9, 0.9],
   [3, 12, 1.1],
   [36, 3, 1.3],
-  [37, 11, 1],
+  [38.4, 9.4, 1],
   [17, 12.5, 0.9],
   [14, 23, 1.2],
   [24, 27, 1.1],

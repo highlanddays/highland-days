@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { GROUND_LAYERS } from '../../config/ground';
 import { BRIDGE, HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
-import { steepQuads } from '../map/terrain';
+import { buildWater, steepQuads } from '../map/terrain';
 import { bakeFlow, baseHeight, bakeVector, cliffness, hillLift, logicGrid, paintAt, plateauLevel, riverIssues, topTwo } from './bake';
-import { loadBaked } from './load';
+import { waterfallOf } from '../water/logic';
+import { loadBaked, readBaked } from './load';
 import { vectorAreaSchema, type VectorArea, type VectorAreaInput, type VectorShape } from './schema';
 
 const rect = (x: number, z: number, w: number, d: number): [number, number][] => [
@@ -371,5 +372,52 @@ describe('jembatan otomatis di jalan yang memotong sungai (P1B-05c1)', () => {
     expect(manual?.objects.filter((o) => o.kind === 'bridge')).toHaveLength(1);
     const dry = bakeVector(area({ shapes: [road('path')] })).baked;
     expect(dry?.objects.filter((o) => o.kind === 'bridge')).toHaveLength(0);
+  });
+});
+
+describe('curug otomatis di sungai yang turun lewat tebing (P1B-05c2)', () => {
+  const stream = {
+    kind: 'river' as const,
+    points: [
+      [31, 6],
+      [20, 6],
+      [3, 6],
+      [-1, 6],
+    ] as [number, number][],
+    width: 2,
+    depth: 0.4,
+  };
+  const plateau = (edge: 'cliff' | 'slope') => ({ kind: 'plateau' as const, points: rect(18, -2, 14, 24), height: 1, edge });
+
+  it('tebing: satu curug di batas tingkat, searah aliran & selebar sungai, dipakai sistem curug lama', () => {
+    const { baked, issues } = bakeVector(area({ shapes: [plateau('cliff'), stream] }));
+    expect(issues).toEqual([]);
+    const falls = baked?.objects.filter((o) => o.kind === 'waterfall') ?? [];
+    expect(falls).toHaveLength(1);
+    const [fall] = falls;
+    expect(fall?.props).toMatchObject({ dir: 'w', auto: true });
+    expect(fall?.x).toBe(18);
+    expect(fall?.h).toBeCloseTo(2, 1);
+    const loaded = readBaked(JSON.parse(JSON.stringify(baked))).area;
+    expect(loaded && fall && waterfallOf(loaded, fall)).toMatchObject({ dir: 'w', top: expect.any(Number) as number });
+  });
+
+  it('permukaan air dataran atas tidak menjalar melayang ke tanah rendah di bawah tebing', () => {
+    const loaded = readBaked(bakeVector(area({ shapes: [plateau('cliff'), stream] })).baked).area;
+    if (!loaded) throw new Error('area uji gagal dimuat');
+    const water = buildWater(loaded);
+    for (let v = 0; v < water.positions.length / 3; v++) {
+      const y = water.positions[v * 3 + 1] ?? 0;
+      if (y < 0.5) continue;
+      const x = Math.min(29, Math.floor((water.positions[v * 3] ?? 0) - 1e-6));
+      const z = Math.min(19, Math.floor((water.positions[v * 3 + 2] ?? 0) - 1e-6));
+      expect(Math.max(loaded.heights[z * 30 + x] ?? 0, loaded.heights[z * 30 + x + 1] ?? 0)).toBe(1);
+    }
+  });
+
+  it('sungai yang turun tingkat lewat lereng ditolak (air akan melayang/tenggelam)', () => {
+    const { baked, issues } = bakeVector(area({ shapes: [plateau('slope'), stream] }));
+    expect(baked).toBeNull();
+    expect(issues.join()).toContain('lewat lereng');
   });
 });

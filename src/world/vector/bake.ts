@@ -320,7 +320,60 @@ export function autoBridges(area: VectorArea, taken: readonly Box[]): { bridges:
   return { bridges, rails };
 }
 
+export interface AutoFall extends Box {
+  dir: 'n' | 's' | 'e' | 'w';
+}
+
+export function autoWaterfalls(area: VectorArea, grid: Pick<AreaData, 'terrain' | 'heights'>): { falls: AutoFall[]; issues: string[] } {
+  const falls: AutoFall[] = [];
+  const issues: string[] = [];
+  const W = area.width;
+  const tile = (x: number, z: number) => ({ tx: Math.floor(x), ty: Math.floor(z) });
+  const wet = (tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < W && ty < area.height && grid.terrain[ty * W + tx] === 'water';
+  const level = (tx: number, ty: number) => grid.heights[ty * W + tx] ?? 0;
+  const plateaus = only(area, 'plateau');
+  only(area, 'river').forEach((r, k) => {
+    const path = riverPath(r);
+    for (let j = 0; j < path.x.length - 1; j++) {
+      const ax = path.x[j] ?? 0;
+      const az = path.z[j] ?? 0;
+      const bx = path.x[j + 1] ?? 0;
+      const bz = path.z[j + 1] ?? 0;
+      const a = tile(ax, az);
+      const b = tile(bx, bz);
+      if ((a.tx === b.tx && a.ty === b.ty) || !wet(a.tx, a.ty) || !wet(b.tx, b.ty)) continue;
+      if (level(a.tx, a.ty) <= level(b.tx, b.ty)) continue;
+      const mx = (ax + bx) / 2;
+      const mz = (az + bz) / 2;
+      const cliff = Math.max(
+        0,
+        ...plateaus.filter((p) => Math.abs(signedDistance(p.points, mx, mz)) < WORLD_VECTOR.fall.near).map((p) => cliffness(p, mx, mz)),
+      );
+      if (cliff < 0.5) {
+        issues.push(
+          `sungai #${String(k + 1)} turun tingkat lewat lereng di (${mx.toFixed(1)}, ${mz.toFixed(1)}): turunan sungai harus lewat tebing (jadi curug)`,
+        );
+        continue;
+      }
+      const dx = b.tx - a.tx;
+      const dz = b.ty - a.ty;
+      const horizontal = dz === 0 || (dx !== 0 && Math.abs(bx - ax) >= Math.abs(bz - az));
+      const half = path.half[j] ?? 1;
+      const fall: AutoFall = horizontal
+        ? dx > 0
+          ? { dir: 'e', x: b.tx - 1, y: mz - half, w: 1, h: half * 2 }
+          : { dir: 'w', x: a.tx, y: mz - half, w: 1, h: half * 2 }
+        : dz > 0
+          ? { dir: 's', x: mx - half, y: b.ty - 1, w: half * 2, h: 1 }
+          : { dir: 'n', x: mx - half, y: a.ty, w: half * 2, h: 1 };
+      falls.push(fall);
+    }
+  });
+  return { falls, issues };
+}
+
 const autoProps = (style: string): Record<string, string | number | boolean> => ({ style, auto: true });
+const fallProps = (dir: string): Record<string, string | number | boolean> => ({ dir, auto: true });
 
 export interface BakeResult {
   baked: BakedArea | null;
@@ -379,6 +432,12 @@ export function bakeVector(input: unknown): BakeResult {
       props: autoProps(style),
     })),
   ];
+  const grid = logicGrid(area);
+  const cascade = autoWaterfalls(area, grid);
+  objects.push(
+    ...cascade.falls.map(({ dir, ...r }) => ({ id: next++, kind: 'waterfall' as const, name: '', ...r, props: fallProps(dir) })),
+  );
+  issues.push(...cascade.issues);
   const collisions = [...area.collisions, ...auto.rails];
   for (const o of objects)
     for (const key of OBJECT_RULES[o.kind])
@@ -388,7 +447,6 @@ export function bakeVector(input: unknown): BakeResult {
   issues.push(...riverIssues(area));
   if (only(area, 'hill').length > 0 && objects.some((o) => o.kind === 'hill'))
     issues.push('bukit ditulis sebagai bentuk "hill", bukan objek');
-  const grid = logicGrid(area);
   const ground: AreaData = {
     id: area.id,
     width: area.width,

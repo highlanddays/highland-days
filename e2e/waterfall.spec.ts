@@ -3,11 +3,24 @@ import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
-test('curug Lembang: dua air terjun terbangun tanpa error', async ({ game: { page } }) => {
+test('curug terbangun tanpa error: dua di Lembang, satu otomatis di sungai sandbox yang jatuh dari tebing', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('lembang'));
   expect((await page.evaluate(() => window.__BB__?.water()))?.waterfalls).toBe(2);
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
-  expect((await page.evaluate(() => window.__BB__?.water()))?.waterfalls).toBe(0);
+  expect((await page.evaluate(() => window.__BB__?.water()))?.waterfalls).toBe(1);
+  const top = await page.evaluate(() => window.__BB__?.ground(38.5, 13.3) ?? null);
+  const bottom = await page.evaluate(() => window.__BB__?.ground(35.5, 13.3) ?? null);
+  expect((top ?? 0) - (bottom ?? 0)).toBeGreaterThan(0.6);
+});
+
+test('snapshot curug-sandbox', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.placePlayer(34.5, 15.2, 'e');
+    window.__BB__?.setCamera({ yaw: 0, zoom: 1 });
+    window.__BB__?.freeze(true);
+  });
+  await expect(page).toHaveScreenshot('curug-sandbox.png');
 });
 
 test('sungai di dataran atas: bisa diarungi, tapi tidak bisa ikut jatuh lewat tebing air terjun', async ({ game: { page } }) => {

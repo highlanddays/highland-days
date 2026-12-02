@@ -43,6 +43,7 @@ export const WORLD_VECTOR = {
   ledge: { band: 0.25, reach: 0.75, stairs: 0.5 },
   pond: { shore: 1.4, slope: 1.2, depth: 0.55 },
   rail: 0.12,
+  fall: { near: 1.5 },
   river: { width: 2.4, depth: 0.5, shore: 0.6, bank: 0.7, sample: 0.25, fade: 2, flowScale: 64 },
   soft: 0.75,
   fieldSoft: 0.3,

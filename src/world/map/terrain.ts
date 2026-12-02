@@ -341,7 +341,9 @@ export function buildWater(
       let surface: number | null = isWater(x, y) ? surfaceOf(x, y) : null;
       if (surface === null && area.field)
         for (let dy = -1; dy <= 1; dy++)
-          for (let dx = -1; dx <= 1; dx++) if (isWater(x + dx, y + dy)) surface = Math.max(surface ?? -Infinity, surfaceOf(x + dx, y + dy));
+          for (let dx = -1; dx <= 1; dx++)
+            if (isWater(x + dx, y + dy) && area.heights[tileIndex(area, x + dx, y + dy)] === area.heights[tileIndex(area, x, y)])
+              surface = Math.max(surface ?? -Infinity, surfaceOf(x + dx, y + dy));
       if (surface === null) continue;
       const base = mesh.positions.length / 3;
       const n = WATER.look.subdiv;
