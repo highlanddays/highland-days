@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
+import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -8,25 +9,27 @@ const surface = (page: Page, x: number, z: number) =>
   page.evaluate(([px, pz]) => window.__BB__?.waterSurface(px, pz) ?? null, [x, z] as const);
 
 test('hulu sungai yang dangkal bisa diarungi sampai seberang', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(35, 11.9, 's');
   });
   await page.keyboard.down('KeyS');
-  await expect.poll(async () => (await water(page))?.inWater, { timeout: 15_000 }).toBe(true);
-  await expect.poll(async () => (await player(page))?.y ?? 0, { timeout: 20_000 }).toBeGreaterThan(15.2);
+  expect(await until(page, async () => (await water(page))?.inWater === true, 3)).toBe(true);
+  expect(await until(page, async () => ((await player(page))?.y ?? 0) > 15.2, 6)).toBe(true);
   await page.keyboard.up('KeyS');
   expect((await water(page))?.inWater).toBe(false);
 });
 
 test('alur sungai yang dalam dekat jembatan menghalangi pemain', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(24, 18.5, 'e');
   });
   await page.keyboard.down('KeyD');
-  await expect.poll(async () => (await water(page))?.inWater, { timeout: 15_000 }).toBe(true);
-  await page.waitForTimeout(2500);
+  expect(await until(page, async () => (await water(page))?.inWater === true, 3)).toBe(true);
+  await step(page, 2.5);
   const p = await player(page);
   await page.keyboard.up('KeyD');
   expect(p?.x).toBeGreaterThan(25);

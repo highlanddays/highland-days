@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const audio = (page: Page) => page.evaluate(() => window.__BB__?.audio() ?? null);
@@ -41,16 +42,19 @@ test('langkah kaki berbunyi mengikuti permukaan: langkah darat, cipratan di air 
   });
   await page.keyboard.press('KeyQ');
   await expect.poll(async () => (await audio(page))?.unlocked, { timeout: 10_000 }).toBe(true);
+  await manual(page);
   await page.keyboard.down('KeyS');
-  await expect.poll(async () => (await played(page, 'step_')) - (await played(page, 'step_water')), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await until(page, async () => (await played(page, 'step_')) - (await played(page, 'step_water')) > 0, 3)).toBe(true);
   await page.keyboard.up('KeyS');
   await page.evaluate(() => window.__BB__?.placePlayer(28.5, 19.5, 'e'));
-  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.water()))?.inWater, { timeout: 10_000 }).toBe(true);
+  await step(page, 0.1);
+  expect((await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(true);
   await page.keyboard.down('KeyD');
-  await expect.poll(() => played(page, 'step_water'), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await until(page, async () => (await played(page, 'step_water')) > 0, 3)).toBe(true);
   await page.keyboard.up('KeyD');
+  await step(page, 2 / 60);
   const still = await played(page, 'step_');
-  await page.waitForTimeout(800);
+  await step(page, 0.8);
   expect(await played(page, 'step_')).toBe(still);
 });
 

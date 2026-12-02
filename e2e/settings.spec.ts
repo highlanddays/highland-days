@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { hold, manual } from './clock';
 import { expect, test } from './fixtures';
 
 const graphics = (page: Page) => page.evaluate(() => window.__BB__?.graphics() ?? null);
@@ -30,9 +31,8 @@ test('menu grafis di dunia: tombol tidak menggerakkan pemain, kualitas & efek be
   });
   const before = await page.evaluate(() => window.__BB__?.player());
   await page.locator('.settings-button').click();
-  await page.keyboard.down('KeyD');
-  await page.waitForTimeout(600);
-  await page.keyboard.up('KeyD');
+  await manual(page);
+  await hold(page, ['KeyD'], 0.6);
   const after = await page.evaluate(() => window.__BB__?.player());
   expect(after?.x).toBeCloseTo(before?.x ?? 0, 3);
   await choice(page, 'tier', 'low').click();

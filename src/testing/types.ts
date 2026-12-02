@@ -24,6 +24,8 @@ export interface TestApi {
   enterArea(id: string, spawn?: string): Promise<AreaInfo | null>;
   actions(): Action[];
   clock(): number;
+  manualTime(on: boolean): void;
+  advance(seconds: number): number;
   occluding(): string[];
   travel(): { travelling: boolean; trips: number; preloaded: string[] };
   travelCard(area: string | null): void;

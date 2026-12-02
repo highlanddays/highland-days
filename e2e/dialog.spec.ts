@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { hold, manual } from './clock';
 import { expect, test } from './fixtures';
 
 const dialog = (page: Page) => page.evaluate(() => window.__BB__?.dialog() ?? null);
@@ -75,9 +76,9 @@ test('baca papan: teks mengetik, E mempercepat & lanjut, pilihan, dialog lanjuta
 test('selama dialog pemain diam; klik kotak dialog melanjutkan; pilihan bisa diklik', async ({ game: { page } }) => {
   await openBoard(page);
   const before = await player(page);
-  await page.keyboard.down('KeyD');
-  await page.waitForTimeout(400);
-  await page.keyboard.up('KeyD');
+  await manual(page);
+  await hold(page, ['KeyD'], 0.4);
+  await page.evaluate(() => window.__BB__?.manualTime(false));
   expect((await player(page))?.x).toBe(before?.x);
   await untilChoices(page, () => box(page).click({ position: { x: 12, y: 12 } }));
   await box(page).locator('.dialog-choices li').nth(2).click();

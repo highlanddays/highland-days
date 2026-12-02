@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { WORLD_CAMERA } from '../src/config/world';
+import { hold, manual, step } from './clock';
 import { expect, test } from './fixtures';
 
 const camera = (page: Page) => page.evaluate(() => window.__BB__?.camera() ?? null);
@@ -12,83 +13,79 @@ async function center(page: Page) {
 }
 
 test('Q/R memutar kamera, dan W tetap berarti menjauh dari layar', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
   expect((await camera(page))?.yaw).toBe(0);
-  await page.keyboard.down('KeyR');
-  await expect.poll(async () => (await camera(page))?.yaw ?? 0, { timeout: 5_000 }).toBeGreaterThan(0.8);
-  await page.keyboard.up('KeyR');
+  await hold(page, ['KeyR'], 0.6);
   const yaw = (await camera(page))?.yaw ?? 0;
+  expect(yaw).toBeGreaterThan(0.8);
   const a = await player(page);
-  await page.keyboard.down('KeyW');
-  await expect
-    .poll(
-      async () => {
-        const p = await player(page);
-        return Math.hypot((p?.x ?? 0) - (a?.x ?? 0), (p?.y ?? 0) - (a?.y ?? 0));
-      },
-      { timeout: 10_000 },
-    )
-    .toBeGreaterThan(0.5);
-  await page.keyboard.up('KeyW');
+  await hold(page, ['KeyW'], 0.5);
   const b = await player(page);
   const dx = (b?.x ?? 0) - (a?.x ?? 0);
   const dy = (b?.y ?? 0) - (a?.y ?? 0);
-  expect(Math.hypot(dx, dy)).toBeGreaterThan(0.3);
+  expect(Math.hypot(dx, dy)).toBeGreaterThan(0.5);
   expect(Math.atan2(dx, dy)).toBeCloseTo(Math.atan2(-Math.sin(yaw), -Math.cos(yaw)), 1);
-  await page.keyboard.down('KeyQ');
-  await expect.poll(async () => (await camera(page))?.yaw ?? 1, { timeout: 5_000 }).toBeLessThan(0);
-  await page.keyboard.up('KeyQ');
+  await hold(page, ['KeyQ'], 1);
+  expect((await camera(page))?.yaw).toBeLessThan(0);
 });
 
 test('scroll & tombol +/- mengatur zoom dalam batas', async ({ game: { page } }) => {
-  test.setTimeout(120_000);
+  await manual(page);
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
   await center(page);
   await page.mouse.wheel(0, 100);
-  await expect.poll(async () => (await camera(page))?.zoom ?? 0).toBeGreaterThan(1);
-  for (let i = 0; i < 40; i++) await page.mouse.wheel(0, -100);
-  await expect.poll(async () => (await camera(page))?.zoom ?? 0).toBe(WORLD_CAMERA.minZoom);
-  await page.keyboard.down('Minus');
-  await expect.poll(async () => (await camera(page))?.zoom ?? 0, { timeout: 45_000 }).toBeGreaterThan(WORLD_CAMERA.minZoom * 1.15);
-  await page.keyboard.up('Minus');
+  await step(page, 0.1);
+  expect((await camera(page))?.zoom).toBeGreaterThan(1);
+  for (let i = 0; i < 40; i++) {
+    await page.mouse.wheel(0, -100);
+    await step(page, 1 / 60);
+  }
+  expect((await camera(page))?.zoom).toBe(WORLD_CAMERA.minZoom);
+  await hold(page, ['Minus'], 0.5);
   const out = (await camera(page))?.zoom ?? 0;
-  await page.keyboard.down('Equal');
-  await expect.poll(async () => (await camera(page))?.zoom ?? 9, { timeout: 45_000 }).toBeLessThan(out);
-  await page.keyboard.up('Equal');
+  expect(out).toBeGreaterThan(WORLD_CAMERA.minZoom * 1.15);
+  await hold(page, ['Equal'], 0.3);
+  expect((await camera(page))?.zoom).toBeLessThan(out);
 });
 
 test('seret klik kanan menggeser pandangan, lalu kamera kembali ke pemain saat berjalan', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
   await center(page);
   await page.mouse.down({ button: 'right' });
   await page.mouse.move(300, 300, { steps: 5 });
   await page.mouse.up({ button: 'right' });
-  await expect.poll(async () => Math.hypot((await camera(page))?.pan.x ?? 0, (await camera(page))?.pan.y ?? 0)).toBeGreaterThan(0.5);
-  await page.keyboard.down('KeyD');
-  await expect
-    .poll(async () => Math.hypot((await camera(page))?.pan.x ?? 9, (await camera(page))?.pan.y ?? 9), { timeout: 20_000 })
-    .toBeLessThan(0.25);
-  await page.keyboard.up('KeyD');
+  await step(page, 0.1);
+  const pan = async () => {
+    const c = await camera(page);
+    return Math.hypot(c?.pan.x ?? 9, c?.pan.y ?? 9);
+  };
+  expect(await pan()).toBeGreaterThan(0.5);
+  await hold(page, ['KeyD'], 3);
+  expect(await pan()).toBeLessThan(0.25);
 });
 
 test('kamera tertahan di batas peta & terkunci di dalam ruangan', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(1, 1, 's');
   });
+  await step(page, 0.1);
   expect((await camera(page))?.focus).toEqual({ x: WORLD_CAMERA.edgeInset, y: WORLD_CAMERA.edgeInset });
   await page.evaluate(() => window.__BB__?.enterArea('kos_a'));
-  await page.keyboard.down('KeyR');
-  await page.waitForTimeout(400);
-  await page.keyboard.up('KeyR');
+  await hold(page, ['KeyR'], 0.4);
   expect((await camera(page))?.yaw).toBe(0);
 });
 
 test('snapshot kamera di-zoom dekat', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('sandbox', 'depan_rumah'));
   await center(page);
+  await manual(page);
   await page.mouse.wheel(0, -100);
-  await expect.poll(async () => (await camera(page))?.zoom ?? 1).toBeLessThan(1);
+  await step(page, 0.1);
+  expect((await camera(page))?.zoom).toBeLessThan(1);
   await page.evaluate(() => {
     window.__BB__?.setCamera({ zoom: 0.7 });
     window.__BB__?.placePlayer(9.5, 12, 's');

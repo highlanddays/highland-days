@@ -198,6 +198,10 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     },
     actions: () => engine.input.down(),
     clock: () => engine.elapsed,
+    manualTime: (on) => {
+      engine.setManual(on);
+    },
+    advance: (seconds) => engine.advance(seconds),
     occluding: () => world.occlusion.occluding(),
     water: () => world.waterState(),
     camera: () => world.cameraState(),

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -8,36 +9,33 @@ const groundAtPlayer = (page: Page) =>
     return p ? (window.__BB__?.ground(p.x, p.y) ?? null) : null;
   });
 
-function track(page: Page, axis: 'x' | 'y', until: number) {
-  return page.evaluate(
-    ([a, limit]) =>
-      new Promise<{ max: number; min: number; end: number }>((resolve) => {
-        let max = -Infinity;
-        let min = Infinity;
-        const deadline = performance.now() + 20_000;
-        const step = () => {
-          const p = window.__BB__?.player();
-          const g = p ? (window.__BB__?.ground(p.x, p.y) ?? 0) : 0;
-          max = Math.max(max, g);
-          min = Math.min(min, g);
-          if ((p?.[a] ?? 0) > limit || performance.now() > deadline) resolve({ max, min, end: g });
-          else requestAnimationFrame(step);
-        };
-        step();
-      }),
-    [axis, until] as const,
+async function track(page: Page, axis: 'x' | 'y', limit: number) {
+  let max = -Infinity;
+  let min = Infinity;
+  let end = 0;
+  await until(
+    page,
+    async () => {
+      const p = await player(page);
+      end = (await groundAtPlayer(page)) ?? 0;
+      max = Math.max(max, end);
+      min = Math.min(min, end);
+      return (p?.[axis] ?? 0) > limit;
+    },
+    8,
   );
+  return { max, min, end };
 }
 
 test('naik bukit landai lalu turun lagi tanpa tersangkut', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(32.3, 7.5, 'e');
   });
   expect(await groundAtPlayer(page)).toBeLessThan(0.1);
-  const walk = track(page, 'x', 39.55);
   await page.keyboard.down('KeyD');
-  const r = await walk;
+  const r = await track(page, 'x', 39.55);
   await page.keyboard.up('KeyD');
   expect(r.max).toBeGreaterThan(1);
   expect(r.end).toBeLessThan(0.1);
@@ -45,13 +43,13 @@ test('naik bukit landai lalu turun lagi tanpa tersangkut', async ({ game: { page
 });
 
 test('turun ke lembah dan naik keluar lagi', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(23, 23.6, 's');
   });
-  const walk = track(page, 'y', 28.6);
   await page.keyboard.down('KeyS');
-  const r = await walk;
+  const r = await track(page, 'y', 28.6);
   await page.keyboard.up('KeyS');
   expect(r.min).toBeLessThan(-0.5);
   expect(Math.abs(r.end)).toBeLessThan(0.1);
@@ -84,29 +82,22 @@ for (const [area, x, y, facing] of [
   });
 
 test('menanjak bukit terasa lebih berat (pemain melambat), di datar normal', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(32.3, 7.5, 'e');
   });
-  const lowest = page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        let min = 1;
-        const until = performance.now() + 6000;
-        const sample = () => {
-          min = Math.min(min, window.__BB__?.terrain().climb ?? 1);
-          if (performance.now() > until) resolve(min);
-          else requestAnimationFrame(sample);
-        };
-        sample();
-      }),
-  );
+  let min = 1;
   await page.keyboard.down('KeyD');
-  const min = await lowest;
+  for (let t = 0; t < 6; t += 0.05) {
+    await step(page, 0.05);
+    min = Math.min(min, (await page.evaluate(() => window.__BB__?.terrain().climb)) ?? 1);
+  }
   await page.keyboard.up('KeyD');
   expect(min).toBeLessThan(0.9);
   await page.evaluate(() => window.__BB__?.placePlayer(32.3, 7.5, 'e'));
-  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.terrain()))?.climb, { timeout: 20_000 }).toBe(1);
+  await step(page, 0.1);
+  expect((await page.evaluate(() => window.__BB__?.terrain()))?.climb).toBe(1);
 });
 
 test('tanah lapang bergelombang alami (tidak datar total), tetap bisa dijalani', async ({ game: { page } }) => {

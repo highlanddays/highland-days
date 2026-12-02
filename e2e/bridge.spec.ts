@@ -1,40 +1,41 @@
 import type { Page } from '@playwright/test';
+import { hold, manual, until } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
 test('menyeberang jembatan kayu Lembang lewat jalan utama, berdiri di lantai jembatan', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('lembang');
     window.__BB__?.placePlayer(22.5, 19, 'e');
   });
   await page.keyboard.down('KeyD');
-  await expect.poll(async () => (await player(page))?.x ?? 0, { timeout: 15_000 }).toBeGreaterThan(25.8);
+  expect(await until(page, async () => ((await player(page))?.x ?? 0) > 25.8, 4)).toBe(true);
   expect(await page.evaluate(() => window.__BB__?.ground(26, 19) ?? null)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__BB__?.ground(26, 21.5) ?? null)).toBeLessThan(0);
-  await expect.poll(async () => (await player(page))?.x ?? 0, { timeout: 15_000 }).toBeGreaterThan(28.5);
+  expect(await until(page, async () => ((await player(page))?.x ?? 0) > 28.5, 4)).toBe(true);
   await page.keyboard.up('KeyD');
   expect((await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(false);
 });
 
 test('pagar jembatan menahan pemain supaya tidak tercebur dari samping', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('lembang');
     window.__BB__?.placePlayer(25.9, 19, 'n');
   });
-  await page.keyboard.down('KeyW');
-  await page.waitForTimeout(1500);
-  await page.keyboard.up('KeyW');
+  await hold(page, ['KeyW'], 1.5);
   expect((await player(page))?.y).toBeGreaterThan(18.1);
 });
 
 test('jembatan kayu sandbox dipasang otomatis di jalan yang memotong sungai & melengkung: pijakan naik di tengah lalu turun', async ({
   game: { page },
 }) => {
-  test.setTimeout(120_000);
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
-    window.__BB__?.placePlayer(23.6, 16, 'e');
+    window.__BB__?.placePlayer(22.5, 16, 'e');
   });
   const ground = (x: number) => page.evaluate(([gx]) => window.__BB__?.ground(gx, 16) ?? null, [x] as const);
   const start = (await ground(24.3)) ?? 0;
@@ -44,8 +45,19 @@ test('jembatan kayu sandbox dipasang otomatis di jalan yang memotong sungai & me
   expect(top - end).toBeGreaterThan(0.35);
   expect(top).toBeGreaterThan(0.3);
   await page.keyboard.down('KeyD');
-  await expect.poll(async () => (await player(page))?.x ?? 0, { timeout: 60_000 }).toBeGreaterThan(29);
+  let peak = -Infinity;
+  const crossed = await until(
+    page,
+    async () => {
+      const p = await player(page);
+      peak = Math.max(peak, (await ground(p?.x ?? 0)) ?? 0);
+      return (p?.x ?? 0) > 29.5;
+    },
+    5,
+  );
   await page.keyboard.up('KeyD');
+  expect(crossed).toBe(true);
+  expect(peak).toBeCloseTo(top, 1);
   expect((await player(page))?.y).toBeCloseTo(16, 0);
   expect((await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(false);
 });

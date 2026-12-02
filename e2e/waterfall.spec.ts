@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -24,16 +25,18 @@ test('snapshot curug-sandbox', async ({ game: { page } }) => {
 });
 
 test('sungai di dataran atas: bisa diarungi, tapi tidak bisa ikut jatuh lewat tebing air terjun', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('lembang');
     window.__BB__?.placePlayer(14.6, 6.75, 's');
   });
-  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(true);
+  await step(page, 0.1);
+  expect((await page.evaluate(() => window.__BB__?.water()))?.inWater).toBe(true);
   const ground = await page.evaluate(() => window.__BB__?.ground(14.6, 6.75) ?? null);
   expect(ground).toBeGreaterThan(0.3);
   await page.keyboard.down('KeyS');
-  await expect.poll(async () => (await player(page))?.y ?? 0, { timeout: 15_000 }).toBeGreaterThan(7.3);
-  await page.waitForTimeout(1000);
+  expect(await until(page, async () => ((await player(page))?.y ?? 0) > 7.3, 3)).toBe(true);
+  await step(page, 1);
   const p = await player(page);
   await page.keyboard.up('KeyS');
   expect(p?.y).toBeLessThan(8);

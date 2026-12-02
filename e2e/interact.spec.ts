@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { manual, step } from './clock';
 import { expect, test } from './fixtures';
 
 const prompt = (page: Page) => page.evaluate(() => window.__BB__?.prompt() ?? null);
@@ -18,8 +19,9 @@ test('prompt muncul di dekat pintu & kasur, hilang saat menjauh, E mencatat inte
   await page.evaluate(() => window.__BB__?.placePlayer(5, 3.4, 's'));
   await expect.poll(() => prompt(page)).toBeNull();
   await expect(page.locator('.interact-prompt')).toHaveCount(0);
+  await manual(page);
   await page.keyboard.press('KeyE');
-  await page.waitForTimeout(200);
+  await step(page, 0.2);
   expect(await interactions(page)).toHaveLength(1);
 });
 

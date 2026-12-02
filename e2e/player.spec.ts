@@ -1,74 +1,54 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
+import { manual, step } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
 async function speed(page: Page, keys: string[]) {
   const sample = () => page.evaluate(() => ({ x: window.__BB__?.player()?.x ?? 0, t: window.__BB__?.clock() ?? 0 }));
-  const after = (t: number, span: number) =>
-    page.waitForFunction(([from, s]) => (window.__BB__?.clock() ?? 0) - from >= s, [t, span] as const, { timeout: 20_000 });
   for (const k of keys) await page.keyboard.down(k);
-  await after((await sample()).t, 0.15);
+  await step(page, 0.15);
   const a = await sample();
-  await after(a.t, 0.5);
+  await step(page, 0.5);
   const b = await sample();
   for (const k of keys) await page.keyboard.up(k);
+  await step(page, 2 / 60);
   return (b.x - a.x) / (b.t - a.t);
 }
 
-async function hold(page: Page, keys: string[], ms: number) {
+async function press(page: Page, keys: string[], seconds: number) {
   for (const k of keys) await page.keyboard.down(k);
-  await page.waitForFunction(() => window.__BB__?.player()?.anim !== 'idle', null, { timeout: 10_000 });
-  await page.waitForTimeout(ms);
+  await step(page, seconds);
   const during = await player(page);
-  await page.evaluate((codes) => {
-    for (const code of codes) window.dispatchEvent(new KeyboardEvent('keyup', { code }));
-  }, keys);
   for (const k of keys) await page.keyboard.up(k);
-  await page.evaluate(
-    () =>
-      new Promise((done) => {
-        requestAnimationFrame(() => requestAnimationFrame(done));
-      }),
-  );
+  await step(page, 2 / 60);
   return during;
 }
 
 test('pemain muncul di spawn menghadap kamera, jalan & lari dengan keyboard', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
   expect(await player(page)).toMatchObject({ area: 'sandbox', x: 20.5, y: 17.5, facing: 's', anim: 'idle' });
 
-  expect(await hold(page, ['KeyD'], 300)).toMatchObject({ facing: 'e', anim: 'walk' });
+  expect(await press(page, ['KeyD'], 0.3)).toMatchObject({ facing: 'e', anim: 'walk' });
   expect(await player(page)).toMatchObject({ facing: 'e', anim: 'idle' });
-  expect(await hold(page, ['ShiftLeft', 'KeyA'], 300)).toMatchObject({ facing: 'w', anim: 'run' });
+  expect(await press(page, ['ShiftLeft', 'KeyA'], 0.3)).toMatchObject({ facing: 'w', anim: 'run' });
   const walk = await speed(page, ['KeyD']);
   const run = await speed(page, ['ShiftLeft', 'KeyA']);
   expect(walk).toBeCloseTo(PLAYER.walkSpeed, 0);
   expect(-run).toBeCloseTo(PLAYER.runSpeed, 0);
 
   await page.evaluate(() => window.__BB__?.placePlayer(20.5, 17.5, 's'));
-  const diagonal = await hold(page, ['KeyS', 'KeyA'], 300);
+  const diagonal = await press(page, ['KeyS', 'KeyA'], 0.3);
   expect(diagonal).toMatchObject({ facing: 'sw', anim: 'walk' });
   expect(await player(page)).toMatchObject({ facing: 'sw', anim: 'idle' });
 });
 
 test('pemain tertahan tepi ruangan', async ({ game: { page } }) => {
+  await manual(page);
   await page.evaluate(() => window.__BB__?.enterArea('kos_a', 'pintu'));
-  const keys = ['ShiftLeft', 'KeyD', 'KeyS'];
-  for (const k of keys) await page.keyboard.down(k);
-  await expect
-    .poll(
-      async () => {
-        const p = await player(page);
-        return Math.abs((p?.x ?? 0) - (7 - 0.35)) < 0.005 && Math.abs((p?.y ?? 0) - (6 - 0.35)) < 0.005;
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  await page.waitForTimeout(500);
-  const p = await player(page);
-  for (const k of keys) await page.keyboard.up(k);
+  const p = await press(page, ['ShiftLeft', 'KeyD', 'KeyS'], 4);
   expect(p?.x).toBeCloseTo(7 - 0.35, 2);
   expect(p?.y).toBeCloseTo(6 - 0.35, 2);
   expect(p?.facing).toBe('se');

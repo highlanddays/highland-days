@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -63,10 +64,12 @@ test('tepi peta ke area yang belum dibuat: pesan ramah sekali, tetap di area', a
     await window.__BB__?.enterArea('lembang');
     window.__BB__?.placePlayer(46.5, 19, 'e');
   });
+  await manual(page);
   await page.keyboard.down('KeyD');
-  await expect(page.locator('.toast')).toHaveText('Tempat ini belum dibuka. Sabar ya, lagi dibangun!', { timeout: 10_000 });
+  expect(await until(page, async () => (await page.locator('.toast').count()) > 0, 3)).toBe(true);
+  await expect(page.locator('.toast')).toHaveText('Tempat ini belum dibuka. Sabar ya, lagi dibangun!');
   await expect(page.locator('.toast')).toHaveCount(1);
-  await page.waitForTimeout(800);
+  await step(page, 0.8);
   await page.keyboard.up('KeyD');
   expect(await page.locator('.toast').count()).toBeLessThanOrEqual(1);
   expect((await player(page))?.area).toBe('lembang');

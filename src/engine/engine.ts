@@ -36,6 +36,7 @@ export class Engine {
   private readonly scenes = new Map<SceneKey, GameScene>();
   private current: GameScene | null = null;
   private running = true;
+  private manual = false;
   private time = 0;
   private last = 0;
   private fxOn = false;
@@ -127,6 +128,29 @@ export class Engine {
     this.last = 0;
   }
 
+  setManual(on: boolean): void {
+    this.manual = on;
+    this.last = 0;
+  }
+
+  get manualTime(): boolean {
+    return this.manual;
+  }
+
+  advance(seconds: number, step: number = 1 / 60): number {
+    const steps = Math.max(0, Math.round(seconds / step));
+    for (let i = 0; i < steps; i++) this.step(step);
+    this.render(step);
+    return this.time;
+  }
+
+  private step(dt: number): void {
+    this.time += dt;
+    this.onFrame(dt);
+    this.current?.update?.(dt, this.time);
+    this.input.endFrame();
+  }
+
   freezeAt(time: number): void {
     this.running = false;
     this.time = time;
@@ -179,12 +203,13 @@ export class Engine {
 
   private readonly tick = (now: number): void => {
     if (!this.running) return;
+    if (this.manual) {
+      this.render(0);
+      return;
+    }
     const dt = this.last === 0 ? 0 : Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    this.time += dt;
-    this.onFrame(dt);
-    this.current?.update?.(dt, this.time);
-    this.input.endFrame();
+    this.step(dt);
     this.render(dt);
   };
 }
