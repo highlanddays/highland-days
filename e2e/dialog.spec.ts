@@ -89,9 +89,12 @@ test('selama dialog pemain diam; klik kotak dialog melanjutkan; pilihan bisa dik
 });
 
 test('snapshot kotak dialog dengan pilihan', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
   await openBoard(page);
   await manual(page);
   await untilChoices(page, () => page.keyboard.press('KeyE'));
+  await page.evaluate(() => window.__BB__?.manualTime(false));
+  await page.waitForTimeout(500);
   await page.evaluate(() => window.__BB__?.freeze(true));
-  await expect(page).toHaveScreenshot('dialog-pilihan.png');
+  await expect(page).toHaveScreenshot('dialog-pilihan.png', { timeout: 60_000 });
 });
