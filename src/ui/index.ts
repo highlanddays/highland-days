@@ -3,22 +3,13 @@ import { createElement, render } from 'preact';
 import { TOAST } from '../config/ui';
 import type { EventBus } from '../core/events';
 import { App } from './App';
+import { uiClock, type Clock } from './clock';
 import { RotateHint } from './components/RotateHint';
 import type { Store } from './store';
 import { expireToasts, pushToast } from './toasts';
 import { uiStore, type UiState } from './uiState';
 
-export interface Clock {
-  now(): number;
-  setTimeout(callback: () => void, ms: number): unknown;
-}
-
-const browserClock: Clock = {
-  now: () => performance.now(),
-  setTimeout: (callback, ms) => window.setTimeout(callback, ms),
-};
-
-export function connectToasts(bus: EventBus, store: Store<UiState>, clock: Clock = browserClock): () => void {
+export function connectToasts(bus: EventBus, store: Store<UiState>, clock: Clock = uiClock): () => void {
   let nextId = 1;
   return bus.on('ui/toast', (event) => {
     const expiresAt = clock.now() + TOAST.durationMs;

@@ -1,10 +1,21 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { SNAPSHOT_DIR, isLinuxSnapshot, lastChanged, recheckPlan, snapshotOs, staleDevice, staleLinux } from '../lib/ci.ts';
+import {
+  SNAPSHOT_DIR,
+  isLinuxSnapshot,
+  lastChanged,
+  parseSnapshot,
+  recheckPlan,
+  snapshotOs,
+  staleDevice,
+  staleLinux,
+  type Snapshot,
+} from '../lib/ci.ts';
 import { ROOT, errorMessage, isMain, sh } from '../lib/proc.ts';
 
 const OUT = 'snapshots-linux';
+const PULL_TIMEOUT = 20 * 60_000;
 
 function git(args: string[]): string[] {
   const r = sh('git', args);
@@ -58,7 +69,10 @@ function plan(dir: string): void {
 
 function pull(run: string): void {
   const dir = mkdtempSync(join(tmpdir(), 'snapshots-'));
-  const r = sh('node', ['scripts/platform.ts', 'gh', 'run', 'download', run, '-p', 'snapshots-linux-*', '-D', dir], { stdio: 'inherit' });
+  const r = sh('node', ['scripts/platform.ts', 'gh', 'run', 'download', run, '-p', 'snapshots-linux-*', '-D', dir], {
+    stdio: 'inherit',
+    timeout: PULL_TIMEOUT,
+  });
   if (!r.ok) throw new Error(`unduh artifact run ${run} gagal`);
   const files = readdirSync(dir).flatMap((artifact) =>
     walk(join(dir, artifact)).map((path) => ({ from: path, rel: relative(join(dir, artifact), path) })),
@@ -73,15 +87,16 @@ function pull(run: string): void {
   console.log(`${String(files.length)} snapshot Linux disalin; nilai gambarnya, lalu commit tanpa perubahan lain`);
 }
 
-export function refreshDevice(): string[] {
+export function refreshDevice(keep: (s: Snapshot) => boolean = () => true): string[] {
   const times = lastChanged(sh('git', ['log', '--format=%ct', '--name-only', '--', SNAPSHOT_DIR]).out);
   const edited = new Set(git(['ls-files', '-m', SNAPSHOT_DIR]));
-  const old = staleDevice(times, snapshotOs(process.platform, hostname())).filter(
-    (path) => !edited.has(path) && existsSync(join(ROOT, path)),
-  );
+  const old = staleDevice(times, snapshotOs(process.platform, hostname())).filter((path) => {
+    const s = parseSnapshot(path);
+    return s !== null && keep(s) && !edited.has(path) && existsSync(join(ROOT, path));
+  });
   for (const path of old) rmSync(join(ROOT, path));
   if (old.length > 0)
-    console.log(`📸 ${String(old.length)} baseline snapshot perangkat ini dibuat ulang (tampilannya sudah diterima di perangkat lain/CI)`);
+    console.log(`📸 ${String(old.length)} baseline snapshot perangkat ini dibuat ulang (tampilannya sudah diubah di perangkat lain)`);
   return old;
 }
 
@@ -91,8 +106,8 @@ function main(): void {
   else if (command === 'collect') collect();
   else if (command === 'plan') plan(arg ?? OUT);
   else if (command === 'pull' && arg) pull(arg);
-  else if (command === 'device') refreshDevice();
-  else throw new Error('pakai: snapshots.ts stale | collect | plan [dir] | pull <run-id> | device');
+  else if (command === 'device') refreshDevice((s) => !arg || s.project === arg);
+  else throw new Error('pakai: snapshots.ts stale | collect | plan [dir] | pull <run-id> | device [proyek]');
 }
 
 if (isMain(import.meta.url))

@@ -16,6 +16,7 @@ import { waterTime } from '../render/water';
 import { grassUniforms, setGrassPush } from '../render/foliage';
 import { profile } from '../render/look';
 import { softShading } from '../render/shading';
+import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import type { TestApi } from './types';
 
@@ -232,8 +233,13 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     clock: () => engine.elapsed,
     manualTime: (on) => {
       engine.setManual(on);
+      uiClock.follow(on ? () => engine.elapsed * 1000 : null);
     },
-    advance: (seconds) => engine.advance(seconds),
+    advance: (seconds) => {
+      const time = engine.advance(seconds);
+      uiClock.flush();
+      return time;
+    },
     occluding: () => world.occlusion.occluding(),
     water: () => world.waterState(),
     camera: () => world.cameraState(),

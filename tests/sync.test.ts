@@ -66,7 +66,7 @@ describe('snapshot per perangkat', () => {
     });
     expect(parseSnapshot('e2e/__screenshots__/a.spec.ts/x-desktop-win32-desktop-pc.png')?.name).toBe('x');
   });
-  it('baseline perangkat ini dibuat ulang kalau snapshot Linux-nya (tampilan yang diterima) lebih baru', () => {
+  it('baseline perangkat ini dibuat ulang hanya kalau perangkat Windows lain mengubah tampilan yang sama sesudahnya', () => {
     const p = (name: string, os: string, project = 'desktop') => `e2e/__screenshots__/river.spec.ts/${name}-${project}-${os}.png`;
     const times = new Map([
       [p('sungai', 'linux'), 200],
@@ -77,8 +77,18 @@ describe('snapshot per perangkat', () => {
       [p('sungai', 'linux', 'iphone-landscape'), 50],
       [p('sungai', 'win32-pc', 'iphone-landscape'), 60],
     ]);
-    expect(staleDevice(times, 'win32-pc')).toEqual([p('sungai', 'win32-pc')]);
+    expect(staleDevice(times, 'win32-pc')).toEqual([p('sungai', 'win32-pc', 'iphone-landscape'), p('sungai', 'win32-pc')].sort());
     expect(staleDevice(times, 'win32-laptop')).toEqual([]);
+  });
+  it('snapshot Linux yang dibuat CI menyusul baseline perangkat ini tidak membuatnya basi', () => {
+    const p = (os: string) => `e2e/__screenshots__/grass.spec.ts/padang-desktop-${os}.png`;
+    const times = new Map([
+      [p('linux'), 500],
+      [p('win32-pc'), 400],
+      [p('win32-laptop'), 100],
+    ]);
+    expect(staleDevice(times, 'win32-pc')).toEqual([]);
+    expect(staleDevice(times, 'win32-laptop')).toEqual([p('win32-laptop')]);
   });
   it('waktu terakhir tiap file dari git log (commit terbaru menang)', () => {
     expect(lastChanged('300\n\na.png\nb.png\n200\n\na.png\nc.png\n')).toEqual(

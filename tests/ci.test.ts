@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   SMOKE_SPEC,
   affectedSpecs,
+  createdSnapshots,
   greenRuns,
   listedSpecs,
   parseSnapshot,
   recheckPlan,
   snapshotOnlyReuse,
   staleLinux,
+  visualPlan,
 } from '../scripts/lib/ci.ts';
 
 const shot = (spec: string, name: string, project: string, os: string) => `e2e/__screenshots__/${spec}/${name}-${project}-${os}.png`;
@@ -149,5 +151,66 @@ describe('greenRuns', () => {
     ];
     expect(greenRuns(runs, 'abc', '5').map((r) => r.id)).toEqual([1]);
     expect(greenRuns(runs, 'zzz', '5')).toEqual([]);
+  });
+});
+
+describe('visualPlan', () => {
+  const os = 'win32-pc';
+  const shots = [
+    shot('grass.spec.ts', 'padang', 'desktop', os),
+    shot('grass.spec.ts', 'padang', 'iphone-landscape', os),
+    shot('touch.spec.ts', 'kontrol', 'android-landscape', os),
+    shot('touch.spec.ts', 'kontrol', 'iphone-landscape', os),
+    shot('orientation.spec.ts', 'rotate', 'android-portrait', os),
+    shot('touch.spec.ts', 'lain', 'iphone-landscape', 'win32-laptop'),
+    shot('road.spec.ts', 'jalan', 'desktop', 'linux'),
+  ];
+
+  it('perubahan bukan tampilan tidak menambah apa pun', () => {
+    expect(visualPlan(['scripts/sync.ts', 'docs/50-testing-deploy.md', 'src/systems/audio/logic.ts'], shots, os)).toBeNull();
+  });
+
+  it('kode render/dunia: semua spec ber-snapshot desktop + snapshot khusus HP di proyek HP-nya', () => {
+    expect(visualPlan(['src\\render\\foliage.ts'], shots, os)).toEqual({
+      desktop: ['e2e/grass.spec.ts'],
+      mobile: {
+        projects: ['android-landscape', 'android-portrait', 'iphone-landscape'],
+        specs: ['e2e/orientation.spec.ts', 'e2e/touch.spec.ts'],
+      },
+    });
+  });
+
+  it('tanpa snapshot khusus HP: hanya desktop', () => {
+    expect(visualPlan(['public/a.png'], shots.slice(0, 2), os)).toEqual({ desktop: ['e2e/grass.spec.ts'], mobile: null });
+  });
+});
+
+describe('createdSnapshots', () => {
+  it('membaca baseline yang baru dibuat dari laporan JSON Playwright (bukan kegagalan)', () => {
+    const report = {
+      suites: [
+        {
+          suites: [
+            {
+              specs: [
+                {
+                  file: 'grass.spec.ts',
+                  line: 101,
+                  tests: [
+                    {
+                      projectName: 'desktop',
+                      results: [{ stdout: [{ text: "A snapshot doesn't exist at C:\\r\\e2e\\x-desktop.png, writing actual.\n" }] }],
+                    },
+                  ],
+                },
+                { file: 'e2e/road.spec.ts', line: 9, tests: [{ projectName: 'desktop', results: [{ stdout: [{ text: 'lain' }] }] }] },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    expect(createdSnapshots(report)).toEqual([{ path: 'C:/r/e2e/x-desktop.png', location: 'e2e/grass.spec.ts:101', project: 'desktop' }]);
+    expect(createdSnapshots({})).toEqual([]);
   });
 });

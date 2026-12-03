@@ -50,17 +50,17 @@ export function staleLinux(changed: readonly string[], linux: readonly string[])
 }
 
 export function staleDevice(times: ReadonlyMap<string, number>, os: string): string[] {
-  const linux = new Map<string, number>();
+  const others = new Map<string, number>();
   for (const [path, time] of times) {
     const s = parseSnapshot(path);
-    if (s?.platform === 'linux') linux.set(`${s.spec}/${s.name}/${s.project}`, time);
+    if (!s || s.platform === os || !s.platform.startsWith('win32')) continue;
+    const key = `${s.spec}/${s.name}`;
+    others.set(key, Math.max(time, others.get(key) ?? 0));
   }
   return [...times]
     .filter(([path, time]) => {
       const s = parseSnapshot(path);
-      if (s?.platform !== os) return false;
-      const accepted = linux.get(`${s.spec}/${s.name}/${s.project}`);
-      return accepted !== undefined && accepted > time;
+      return s?.platform === os && (others.get(`${s.spec}/${s.name}`) ?? 0) > time;
     })
     .map(([path]) => path)
     .sort();
@@ -144,3 +144,69 @@ export interface Run {
 
 export const greenRuns = (runs: readonly Run[], sha: string, self: string): Run[] =>
   runs.filter((run) => run.head_sha === sha && String(run.id) !== self && run.status === 'completed' && run.conclusion === 'success');
+
+export const VISUAL = [/^src\/(render|world|scenes|ui|engine|entities|content|config)\//, /^public\//, /^index\.html$/, /\.css$/];
+
+export interface ProjectRun {
+  projects: string[];
+  specs: string[];
+}
+
+export interface VisualPlan {
+  desktop: string[];
+  mobile: ProjectRun | null;
+}
+
+export function visualPlan(changed: readonly string[], snapshots: readonly string[], os: string): VisualPlan | null {
+  if (!changed.some((path) => VISUAL.some((re) => re.test(path.replaceAll('\\', '/'))))) return null;
+  const shots = snapshots.map(parseSnapshot).filter((s): s is Snapshot => s !== null && s.platform === os);
+  const onDesktop = new Set(shots.filter((s) => s.project === 'desktop').map((s) => `${s.spec}/${s.name}`));
+  const mobile = shots.filter((s) => s.project !== 'desktop' && !onDesktop.has(`${s.spec}/${s.name}`));
+  const sorted = (items: Iterable<string>) => [...new Set(items)].sort();
+  return {
+    desktop: sorted(shots.filter((s) => s.project === 'desktop').map((s) => `e2e/${s.spec}`)),
+    mobile:
+      mobile.length === 0 ? null : { projects: sorted(mobile.map((s) => s.project)), specs: sorted(mobile.map((s) => `e2e/${s.spec}`)) },
+  };
+}
+
+interface JsonResult {
+  stdout?: { text?: string }[];
+}
+
+interface JsonSpec {
+  file: string;
+  line: number;
+  tests: { projectName: string; results: JsonResult[] }[];
+}
+
+export interface JsonSuite {
+  specs?: JsonSpec[];
+  suites?: JsonSuite[];
+}
+
+export interface Created {
+  path: string;
+  location: string;
+  project: string;
+}
+
+const CREATED_RE = /A snapshot doesn't exist at (.+?), writing actual\./g;
+
+export function createdSnapshots(report: { suites?: JsonSuite[] }): Created[] {
+  const out = new Map<string, Created>();
+  const walk = (suite: JsonSuite) => {
+    for (const spec of suite.specs ?? [])
+      for (const test of spec.tests)
+        for (const result of test.results)
+          for (const chunk of result.stdout ?? [])
+            for (const m of (chunk.text ?? '').matchAll(CREATED_RE)) {
+              const path = (m[1] ?? '').replaceAll('\\', '/');
+              const file = spec.file.replaceAll('\\', '/').replace(/^e2e\//, '');
+              out.set(path, { path, location: `e2e/${file}:${String(spec.line)}`, project: test.projectName });
+            }
+    for (const child of suite.suites ?? []) walk(child);
+  };
+  for (const suite of report.suites ?? []) walk(suite);
+  return [...out.values()];
+}

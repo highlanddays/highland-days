@@ -1,8 +1,8 @@
-import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { refreshDevice } from './ci/snapshots.ts';
-import { affectedSpecs, listedSpecs } from './lib/ci.ts';
+import { runE2E } from './e2e.ts';
+import { SNAPSHOT_DIR, affectedSpecs, listedSpecs, visualPlan } from './lib/ci.ts';
 import { ROOT, errorMessage, isMain, sh } from './lib/proc.ts';
 
 const PROJECT = '--project=desktop';
@@ -21,15 +21,18 @@ function base(): string {
   throw new Error('merge-base dengan main tidak ditemukan');
 }
 
-function playwright(args: string[]): number {
-  const r = spawnSync('npx', ['playwright', 'test', ...args], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' });
-  return r.status ?? 1;
-}
+const snapshots = (): string[] =>
+  readdirSync(join(ROOT, SNAPSHOT_DIR), { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .flatMap((d) => readdirSync(join(ROOT, SNAPSHOT_DIR, d.name)).map((f) => `${SNAPSHOT_DIR}/${d.name}/${f}`));
 
 function main(): void {
   const from = base();
-  const refreshed = refreshDevice();
-  const changed = [...refreshed, ...lines('git', ['diff', '--name-only', from]), ...lines('git', ['ls-files', '-o', '--exclude-standard'])];
+  const edits = [...lines('git', ['diff', '--name-only', from]), ...lines('git', ['ls-files', '-o', '--exclude-standard'])];
+  const visual = visualPlan(edits, snapshots(), 'linux');
+  const mobile = new Set((visual?.mobile?.specs ?? []).flatMap((spec) => (visual?.mobile?.projects ?? []).map((p) => `${spec}|${p}`)));
+  const refreshed = refreshDevice((s) => s.project === 'desktop' || mobile.has(`e2e/${s.spec}|${s.project}`));
+  const changed = [...refreshed, ...edits];
   const specs = readdirSync(join(ROOT, 'e2e'))
     .filter((name) => name.endsWith('.spec.ts'))
     .map((name) => `e2e/${name}`);
@@ -38,12 +41,22 @@ function main(): void {
     timeout: 300_000,
   });
   const affected = affectedSpecs(changed, specs, listed.ok ? listedSpecs(listed.out) : specs);
+  let code: number;
   if (affected.all) {
     console.log(`E2E desktop lengkap (perubahan infrastruktur tes: ${affected.reason})`);
-    process.exit(playwright([PROJECT]));
+    code = runE2E([PROJECT]);
+  } else {
+    const desktop = [...new Set([...affected.specs, ...(visual?.desktop ?? [])])].sort();
+    console.log(
+      `E2E desktop terdampak (${String(desktop.length)} spec${visual ? ', termasuk semua spec ber-snapshot karena tampilan berubah' : ''}): ${desktop.join(' ')}`,
+    );
+    code = runE2E([PROJECT, ...desktop]);
   }
-  console.log(`E2E desktop terdampak (${String(affected.specs.length)} spec): ${affected.specs.join(' ')}`);
-  process.exit(playwright([PROJECT, ...affected.specs]));
+  if (visual?.mobile) {
+    console.log(`Snapshot khusus HP (${visual.mobile.projects.join(', ')}): ${visual.mobile.specs.join(' ')}`);
+    code = Math.max(code, runE2E([...visual.mobile.projects.map((p) => `--project=${p}`), ...visual.mobile.specs]));
+  }
+  process.exit(code);
 }
 
 if (isMain(import.meta.url))
