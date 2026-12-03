@@ -1,6 +1,16 @@
-import { BoxGeometry, DoubleSide, Group, InstancedMesh, Mesh, MeshBasicMaterial, Object3D, RingGeometry } from 'three';
+import {
+  DoubleSide,
+  Group,
+  IcosahedronGeometry,
+  InstancedMesh,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  RingGeometry,
+} from 'three';
 import { WATER_FX } from '../config/world';
-import { stepParticles, type Particle } from '../entities/player/wet';
+import { dropScale, stepParticles, type Particle } from '../entities/player/wet';
 
 const ring = new RingGeometry(0.2, 0.38, 16);
 
@@ -8,18 +18,28 @@ export class WaterFx {
   readonly object = new Group();
   private particles: Particle[] = [];
   private ripples: { mesh: Mesh; material: MeshBasicMaterial; age: number }[] = [];
-  private readonly drops: InstancedMesh;
+  private readonly drops: InstancedMesh<IcosahedronGeometry, MeshStandardMaterial>;
   private readonly dummy = new Object3D();
 
   constructor() {
     this.object.name = 'water-fx';
     this.drops = new InstancedMesh(
-      new BoxGeometry(WATER_FX.dropSize, WATER_FX.dropSize * 1.4, WATER_FX.dropSize),
-      new MeshBasicMaterial({ color: WATER_FX.drop }),
+      new IcosahedronGeometry(WATER_FX.dropRadius, WATER_FX.dropDetail),
+      new MeshStandardMaterial({
+        color: WATER_FX.drop,
+        emissive: WATER_FX.ripple,
+        emissiveIntensity: 0.35,
+        roughness: WATER_FX.dropRoughness,
+        metalness: 0,
+        transparent: true,
+        opacity: WATER_FX.dropOpacity,
+        depthWrite: false,
+      }),
       WATER_FX.maxParticles,
     );
     this.drops.count = 0;
     this.drops.frustumCulled = false;
+    this.drops.renderOrder = 3;
     this.object.add(this.drops);
   }
 
@@ -40,7 +60,9 @@ export class WaterFx {
   update(dt: number): void {
     this.particles = stepParticles(this.particles, dt, WATER_FX.gravity);
     this.particles.forEach((p, i) => {
+      const k = dropScale(p, WATER_FX.dropFade);
       this.dummy.position.set(p.x, p.y, p.z);
+      this.dummy.scale.set(k, k * WATER_FX.dropStretch, k);
       this.dummy.updateMatrix();
       this.drops.setMatrixAt(i, this.dummy.matrix);
     });
@@ -71,5 +93,15 @@ export class WaterFx {
 
   counts(): { particles: number; ripples: number } {
     return { particles: this.particles.length, ripples: this.ripples.length };
+  }
+
+  dropInfo(): { shape: string; triangles: number; opacity: number; scales: number[] } {
+    const g = this.drops.geometry;
+    return {
+      shape: g.type,
+      triangles: g.getAttribute('position').count / 3,
+      opacity: this.drops.material.opacity,
+      scales: this.particles.map((p) => dropScale(p, WATER_FX.dropFade)),
+    };
   }
 }

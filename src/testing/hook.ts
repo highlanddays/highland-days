@@ -259,6 +259,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     },
     occluding: () => world.occlusion.occluding(),
     water: () => world.waterState(),
+    drops: () => world.dropInfo(),
     camera: () => world.cameraState(),
     prompt: () => uiStore.get().prompt,
     dialog: () => world.dialog.snapshot(),

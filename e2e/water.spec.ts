@@ -34,6 +34,44 @@ test('nyebur ke air dangkal: cipratan, basah, berhenti sebelum air dalam, menete
   expect(dripping?.wetness).toBeGreaterThan(0);
 });
 
+const drops = (page: Page) => page.evaluate(() => window.__BB__?.drops() ?? null);
+
+async function splash(page: Page) {
+  await manual(page);
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.placePlayer(31, 16.5, 's');
+    window.__BB__?.setCamera({ yaw: 0, zoom: 0.55 });
+  });
+  await page.keyboard.down('KeyS');
+  expect(await until(page, async () => (await water(page))?.inWater === true, 3)).toBe(true);
+  await page.keyboard.up('KeyS');
+}
+
+test('cipratan berupa tetes bulat lembut beragam ukuran yang mengecil lalu hilang (bukan kotak)', async ({ game: { page } }) => {
+  await splash(page);
+  const fresh = await drops(page);
+  expect(fresh?.shape).toBe('IcosahedronGeometry');
+  expect(fresh?.triangles).toBeGreaterThanOrEqual(80);
+  expect(fresh?.opacity).toBeLessThan(1);
+  const sizes = fresh?.scales ?? [];
+  expect(sizes.length).toBeGreaterThan(10);
+  expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThan(0.2);
+  expect(Math.min(...sizes)).toBeGreaterThan(0.6);
+  await step(page, 0.4);
+  const later = (await drops(page))?.scales ?? [];
+  expect(later.length).toBeGreaterThan(0);
+  expect(Math.max(...later)).toBeLessThan(Math.max(...sizes));
+  expect(await until(page, async () => ((await drops(page))?.scales.length ?? 1) === 0, 3)).toBe(true);
+});
+
+test('snapshot cipratan bulat', async ({ game: { page } }) => {
+  await splash(page);
+  await step(page, 0.3);
+  await page.evaluate(() => window.__BB__?.freeze(true));
+  await expect(page).toHaveScreenshot('cipratan-bulat.png');
+});
+
 test('berjalan di air lebih lambat daripada di darat', async ({ game: { page } }) => {
   await manual(page);
   await page.evaluate(async () => {

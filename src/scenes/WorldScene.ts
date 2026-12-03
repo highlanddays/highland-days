@@ -315,6 +315,10 @@ export class WorldScene implements GameScene {
     };
   }
 
+  dropInfo(): ReturnType<WaterFx['dropInfo']> {
+    return this.fx.dropInfo();
+  }
+
   private splashAndDrip(area: AreaData, p: PlayerMotion, dt: number): void {
     const inWater = waterAt(area, p.x, p.y, PLAYER.shallowTiles) !== 'none';
     const step = stepWet(this.wet, inWater, dt, WATER_FX);

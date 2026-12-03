@@ -35,6 +35,8 @@ export interface Particle {
   vz: number;
   floor: number;
   life: number;
+  max: number;
+  size: number;
 }
 
 export function stepParticles(list: readonly Particle[], dt: number, gravity: number): Particle[] {
@@ -67,7 +69,9 @@ export function splashBurst(x: number, surface: number, z: number, count: number
       vy: 2.2 + rnd() * 2,
       vz: Math.sin(a) * speed,
       floor: surface - 0.05,
-      life: 1.2,
+      life: 0.9,
+      max: 0.9,
+      size: 0.7 + rnd() * 0.6,
     };
   });
 }
@@ -83,6 +87,10 @@ export function drip(x: number, ground: number, z: number, rnd: () => number): P
     vy: 0,
     vz: 0,
     floor: ground + 0.02,
-    life: 2,
+    life: 0.6,
+    max: 0.6,
+    size: 0.6 + rnd() * 0.4,
   };
 }
+
+export const dropScale = (p: Particle, fade: number): number => p.size * Math.min(1, p.life / (p.max * fade));
