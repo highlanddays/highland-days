@@ -25,6 +25,7 @@ import { PROP_FACTORIES, isPropModel } from './props/registry';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
 import { groundMaterial, type GroundTextures } from '../render/ground';
+import { buildBeds } from './map/bed';
 import { waterMaterial } from '../render/water';
 
 let groundShared: { textures: GroundTextures; material: MeshStandardMaterial } | null = null;
@@ -55,6 +56,9 @@ function groundMesh(data: TerrainMesh, ground: GroundTextures, name: string): Me
 }
 
 export const terrainMesh = (area: AreaData, ground: GroundTextures): Mesh => groundMesh(buildTerrain(area), ground, 'terrain');
+
+export const bedMesh = (area: AreaData, ground: GroundTextures): Mesh | null =>
+  area.farmable.some(Boolean) ? groundMesh(buildBeds(area), ground, 'field-beds') : null;
 
 export const skirtMesh = (area: AreaData, ground: GroundTextures): Mesh => groundMesh(buildSkirt(area), ground, 'terrain-skirt');
 
@@ -137,6 +141,8 @@ export function buildArea(area: AreaData, ground: GroundTextures): Group {
   const root = new Group();
   root.name = `area:${area.id}`;
   root.add(terrainMesh(area, ground));
+  const beds = bedMesh(area, ground);
+  if (beds) root.add(beds);
   const outdoor = area.settings.interior !== true;
   if (outdoor) {
     root.add(skirtMesh(area, ground));

@@ -46,7 +46,6 @@ export const WORLD_VECTOR = {
   fall: { near: 1.5 },
   river: { width: 2.4, depth: 0.5, shore: 0.6, bank: 0.7, sample: 0.25, fade: 2, flowScale: 64 },
   soft: 0.75,
-  fieldSoft: 0.3,
   flowers: { size: 2.4, soft: 0.08, seed: 41 },
 } as const;
 export const WORLD_EDGE = {
@@ -65,6 +64,14 @@ export const TERRAIN_LOOK = {
   slopeShade: 1.7,
   organic: ['grass', 'grass_flowers', 'dirt', 'sand', 'path'],
 } as const;
+export const FIELD_BED = {
+  raise: 0.05,
+  bevel: 0.12,
+  lift: 0.008,
+  sideTone: 0.8,
+  topTone: 0.96,
+} as const;
+
 export const GRASS = {
   step: 0.42,
   block: 16,
@@ -72,7 +79,7 @@ export const GRASS = {
   lod: { near: 12, far: 28, keep: 0.3 },
   sink: 0.03,
   minWeight: 0.35,
-  fieldMargin: 0.5,
+  fieldMargin: 0.08,
   steep: 0.9,
   patch: { size: 6, seed: 61, detail: 2.2 },
   accept: { sparse: 0.22, lush: 0.9 },

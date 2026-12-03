@@ -85,6 +85,12 @@ export interface TestApi {
     water: 'full' | 'soft' | 'none' | null;
   };
   terrain(): { material: string | null; layers: number; climb: number; meshes: number; triangles: number; skirt: string | null };
+  beds(): {
+    material: string;
+    triangles: number;
+    bounds: { x0: number; x1: number; z0: number; z1: number; top: number } | null;
+    receiveShadow: boolean;
+  } | null;
   surfaces(): { ready: boolean; pbr: number };
   lighting(): {
     hour: number;

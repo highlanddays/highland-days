@@ -133,7 +133,8 @@ describe('material (splat) mengikuti bentuk, bukan petak', () => {
   });
   it('setapak, ladang, tepian pasir & dasar kolam', () => {
     expect(topTwo(paintAt(a, 15, 10))[0]).toBe(layer('path'));
-    expect(topTwo(paintAt(a, 4, 3.5))[0]).toBe(layer('tilled'));
+    expect(topTwo(paintAt(a, 4, 3.5))[0]).not.toBe(layer('tilled'));
+    expect(logicGrid(a).terrain[3 * a.width + 4]).toBe('tilled');
     expect(topTwo(paintAt(a, 17.2, 4))[0]).toBe(layer('sand'));
     expect(topTwo(paintAt(a, 21, 4.5))[0]).toBe(layer('water'));
   });

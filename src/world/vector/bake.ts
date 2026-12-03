@@ -121,7 +121,7 @@ export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
     for (let k = 0; k < LAYER_COUNT; k++) w[k] = (w[k] ?? 0) * (1 - cover);
     w[layer] = (w[layer] ?? 0) + cover;
   };
-  const { soft, fieldSoft, flowers } = WORLD_VECTOR;
+  const { soft, flowers } = WORLD_VECTOR;
   const inside = (points: readonly Point[], edge: number = soft) => smoothstep(-edge, edge, signedDistance(points, x, z));
   for (const f of only(area, 'flowers')) {
     const n = valueNoise(x / flowers.size, z / flowers.size, flowers.seed) * 0.5 + 0.5;
@@ -129,19 +129,6 @@ export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
     paint(layerOf('grass_flowers'), smoothstep(cut - flowers.soft, cut + flowers.soft, n) * (f.points ? inside(f.points) : 1));
   }
   for (const p of only(area, 'patch')) paint(layerOf(p.material), inside(p.points));
-  for (const f of only(area, 'field'))
-    paint(
-      layerOf('tilled'),
-      inside(
-        [
-          [f.x, f.y],
-          [f.x + f.w, f.y],
-          [f.x + f.w, f.y + f.h],
-          [f.x, f.y + f.h],
-        ],
-        fieldSoft,
-      ),
-    );
   for (const p of only(area, 'path')) paint(layerOf(p.material), smoothstep(-soft, soft, p.width / 2 - lineDistance(p.points, x, z)));
   for (const w of watersOf(area)) {
     const d = w.hit(x, z)?.inside;
@@ -390,9 +377,10 @@ export function logicGrid(area: VectorArea): Pick<AreaData, 'terrain' | 'heights
       const z = ty + 0.5;
       const water = inWater(area, x, z);
       const [top] = topTwo(paintAt(area, x, z));
-      terrain.push(water ? 'water' : (GROUND_LAYERS[top] ?? 'grass'));
+      const farm = only(area, 'field').some((f) => x >= f.x && x < f.x + f.w && z >= f.y && z < f.y + f.h);
+      terrain.push(water ? 'water' : farm ? 'tilled' : (GROUND_LAYERS[top] ?? 'grass'));
       heights.push(Math.round(plateauLevel(area, x, z) / HEIGHT_STEP));
-      farmable.push(only(area, 'field').some((f) => x >= f.x && x < f.x + f.w && z >= f.y && z < f.y + f.h));
+      farmable.push(farm);
     }
   return { terrain, heights, farmable };
 }

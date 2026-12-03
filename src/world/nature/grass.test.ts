@@ -108,10 +108,17 @@ describe('grassWeight & lushAt', () => {
     expect(
       grassWeight(
         meadow(4, 1, (x) => (x === 3 ? 'tilled' : 'grass')),
-        2.8,
+        2.95,
         0.5,
       ),
     ).toBe(0);
+    expect(
+      grassWeight(
+        meadow(4, 1, (x) => (x === 3 ? 'tilled' : 'grass')),
+        2.8,
+        0.5,
+      ),
+    ).toBeGreaterThan(0);
   });
 
   it('kerimbunan berupa petak alami 0–1 yang berubah pelan', () => {

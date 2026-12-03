@@ -11,6 +11,7 @@ import {
 import { GRID_OVERLAY } from '../config/world';
 import type { Direction } from '../entities/player/logic';
 import { groundTile, targetTile, usable, type HeldKind, type Tile } from '../world/grid/logic';
+import { bedTop } from '../world/map/bed';
 import { elevation, type AreaData } from '../world/map/logic';
 
 const VERTEX_HEAD = 'attribute float gMask;\nvarying vec2 vGrid;\nvarying float vMask;\n';
@@ -149,7 +150,7 @@ export class GridOverlay {
         const x = x0 + i * cell;
         const z = z0 + j * cell;
         const k = j * n + i;
-        position.setXYZ(k, x, elevation(area, x, z) + lift, z);
+        position.setXYZ(k, x, elevation(area, x, z) + bedTop(area, x, z) + lift, z);
         mask.setX(k, groundTile(area, { x: Math.floor(x), y: Math.floor(z) }) ? 1 : 0);
       }
     position.needsUpdate = true;

@@ -116,6 +116,19 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       await nextFrame();
     },
     audio: () => ({ settings: structuredClone(audio.settings), ...audio.engine.stats() }),
+    beds: () => {
+      const node = world.world.scene.getObjectByName('field-beds');
+      if (!(node instanceof Mesh)) return null;
+      const geometry = node.geometry as BufferGeometry;
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox;
+      return {
+        material: (node.material as Material).name,
+        triangles: (geometry.index?.count ?? 0) / 3,
+        bounds: box ? { x0: box.min.x, x1: box.max.x, z0: box.min.z, z1: box.max.z, top: box.max.y } : null,
+        receiveShadow: node.receiveShadow,
+      };
+    },
     surfaces: () => {
       let pbr = 0;
       world.world.scene.traverse((n) => {
@@ -182,7 +195,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       let meshes = 0;
       let triangles = 0;
       world.world.scene.traverse((n) => {
-        if (!(n instanceof Mesh) || (n.material as Material).name !== 'ground') return;
+        if (!(n instanceof Mesh) || (n.material as Material).name !== 'ground' || n.name === 'field-beds') return;
         meshes++;
         triangles += ((n.geometry as BufferGeometry).index?.count ?? 0) / 3;
       });
