@@ -148,7 +148,7 @@ export class Engine {
     this.invalidate();
   }
 
-  invalidate(frames = 2): void {
+  invalidate(frames = 1): void {
     this.pending = Math.max(this.pending, frames);
   }
 
@@ -160,6 +160,7 @@ export class Engine {
     const steps = Math.max(0, Math.round(seconds / step));
     for (let i = 0; i < steps; i++) this.step(step);
     this.render(step);
+    this.renderer.getContext().finish();
     return this.time;
   }
 
