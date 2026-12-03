@@ -21,7 +21,7 @@ export const test = base.extend<{ game: GamePage }>({
     await page.evaluate(() => window.__BB__?.ready());
     await use({ page, problems });
     const seen = [...problems];
-    await page.evaluate(() => window.__BB__?.shutdown()).catch(() => undefined);
+    await Promise.race([page.evaluate(() => window.__BB__?.shutdown()).catch(() => undefined), page.waitForTimeout(2000)]);
     expect(seen, 'console browser wajib bersih dari error & warning').toEqual([]);
   },
 });

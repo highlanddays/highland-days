@@ -130,9 +130,6 @@ export class Engine {
   shutdown(): void {
     this.running = false;
     this.renderer.setAnimationLoop(null);
-    this.disposePipelines();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
   }
 
   sleep(): void {
