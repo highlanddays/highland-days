@@ -20,7 +20,9 @@ export const test = base.extend<{ game: GamePage }>({
     await page.waitForFunction(() => window.__BB__ !== undefined);
     await page.evaluate(() => window.__BB__?.ready());
     await use({ page, problems });
-    expect(problems, 'console browser wajib bersih dari error & warning').toEqual([]);
+    const seen = [...problems];
+    await page.evaluate(() => window.__BB__?.shutdown()).catch(() => undefined);
+    expect(seen, 'console browser wajib bersih dari error & warning').toEqual([]);
   },
 });
 

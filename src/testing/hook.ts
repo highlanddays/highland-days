@@ -231,6 +231,10 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     },
     actions: () => engine.input.down(),
     clock: () => engine.elapsed,
+    frames: () => engine.frames,
+    shutdown: () => {
+      engine.shutdown();
+    },
     manualTime: (on) => {
       engine.setManual(on);
       uiClock.follow(on ? () => engine.elapsed * 1000 : null);
@@ -271,6 +275,22 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
   };
 }
 
+function redrawing(api: TestApi, invalidate: () => void): TestApi {
+  const wrap =
+    (fn: (...args: unknown[]) => unknown) =>
+    (...args: unknown[]) => {
+      invalidate();
+      const out = fn(...args);
+      if (out instanceof Promise) void out.then(invalidate, invalidate);
+      return out;
+    };
+  return Object.fromEntries(
+    Object.entries(api).map(([key, value]) => [key, typeof value === 'function' ? wrap(value as (...args: unknown[]) => unknown) : value]),
+  ) as unknown as TestApi;
+}
+
 export function installTestHook(context: TestHookContext): void {
-  window.__BB__ = createTestApi(context);
+  window.__BB__ = redrawing(createTestApi(context), () => {
+    context.engine.invalidate();
+  });
 }

@@ -88,7 +88,10 @@ jobs:
       - name: Snapshot Linux yang tampilannya sengaja diubah di branch ini dibuat ulang
         if: env.SNAPSHOTS == 'missing'
         run: node scripts/ci/snapshots.ts stale
-      - run: npx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --update-snapshots=${{ env.SNAPSHOTS }}
+      - name: Bagi tes menurut durasi nyata run sebelumnya
+        id: shard
+        run: node scripts/ci/shards.ts plan ${{ matrix.shard }} ${{ strategy.job-total }}
+      - run: npx playwright test ${{ steps.shard.outputs.args }} --update-snapshots=${{ env.SNAPSHOTS }}
       - name: Kumpulkan snapshot Linux baru
         if: env.SNAPSHOTS == 'missing'
         run: node scripts/ci/snapshots.ts collect
@@ -99,6 +102,13 @@ jobs:
           path: snapshots-linux/
           if-no-files-found: ignore
           retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: e2e-timing-${{ matrix.shard }}
+          path: e2e-timing/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:

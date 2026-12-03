@@ -5,10 +5,13 @@ import {
   createdSnapshots,
   greenRuns,
   listedSpecs,
+  mergeDurations,
+  planShards,
   parseSnapshot,
   recheckPlan,
   snapshotOnlyReuse,
   staleLinux,
+  timedTests,
   visualPlan,
 } from '../scripts/lib/ci.ts';
 
@@ -212,5 +215,61 @@ describe('createdSnapshots', () => {
     };
     expect(createdSnapshots(report)).toEqual([{ path: 'C:/r/e2e/x-desktop.png', location: 'e2e/grass.spec.ts:101', project: 'desktop' }]);
     expect(createdSnapshots({})).toEqual([]);
+  });
+});
+
+describe('pembagian bagian CI menurut durasi', () => {
+  const report = {
+    suites: [
+      {
+        title: 'grass.spec.ts',
+        specs: [
+          {
+            title: 'padang',
+            tests: [
+              {
+                projectName: 'desktop',
+                results: [
+                  { duration: 4000, status: 'failed' },
+                  { duration: 3260, status: 'passed' },
+                ],
+              },
+            ],
+          },
+          { title: 'tier', tests: [{ projectName: 'iphone-landscape', results: [] }] },
+        ],
+        suites: [
+          {
+            title: 'kelompok',
+            specs: [{ title: 'dalam', tests: [{ projectName: 'desktop', results: [{ duration: 40, status: 'skipped' }] }] }],
+          },
+        ],
+      },
+    ],
+  };
+
+  it('kunci tes sama dengan format --test-list Playwright; durasi dari percobaan yang lolos', () => {
+    expect(timedTests(report)).toEqual([
+      { key: '[desktop] › grass.spec.ts › padang', duration: 3260 },
+      { key: '[iphone-landscape] › grass.spec.ts › tier', duration: null },
+      { key: '[desktop] › grass.spec.ts › kelompok › dalam', duration: 40 },
+    ]);
+  });
+
+  it('durasi digabung, dibulatkan 100 ms (min. 100), terurut, yang lama tetap', () => {
+    expect(mergeDurations({ lama: 900, '[desktop] › grass.spec.ts › padang': 1 }, timedTests(report))).toEqual({
+      '[desktop] › grass.spec.ts › kelompok › dalam': 100,
+      '[desktop] › grass.spec.ts › padang': 3300,
+      lama: 900,
+    });
+  });
+
+  it('beban tiap bagian seimbang (tes terlama dulu ke bagian teringan); tes baru memakai median', () => {
+    const durations: Record<string, number> = { a: 9000, b: 5000, c: 4000, d: 3000, e: 1000 };
+    const shards = planShards(['a', 'b', 'c', 'd', 'e', 'baru'], durations, 2);
+    const load = (keys: string[]) => keys.reduce((sum, k) => sum + (durations[k] ?? 4000), 0);
+    expect(shards.flat().sort()).toEqual(['a', 'b', 'baru', 'c', 'd', 'e']);
+    expect(Math.abs(load(shards[0] ?? []) - load(shards[1] ?? []))).toBeLessThanOrEqual(1000);
+    expect(planShards(['x'], {}, 3)).toEqual([['x'], [], []]);
   });
 });

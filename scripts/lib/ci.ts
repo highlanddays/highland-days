@@ -210,3 +210,51 @@ export function createdSnapshots(report: { suites?: JsonSuite[] }): Created[] {
   for (const suite of report.suites ?? []) walk(suite);
   return [...out.values()];
 }
+
+interface TimedSuite {
+  title?: string;
+  specs?: { title: string; tests: { projectName: string; results?: { duration?: number; status?: string }[] }[] }[];
+  suites?: TimedSuite[];
+}
+
+export interface TimedTest {
+  key: string;
+  duration: number | null;
+}
+
+export function timedTests(report: { suites?: TimedSuite[] }): TimedTest[] {
+  const out: TimedTest[] = [];
+  const walk = (suite: TimedSuite, path: string[]) => {
+    for (const spec of suite.specs ?? [])
+      for (const test of spec.tests) {
+        const passed = (test.results ?? []).filter((r) => r.status === 'passed' || r.status === 'skipped');
+        const last = passed.at(-1);
+        out.push({
+          key: [`[${test.projectName}]`, ...path, spec.title].join(' › '),
+          duration: last?.duration ?? null,
+        });
+      }
+    for (const child of suite.suites ?? []) walk(child, [...path, child.title ?? '']);
+  };
+  for (const file of report.suites ?? []) walk(file, [(file.title ?? '').replaceAll('\\', '/')]);
+  return out;
+}
+
+export function mergeDurations(old: Readonly<Record<string, number>>, runs: readonly TimedTest[]): Record<string, number> {
+  const out: Record<string, number> = { ...old };
+  for (const t of runs) if (t.duration !== null) out[t.key] = Math.max(100, Math.round(t.duration / 100) * 100);
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+export function planShards(keys: readonly string[], durations: Readonly<Record<string, number>>, total: number): string[][] {
+  const known = Object.values(durations).sort((a, b) => a - b);
+  const fallback = known[Math.floor(known.length / 2)] ?? 1000;
+  const cost = (key: string) => durations[key] ?? fallback;
+  const shards = Array.from({ length: total }, () => ({ load: 0, keys: [] as string[] }));
+  for (const key of [...new Set(keys)].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b))) {
+    const lightest = shards.reduce((min, s) => (s.load < min.load ? s : min));
+    lightest.keys.push(key);
+    lightest.load += cost(key);
+  }
+  return shards.map((s) => s.keys.sort());
+}

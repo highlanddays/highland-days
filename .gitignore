@@ -28,3 +28,5 @@ desktop.ini
 .tools/
 snapshots-linux/
 .claude/settings.local.json
+e2e-shard.txt
+e2e-timing/

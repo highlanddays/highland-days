@@ -18,6 +18,8 @@ export interface GameScene {
   exit?(): void;
 }
 
+const MANUAL_HEARTBEAT_MS = 500;
+
 const NEUTRAL_GRADE: Grade = {
   exposure: 1,
   saturation: 1,
@@ -37,6 +39,9 @@ export class Engine {
   private current: GameScene | null = null;
   private running = true;
   private manual = false;
+  private pending = 0;
+  private drawn = 0;
+  private count = 0;
   private time = 0;
   private last = 0;
   private fxOn = false;
@@ -56,6 +61,10 @@ export class Engine {
     this.view = view;
     this.resize(view);
     this.renderer.setAnimationLoop(this.tick);
+  }
+
+  get frames(): number {
+    return this.count;
   }
 
   get elapsed(): number {
@@ -118,6 +127,14 @@ export class Engine {
     this.render(0);
   }
 
+  shutdown(): void {
+    this.running = false;
+    this.renderer.setAnimationLoop(null);
+    this.disposePipelines();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+
   sleep(): void {
     this.running = false;
   }
@@ -131,6 +148,11 @@ export class Engine {
   setManual(on: boolean): void {
     this.manual = on;
     this.last = 0;
+    this.invalidate();
+  }
+
+  invalidate(frames = 2): void {
+    this.pending = Math.max(this.pending, frames);
   }
 
   get manualTime(): boolean {
@@ -162,6 +184,7 @@ export class Engine {
     this.post ??= import('../render/post').then(
       (m) => {
         this.postModule = m;
+        this.invalidate();
         return m;
       },
       (error: unknown) => {
@@ -189,6 +212,7 @@ export class Engine {
   }
 
   private render(dt: number): void {
+    this.count++;
     const world = this.current?.world;
     if (!world) {
       this.renderer.clear();
@@ -204,6 +228,9 @@ export class Engine {
   private readonly tick = (now: number): void => {
     if (!this.running) return;
     if (this.manual) {
+      if (this.pending === 0 && now - this.drawn < MANUAL_HEARTBEAT_MS) return;
+      this.pending = Math.max(0, this.pending - 1);
+      this.drawn = now;
       this.render(0);
       return;
     }

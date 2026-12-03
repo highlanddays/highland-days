@@ -31,6 +31,8 @@ export interface TestApi {
   travelCard(area: string | null): void;
   ground(x: number, y: number): number | null;
   renderStats(): { calls: number; triangles: number };
+  frames(): number;
+  shutdown(): void;
   grass(): {
     blocks: number;
     total: number;
