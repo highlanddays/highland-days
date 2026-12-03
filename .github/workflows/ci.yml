@@ -109,11 +109,15 @@ jobs:
           retention-days: 7
 
   recheck:
-    name: Cek ulang snapshot Linux baru (mesin lain)
+    name: Cek ulang snapshot Linux baru (mesin lain) ${{ matrix.shard }}/${{ strategy.job-total }}
     needs: e2e
     if: needs.e2e.result == 'success' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     permissions:
       actions: read
       contents: read
@@ -141,11 +145,11 @@ jobs:
         if: steps.plan.outputs.any == 'true'
         run: |
           cp -r snapshots-linux/. e2e/__screenshots__/
-          npx playwright test ${{ steps.plan.outputs.args }} --update-snapshots=none
+          npx playwright test ${{ steps.plan.outputs.args }} --shard=${{ matrix.shard }}/${{ strategy.job-total }} --update-snapshots=none --pass-with-no-tests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
-          name: playwright-report-recheck
+          name: playwright-report-recheck-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
