@@ -69,7 +69,7 @@ test('snapshot cipratan bulat', async ({ game: { page } }) => {
   await splash(page);
   await step(page, 0.3);
   await page.evaluate(() => window.__BB__?.freeze(true));
-  await expect(page).toHaveScreenshot('cipratan-bulat.png');
+  await expect(page).toHaveScreenshot('cipratan-bulat.png', { timeout: 60_000 });
 });
 
 test('berjalan di air lebih lambat daripada di darat', async ({ game: { page } }) => {

@@ -67,7 +67,10 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     },
     scene: () => uiStore.get().scene,
     view: () => ({ ...engine.view }),
-    renderStats: () => ({ ...engine.stats }),
+    renderStats: () => {
+      engine.renderNow();
+      return { ...engine.stats };
+    },
     grass() {
       const blocks = (world.world.scene.getObjectByName('grass')?.children ?? []).filter(
         (n): n is InstancedMesh<BufferGeometry, Material> => n instanceof InstancedMesh,
@@ -289,6 +292,39 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
   };
 }
 
+const QUERIES = new Set<keyof TestApi>([
+  'getState',
+  'scene',
+  'view',
+  'actions',
+  'clock',
+  'occluding',
+  'travel',
+  'ground',
+  'renderStats',
+  'frames',
+  'grass',
+  'graphics',
+  'audio',
+  'waterSurface',
+  'shading',
+  'terrain',
+  'beds',
+  'surfaces',
+  'lighting',
+  'debug',
+  'dialog',
+  'prompt',
+  'interactions',
+  'grid',
+  'camera',
+  'water',
+  'drops',
+  'player',
+  'move',
+  'advance',
+]);
+
 function redrawing(api: TestApi, invalidate: () => void): TestApi {
   const wrap =
     (fn: (...args: unknown[]) => unknown) =>
@@ -299,7 +335,10 @@ function redrawing(api: TestApi, invalidate: () => void): TestApi {
       return out;
     };
   return Object.fromEntries(
-    Object.entries(api).map(([key, value]) => [key, typeof value === 'function' ? wrap(value as (...args: unknown[]) => unknown) : value]),
+    Object.entries(api).map(([key, value]) => [
+      key,
+      typeof value === 'function' && !QUERIES.has(key as keyof TestApi) ? wrap(value as (...args: unknown[]) => unknown) : value,
+    ]),
   ) as unknown as TestApi;
 }
 

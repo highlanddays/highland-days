@@ -159,9 +159,16 @@ export class Engine {
   advance(seconds: number, step: number = 1 / 60): number {
     const steps = Math.max(0, Math.round(seconds / step));
     for (let i = 0; i < steps; i++) this.step(step);
-    this.render(step);
-    this.renderer.getContext().finish();
+    const world = this.current?.world;
+    world?.scene.updateMatrixWorld();
+    world?.camera.updateMatrixWorld();
+    if (this.running) this.invalidate();
+    else this.render(0);
     return this.time;
+  }
+
+  renderNow(): void {
+    this.render(0);
   }
 
   private step(dt: number): void {
