@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { hold, manual } from './clock';
+import { hold, manual, until } from './clock';
 import { expect, test } from './fixtures';
 
 const dialog = (page: Page) => page.evaluate(() => window.__BB__?.dialog() ?? null);
@@ -29,25 +29,27 @@ async function openBoard(page: Page) {
 }
 
 test('baca papan: teks mengetik, E mempercepat & lanjut, pilihan, dialog lanjutan, log', async ({ game: { page } }) => {
-  await page.evaluate(() => {
-    const seen: number[] = [];
-    (window as unknown as { typed: number[] }).typed = seen;
-    const until = performance.now() + 20000;
-    const sample = () => {
-      seen.push(document.querySelector('.dialog-box .dialog-text')?.textContent.length ?? 0);
-      if (performance.now() < until) requestAnimationFrame(sample);
-    };
-    sample();
-  });
   await openBoard(page);
+  await manual(page);
   await expect(box(page).locator('.dialog-name')).toHaveText('Papan Pengumuman');
   await expect(page.locator('.interact-prompt')).toHaveCount(0);
   const text = box(page).locator('.dialog-text');
-  await expect.poll(async () => ((await text.textContent()) ?? '').includes('asal dirawat ya!'), { timeout: 20_000 }).toBe(true);
-  const typed = await page.evaluate(() => (window as unknown as { typed: number[] }).typed);
+  const typed: number[] = [];
+  const done = await until(
+    page,
+    async () => {
+      const now = (await text.textContent()) ?? '';
+      typed.push(now.length);
+      return now.includes('asal dirawat ya!');
+    },
+    15,
+    0.1,
+  );
+  expect(done).toBe(true);
   const full = Math.max(...typed);
   const partial = new Set(typed.filter((n) => n > 0 && n < full));
   expect(partial.size).toBeGreaterThan(3);
+  await page.evaluate(() => window.__BB__?.manualTime(false));
 
   await page.keyboard.press('KeyE');
   await expect

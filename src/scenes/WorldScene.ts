@@ -19,6 +19,7 @@ import { logger } from '../core/logger';
 import { assetUrl } from '../core/assetUrl';
 import type { Engine, GameScene } from '../engine/engine';
 import { APPEARANCE, PlayerView, jumpHeight, stepJump, stepMotion, type Appearance, type Direction, type PlayerMotion } from '../entities';
+import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import { buildArea, disposeTree, preloadArea, setGrassDensity } from '../world/build';
 import { Environment, type Grade } from '../world/environment';
@@ -51,7 +52,10 @@ import { setGrassActors, setGrassTime } from '../render/foliage';
 import { profile } from '../render/look';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
-const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const wait = (ms: number) =>
+  new Promise<void>((done) => {
+    uiClock.setTimeout(done, ms);
+  });
 export interface InteractionEvent {
   id: number;
   kind: Interactable['kind'];
