@@ -18,6 +18,25 @@ test('cahaya mengikuti jam: siang terang, malam biru redup, langit gradasi tampi
   expect(night?.shadowRadius).toBeGreaterThan(1);
 });
 
+test('tone mapping AgX: kabut tampil sesuai palet dengan & tanpa efek (kabut dipasang setelah tone mapping bila efek mati)', async ({
+  game: { page },
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('lembang', 'start');
+    await window.__BB__?.setHour(16.25);
+  });
+  await expect.poll(async () => (await lighting(page))?.fogShown).toBe((await lighting(page))?.fog);
+  await page.evaluate(() => window.__BB__?.setFx(true));
+  await expect.poll(async () => (await lighting(page))?.passes.length, { timeout: 20_000 }).toBe(3);
+  await expect.poll(async () => (await lighting(page))?.fogShown).not.toBe((await lighting(page))?.fog);
+  const on = await lighting(page);
+  const red = (c: number) => (c >> 16) & 0xff;
+  expect(red(on?.fogShown ?? 0)).toBeGreaterThanOrEqual(red(on?.fog ?? 0));
+  await page.evaluate(() => window.__BB__?.setFx(false));
+  await expect.poll(async () => (await lighting(page))?.fogShown).toBe((await lighting(page))?.fog);
+});
+
 test('di dalam rumah langit disembunyikan dan cahaya tidak ikut malam', async ({ game: { page } }) => {
   await page.evaluate(async () => {
     await window.__BB__?.setHour(22);

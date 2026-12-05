@@ -111,6 +111,7 @@ export interface TestApi {
     exposure: number;
     shadowRadius: number;
     sky: boolean;
+    fogShown: number | null;
   };
   debug(): {
     overlay: { grid: number; boxes: number; cliffs: number; deep: number; gridVisible: boolean; collisionVisible: boolean } | null;

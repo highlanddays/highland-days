@@ -15,6 +15,17 @@ export interface Grade {
   lift: Color;
   vignette: number;
   bloom: number;
+  backdrop?: Backdrop;
+}
+
+export interface ToneDual {
+  raw: Color;
+  toned: Color;
+}
+
+export interface Backdrop {
+  fog: ToneDual;
+  background: ToneDual;
 }
 
 export interface Atmosphere {
@@ -43,6 +54,10 @@ export class Environment {
     lift: new Color(0, 0, 0),
     vignette: 0,
     bloom: 0,
+    backdrop: {
+      fog: { raw: new Color(), toned: new Color() },
+      background: { raw: new Color(), toned: new Color() },
+    },
   };
   private readonly ambient: HemisphereLight;
   private readonly sky = new SkyDome(SKY_RADIUS);
@@ -130,9 +145,18 @@ export class Environment {
     this.fog.near = this.atmosphere.near;
     this.fog.far = this.atmosphere.far;
     const exposure = light.exposure;
-    toned(this.fog.color, indoor ? indoor.fog : light.fog, exposure);
+    const backdrop = this.grade.backdrop;
+    const fog = indoor ? indoor.fog : light.fog;
+    const background = indoor ? indoor.background : light.fog;
+    if (backdrop) {
+      backdrop.fog.raw.set(fog);
+      toned(backdrop.fog.toned, fog, exposure);
+      backdrop.background.raw.set(background);
+      toned(backdrop.background.toned, background, exposure);
+    }
+    this.fog.color.set(fog);
     this.sky.mesh.visible = !indoor;
-    this.scene.background = toned(new Color(), indoor ? indoor.background : light.fog, exposure);
+    this.scene.background = new Color(background);
     this.sky.apply(light, this.offset, (out, hex) => toned(out, hex, exposure));
     setWaterSky(this.waterSky.setHex(light.skyHorizon));
     const g = this.grade;

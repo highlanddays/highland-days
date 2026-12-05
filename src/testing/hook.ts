@@ -238,6 +238,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         exposure: light.exposure,
         shadowRadius: world.environment.sun.shadow.radius,
         sky: world.world.scene.getObjectByName('sky')?.visible === true,
+        fogShown: world.world.scene.fog?.color.getHex() ?? null,
       };
     },
     async enterArea(id, spawn) {

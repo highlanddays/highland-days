@@ -225,6 +225,12 @@ export class Engine {
     }
     const pipeline = this.pipelineFor(world);
     const grade = world.grade ?? NEUTRAL_GRADE;
+    const backdrop = grade.backdrop;
+    if (backdrop) {
+      const stage = pipeline ? 'toned' : 'raw';
+      if (world.scene.fog) world.scene.fog.color.copy(backdrop.fog[stage]);
+      if (world.scene.background instanceof Color) world.scene.background.copy(backdrop.background[stage]);
+    }
     if (pipeline) {
       this.renderer.toneMappingExposure = 1;
       pipeline.render(dt, grade);
