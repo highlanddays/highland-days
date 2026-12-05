@@ -21,18 +21,20 @@ test('aset statis & header keamanan', async ({ request }) => {
   expect(home.headers()['x-frame-options']).toBe('DENY');
 });
 
-test('pratinjau ?area=sandbox memuat peta, tekstur tanah & model 3D tanpa error', async ({ page }) => {
+test('pratinjau ?area=sandbox memuat peta, tekstur tanah KTX2, transcoder & model 3D tanpa error', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(`${m.type()}: ${m.text()}`));
   const map = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/world/sandbox.json'));
-  const ground = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/textures/ground/albedo.webp'));
+  const ground = page.waitForResponse((r) => /\/assets\/textures\/ground\/albedo-\d+\.ktx2$/.test(new URL(r.url()).pathname));
+  const transcoder = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/libs/basis/basis_transcoder.wasm'));
   const tree = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/models/nature/tree_oak.glb'));
   await page.goto('/?area=sandbox');
   expect((await map).status()).toBe(200);
   expect((await ground).status()).toBe(200);
   expect((await tree).status()).toBe(200);
-  for (const r of [await map, await ground, await tree]) {
+  expect((await transcoder).status()).toBe(200);
+  for (const r of [await map, await ground, await tree, await transcoder]) {
     expect(new URL(r.url()).searchParams.get('v')).toMatch(/^[0-9a-f]{10}$/);
     expect(r.headers()['cache-control']).toContain('immutable');
   }
