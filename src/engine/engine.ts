@@ -1,4 +1,4 @@
-import { Color, PCFShadowMap, WebGLRenderer, type Camera, type Scene } from 'three';
+import { AgXToneMapping, Color, PCFShadowMap, WebGLRenderer, type Camera, type Scene } from 'three';
 import type { InputState } from '../input/logic';
 import { logger } from '../core/logger';
 import type * as PostModule from '../render/post';
@@ -28,7 +28,6 @@ const NEUTRAL_GRADE: Grade = {
   lift: new Color(0, 0, 0),
   vignette: 0,
   bloom: 0,
-  tilt: 0,
 };
 
 export class Engine {
@@ -53,6 +52,7 @@ export class Engine {
     this.input = input;
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(view.ratio);
+    this.renderer.toneMapping = AgXToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.domElement.style.display = 'block';
@@ -224,8 +224,14 @@ export class Engine {
       return;
     }
     const pipeline = this.pipelineFor(world);
-    if (pipeline) pipeline.render(dt, world.grade ?? NEUTRAL_GRADE);
-    else this.renderer.render(world.scene, world.camera);
+    const grade = world.grade ?? NEUTRAL_GRADE;
+    if (pipeline) {
+      this.renderer.toneMappingExposure = 1;
+      pipeline.render(dt, grade);
+    } else {
+      this.renderer.toneMappingExposure = grade.exposure;
+      this.renderer.render(world.scene, world.camera);
+    }
   }
 
   onFrame: (dt: number) => void = () => undefined;

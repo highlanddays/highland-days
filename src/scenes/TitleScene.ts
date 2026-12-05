@@ -8,7 +8,6 @@ import type { WorldScene } from './WorldScene';
 import { Environment, type Grade } from '../world/environment';
 import { LIGHTING } from '../config/lighting';
 import { worldCurve } from '../render/curve';
-import { softShading } from '../render/shading';
 import { uiStore } from '../ui/uiState';
 import type { SoundCues } from '../systems/audio/runtime';
 import { bendablePlane } from '../render/segments';
@@ -165,7 +164,6 @@ export class TitleScene implements GameScene {
     camera.position.set(Math.sin(angle) * CAMERA.distance, CAMERA.height, Math.cos(angle) * CAMERA.distance);
     camera.lookAt(0, CAMERA.lookY, CAMERA.lookZ);
     worldCurve.attach(this.world.scene);
-    softShading.attach(this.world.scene);
     worldCurve.focus(0, CAMERA.focusZ, -camera.position.x, CAMERA.lookZ - camera.position.z);
     worldCurve.update(dt);
   }

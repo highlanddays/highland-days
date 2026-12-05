@@ -49,11 +49,10 @@ describe('clumpData', () => {
 });
 
 describe('grassMaterial & seragam', () => {
-  it('satu material bersama, dua sisi, tanpa rim', () => {
+  it('satu material bersama, dua sisi', () => {
     const m = grassMaterial();
     expect(grassMaterial()).toBe(m);
     expect(m.name).toBe('grass');
-    expect(m.userData.rim).toBe(false);
   });
 
   it('waktu & pemain diteruskan, dorongan bisa dimatikan', () => {

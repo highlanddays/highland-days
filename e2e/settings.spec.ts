@@ -11,7 +11,8 @@ test('menu grafis di layar judul: buka tanpa memulai game, ganti lengkung, tersi
   await expect(page.getByRole('dialog', { name: 'Pengaturan' })).toBeVisible();
   await page.keyboard.press('KeyA');
   expect(await page.evaluate(() => window.__BB__?.scene())).toBe('Title');
-  await expect(choice(page, 'curve', 'soft')).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page, 'curve', 'off')).toHaveAttribute('aria-pressed', 'true');
+  expect((await graphics(page))?.bend).toBe(0);
   await choice(page, 'curve', 'strong').click();
   await expect(choice(page, 'curve', 'strong')).toHaveAttribute('aria-pressed', 'true');
   expect((await graphics(page))?.curve).toBe('strong');
@@ -23,6 +24,16 @@ test('menu grafis di layar judul: buka tanpa memulai game, ganti lengkung, tersi
   await page.waitForFunction(() => window.__BB__ !== undefined);
   await page.evaluate(() => window.__BB__?.ready());
   expect(await graphics(page)).toMatchObject({ curve: 'strong' });
+});
+
+test('simpanan lama (lengkung Halus bawaan dulu) dimigrasi ke Mati, pilihan lain tetap', async ({ game: { page } }) => {
+  await page.evaluate(() => {
+    localStorage.setItem('bb.graphics', JSON.stringify({ tier: 'balanced', fx: false, curve: 'soft' }));
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__BB__ !== undefined);
+  await page.evaluate(() => window.__BB__?.ready());
+  expect(await graphics(page)).toMatchObject({ curve: 'off', choice: 'balanced', bend: 0 });
 });
 
 test('menu grafis di dunia: tombol tidak menggerakkan pemain, kualitas & efek berlaku langsung', async ({ game: { page } }) => {
@@ -42,15 +53,18 @@ test('menu grafis di dunia: tombol tidak menggerakkan pemain, kualitas & efek be
   await choice(page, 'fx', 'true').click();
   await expect
     .poll(async () => (await page.evaluate(() => window.__BB__?.lighting()))?.passes, { timeout: 20_000 })
-    .toEqual(['scene', 'bloom+grade']);
+    .toEqual(['scene', 'bloom+grade+agx']);
   await choice(page, 'fx', 'false').click();
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.lighting()))?.passes).toEqual([]);
   await page.locator('.settings-close').click();
   await expect(page.locator('.settings-panel')).toHaveCount(0);
 });
 
-test('lengkung otomatis datar di dalam rumah, kembali melengkung di luar', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain', 'pintu'));
+test('lengkung (dipilih Halus) otomatis datar di dalam rumah, kembali melengkung di luar', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.setGraphics({ curve: 'soft' });
+    await window.__BB__?.enterArea('rumah_pemain', 'pintu');
+  });
   expect((await graphics(page))?.bend).toBe(0);
   await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
   expect((await graphics(page))?.bend).toBeGreaterThan(0);

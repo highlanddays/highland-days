@@ -90,24 +90,3 @@ export function parseHour(raw: string | null): number | null {
   const n = Number(raw);
   return Number.isFinite(n) && n >= 0 && n < 24 ? n : null;
 }
-
-export type ShadingRole = 'full' | 'soft' | 'none';
-
-const SHADED = new Set(['MeshStandardMaterial', 'MeshPhysicalMaterial', 'MeshLambertMaterial', 'MeshPhongMaterial']);
-const FLAT_RIM = new Set(['ground', 'water']);
-
-export function shadingRole(material: { type: string; name: string; userData: Record<string, unknown> }): ShadingRole {
-  if (!SHADED.has(material.type)) return 'none';
-  if (FLAT_RIM.has(material.name) || material.userData.rim === false) return 'soft';
-  return 'full';
-}
-
-export function rimLight(
-  state: Pick<LightState, 'skyHorizon' | 'sun' | 'day'>,
-  indoor: boolean,
-  rim: { strength: number; sunMix: number; night: number; indoor: number },
-): { color: number; strength: number } {
-  const color = mixColor(state.skyHorizon, state.sun, rim.sunMix);
-  const level = indoor ? rim.indoor : rim.night + (1 - rim.night) * Math.min(1, Math.max(0, state.day));
-  return { color, strength: rim.strength * level };
-}

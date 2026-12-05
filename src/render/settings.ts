@@ -24,18 +24,18 @@ export function parseStored(raw: string | null): Partial<GraphicsSettings> {
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return {};
-    const { tier, fx, curve } = data as Record<string, unknown>;
+    const { tier, fx, curve, v } = data as Record<string, unknown>;
     return {
       ...(isTierChoice(tier) ? { tier } : {}),
       ...(typeof fx === 'boolean' ? { fx } : {}),
-      ...(isCurve(curve) ? { curve } : {}),
+      ...(v === GRAPHICS.storageVersion && isCurve(curve) ? { curve } : {}),
     };
   } catch {
     return {};
   }
 }
 
-export const serialize = (settings: GraphicsSettings): string => JSON.stringify(settings);
+export const serialize = (settings: GraphicsSettings): string => JSON.stringify({ ...settings, v: GRAPHICS.storageVersion });
 
 export function tierOf(choice: TierChoice, device: DeviceInfo): Tier {
   return choice === 'auto' ? autoTier(device) : choice;

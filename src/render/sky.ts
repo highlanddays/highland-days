@@ -59,11 +59,11 @@ export class SkyDome {
     };
   }
 
-  apply(light: LightState, sun: { x: number; y: number; z: number }): void {
+  apply(light: LightState, sun: { x: number; y: number; z: number }, paint: (out: Color, hex: number) => Color): void {
     const u = this.uniforms;
-    u.top.value.setHex(light.skyTop);
-    u.horizon.value.setHex(light.skyHorizon);
-    u.below.value.setHex(light.fog);
+    paint(u.top.value, light.skyTop);
+    paint(u.horizon.value, light.skyHorizon);
+    paint(u.below.value, light.fog);
     u.sunColor.value.setHex(light.sun);
     u.sunDir.value.set(sun.x, sun.y, sun.z);
     u.glow.value = 0.35 + light.day * 0.65;

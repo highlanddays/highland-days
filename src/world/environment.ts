@@ -1,11 +1,11 @@
 import { Color, DirectionalLight, Fog, HemisphereLight, type Scene } from 'three';
-import { LIGHTING, SHADING } from '../config/lighting';
+import { LIGHTING } from '../config/lighting';
 import { SHADOW } from '../config/world';
-import { lightingAt, rimLight, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
+import { beforeAgx } from '../render/lighting/agx';
+import { lightingAt, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
 import { profile } from '../render/look';
 import { SkyDome } from '../render/sky';
 import { setWaterSky } from '../render/water';
-import { softShading } from '../render/shading';
 
 export interface Grade {
   exposure: number;
@@ -15,7 +15,6 @@ export interface Grade {
   lift: Color;
   vignette: number;
   bloom: number;
-  tilt: number;
 }
 
 export interface Atmosphere {
@@ -28,6 +27,12 @@ export interface Atmosphere {
 
 const SKY_RADIUS = 90;
 
+function toned(out: Color, color: number | string, exposure: number): Color {
+  out.set(color);
+  const [r, g, b] = beforeAgx([out.r, out.g, out.b], exposure);
+  return out.setRGB(r, g, b);
+}
+
 export class Environment {
   readonly sun: DirectionalLight;
   readonly grade: Grade = {
@@ -38,11 +43,11 @@ export class Environment {
     lift: new Color(0, 0, 0),
     vignette: 0,
     bloom: 0,
-    tilt: 1,
   };
   private readonly ambient: HemisphereLight;
   private readonly sky = new SkyDome(SKY_RADIUS);
   private readonly fog: Fog;
+  private readonly waterSky = new Color();
   private readonly scene: Scene;
   private offset = sunOffset({ elevation: 60, azimuth: 150 }, LIGHTING.sunDistance);
   private atmosphere: Atmosphere;
@@ -124,13 +129,12 @@ export class Environment {
     this.ambient.intensity = light.ambient;
     this.fog.near = this.atmosphere.near;
     this.fog.far = this.atmosphere.far;
-    this.fog.color.set(indoor ? indoor.fog : light.fog);
+    const exposure = light.exposure;
+    toned(this.fog.color, indoor ? indoor.fog : light.fog, exposure);
     this.sky.mesh.visible = !indoor;
-    this.scene.background = indoor ? new Color(indoor.background) : new Color(light.fog);
-    this.sky.apply(light, this.offset);
-    setWaterSky(light.skyHorizon);
-    const rim = rimLight(light, Boolean(indoor), SHADING.rim);
-    softShading.setRim(rim.color, rim.strength);
+    this.scene.background = toned(new Color(), indoor ? indoor.background : light.fog, exposure);
+    this.sky.apply(light, this.offset, (out, hex) => toned(out, hex, exposure));
+    setWaterSky(this.waterSky.setHex(light.skyHorizon));
     const g = this.grade;
     g.exposure = light.exposure;
     g.saturation = light.saturation;
@@ -139,7 +143,6 @@ export class Environment {
     g.lift.setHex(light.lift);
     g.vignette = light.vignette;
     g.bloom = light.bloom;
-    g.tilt = indoor ? 0 : 1;
     const target = this.sun.target.position;
     this.aim(target.x, target.y, target.z);
   }

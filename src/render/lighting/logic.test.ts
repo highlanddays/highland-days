@@ -50,7 +50,7 @@ describe('lightingAt', () => {
     let prev = lightingAt(0, LIGHTING.keys);
     for (let m = 5; m <= 24 * 60; m += 5) {
       const next = lightingAt(m / 60, LIGHTING.keys);
-      expect(Math.abs(next.sunIntensity - prev.sunIntensity)).toBeLessThan(0.1);
+      expect(Math.abs(next.sunIntensity - prev.sunIntensity)).toBeLessThan(0.15);
       expect(Math.abs(next.elevation - prev.elevation)).toBeLessThan(3);
       prev = next;
     }

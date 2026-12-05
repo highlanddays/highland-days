@@ -34,7 +34,6 @@ test('rumput 3D bervolume: instance per blok, bukan bidang tipis, tanpa bayangan
   expect(g?.clump?.triangles).toBeGreaterThanOrEqual(50);
   expect(g?.clump?.height).toBeGreaterThan(0.9);
   expect(g?.castShadow).toBe(false);
-  expect(g?.shading).toBe('soft');
 });
 
 test('kerapatan rumput ikut tingkat kualitas tanpa muat ulang', async ({ game: { page } }) => {

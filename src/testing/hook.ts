@@ -16,7 +16,6 @@ import { downloadStats } from '../systems/download';
 import { waterTime } from '../render/water';
 import { grassUniforms, setGrassPush } from '../render/foliage';
 import { profile } from '../render/look';
-import { softShading } from '../render/shading';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import type { Flower, Lily, Reed, Rock } from '../world/nature/decor';
@@ -87,7 +86,6 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         drawn: blocks.reduce((s, b) => s + b.count, 0),
         density: profile().grass,
         material: material?.name ?? null,
-        shading: material ? softShading.roleOf(material) : null,
         castShadow: blocks.some((b) => b.castShadow),
         clump: first
           ? {
@@ -207,27 +205,6 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         spacing: nearest.d,
       };
     },
-    shading: () => {
-      const roles = { full: 0, soft: 0, none: 0 };
-      const at = (name: string) => {
-        const node = world.world.scene.getObjectByName(name);
-        const material = node instanceof Mesh ? (node.material as Material | Material[]) : null;
-        const first = Array.isArray(material) ? material[0] : material;
-        return first ? softShading.roleOf(first) : null;
-      };
-      world.world.scene.traverse((n) => {
-        if (!(n instanceof Mesh)) return;
-        for (const m of Array.isArray(n.material) ? (n.material as Material[]) : [n.material as Material]) {
-          const role = softShading.roleOf(m);
-          if (role) roles[role]++;
-        }
-      });
-      let player: string | null = null;
-      world.world.scene.getObjectByName('player')?.traverse((n) => {
-        if (player === null && n instanceof Mesh) player = softShading.roleOf(n.material as Material);
-      });
-      return { ...softShading.rim(), roles, player, terrain: at('terrain'), water: at('water') };
-    },
     terrain: () => {
       const node = world.world.scene.getObjectByName('terrain');
       const material = node && 'material' in node ? (node.material as { name?: string; userData?: Record<string, unknown> }) : null;
@@ -343,7 +320,6 @@ const QUERIES = new Set<keyof TestApi>([
   'graphics',
   'audio',
   'waterSurface',
-  'shading',
   'terrain',
   'beds',
   'decor',

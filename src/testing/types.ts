@@ -40,7 +40,6 @@ export interface TestApi {
     drawn: number;
     density: number;
     material: string | null;
-    shading: 'full' | 'soft' | 'none' | null;
     castShadow: boolean;
     clump: { triangles: number; vertices: number; height: number } | null;
     instanced: boolean;
@@ -75,15 +74,6 @@ export interface TestApi {
     flow: { x: number; z: number };
     depth: number | null;
     spacing: number;
-  };
-  shading(): {
-    color: string;
-    strength: number;
-    wrap: number;
-    roles: { full: number; soft: number; none: number };
-    player: 'full' | 'soft' | 'none' | null;
-    terrain: 'full' | 'soft' | 'none' | null;
-    water: 'full' | 'soft' | 'none' | null;
   };
   terrain(): { material: string | null; layers: number; climb: number; meshes: number; triangles: number; skirt: string | null };
   decor(): {

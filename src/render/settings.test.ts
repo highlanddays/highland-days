@@ -15,6 +15,18 @@ describe('simpanan pengaturan grafis', () => {
     expect(parseStored('{"tier":"ultra","fx":"ya","curve":"bulat"}')).toEqual({});
   });
 
+  it('simpanan lama tanpa versi: lengkung ikut bawaan baru (Mati), pilihan lain tetap', () => {
+    expect(GRAPHICS.curve.default).toBe('off');
+    expect(parseStored('{"tier":"low","fx":false,"curve":"soft"}')).toEqual({ tier: 'low', fx: false });
+    expect(parseStored('{"tier":"auto","fx":true,"curve":"strong","v":1}')).toEqual({ tier: 'auto', fx: true });
+    expect(resolveGraphics(none, parseStored('{"tier":"high","fx":true,"curve":"soft"}'), desktop, false).settings.curve).toBe('off');
+  });
+
+  it('simpanan versi sekarang menyimpan pilihan lengkung', () => {
+    expect(serialize({ tier: 'auto', fx: true, curve: 'soft' })).toContain(`"v":${String(GRAPHICS.storageVersion)}`);
+    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft' })).curve).toBe('soft');
+  });
+
   it('data rusak atau kosong diabaikan', () => {
     expect(parseStored(null)).toEqual({});
     expect(parseStored('{rusak')).toEqual({});
@@ -29,7 +41,7 @@ describe('simpanan pengaturan grafis', () => {
 });
 
 describe('resolveGraphics', () => {
-  it('bawaan: otomatis, efek nyala, lengkung halus', () => {
+  it('bawaan: otomatis, efek nyala, lengkung mati', () => {
     expect(resolveGraphics(none, {}, desktop, false)).toEqual({
       settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default },
       tier: 'high',

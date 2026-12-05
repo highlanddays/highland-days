@@ -101,6 +101,7 @@ describe('urutan task', () => {
     expect(parseTaskId('P0-10a')).toEqual([0, '', 10, 'a']);
     expect(parseTaskId('P12-3')).toEqual([12, '', 3, '']);
     expect(parseTaskId('P1B-01')).toEqual([1, 'B', 1, '']);
+    expect(parseTaskId('P1B-06f1')).toEqual([1, 'B', 6, 'f1']);
     expect(() => parseTaskId('X1')).toThrow();
   });
   it.each([
@@ -111,6 +112,10 @@ describe('urutan task', () => {
     ['P9-12', 'P10-01'],
     ['P1-13b', 'P1B-01'],
     ['P1B-11', 'P2-01'],
+    ['P1B-06f', 'P1B-06f1'],
+    ['P1B-06f1', 'P1B-06f2'],
+    ['P1B-06f2', 'P1B-06g'],
+    ['P1B-05e9', 'P1B-05e10'],
   ])('%s sebelum %s', (a, b) => {
     expect(compareTasks(a, b)).toBeLessThan(0);
     expect(compareTasks(b, a)).toBeGreaterThan(0);

@@ -184,7 +184,6 @@ export function grassMaterial(): MeshStandardMaterial {
   if (shared) return shared;
   const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.85, metalness: 0 });
   m.name = 'grass';
-  m.userData.rim = false;
   m.userData.shared = true;
   m.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);
@@ -212,7 +211,6 @@ export function flowerMaterial(): MeshStandardMaterial {
   if (flowerShared) return flowerShared;
   const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7, metalness: 0 });
   m.name = 'flower';
-  m.userData.rim = false;
   m.userData.shared = true;
   m.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);

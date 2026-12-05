@@ -1,5 +1,5 @@
 import { N8AOPostPass } from 'n8ao';
-import { BloomEffect, EffectComposer, EffectPass, KernelSize, RenderPass, TiltShiftEffect, type Pass } from 'postprocessing';
+import { BloomEffect, EffectComposer, EffectPass, RenderPass, ToneMappingEffect, ToneMappingMode, type Pass } from 'postprocessing';
 import {
   Color,
   HalfFloatType,
@@ -56,7 +56,6 @@ export class PostPipeline {
   private readonly scenePass: CountingRenderPass;
   private readonly bloom: BloomEffect;
   private readonly grade = new GradeEffect();
-  private readonly tilt: TiltShiftEffect | null;
   private readonly ao: N8AOPostPass | null = null;
   private readonly patched = new WeakSet<Material>();
 
@@ -84,9 +83,7 @@ export class PostPipeline {
       levels: 5,
       intensity: 0,
     });
-    this.tilt = fx.tiltShift ? new TiltShiftEffect({ ...FX.tiltShift, kernelSize: KernelSize.SMALL }) : null;
-    const effects = this.tilt ? [this.tilt, this.bloom, this.grade] : [this.bloom, this.grade];
-    this.add(new EffectPass(camera, ...effects), fx.tiltShift ? 'tiltShift+bloom+grade' : 'bloom+grade');
+    this.add(new EffectPass(camera, this.bloom, this.grade, new ToneMappingEffect({ mode: ToneMappingMode.AGX })), 'bloom+grade+agx');
     const size = renderer.getSize(new Vector2());
     this.composer.setSize(size.x, size.y, false);
   }
@@ -102,7 +99,6 @@ export class PostPipeline {
   render(dt: number, grade: Grade): void {
     this.grade.apply(grade);
     this.bloom.intensity = grade.bloom;
-    if (this.tilt) this.tilt.blendMode.opacity.value = grade.tilt;
     if (this.ao) explicitLod(this.ao, this.patched);
     this.composer.render(dt);
   }

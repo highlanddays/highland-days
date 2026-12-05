@@ -5,8 +5,8 @@ import { surfaceSet } from './surfaces';
 const clock = { value: 0 };
 const sky = { value: new Color(WATER.glow.fallback) };
 
-export const setWaterSky = (hex: number): void => {
-  sky.value.setHex(hex);
+export const setWaterSky = (color: Color): void => {
+  sky.value.copy(color);
 };
 
 export const setWaterTime = (time: number): void => {
