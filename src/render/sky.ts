@@ -1,76 +1,95 @@
-import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3, type Camera } from 'three';
-import type { LightState } from './lighting/logic';
+import { Color, Vector3, type Camera } from 'three';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
+import { SKY } from '../config/lighting';
 
-const VERTEX = `
-varying vec3 vDir;
-void main() {
-  vDir = normalize((modelMatrix * vec4(position, 0.0)).xyz);
-  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  gl_Position = p.xyww;
-}`;
+const ANCHOR_UNIFORM = 'uniform float time;';
+const ANCHOR_OUT = 'gl_FragColor = vec4( texColor, 1.0 );';
 
-const FRAGMENT = `
-uniform vec3 top;
-uniform vec3 horizon;
-uniform vec3 below;
-uniform vec3 sunColor;
-uniform vec3 sunDir;
-uniform float glow;
-varying vec3 vDir;
-void main() {
-  vec3 d = normalize(vDir);
-  float h = d.y;
-  vec3 c = h >= 0.0 ? mix(horizon, top, pow(smoothstep(0.0, 0.85, h), 0.7)) : mix(horizon, below, smoothstep(0.0, -0.25, h));
-  float s = max(dot(d, normalize(sunDir)), 0.0);
-  c += sunColor * (pow(s, 180.0) * 1.6 + pow(s, 10.0) * 0.22) * glow;
-  gl_FragColor = vec4(c, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
+const PATCH_UNIFORM = `${ANCHOR_UNIFORM}
+uniform float skyGain;
+uniform float dayWeight;
+uniform vec3 nightTop;
+uniform vec3 nightHorizon;`;
 
-export class SkyDome {
-  readonly mesh: Mesh<SphereGeometry, ShaderMaterial>;
-  private readonly uniforms = {
-    top: { value: new Color() },
-    horizon: { value: new Color() },
-    below: { value: new Color() },
-    sunColor: { value: new Color() },
-    sunDir: { value: new Vector3(0, 1, 0) },
-    glow: { value: 1 },
+const PATCH_OUT = `vec3 night = mix( nightHorizon, nightTop, pow( smoothstep( 0.0, 0.85, max( direction.y, 0.0 ) ), 0.7 ) );
+gl_FragColor = vec4( mix( night, texColor * skyGain, dayWeight ), 1.0 );`;
+
+export function patchSkyShader(source: string): string {
+  if (!source.includes(ANCHOR_UNIFORM) || !source.includes(ANCHOR_OUT)) throw new Error('Shader langit three berubah');
+  return source.replace(ANCHOR_UNIFORM, PATCH_UNIFORM).replace(ANCHOR_OUT, PATCH_OUT);
+}
+
+export interface SkyLook {
+  sun: readonly [number, number, number];
+  day: number;
+  nightTop: Color;
+  nightHorizon: Color;
+}
+
+function skyUniforms() {
+  const c = SKY.clouds;
+  return {
+    turbidity: { value: SKY.turbidity },
+    rayleigh: { value: SKY.rayleigh },
+    mieCoefficient: { value: SKY.mie },
+    mieDirectionalG: { value: SKY.mieG },
+    sunPosition: { value: new Vector3(0, 1, 0) },
+    cloudScale: { value: c.scale },
+    cloudSpeed: { value: c.speed },
+    cloudCoverage: { value: c.coverage },
+    cloudDensity: { value: c.density },
+    cloudElevation: { value: c.elevation },
+    time: { value: 0 },
+    skyGain: { value: SKY.gain },
+    dayWeight: { value: 1 },
+    nightTop: { value: new Color() },
+    nightHorizon: { value: new Color() },
   };
+}
+
+function makeSky(shared: ReturnType<typeof skyUniforms>, disc: boolean, radius: number): Sky {
+  const sky = new Sky();
+  const material = sky.material;
+  material.uniforms = { ...shared, showSunDisc: { value: disc ? 1 : 0 } };
+  material.fragmentShader = patchSkyShader(material.fragmentShader);
+  sky.scale.setScalar(radius);
+  sky.frustumCulled = false;
+  sky.renderOrder = -1;
+  return sky;
+}
+
+export class PhysicalSky {
+  readonly mesh: Sky;
+  readonly probe: Sky;
+  private readonly uniforms = skyUniforms();
 
   constructor(radius: number) {
-    const material = new ShaderMaterial({
-      uniforms: this.uniforms,
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      side: BackSide,
-      depthWrite: false,
-      fog: false,
-    });
-    this.mesh = new Mesh(new SphereGeometry(radius, 32, 16), material);
+    this.mesh = makeSky(this.uniforms, true, radius);
     this.mesh.name = 'sky';
-    this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = -1;
     this.mesh.userData.dynamic = true;
     this.mesh.onBeforeRender = (_r, _s, camera: Camera) => {
       this.mesh.position.setFromMatrixPosition(camera.matrixWorld);
       this.mesh.updateMatrixWorld();
     };
+    this.probe = makeSky(this.uniforms, false, radius);
   }
 
-  apply(light: LightState, sun: { x: number; y: number; z: number }, paint: (out: Color, hex: number) => Color): void {
+  apply(look: SkyLook): void {
     const u = this.uniforms;
-    paint(u.top.value, light.skyTop);
-    paint(u.horizon.value, light.skyHorizon);
-    paint(u.below.value, light.fog);
-    u.sunColor.value.setHex(light.sun);
-    u.sunDir.value.set(sun.x, sun.y, sun.z);
-    u.glow.value = 0.35 + light.day * 0.65;
+    u.sunPosition.value.set(...look.sun);
+    u.dayWeight.value = look.day;
+    u.nightTop.value.copy(look.nightTop);
+    u.nightHorizon.value.copy(look.nightHorizon);
+  }
+
+  setTime(seconds: number): void {
+    this.uniforms.time.value = seconds;
   }
 
   dispose(): void {
-    this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    for (const sky of [this.mesh, this.probe]) {
+      sky.geometry.dispose();
+      sky.material.dispose();
+    }
   }
 }

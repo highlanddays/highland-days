@@ -1,5 +1,5 @@
 import { readBaked } from '../world/vector/load';
-import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D } from 'three';
+import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
 import { DEBUG, DEFAULT_AREA, INTERACTION, SWIM, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
@@ -91,7 +91,7 @@ const mapUrl = (id: string, vector: boolean) => new URL(assetUrl(vector ? `world
 
 export class WorldScene implements GameScene {
   readonly key = SCENE.world;
-  readonly world: { scene: Scene; camera: PerspectiveCamera; grade: Grade };
+  readonly world: { scene: Scene; camera: PerspectiveCamera; grade: Grade; prepare: (renderer: WebGLRenderer, time: number) => void };
   readonly environment: Environment;
   area: AreaData | null = null;
   private target: { area: string; spawn?: string } = { area: DEFAULT_AREA };
@@ -137,6 +137,9 @@ export class WorldScene implements GameScene {
       scene,
       camera: new PerspectiveCamera(WORLD_CAMERA.fov, 16 / 9, WORLD_CAMERA.near, WORLD_CAMERA.far),
       grade: this.environment.grade,
+      prepare: (renderer, time) => {
+        this.environment.prepare(renderer, time);
+      },
     };
   }
 

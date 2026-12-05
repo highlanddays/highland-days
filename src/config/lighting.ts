@@ -191,3 +191,17 @@ export const LIGHTING = {
   areaBlend: 0.55,
   keys: KEYS,
 } as const;
+
+export const SKY = {
+  radius: 90,
+  path: { sunrise: 5.6, sunset: 17.95, zenith: 72, depth: 60 },
+  turbidity: 2,
+  rayleigh: 1.5,
+  mie: 0.005,
+  mieG: 0.8,
+  gain: 0.3,
+  blend: { from: -4, to: 8 },
+  clouds: { coverage: 0.32, density: 0.45, scale: 0.0002, speed: 0.00003, elevation: 0.5 },
+  fog: { physical: 0.65, samples: 8 },
+  env: { step: 0.25, size: 128, intensity: 0.12, hemisphere: 0.8, ground: 0.45, indoor: 0.15, roomBlur: 0.04 },
+} as const;

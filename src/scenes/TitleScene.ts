@@ -1,4 +1,4 @@
-import { IcosahedronGeometry, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene, type Object3D } from 'three';
+import { IcosahedronGeometry, Mesh, MeshLambertMaterial, PerspectiveCamera, Scene, type Object3D, type WebGLRenderer } from 'three';
 import { PALETTE } from '../config/palette';
 import type { Engine, GameScene } from '../engine/engine';
 import { APPEARANCE } from '../entities';
@@ -63,7 +63,7 @@ function hills(): Mesh[] {
 
 export class TitleScene implements GameScene {
   readonly key = SCENE.title;
-  readonly world: { scene: Scene; camera: PerspectiveCamera; grade: Grade };
+  readonly world: { scene: Scene; camera: PerspectiveCamera; grade: Grade; prepare: (renderer: WebGLRenderer, time: number) => void };
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)');
   private decorated: Promise<void> | null = null;
   private cast: Character[] = [];
@@ -81,7 +81,14 @@ export class TitleScene implements GameScene {
     environment.aim(0, 0, -4);
     this.environment = environment;
     scene.add(plane(160, 160, PALETTE.grass, 0, 0, 0), plane(2.2, 40, PALETTE.path, -1.6, 0.01, 4));
-    this.world = { scene, camera: new PerspectiveCamera(CAMERA.fov, 16 / 9, 0.1, 200), grade: environment.grade };
+    this.world = {
+      scene,
+      camera: new PerspectiveCamera(CAMERA.fov, 16 / 9, 0.1, 200),
+      grade: environment.grade,
+      prepare: (renderer, time) => {
+        environment.prepare(renderer, time);
+      },
+    };
     scene.add(...hills());
     this.update(0, 0);
   }

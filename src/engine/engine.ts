@@ -11,7 +11,7 @@ import type { ViewResult } from '../utils/scale';
 
 export interface GameScene {
   readonly key: SceneKey;
-  readonly world?: { scene: Scene; camera: Camera; grade?: Grade };
+  readonly world?: { scene: Scene; camera: Camera; grade?: Grade; prepare?: (renderer: WebGLRenderer, time: number) => void };
   enter(engine: Engine): void | Promise<void>;
   update?(dt: number, time: number): void;
   resize?(width: number, height: number): void;
@@ -223,6 +223,7 @@ export class Engine {
       this.renderer.clear();
       return;
     }
+    world.prepare?.(this.renderer, this.time);
     const pipeline = this.pipelineFor(world);
     const grade = world.grade ?? NEUTRAL_GRADE;
     const backdrop = grade.backdrop;

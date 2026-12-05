@@ -37,6 +37,6 @@ export const GRAPHICS = {
 } as const;
 
 export const FX = {
-  ssao: { radius: 1.1, falloff: 0.8, intensity: 2.6, color: '#1c1830' },
+  ssao: { radius: 1.1, falloff: 0.8, intensity: 2.2, color: '#1c1830' },
   bloom: { threshold: 0.82, smoothing: 0.25, radius: 0.7 },
 } as const;

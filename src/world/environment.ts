@@ -1,10 +1,24 @@
-import { Color, DirectionalLight, Fog, HemisphereLight, type Scene } from 'three';
-import { LIGHTING } from '../config/lighting';
+import {
+  CircleGeometry,
+  Color,
+  DirectionalLight,
+  Fog,
+  HemisphereLight,
+  Mesh,
+  MeshBasicMaterial,
+  PMREMGenerator,
+  Scene,
+  type WebGLRenderTarget,
+  type WebGLRenderer,
+} from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { LIGHTING, SKY } from '../config/lighting';
 import { SHADOW } from '../config/world';
-import { beforeAgx } from '../render/lighting/agx';
+import { agx, beforeAgx, type Rgb } from '../render/lighting/agx';
+import { horizonRadiance, smoothstep, solarElevation, sunDirection } from '../render/lighting/atmosphere';
 import { lightingAt, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
 import { profile } from '../render/look';
-import { SkyDome } from '../render/sky';
+import { PhysicalSky } from '../render/sky';
 import { setWaterSky } from '../render/water';
 
 export interface Grade {
@@ -36,13 +50,15 @@ export interface Atmosphere {
   indoor?: { background: string; fog: string };
 }
 
-const SKY_RADIUS = 90;
+export type EnvKind = 'sky' | 'room' | null;
 
 function toned(out: Color, color: number | string, exposure: number): Color {
   out.set(color);
   const [r, g, b] = beforeAgx([out.r, out.g, out.b], exposure);
   return out.setRGB(r, g, b);
 }
+
+const rgb = (c: Color): Rgb => [c.r, c.g, c.b];
 
 export class Environment {
   readonly sun: DirectionalLight;
@@ -60,10 +76,20 @@ export class Environment {
     },
   };
   private readonly ambient: HemisphereLight;
-  private readonly sky = new SkyDome(SKY_RADIUS);
+  private readonly sky = new PhysicalSky(SKY.radius);
   private readonly fog: Fog;
   private readonly waterSky = new Color();
   private readonly scene: Scene;
+  private readonly probe = new Scene();
+  private readonly ground = new Mesh(new CircleGeometry(SKY.radius, 24), new MeshBasicMaterial());
+  private readonly look = { sun: [0, 1, 0] as Rgb, day: 1, nightTop: new Color(), nightHorizon: new Color() };
+  private readonly paletteFog = new Color();
+  private readonly physicalFog = new Color();
+  private pmrem: PMREMGenerator | null = null;
+  private skyMap: WebGLRenderTarget | null = null;
+  private roomMap: WebGLRenderTarget | null = null;
+  private wantedKey = '';
+  private builtKey = '';
   private offset = sunOffset({ elevation: 60, azimuth: 150 }, LIGHTING.sunDistance);
   private atmosphere: Atmosphere;
   private hourValue: number = LIGHTING.defaultHour;
@@ -88,6 +114,10 @@ export class Environment {
     this.fog = new Fog(0xffffff, atmosphere.near, atmosphere.far);
     scene.fog = this.fog;
     scene.add(this.ambient, this.sun, this.sun.target, this.sky.mesh);
+    this.ground.rotation.x = -Math.PI / 2;
+    this.ground.position.y = -0.5;
+    this.probe.background = new Color(0);
+    this.probe.add(this.sky.probe, this.ground);
     this.state = lightingAt(this.hourValue, LIGHTING.keys);
     this.apply();
   }
@@ -112,6 +142,16 @@ export class Environment {
     return this.state;
   }
 
+  get daylight(): number {
+    return this.look.day;
+  }
+
+  get envKind(): EnvKind {
+    const map = this.scene.environment;
+    if (!map) return null;
+    return map === this.roomMap?.texture ? 'room' : 'sky';
+  }
+
   setHour(hour: number): void {
     this.hourValue = hour;
     this.apply();
@@ -127,8 +167,35 @@ export class Environment {
     this.sun.target.position.set(x, y, z);
   }
 
+  prepare(renderer: WebGLRenderer, time: number): void {
+    this.sky.setTime(time);
+    if (this.wantedKey === this.builtKey) return;
+    this.builtKey = this.wantedKey;
+    this.pmrem ??= new PMREMGenerator(renderer);
+    if (this.atmosphere.indoor) {
+      if (!this.roomMap) {
+        const room = new RoomEnvironment();
+        this.roomMap = this.pmrem.fromScene(room, SKY.env.roomBlur);
+        room.dispose();
+      }
+      this.scene.environment = this.roomMap.texture;
+      this.scene.environmentIntensity = SKY.env.indoor;
+      return;
+    }
+    const next = this.pmrem.fromScene(this.probe, 0, 0.1, SKY.radius * 2, { size: SKY.env.size });
+    this.skyMap?.dispose();
+    this.skyMap = next;
+    this.scene.environment = next.texture;
+    this.scene.environmentIntensity = SKY.env.intensity;
+  }
+
   dispose(): void {
     this.sky.dispose();
+    this.ground.geometry.dispose();
+    this.ground.material.dispose();
+    this.skyMap?.dispose();
+    this.roomMap?.dispose();
+    this.pmrem?.dispose();
   }
 
   private apply(): void {
@@ -141,24 +208,42 @@ export class Environment {
     this.sun.intensity = light.sunIntensity;
     this.ambient.color.setHex(light.ambientSky);
     this.ambient.groundColor.setHex(light.ambientGround);
-    this.ambient.intensity = light.ambient;
+    this.ambient.intensity = light.ambient * SKY.env.hemisphere;
     this.fog.near = this.atmosphere.near;
     this.fog.far = this.atmosphere.far;
     const exposure = light.exposure;
-    const backdrop = this.grade.backdrop;
-    const fog = indoor ? indoor.fog : light.fog;
-    const background = indoor ? indoor.background : light.fog;
-    if (backdrop) {
-      backdrop.fog.raw.set(fog);
-      toned(backdrop.fog.toned, fog, exposure);
-      backdrop.background.raw.set(background);
-      toned(backdrop.background.toned, background, exposure);
-    }
-    this.fog.color.set(fog);
+    const elevation = solarElevation(light.hour, SKY.path);
+    const sun = sunDirection(elevation, light.azimuth);
+    const look = this.look;
+    look.sun = sun;
+    look.day = indoor ? 0 : smoothstep(SKY.blend.from, SKY.blend.to, elevation);
+    toned(look.nightTop, light.skyTop, exposure);
+    toned(look.nightHorizon, light.skyHorizon, exposure);
+    this.sky.apply(look);
     this.sky.mesh.visible = !indoor;
-    this.scene.background = new Color(background);
-    this.sky.apply(light, this.offset, (out, hex) => toned(out, hex, exposure));
+    this.ground.material.color.setHex(light.ambientGround).multiplyScalar(SKY.env.ground * light.ambient);
+    const backdrop = this.grade.backdrop;
+    if (backdrop) {
+      if (indoor) {
+        backdrop.fog.raw.set(indoor.fog);
+        toned(backdrop.fog.toned, indoor.fog, exposure);
+        backdrop.background.raw.set(indoor.background);
+        toned(backdrop.background.toned, indoor.background, exposure);
+      } else {
+        const physical = horizonRadiance(sun, SKY, SKY.fog.samples);
+        toned(this.paletteFog, light.fog, exposure);
+        const k = look.day * SKY.fog.physical;
+        const fog = backdrop.fog.toned;
+        fog.setRGB(...rgb(this.paletteFog)).lerp(this.physicalFog.setRGB(...physical).multiplyScalar(SKY.gain), k);
+        backdrop.fog.raw.setRGB(...agx(rgb(fog), exposure));
+        backdrop.background.toned.copy(fog);
+        backdrop.background.raw.copy(backdrop.fog.raw);
+      }
+      this.fog.color.copy(backdrop.fog.raw);
+      this.scene.background = backdrop.background.raw.clone();
+    }
     setWaterSky(this.waterSky.setHex(light.skyHorizon));
+    this.wantedKey = indoor ? 'room' : `sky:${String(Math.round(light.hour / SKY.env.step))}`;
     const g = this.grade;
     g.exposure = light.exposure;
     g.saturation = light.saturation;

@@ -239,6 +239,10 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         shadowRadius: world.environment.sun.shadow.radius,
         sky: world.world.scene.getObjectByName('sky')?.visible === true,
         fogShown: world.world.scene.fog?.color.getHex() ?? null,
+        fogRaw: world.environment.grade.backdrop?.fog.raw.getHex() ?? null,
+        env: world.environment.envKind,
+        envIntensity: world.world.scene.environmentIntensity,
+        daylight: world.environment.daylight,
       };
     },
     async enterArea(id, spawn) {

@@ -112,6 +112,10 @@ export interface TestApi {
     shadowRadius: number;
     sky: boolean;
     fogShown: number | null;
+    fogRaw: number | null;
+    env: 'sky' | 'room' | null;
+    envIntensity: number;
+    daylight: number;
   };
   debug(): {
     overlay: { grid: number; boxes: number; cliffs: number; deep: number; gridVisible: boolean; collisionVisible: boolean } | null;
