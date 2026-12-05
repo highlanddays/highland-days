@@ -18,6 +18,7 @@ import { profile } from '../render/look';
 import { softShading } from '../render/shading';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
+import type { Flower, Rock } from '../world/nature/decor';
 import type { TestApi } from './types';
 
 interface TestHookContext {
@@ -119,6 +120,23 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       await nextFrame();
     },
     audio: () => ({ settings: structuredClone(audio.settings), ...audio.engine.stats() }),
+    decor: () => {
+      const scene = world.world.scene;
+      const blocks = (scene.getObjectByName('flowers')?.children ?? []).filter((n): n is InstancedMesh => n instanceof InstancedMesh);
+      const rocks = scene.getObjectByName('decor-rocks');
+      const flowerItems = blocks.flatMap((b) => b.userData.items as Flower[]);
+      const rockItems = rocks instanceof InstancedMesh ? (rocks.userData.items as Rock[]) : [];
+      return {
+        flowers: flowerItems.map(({ x, y, z, color, height, manual }) => ({ x, y, z, color, height, manual })),
+        blocks: blocks.length,
+        drawn: blocks.reduce((n, b) => n + b.count, 0),
+        flowerMaterial: (blocks[0]?.material as Material | undefined)?.name ?? null,
+        flowerShadow: blocks.some((b) => b.castShadow),
+        rocks: rockItems.map(({ x, y, z, size, foot, manual }) => ({ x, y, z, size, foot, manual })),
+        rockMaterial: rocks instanceof InstancedMesh ? (rocks.material as Material).name : null,
+        rockShadow: rocks instanceof InstancedMesh && rocks.castShadow,
+      };
+    },
     beds: () => {
       const node = world.world.scene.getObjectByName('field-beds');
       if (!(node instanceof Mesh)) return null;
@@ -310,6 +328,7 @@ const QUERIES = new Set<keyof TestApi>([
   'shading',
   'terrain',
   'beds',
+  'decor',
   'surfaces',
   'lighting',
   'debug',

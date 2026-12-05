@@ -25,32 +25,32 @@ export interface GrassBlock {
   clumps: GrassClump[];
 }
 
-type GrassArea = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects' | 'farmable'> &
+export type GrassArea = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects' | 'farmable'> &
   Partial<Pick<AreaData, 'field' | 'splat' | 'settings' | 'tileset'>>;
 
 const GRASSY = new Set<number>([GROUND_LAYERS.indexOf('grass'), GROUND_LAYERS.indexOf('grass_flowers')]);
 const GRASSY_TERRAIN = new Set(['grass', 'grass_flowers']);
 
-const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-const smoothstep = (a: number, b: number, x: number) => {
+export const smoothstep = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
 
-function splatGrass(splat: Uint8Array, hf: Heightfield, i: number, j: number): number {
+function splatWeight(layers: ReadonlySet<number>, splat: Uint8Array, hf: Heightfield, i: number, j: number): number {
   const ci = Math.min(hf.cols, Math.max(0, i));
   const cj = Math.min(hf.rows, Math.max(0, j));
   const k = (cj * (hf.cols + 1) + ci) * 3;
   const w = (splat[k + 2] ?? 0) / 255;
-  return (GRASSY.has(splat[k] ?? -1) ? 1 - w : 0) + (GRASSY.has(splat[k + 1] ?? -1) ? w : 0);
+  return (layers.has(splat[k] ?? -1) ? 1 - w : 0) + (layers.has(splat[k + 1] ?? -1) ? w : 0);
 }
 
-function tileGrass(area: GrassArea, tx: number, ty: number): number {
+function tileWeight(terrains: ReadonlySet<string>, area: GrassArea, tx: number, ty: number): number {
   const x = Math.min(area.width - 1, Math.max(0, tx));
   const y = Math.min(area.height - 1, Math.max(0, ty));
   const i = y * area.width + x;
-  return GRASSY_TERRAIN.has(area.terrain[i] ?? '') && area.farmable[i] !== true ? 1 : 0;
+  return terrains.has(area.terrain[i] ?? '') && area.farmable[i] !== true ? 1 : 0;
 }
 
 const bilinear = (sample: (i: number, j: number) => number, fx: number, fz: number): number => {
@@ -69,12 +69,21 @@ export function nearField(area: GrassArea, x: number, z: number, margin: number 
   return false;
 }
 
-export function grassWeight(area: GrassArea, x: number, z: number): number {
-  if (nearField(area, x, z)) return 0;
+export function layerWeight(
+  area: GrassArea,
+  x: number,
+  z: number,
+  layers: ReadonlySet<number>,
+  terrains: ReadonlySet<string>,
+  margin: number = GRASS.fieldMargin,
+): number {
+  if (nearField(area, x, z, margin)) return 0;
   const { splat, field } = area;
-  if (splat && field) return bilinear((i, j) => splatGrass(splat, field, i, j), x / field.cell, z / field.cell);
-  return bilinear((i, j) => tileGrass(area, i, j), x - 0.5, z - 0.5);
+  if (splat && field) return bilinear((i, j) => splatWeight(layers, splat, field, i, j), x / field.cell, z / field.cell);
+  return bilinear((i, j) => tileWeight(terrains, area, i, j), x - 0.5, z - 0.5);
 }
+
+export const grassWeight = (area: GrassArea, x: number, z: number): number => layerWeight(area, x, z, GRASSY, GRASSY_TERRAIN);
 
 export function slopeAt(hf: Heightfield, x: number, z: number): number {
   const e = hf.cell * 0.5;
@@ -108,7 +117,7 @@ export function clearings(area: Pick<AreaData, 'objects' | 'width' | 'height'>, 
     .map((o) => ({ x: o.x - rules.margin, y: o.y - rules.margin, w: o.w + rules.margin * 2, h: o.h + rules.margin * 2 }));
 }
 
-const inRect = (r: Rect, x: number, z: number) => x >= r.x && x < r.x + r.w && z >= r.y && z < r.y + r.h;
+export const inRect = (r: Rect, x: number, z: number) => x >= r.x && x < r.x + r.w && z >= r.y && z < r.y + r.h;
 
 export function lushAt(x: number, z: number, rules: Pick<typeof GRASS, 'patch'> = GRASS): number {
   const { size, seed, detail } = rules.patch;

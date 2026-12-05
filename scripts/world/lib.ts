@@ -61,6 +61,10 @@ export class VectorBuilder {
     return this.object('prop', x, y, { model, ...props });
   }
 
+  decor(type: 'flower' | 'rock', x: number, y: number, props: Props = {}): this {
+    return this.object('decor', x, y, { type, ...props });
+  }
+
   block(x: number, y: number, w: number, h: number): this {
     this.collisions.push({ x, y, w, h });
     return this;

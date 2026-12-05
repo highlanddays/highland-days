@@ -12,6 +12,8 @@ import {
 } from 'three';
 import { GRASS, OCCLUSION, WORLD_SKIRT } from '../config/world';
 import { clumpGeometry, grassMaterial } from '../render/foliage';
+import { flowerMeshes, rockMesh } from '../render/decor';
+import { scatterFlowers, scatterRocks } from './nature/decor';
 import { distanceKeep, grassBlocks, scatterGrass, visibleCount, type Actor, type GrassClump } from './nature/grass';
 import { mergeStatic } from '../render/merge';
 
@@ -125,6 +127,18 @@ export function grassMesh(area: AreaData): Group | null {
   return g;
 }
 
+export function decorMesh(area: AreaData): Group | null {
+  const blocked = (x: number, z: number) => isBlocked(area, x, z);
+  const flowers = flowerMeshes(scatterFlowers(area, blocked));
+  const rocks = rockMesh(scatterRocks(area, blocked));
+  if (!flowers && !rocks) return null;
+  const g = new Group();
+  g.name = 'decor';
+  if (flowers) g.add(flowers);
+  if (rocks) g.add(rocks);
+  return g;
+}
+
 export function setGrassDensity(grass: Object3D | null, density: number, focus: Actor | null): void {
   grass?.children.forEach((m) => {
     if (!(m instanceof InstancedMesh)) return;
@@ -148,6 +162,8 @@ export function buildArea(area: AreaData, ground: GroundTextures): Group {
     root.add(skirtMesh(area, ground));
     const grass = grassMesh(area);
     if (grass) root.add(grass);
+    const decor = decorMesh(area);
+    if (decor) root.add(decor);
   }
   const water = waterMesh(area);
   if (water) root.add(water);

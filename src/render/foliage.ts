@@ -195,3 +195,33 @@ export function grassMaterial(): MeshStandardMaterial {
   shared = m;
   return m;
 }
+
+const PETAL_HEAD = `
+attribute vec3 aPetal;
+attribute float aMask;
+`;
+
+const PETAL_COLOR = `
+#include <color_vertex>
+vColor.rgb = mix( vColor.rgb, aPetal, aMask );
+`;
+
+let flowerShared: MeshStandardMaterial | null = null;
+
+export function flowerMaterial(): MeshStandardMaterial {
+  if (flowerShared) return flowerShared;
+  const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7, metalness: 0 });
+  m.name = 'flower';
+  m.userData.rim = false;
+  m.userData.shared = true;
+  m.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = `${VERTEX_HEAD}${PETAL_HEAD}${shader.vertexShader
+      .replace('#include <begin_vertex>', SWAY)
+      .replace('#include <color_vertex>', PETAL_COLOR)}`;
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', FRONT);
+  };
+  m.customProgramCacheKey = () => 'flower';
+  flowerShared = m;
+  return m;
+}

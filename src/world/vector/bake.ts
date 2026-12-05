@@ -1,5 +1,5 @@
 import { GROUND_LAYERS } from '../../config/ground';
-import { BRIDGE, HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
+import { BRIDGE, DECOR_TYPES, HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { bakeHeights, sampleAt, valueNoise, type Heightfield } from '../map/height';
 import { LEDGE_SCALE, flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData, type Rect } from '../map/logic';
 import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
@@ -431,6 +431,9 @@ export function bakeVector(input: unknown): BakeResult {
     for (const key of OBJECT_RULES[o.kind])
       if (o.props[key] === undefined || o.props[key] === '')
         issues.push(`objek #${String(o.id)} (${o.kind}) wajib punya properti "${key}"`);
+  for (const o of objects)
+    if (o.kind === 'decor' && !(DECOR_TYPES as readonly unknown[]).includes(o.props.type))
+      issues.push(`objek #${String(o.id)} (decor) jenis tidak dikenal: "${String(o.props.type)}"`);
   if (!objects.some((o) => o.kind === 'spawn')) issues.push('area wajib punya minimal satu objek spawn');
   issues.push(...riverIssues(area));
   if (only(area, 'hill').length > 0 && objects.some((o) => o.kind === 'hill'))

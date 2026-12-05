@@ -104,5 +104,17 @@ for (const [x, y, s] of [
   [38.5, 17.5, 1],
 ] as const)
   m.tree('tree', x + 0.5, y + 0.5, s);
+for (const [x, y, color] of [
+  [8.3, 12.2, 'merah_muda'],
+  [8.6, 12.8, 'merah_muda'],
+  [8.2, 13.4, 'putih'],
+  [8.7, 14, 'merah_muda'],
+  [10.7, 12.3, 'kuning'],
+  [10.4, 12.9, 'kuning'],
+  [10.8, 13.5, 'jingga'],
+  [10.5, 14.1, 'kuning'],
+] as const)
+  m.decor('flower', x, y, { color, scale: 1.3 });
+m.decor('rock', 36, 22.6, { scale: 1.4 }).decor('rock', 36.5, 23.4).decor('rock', 25.6, 21.2, { scale: 1.2 });
 
 export default m;

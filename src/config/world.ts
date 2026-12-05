@@ -93,6 +93,35 @@ export const GRASS = {
   part: { radius: 0.85, core: 0.25, push: 0.38, sink: 0.4 },
   far: 1e5,
 } as const;
+export const FLOWERS = {
+  step: 0.5,
+  density: 0.75,
+  minWeight: 0.4,
+  fieldMargin: 0.3,
+  height: [0.2, 0.36],
+  size: [1.1, 1.5],
+  patch: { size: 3.5, seed: 83, mix: 0.25 },
+  colors: { putih: '#fbf6ec', kuning: '#ffd24a', merah_muda: '#ff9cc2', ungu: '#b48cf0', jingga: '#ffad5c' },
+  stem: '#4f8a35',
+  center: '#f4b73a',
+  petals: 5,
+} as const;
+export const ROCKS = {
+  step: 0.9,
+  flat: 0.6,
+  cliff: 1.4,
+  reach: 0.9,
+  foot: 0.45,
+  meadow: 0.012,
+  size: { foot: [0.3, 0.7], meadow: [0.14, 0.3] },
+  squash: [0.5, 0.75],
+  sink: 0.25,
+  color: '#9c9a92',
+  tint: 0.12,
+  detail: 1,
+  bump: 0.18,
+} as const;
+export const DECOR_TYPES = ['flower', 'rock'] as const;
 export const SHADOW = { extent: 15, bias: -0.0015, normalBias: 0.02 } as const;
 export const ATLAS_INSET = 0.01;
 export const WORLD_CAMERA = {
@@ -233,6 +262,7 @@ export const OBJECT_RULES = {
   road: [],
   bus_stop: ['stopId'],
   prop: ['model'],
+  decor: ['type'],
 } as const satisfies Record<string, readonly string[]>;
 export const PROP_MODELS = [
   'farmhouse',
