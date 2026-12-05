@@ -121,7 +121,35 @@ export const ROCKS = {
   detail: 1,
   bump: 0.18,
 } as const;
-export const DECOR_TYPES = ['flower', 'rock'] as const;
+export const REEDS = {
+  step: 0.45,
+  density: 0.7,
+  dry: -0.16,
+  wet: 0.2,
+  search: 1.5,
+  band: 0.45,
+  patch: { size: 2.6, seed: 97, cut: 0.52 },
+  height: [0.55, 1],
+  size: [0.9, 1.3],
+  blades: 5,
+  cattails: 2,
+  color: { base: '#4d7a33', tip: '#a9c766', head: '#7a4a2a' },
+} as const;
+export const LILIES = {
+  step: 0.8,
+  density: 0.5,
+  depth: 0.22,
+  margin: 0.55,
+  calm: 0.5,
+  patch: { size: 3, seed: 59, cut: 0.25 },
+  size: [0.26, 0.42],
+  bloom: 0.3,
+  lift: 0.012,
+  segments: 14,
+  notch: 0.5,
+  color: { pad: '#4f9a3c', rim: '#7cc05a', petal: '#ffb3cf', center: '#ffd75a' },
+} as const;
+export const DECOR_TYPES = ['flower', 'rock', 'reed', 'lily'] as const;
 export const SHADOW = { extent: 15, bias: -0.0015, normalBias: 0.02 } as const;
 export const ATLAS_INSET = 0.01;
 export const WORLD_CAMERA = {

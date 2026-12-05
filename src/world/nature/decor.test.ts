@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { FLOWERS, ROCKS } from '../../config/world';
+import { FLOWERS, LILIES, REEDS, ROCKS } from '../../config/world';
 import type { AreaData, MapObject } from '../map/logic';
-import { FLOWER_COLORS, cliffFoot, decorBlocks, flowerColor, scatterFlowers, scatterRocks } from './decor';
+import { flowField } from '../water/flow';
+import {
+  FLOWER_COLORS,
+  cliffFoot,
+  decorBlocks,
+  flowerColor,
+  nearShore,
+  obstacle,
+  scatterFlowers,
+  scatterLilies,
+  scatterReeds,
+  scatterRocks,
+  waterDepth,
+} from './decor';
 import { heightfieldOf } from '../map/logic';
 
 const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: {} };
@@ -151,5 +164,73 @@ describe('decorBlocks', () => {
       ['0,0', 2],
       ['1,0', 1],
     ]);
+  });
+});
+describe('alang-alang & teratai', () => {
+  const inPond = (x: number, y: number) => x >= 6 && x < 16 && y >= 6 && y < 16;
+  const pond = (objects: MapObject[] = []) =>
+    area(
+      22,
+      22,
+      (x, y) => (inPond(x, y) ? 'water' : 'grass'),
+      () => 0,
+      objects,
+    );
+  const dense = { ...REEDS, density: 1, patch: { ...REEDS.patch, cut: 0 } };
+  const lush = { ...LILIES, density: 1, patch: { ...LILIES.patch, cut: 0 } };
+
+  it('peta petak: tepi air di sisi darat garis pantai, bukan di dalam kolam atau jauh di darat', () => {
+    const a = pond();
+    expect(nearShore(a, 5.8, 10)).toBe(true);
+    expect(nearShore(a, 6.2, 10)).toBe(false);
+    expect(nearShore(a, 11, 11)).toBe(false);
+    expect(nearShore(a, 2, 2)).toBe(false);
+    expect(waterDepth(a, 2, 2)).toBeNull();
+    expect(waterDepth(a, 11, 11)).toBeGreaterThan(0);
+  });
+
+  it('alang-alang hanya di pita tepi kolam sisi darat, deterministik, tinggi sesuai aturan', () => {
+    const a = pond();
+    const reeds = scatterReeds(a, free, dense);
+    expect(reeds.length).toBeGreaterThan(30);
+    expect(scatterReeds(a, free, dense)).toEqual(reeds);
+    const edge = (r: { x: number; z: number }) => Math.min(Math.abs(r.x - 6), Math.abs(r.x - 16), Math.abs(r.z - 6), Math.abs(r.z - 16));
+    expect(reeds.every((r) => edge(r) <= REEDS.band + 0.01 && !inPond(r.x, r.z))).toBe(true);
+    expect(reeds.every((r) => r.height >= REEDS.height[0] && r.height <= REEDS.height[1])).toBe(true);
+    expect(scatterReeds(a, (x) => x < 11, dense).every((r) => r.x >= 11)).toBe(true);
+  });
+
+  it('teratai hanya di air tenang yang cukup dalam, jauh dari tepi; air deras tanpa teratai', () => {
+    const a = pond();
+    const lilies = scatterLilies(a, free, lush);
+    expect(lilies.length).toBeGreaterThan(10);
+    expect(lilies.every((l) => inPond(l.x - LILIES.margin, l.z) && inPond(l.x + LILIES.margin, l.z))).toBe(true);
+    expect(lilies.every((l) => l.size >= LILIES.size[0] && l.size <= LILIES.size[1])).toBe(true);
+    expect(lilies.some((l) => l.bloom) && lilies.some((l) => !l.bloom)).toBe(true);
+    const field = flowField(a);
+    const rushing = { ...field, x: field.x.map(() => 1), z: field.z.map(() => 0) };
+    expect(scatterLilies(a, free, lush, rushing)).toEqual([]);
+  });
+
+  it('dipasang manual di mana saja; peta interior tanpa alang-alang & teratai', () => {
+    const a = pond([decor('reed', 2, 2, { scale: 1.5 }), decor('lily', 10, 10, { bloom: true })]);
+    expect(scatterReeds(a, free).find((r) => r.manual)).toMatchObject({ x: 2, z: 2, size: 1.5 });
+    expect(scatterLilies(a, free).find((l) => l.manual)).toMatchObject({ x: 10, z: 10, bloom: true });
+    const inside = area(
+      10,
+      10,
+      (x) => (x < 5 ? 'water' : 'grass'),
+      () => 0,
+      [],
+      { interior: true },
+    );
+    expect(scatterReeds(inside, free, dense)).toEqual([]);
+    expect(scatterLilies(inside, free, lush)).toEqual([]);
+  });
+
+  it('penghalang air hanya dari kotak tabrakan, bukan dari ubin air', () => {
+    const a = { collisions: [{ x: 1, y: 1, w: 2, h: 2 }] };
+    expect(obstacle(a, 2, 2)).toBe(true);
+    expect(obstacle(a, 5, 5)).toBe(false);
   });
 });

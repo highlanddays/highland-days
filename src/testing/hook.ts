@@ -18,7 +18,7 @@ import { profile } from '../render/look';
 import { softShading } from '../render/shading';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
-import type { Flower, Rock } from '../world/nature/decor';
+import type { Flower, Lily, Reed, Rock } from '../world/nature/decor';
 import type { TestApi } from './types';
 
 interface TestHookContext {
@@ -126,6 +126,9 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       const rocks = scene.getObjectByName('decor-rocks');
       const flowerItems = blocks.flatMap((b) => b.userData.items as Flower[]);
       const rockItems = rocks instanceof InstancedMesh ? (rocks.userData.items as Rock[]) : [];
+      const reedBlocks = (scene.getObjectByName('reeds')?.children ?? []).filter((n): n is InstancedMesh => n instanceof InstancedMesh);
+      const pads = scene.getObjectByName('lily-pads');
+      const blooms = scene.getObjectByName('lily-flowers');
       return {
         flowers: flowerItems.map(({ x, y, z, color, height, manual }) => ({ x, y, z, color, height, manual })),
         blocks: blocks.length,
@@ -135,6 +138,19 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         rocks: rockItems.map(({ x, y, z, size, foot, manual }) => ({ x, y, z, size, foot, manual })),
         rockMaterial: rocks instanceof InstancedMesh ? (rocks.material as Material).name : null,
         rockShadow: rocks instanceof InstancedMesh && rocks.castShadow,
+        reeds: reedBlocks.flatMap((b) => b.userData.items as Reed[]).map(({ x, y, z, height, manual }) => ({ x, y, z, height, manual })),
+        reedMaterial: (reedBlocks[0]?.material as Material | undefined)?.name ?? null,
+        reedsDrawn: reedBlocks.reduce((n, b) => n + b.count, 0),
+        lilies: (pads instanceof InstancedMesh ? (pads.userData.items as Lily[]) : []).map(({ x, y, z, size, bloom, manual }) => ({
+          x,
+          y,
+          z,
+          size,
+          bloom,
+          manual,
+        })),
+        blooms: blooms instanceof InstancedMesh ? blooms.count : 0,
+        lilyMaterial: pads instanceof InstancedMesh ? (pads.material as Material).name : null,
       };
     },
     beds: () => {

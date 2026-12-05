@@ -12,8 +12,8 @@ import {
 } from 'three';
 import { GRASS, OCCLUSION, WORLD_SKIRT } from '../config/world';
 import { clumpGeometry, grassMaterial } from '../render/foliage';
-import { flowerMeshes, rockMesh } from '../render/decor';
-import { scatterFlowers, scatterRocks } from './nature/decor';
+import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
+import { obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from './nature/decor';
 import { distanceKeep, grassBlocks, scatterGrass, visibleCount, type Actor, type GrassClump } from './nature/grass';
 import { mergeStatic } from '../render/merge';
 
@@ -131,11 +131,14 @@ export function decorMesh(area: AreaData): Group | null {
   const blocked = (x: number, z: number) => isBlocked(area, x, z);
   const flowers = flowerMeshes(scatterFlowers(area, blocked));
   const rocks = rockMesh(scatterRocks(area, blocked));
-  if (!flowers && !rocks) return null;
+  const solid = (x: number, z: number) => obstacle(area, x, z);
+  const reeds = reedMeshes(scatterReeds(area, solid));
+  const lilies = lilyMeshes(scatterLilies(area, solid));
+  const parts = [flowers, rocks, reeds, lilies].filter((p) => p !== null);
+  if (parts.length === 0) return null;
   const g = new Group();
   g.name = 'decor';
-  if (flowers) g.add(flowers);
-  if (rocks) g.add(rocks);
+  g.add(...parts);
   return g;
 }
 

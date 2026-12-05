@@ -61,7 +61,7 @@ export class VectorBuilder {
     return this.object('prop', x, y, { model, ...props });
   }
 
-  decor(type: 'flower' | 'rock', x: number, y: number, props: Props = {}): this {
+  decor(type: 'flower' | 'rock' | 'reed' | 'lily', x: number, y: number, props: Props = {}): this {
     return this.object('decor', x, y, { type, ...props });
   }
 

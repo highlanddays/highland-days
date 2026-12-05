@@ -76,6 +76,7 @@ export class WorldScene implements GameScene {
   private root: Group | null = null;
   private grass: Object3D | null = null;
   private flowers: Object3D | null = null;
+  private reeds: Object3D | null = null;
   private readonly maps = new Map<string, Promise<AreaData>>();
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
@@ -196,6 +197,7 @@ export class WorldScene implements GameScene {
     const focus = this.player ? { x: this.player.x, z: this.player.y } : null;
     setGrassDensity(this.grass, profile().grass, focus);
     setGrassDensity(this.flowers, profile().grass, focus);
+    setGrassDensity(this.reeds, profile().grass, focus);
     if (focus) setGrassActors([focus]);
     this.falls.update(time);
     for (const m of this.exitMarks) {
@@ -419,6 +421,7 @@ export class WorldScene implements GameScene {
     this.root.updateMatrixWorld(true);
     this.grass = this.root.getObjectByName('grass') ?? null;
     this.flowers = this.root.getObjectByName('flowers') ?? null;
+    this.reeds = this.root.getObjectByName('reeds') ?? null;
     this.occlusion.setCandidates(this.root.children.filter((n) => n.name.startsWith('prop:')));
     this.exitMarks = [];
     this.root.traverse((n) => {

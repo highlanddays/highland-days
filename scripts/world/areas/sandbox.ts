@@ -115,6 +115,12 @@ for (const [x, y, color] of [
   [10.5, 14.1, 'kuning'],
 ] as const)
   m.decor('flower', x, y, { color, scale: 1.3 });
+for (const [x, y] of [
+  [12.6, 15.2],
+  [13.2, 15.4],
+] as const)
+  m.decor('reed', x, y, { scale: 1.1 });
+m.decor('lily', 29.6, 21.4, { bloom: true, scale: 1.2 });
 m.decor('rock', 36, 22.6, { scale: 1.4 }).decor('rock', 36.5, 23.4).decor('rock', 25.6, 21.2, { scale: 1.2 });
 
 export default m;

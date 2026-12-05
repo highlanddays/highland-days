@@ -1,8 +1,10 @@
 import { GROUND_LAYERS } from '../../config/ground';
-import { FLOWERS, GRASS, ROCKS } from '../../config/world';
+import { FLOWERS, GRASS, LILIES, REEDS, ROCKS } from '../../config/world';
 import { heightAt, valueNoise, type Heightfield } from '../map/height';
 import { heightfieldOf, type AreaData } from '../map/logic';
 import { tileHash } from '../map/terrain';
+import { flowField, type FlowField } from '../water/flow';
+import { isWaterTile, waterSurface } from '../water/logic';
 import { clamp01, clearings, inRect, layerWeight, nearField, slopeAt, smoothstep, type GrassArea } from './grass';
 
 export type FlowerColor = keyof typeof FLOWERS.colors;
@@ -48,6 +50,30 @@ type Widen<T> = {
 
 export type FlowerRules = Widen<typeof FLOWERS>;
 export type RockRules = Widen<typeof ROCKS>;
+export type ReedRules = Widen<typeof REEDS>;
+export type LilyRules = Widen<typeof LILIES>;
+
+export interface Reed {
+  x: number;
+  y: number;
+  z: number;
+  turn: number;
+  height: number;
+  size: number;
+  phase: number;
+  rank: number;
+  manual: boolean;
+}
+
+export interface Lily {
+  x: number;
+  y: number;
+  z: number;
+  turn: number;
+  size: number;
+  bloom: boolean;
+  manual: boolean;
+}
 
 const FLOWERY = new Set<number>([GROUND_LAYERS.indexOf('grass_flowers')]);
 const FLOWERY_TERRAIN = new Set(['grass_flowers']);
@@ -188,4 +214,129 @@ export function decorBlocks<T extends { x: number; z: number }>(
     else map.set(key, [it]);
   }
   return [...map.entries()].map(([key, list]) => ({ key, items: list }));
+}
+
+const RING8 = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4), Math.sin((k * Math.PI) / 4)] as const);
+
+const wetAt = (area: DecorArea, x: number, z: number) => isWaterTile(area, Math.floor(x), Math.floor(z));
+
+export function waterLevelNear(area: DecorArea, x: number, z: number, search: number = REEDS.search): number | null {
+  if (wetAt(area, x, z)) return waterSurface(area, x, z);
+  for (const r of [search / 3, (search * 2) / 3, search])
+    for (const [cx, cz] of RING8) if (wetAt(area, x + cx * r, z + cz * r)) return waterSurface(area, x + cx * r, z + cz * r);
+  return null;
+}
+
+export function waterDepth(area: DecorArea, x: number, z: number, search: number = REEDS.search): number | null {
+  const level = waterLevelNear(area, x, z, search);
+  if (level === null) return null;
+  const depth = level - heightAt(heightfieldOf(area), x, z);
+  return wetAt(area, x, z) && !area.field ? Math.max(depth, 0.05) : depth;
+}
+
+const patchOn = (x: number, z: number, p: { size: number; seed: number; cut: number }) =>
+  valueNoise(x / p.size, z / p.size, p.seed) * 0.5 + 0.5 > p.cut;
+
+export const obstacle = (area: Pick<AreaData, 'collisions'>, x: number, z: number): boolean => area.collisions.some((r) => inRect(r, x, z));
+
+export function nearShore(
+  area: DecorArea,
+  x: number,
+  z: number,
+  rules: Pick<ReedRules, 'dry' | 'wet' | 'search' | 'band'> = REEDS,
+): boolean {
+  if (area.field) {
+    const depth = waterDepth(area, x, z, rules.search);
+    return depth !== null && depth >= rules.dry && depth <= rules.wet;
+  }
+  return !wetAt(area, x, z) && RING8.some(([cx, cz]) => wetAt(area, x + cx * rules.band, z + cz * rules.band));
+}
+
+export function scatterReeds(area: DecorArea, blocked: (x: number, z: number) => boolean, rules: ReedRules = REEDS): Reed[] {
+  if (area.settings.interior === true) return [];
+  const hf = heightfieldOf(area);
+  const clear = clearings(area, GRASS.clear);
+  const out: Reed[] = [];
+  const cols = Math.floor(area.width / rules.step);
+  const rows = Math.floor(area.height / rules.step);
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      if (tileHash(i, j, 101) >= rules.density) continue;
+      const x = (i + 0.15 + tileHash(i, j, 102) * 0.7) * rules.step;
+      const z = (j + 0.15 + tileHash(i, j, 103) * 0.7) * rules.step;
+      if (!patchOn(x, z, rules.patch) || !nearShore(area, x, z, rules)) continue;
+      if (nearField(area, x, z, 0.3) || clear.some((r) => inRect(r, x, z)) || blocked(x, z)) continue;
+      out.push({
+        x,
+        y: heightAt(hf, x, z),
+        z,
+        turn: tileHash(i, j, 104) * Math.PI * 2,
+        height: lerp(rules.height, tileHash(i, j, 105)),
+        size: lerp(rules.size, tileHash(i, j, 106)),
+        phase: tileHash(i, j, 107) * Math.PI * 2,
+        rank: tileHash(i, j, 108),
+        manual: false,
+      });
+    }
+  for (const { o, x, z } of manual(area, 'reed')) {
+    const k = scaleOf(o.props.scale);
+    out.push({
+      x,
+      y: heightAt(hf, x, z),
+      z,
+      turn: tileHash(Math.round(x * 8), Math.round(z * 8), 104) * Math.PI * 2,
+      height: lerp(rules.height, 0.6) * k,
+      size: k,
+      phase: tileHash(Math.round(x * 8), Math.round(z * 8), 107) * Math.PI * 2,
+      rank: 0,
+      manual: true,
+    });
+  }
+  return out;
+}
+
+export function scatterLilies(
+  area: DecorArea,
+  blocked: (x: number, z: number) => boolean,
+  rules: LilyRules = LILIES,
+  field: FlowField = flowField(area),
+): Lily[] {
+  if (area.settings.interior === true) return [];
+  const clear = clearings(area, GRASS.clear);
+  const still = (x: number, z: number) => {
+    const i = Math.floor(z) * area.width + Math.floor(x);
+    return Math.hypot(field.x[i] ?? 0, field.z[i] ?? 0) < rules.calm;
+  };
+  const out: Lily[] = [];
+  const cols = Math.floor(area.width / rules.step);
+  const rows = Math.floor(area.height / rules.step);
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++) {
+      if (tileHash(i, j, 111) >= rules.density) continue;
+      const x = (i + 0.2 + tileHash(i, j, 112) * 0.6) * rules.step;
+      const z = (j + 0.2 + tileHash(i, j, 113) * 0.6) * rules.step;
+      if (!wetAt(area, x, z) || !still(x, z) || !patchOn(x, z, rules.patch)) continue;
+      if (RING8.some(([cx, cz]) => !wetAt(area, x + cx * rules.margin, z + cz * rules.margin))) continue;
+      if ((waterDepth(area, x, z) ?? 0) < rules.depth || clear.some((r) => inRect(r, x, z)) || blocked(x, z)) continue;
+      out.push({
+        x,
+        y: waterSurface(area, x, z) + rules.lift,
+        z,
+        turn: tileHash(i, j, 114) * Math.PI * 2,
+        size: lerp(rules.size, tileHash(i, j, 115)),
+        bloom: tileHash(i, j, 116) < rules.bloom,
+        manual: false,
+      });
+    }
+  for (const { o, x, z } of manual(area, 'lily'))
+    out.push({
+      x,
+      y: waterSurface(area, x, z) + rules.lift,
+      z,
+      turn: tileHash(Math.round(x * 8), Math.round(z * 8), 114) * Math.PI * 2,
+      size: lerp(rules.size, 0.6) * scaleOf(o.props.scale),
+      bloom: o.props.bloom === true,
+      manual: true,
+    });
+  return out;
 }

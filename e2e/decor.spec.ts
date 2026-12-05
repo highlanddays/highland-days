@@ -38,11 +38,61 @@ test('hiasan darat sandbox: bunga 3D beraneka warna di zona bunga, batu di kaki 
   expect(d?.rockShadow).toBe(true);
 });
 
+test('hiasan air: alang-alang di tepi air, teratai di air tenang, manual terpasang, ikut kualitas', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox');
+    window.__BB__?.manualTime(true);
+    await window.__BB__?.setGraphics({ tier: 'high' });
+  });
+  await step(page, 0.1);
+  const d = await decor(page);
+  const reeds = d?.reeds ?? [];
+  const lilies = d?.lilies ?? [];
+  expect(reeds.filter((r) => !r.manual).length).toBeGreaterThan(60);
+  expect(reeds.filter((r) => r.manual)).toHaveLength(2);
+  expect(lilies.filter((l) => !l.manual).length).toBeGreaterThanOrEqual(5);
+  expect(lilies.filter((l) => l.manual && l.bloom)).toHaveLength(1);
+  expect(d?.blooms).toBeGreaterThan(1);
+  expect(d?.blooms).toBeLessThan(lilies.length);
+  expect(d?.reedMaterial).toBe('grass');
+  expect(d?.lilyMaterial).toBe('lily');
+  const water = await page.evaluate(
+    (list) =>
+      list.map(([x, z]) => {
+        const w = window.__BB__?.waterSurface(x, z);
+        return { depth: w?.depth ?? null, flow: Math.hypot(w?.flow.x ?? 0, w?.flow.z ?? 0) };
+      }),
+    lilies.filter((l) => !l.manual).map((l) => [l.x, l.z] as const),
+  );
+  expect(water.every((w) => w.depth !== null && w.depth > 0.15 && w.flow < 0.8)).toBe(true);
+  expect(water.reduce((s, w) => s + w.flow, 0) / water.length).toBeLessThan(0.45);
+  const ground = await page.evaluate(
+    (list) => list.map(([x, z]) => window.__BB__?.ground(x, z) ?? 0),
+    reeds.slice(0, 20).map((r) => [r.x, r.z] as const),
+  );
+  reeds.slice(0, 20).forEach((r, i) => {
+    expect(Math.abs(r.y - (ground[i] ?? 0))).toBeLessThan(0.05);
+  });
+  const high = d?.reedsDrawn ?? 0;
+  await page.evaluate(() => window.__BB__?.setGraphics({ tier: 'low' }));
+  await step(page, 0.1);
+  const low = (await decor(page))?.reedsDrawn ?? 0;
+  expect(low).toBeGreaterThan(0);
+  expect(low).toBeLessThan(high);
+
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
+  const park = await decor(page);
+  expect(park?.reeds.length).toBeGreaterThan(10);
+  expect(park?.lilies.length).toBeGreaterThanOrEqual(1);
+});
+
 test('interior tanpa hiasan alam', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('kos_a'));
   const d = await decor(page);
   expect(d?.flowers).toEqual([]);
   expect(d?.rocks).toEqual([]);
+  expect(d?.reeds).toEqual([]);
+  expect(d?.lilies).toEqual([]);
 });
 
 test('kerapatan bunga ikut tingkat kualitas seperti rumput', async ({ game: { page } }) => {
@@ -60,19 +110,21 @@ test('kerapatan bunga ikut tingkat kualitas seperti rumput', async ({ game: { pa
   expect(low).toBeLessThan(high * 0.6);
 });
 
-for (const [name, x, y, zoom] of [
-  ['hiasan-bunga-rumah', 9.5, 12.5, 0.55],
-  ['hiasan-batu-tebing', 9, 21.5, 0.8],
+for (const [name, area, x, y, zoom] of [
+  ['hiasan-bunga-rumah', 'sandbox', 9.5, 12.5, 0.55],
+  ['hiasan-batu-tebing', 'sandbox', 9, 21.5, 0.8],
+  ['hiasan-teratai-kolam', 'sandbox', 31, 19, 0.9],
+  ['hiasan-kolam-taman', 'buahbatu', 39, 28, 1.2],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     await page.evaluate(
-      async ([px, py, z]) => {
-        await window.__BB__?.enterArea('sandbox');
+      async ([a, px, py, z]) => {
+        await window.__BB__?.enterArea(a);
         window.__BB__?.placePlayer(px, py, 's');
         window.__BB__?.setCamera({ yaw: 0, zoom: z });
         window.__BB__?.freeze(true);
       },
-      [x, y, zoom] as const,
+      [area, x, y, zoom] as const,
     );
     await expect(page).toHaveScreenshot(`${name}.png`);
   });

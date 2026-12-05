@@ -94,6 +94,12 @@ export interface TestApi {
     rocks: { x: number; y: number; z: number; size: number; foot: boolean; manual: boolean }[];
     rockMaterial: string | null;
     rockShadow: boolean;
+    reeds: { x: number; y: number; z: number; height: number; manual: boolean }[];
+    reedMaterial: string | null;
+    reedsDrawn: number;
+    lilies: { x: number; y: number; z: number; size: number; bloom: boolean; manual: boolean }[];
+    blooms: number;
+    lilyMaterial: string | null;
   };
   beds(): {
     material: string;
