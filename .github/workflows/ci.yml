@@ -19,18 +19,19 @@ env:
 
 jobs:
   reuse:
-    name: Pakai ulang CI hijau (commit identik)
+    name: Pakai ulang CI hijau (kode identik)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       actions: read
       contents: read
     outputs:
       green: ${{ steps.reuse.outputs.green }}
+      light: ${{ steps.reuse.outputs.light }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 25
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -65,7 +66,7 @@ jobs:
   e2e:
     name: E2E bagian ${{ matrix.shard }}/${{ strategy.job-total }}
     needs: reuse
-    if: needs.reuse.outputs.green != 'true'
+    if: needs.reuse.outputs.green != 'true' && needs.reuse.outputs.light != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -172,15 +173,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Semua cek & semua bagian E2E wajib hijau (di run ini, atau di run commit identik)
+      - name: Semua cek & semua bagian E2E wajib hijau (di run ini, atau E2E di run hijau penuh leluhur yang kodenya identik)
         env:
           REUSE: ${{ needs.reuse.outputs.green }}
+          LIGHT: ${{ needs.reuse.outputs.light }}
           CHECKS: ${{ needs.checks.result }}
           E2E: ${{ needs.e2e.result }}
           RECHECK: ${{ needs.recheck.result }}
         run: |
-          echo "reuse=$REUSE checks=$CHECKS e2e=$E2E recheck=$RECHECK"
+          echo "reuse=$REUSE light=$LIGHT checks=$CHECKS e2e=$E2E recheck=$RECHECK"
           [ "$REUSE" = true ] && exit 0
+          [ "$LIGHT" = true ] && { [ "$CHECKS" = success ]; exit; }
           [ "$CHECKS" = success ] && [ "$E2E" = success ] && { [ "$RECHECK" = success ] || [ "$RECHECK" = skipped ]; }
 
   deploy:

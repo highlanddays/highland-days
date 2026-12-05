@@ -2,8 +2,11 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { SNAPSHOT_DIR, greenRuns, snapshotOnlyReuse, type Run } from '../lib/ci.ts';
+import { SNAPSHOT_DIR, greenRuns, reuseVerdict, type Run } from '../lib/ci.ts';
 import { ROOT, errorMessage, isMain, sh } from '../lib/proc.ts';
+
+const ANCESTORS = 20;
+const DOWNLOAD_MS = 600_000;
 
 const hash = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 
@@ -42,7 +45,7 @@ async function recentRuns(repo: string): Promise<Run[]> {
 
 function generatedBy(run: number): Map<string, string> {
   const dir = mkdtempSync(join(tmpdir(), 'snapshots-'));
-  const r = sh('gh', ['run', 'download', String(run), '-p', 'snapshots-linux-*', '-D', dir]);
+  const r = sh('gh', ['run', 'download', String(run), '-p', 'snapshots-linux-*', '-D', dir], { timeout: DOWNLOAD_MS });
   const files = new Map<string, string>();
   if (!r.ok) return files;
   for (const artifact of readdirSync(dir))
@@ -62,17 +65,19 @@ async function main(): Promise<void> {
     summary(`### ♻️ Commit ${sha.slice(0, 7)} sudah hijau penuh di ${same[0].html_url} → cek & E2E tidak diulang`);
     return;
   }
-  const parent = sh('git', ['rev-parse', `${sha}^`]);
-  if (parent.ok) {
-    const before = greenRuns(runs, parent.out, self);
-    const changed = git(['diff', '--name-only', parent.out, sha]).split('\n').filter(Boolean);
-    for (const run of before) {
-      const committed = new Map(changed.filter((path) => existsSync(join(ROOT, path))).map((path) => [path, hash(join(ROOT, path))]));
-      const verdict = snapshotOnlyReuse(changed, committed, generatedBy(run.id));
+  const ancestors = sh('git', ['rev-list', `--max-count=${String(ANCESTORS)}`, `${sha}^`]);
+  const base = (ancestors.ok ? ancestors.out.split('\n').filter(Boolean) : []).find((commit) => greenRuns(runs, commit, self).length > 0);
+  if (base) {
+    const changed = git(['diff', '--name-only', base, sha]).split('\n').filter(Boolean);
+    const committed = new Map(changed.filter((path) => existsSync(join(ROOT, path))).map((path) => [path, hash(join(ROOT, path))]));
+    for (const run of greenRuns(runs, base, self)) {
+      const verdict = reuseVerdict(changed, committed, generatedBy(run.id));
       if (verdict.ok) {
-        output('green', 'true');
+        output(verdict.mode === 'skip' ? 'green' : 'light', 'true');
         summary(
-          `### ♻️ Commit ini hanya menambah snapshot Linux yang dibuat & dicek ulang oleh ${run.html_url} (isi identik) → cek & E2E tidak diulang`,
+          verdict.mode === 'skip'
+            ? `### ♻️ Sejak ${base.slice(0, 7)} (hijau penuh di ${run.html_url}) hanya ada snapshot Linux hasil run itu (isi identik) → cek & E2E tidak diulang`
+            : `### 🪶 Sejak ${base.slice(0, 7)} (hijau penuh di ${run.html_url}) hanya ada dokumen / snapshot hasil run itu → kode identik: cek dijalankan, E2E tidak diulang`,
         );
         return;
       }

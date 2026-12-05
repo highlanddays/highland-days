@@ -9,7 +9,8 @@ import {
   planShards,
   parseSnapshot,
   recheckPlan,
-  snapshotOnlyReuse,
+  isInert,
+  reuseVerdict,
   staleLinux,
   timedTests,
   visualPlan,
@@ -67,41 +68,54 @@ describe('recheckPlan', () => {
   });
 });
 
-describe('snapshotOnlyReuse', () => {
+describe('isInert', () => {
+  it('dokumen & snapshot lokal non-Linux tidak memengaruhi build maupun E2E CI', () => {
+    expect(isInert('TODO.md')).toBe(true);
+    expect(isInert('CHANGELOG.md')).toBe(true);
+    expect(isInert('docs/51-otomasi-akun-env.md')).toBe(true);
+    expect(isInert(shot('river.spec.ts', 'a', 'desktop', 'win32-desktop-e77p9fv'))).toBe(true);
+    expect(isInert(shot('river.spec.ts', 'a', 'desktop', 'darwin'))).toBe(true);
+  });
+  it('kode, data, aset, konfigurasi, snapshot Linux & .md di dalam game/tes bukan dokumen biasa', () => {
+    for (const path of [
+      'src/main.ts',
+      'src/content/personal/surat.md',
+      'public/assets/world/sandbox.json',
+      'e2e/notes.md',
+      '.github/workflows/ci.yml',
+      'package.json',
+      'TODO.md.ts',
+      shot('river.spec.ts', 'a', 'desktop', 'linux'),
+    ])
+      expect(isInert(path)).toBe(false);
+  });
+});
+
+describe('reuseVerdict', () => {
   const a = shot('river.spec.ts', 'a', 'desktop', 'linux');
   const b = shot('river.spec.ts', 'b', 'desktop', 'linux');
+  const win = shot('river.spec.ts', 'a', 'desktop', 'win32-pc');
   const map = (entries: [string, string][]) => new Map(entries);
-  it('commit yang isinya persis snapshot Linux hasil CI hijau → boleh dipakai ulang', () => {
-    expect(
-      snapshotOnlyReuse(
-        [a, b],
-        map([
-          [a, '1'],
-          [b, '2'],
-        ]),
-        map([
-          [a, '1'],
-          [b, '2'],
-        ]),
-      ),
-    ).toEqual({ ok: true });
+  const both = map([
+    [a, '1'],
+    [b, '2'],
+  ]);
+  it('sejak CI hijau leluhur hanya ada snapshot Linux hasil CI itu → dipakai ulang penuh', () => {
+    expect(reuseVerdict([a, b], both, both)).toEqual({ ok: true, mode: 'skip' });
+  });
+  it('snapshot hasil CI + tanda selesai / dokumen / snapshot lokal → ringan (cek jalan, E2E tidak diulang)', () => {
+    expect(reuseVerdict([a, b, 'TODO.md', 'CHANGELOG.md', win], both, both)).toEqual({ ok: true, mode: 'light' });
+    expect(reuseVerdict(['TODO.md', 'docs/04-keputusan.md'], map([]), map([]))).toEqual({ ok: true, mode: 'light' });
+    expect(reuseVerdict([win], map([]), map([]))).toEqual({ ok: true, mode: 'light' });
   });
   it('ada file lain, isi berbeda, snapshot dihapus, atau hasil CI belum lengkap di-commit → CI lengkap', () => {
-    expect(snapshotOnlyReuse([a, 'src/main.ts'], map([[a, '1']]), map([[a, '1']])).ok).toBe(false);
-    expect(snapshotOnlyReuse([a], map([[a, '9']]), map([[a, '1']])).ok).toBe(false);
-    expect(snapshotOnlyReuse([a], map([]), map([[a, '1']])).ok).toBe(false);
-    expect(
-      snapshotOnlyReuse(
-        [a],
-        map([[a, '1']]),
-        map([
-          [a, '1'],
-          [b, '2'],
-        ]),
-      ).ok,
-    ).toBe(false);
-    expect(snapshotOnlyReuse([], map([]), map([])).ok).toBe(false);
-    expect(snapshotOnlyReuse([shot('river.spec.ts', 'a', 'desktop', 'win32')], map([]), map([])).ok).toBe(false);
+    expect(reuseVerdict([a, 'src/main.ts'], map([[a, '1']]), map([[a, '1']])).ok).toBe(false);
+    expect(reuseVerdict(['TODO.md', 'src/config/world.ts'], map([]), map([])).ok).toBe(false);
+    expect(reuseVerdict([a], map([[a, '9']]), map([[a, '1']])).ok).toBe(false);
+    expect(reuseVerdict([a], map([]), map([[a, '1']])).ok).toBe(false);
+    expect(reuseVerdict([a], map([[a, '1']]), both).ok).toBe(false);
+    expect(reuseVerdict(['TODO.md'], map([]), map([[a, '1']])).ok).toBe(false);
+    expect(reuseVerdict([], map([]), map([])).ok).toBe(false);
   });
 });
 

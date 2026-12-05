@@ -89,24 +89,31 @@ export function recheckPlan(generated: readonly string[]): RecheckPlan {
   };
 }
 
-export type Reuse = { ok: true } | { ok: false; reason: string };
+export const isInert = (path: string): boolean => {
+  const file = path.replaceAll('\\', '/');
+  const shot = parseSnapshot(file);
+  if (shot) return shot.platform !== 'linux';
+  return file.endsWith('.md') && !/^(src|public|e2e)\//.test(file);
+};
 
-export function snapshotOnlyReuse(
+export type Reuse = { ok: true; mode: 'skip' | 'light' } | { ok: false; reason: string };
+
+export function reuseVerdict(
   changed: readonly string[],
   committed: ReadonlyMap<string, string>,
   generated: ReadonlyMap<string, string>,
 ): Reuse {
   if (changed.length === 0) return { ok: false, reason: 'tidak ada perubahan' };
-  const other = changed.find((path) => !isLinuxSnapshot(path));
-  if (other) return { ok: false, reason: `bukan snapshot Linux: ${other}` };
-  for (const path of changed) {
+  const other = changed.find((path) => !isLinuxSnapshot(path) && !isInert(path));
+  if (other) return { ok: false, reason: `bukan snapshot Linux atau dokumen: ${other}` };
+  for (const path of changed.filter(isLinuxSnapshot)) {
     const mine = committed.get(path);
     if (mine === undefined) return { ok: false, reason: `snapshot dihapus: ${path}` };
     if (generated.get(path) !== mine) return { ok: false, reason: `beda dengan hasil CI: ${path}` };
   }
   const missing = [...generated.keys()].find((path) => !changed.includes(path));
   if (missing) return { ok: false, reason: `hasil CI belum di-commit: ${missing}` };
-  return { ok: true };
+  return { ok: true, mode: changed.every(isLinuxSnapshot) ? 'skip' : 'light' };
 }
 
 export type Affected = { all: true; reason: string } | { all: false; specs: string[] };
