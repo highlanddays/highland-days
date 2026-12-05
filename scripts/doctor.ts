@@ -7,7 +7,7 @@ import { ROOT, isMain, sh } from './lib/proc.ts';
 import { exitCode, formatReport, gate, type CheckResult, type Status } from './lib/report.ts';
 import { currentTask, isRequiredNow } from './lib/tasks.ts';
 import { GITHUB_ACCOUNT, VERCEL_CONFIG_DIR, findSupabase, findVercel, githubScopes, projectEnv, tryGithubToken } from './platform.ts';
-import { GITLEAKS_VERSION, installedGitleaksVersion } from './tools.ts';
+import { GITLEAKS_VERSION, LIBKTX_VERSION, installedGitleaksVersion, installedLibktxVersion } from './tools.ts';
 
 type Now = string | undefined;
 const VERCEL_TOKENS = 'https://vercel.com/account/settings/tokens';
@@ -50,6 +50,7 @@ function checkTools(now: Now): CheckResult[] {
         .pop() ?? '')
     : '';
   const gitleaks = installedGitleaksVersion();
+  const libktx = installedLibktxVersion();
   return [
     it(
       'Node.js',
@@ -69,6 +70,12 @@ function checkTools(now: Now): CheckResult[] {
       'gitleaks (pre-commit)',
       gitleaks === GITLEAKS_VERSION ? 'ok' : 'fail',
       gitleaks ? `v${gitleaks}` : 'belum terpasang',
+      'npm run tools',
+    ),
+    it(
+      'libktx (encoder KTX2, npm run textures)',
+      libktx === LIBKTX_VERSION ? 'ok' : 'warn',
+      libktx ? `v${libktx}` : 'belum terpasang',
       'npm run tools',
     ),
     it(

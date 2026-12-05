@@ -4,7 +4,7 @@ import { mask, parseEnv, upsertEnv } from '../scripts/lib/env.ts';
 import { envsToSync, isProjectHelperList, nodeMajor } from '../scripts/setup.ts';
 import { exitCode, formatReport, gate } from '../scripts/lib/report.ts';
 import { compareTasks, currentTask, isRequiredNow, parseTaskId } from '../scripts/lib/tasks.ts';
-import { gitleaksAsset, parseChecksums } from '../scripts/tools.ts';
+import { gitleaksAsset, libktxAsset, parseChecksums, parseSha1 } from '../scripts/tools.ts';
 import { prunable, type Deployment } from '../scripts/vercel-prune.ts';
 
 describe('parseEnv', () => {
@@ -181,6 +181,20 @@ describe('tools (gitleaks)', () => {
       'file.zip': hash,
       'other.tar.gz': 'b'.repeat(64),
     });
+  });
+});
+
+describe('tools (libktx, encoder KTX2)', () => {
+  it('nama arsip web libktx resmi KTX-Software', () => {
+    expect(libktxAsset('4.4.2')).toBe('KTX-Software-4.4.2-Web-libktx.zip');
+  });
+  it('parseSha1 membaca file .sha1 rilis (hash + nama file) & menolak isi lain', () => {
+    const hash = '5586995870b1e7a6f3947f87e47d0d8c9b22269c';
+    expect(
+      parseSha1(`${hash.toUpperCase()}  KTX-Software-4.4.2-Web-libktx.zip
+`),
+    ).toBe(hash);
+    expect(parseSha1('bukan hash')).toBeNull();
   });
 });
 

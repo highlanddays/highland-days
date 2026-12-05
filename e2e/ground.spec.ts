@@ -7,7 +7,7 @@ test('tanah memakai material PBR baru dengan semua lapisan tekstur (UV dunia, pe
   }
 });
 
-test('tekstur tanah diminta dengan versi (?v=) & format WebP', async ({ game: { page } }) => {
+test('tekstur tanah diminta dengan versi (?v=) & format KTX2', async ({ game: { page } }) => {
   const urls: string[] = [];
   page.on('request', (r) => {
     if (r.url().includes('/textures/ground/')) urls.push(r.url());
@@ -17,7 +17,7 @@ test('tekstur tanah diminta dengan versi (?v=) & format WebP', async ({ game: { 
   await page.evaluate(() => window.__BB__?.ready());
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
   expect(urls.length).toBeGreaterThanOrEqual(3);
-  for (const u of urls) expect(u).toMatch(/\.webp\?v=/);
+  for (const u of urls) expect(u).toMatch(/\.ktx2\?v=/);
 });
 
 test('bangunan, jalan & pinggiran peta memakai material permukaan PBR (normal & roughness map)', async ({ game: { page } }) => {

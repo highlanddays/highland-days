@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { AUDIO } from '../../config/audio';
 import { DOWNLOAD } from '../../config/download';
-import { formatMb, missing, planDownload, progressOf, retryDelay, stale, totalBytes, type Asset } from './logic';
+import { GRAPHICS, TIERS } from '../../config/graphics';
+import {
+  forTextureSize,
+  formatMb,
+  missing,
+  planDownload,
+  progressOf,
+  retryDelay,
+  sizedChoice,
+  stale,
+  totalBytes,
+  type Asset,
+} from './logic';
 
 const MB = 1024 * 1024;
 const FORMATS = AUDIO.formats.map((f) => f.ext);
@@ -28,13 +40,50 @@ describe('planDownload', () => {
     expect([...plan.core, ...plan.later].filter(([p]) => p.startsWith('audio/')).every(([p]) => p.endsWith('.m4a'))).toBe(true);
   });
 
-  it('aset inti nyata muat di anggaran unduhan HP rendah', () => {
+  it.each(TIERS)('aset inti nyata tingkat %s muat di anggaran unduhan ADR-039', (tier) => {
     for (const format of FORMATS) {
-      const plan = planDownload(__ASSET_MANIFEST__, format, FORMATS, DOWNLOAD.later);
+      const plan = planDownload(__ASSET_MANIFEST__, format, FORMATS, DOWNLOAD.later, GRAPHICS.tiers[tier].texture);
       expect(plan.core.length).toBeGreaterThan(0);
-      expect(totalBytes(plan.core) / MB).toBeLessThanOrEqual(DOWNLOAD.budgetMb.low);
+      expect(totalBytes(plan.core) / MB).toBeLessThanOrEqual(DOWNLOAD.budgetMb[tier]);
       expect(plan.core.some(([p]) => p.startsWith('licenses/') || p.endsWith('.gitkeep'))).toBe(false);
+      const ktx = plan.core.filter(([p]) => p.endsWith('.ktx2')).map(([p]) => p.replace(/-\d+\.ktx2$/, ''));
+      expect(new Set(ktx).size).toBe(ktx.length);
     }
+  });
+});
+
+describe('ukuran tekstur per tingkat kualitas', () => {
+  const sized: Asset[] = [
+    ['textures/a/albedo-512.ktx2', 1, 'a'],
+    ['textures/a/albedo-1024.ktx2', 4, 'b'],
+    ['textures/b/normal-512.ktx2', 2, 'c'],
+    ['models/tree.glb', 40, 'g'],
+  ];
+
+  it('pilih ukuran terbesar yang tidak melebihi batas; kalau tidak ada, yang terkecil', () => {
+    const paths = sized.map(([p]) => p);
+    expect(sizedChoice(paths, 2048)).toEqual(
+      new Map([
+        ['textures/a/albedo', 1024],
+        ['textures/b/normal', 512],
+      ]),
+    );
+    expect(sizedChoice(paths, 512).get('textures/a/albedo')).toBe(512);
+    expect(sizedChoice(paths, 256).get('textures/a/albedo')).toBe(512);
+  });
+
+  it('rencana unduhan hanya membawa satu ukuran per tekstur, file lain tetap', () => {
+    expect(forTextureSize(sized, 512).map(([p]) => p)).toEqual([
+      'textures/a/albedo-512.ktx2',
+      'textures/b/normal-512.ktx2',
+      'models/tree.glb',
+    ]);
+    expect(forTextureSize(sized, 1024).map(([p]) => p)).toEqual([
+      'textures/a/albedo-1024.ktx2',
+      'textures/b/normal-512.ktx2',
+      'models/tree.glb',
+    ]);
+    expect(planDownload(sized, 'ogg', FORMATS, DOWNLOAD.later).core).toHaveLength(3);
   });
 });
 

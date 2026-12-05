@@ -14,13 +14,43 @@ const MB = 1024 * 1024;
 
 const extension = (path: string) => path.slice(path.lastIndexOf('.') + 1);
 
+const SIZED = /^(.*)-(\d+)\.ktx2$/;
+
+export function sizedChoice(paths: readonly string[], limit: number): Map<string, number> {
+  const sizes = new Map<string, number[]>();
+  for (const path of paths) {
+    const m = SIZED.exec(path);
+    if (m?.[1] && m[2]) sizes.set(m[1], [...(sizes.get(m[1]) ?? []), Number(m[2])]);
+  }
+  const out = new Map<string, number>();
+  for (const [base, list] of sizes) {
+    const fit = list.filter((s) => s <= limit);
+    out.set(base, fit.length > 0 ? Math.max(...fit) : Math.min(...list));
+  }
+  return out;
+}
+
+export function forTextureSize(manifest: readonly Asset[], limit: number): Asset[] {
+  const chosen = sizedChoice(
+    manifest.map(([path]) => path),
+    limit,
+  );
+  return manifest.filter(([path]) => {
+    const m = SIZED.exec(path);
+    return !m?.[1] || chosen.get(m[1]) === Number(m[2]);
+  });
+}
+
 export function planDownload(
   manifest: readonly Asset[],
   format: string,
   formats: readonly string[],
   later: readonly RegExp[],
+  textureLimit = Infinity,
 ): DownloadPlan {
-  const used = manifest.filter(([path]) => !path.startsWith('audio/') || !formats.includes(extension(path)) || extension(path) === format);
+  const used = forTextureSize(manifest, textureLimit).filter(
+    ([path]) => !path.startsWith('audio/') || !formats.includes(extension(path)) || extension(path) === format,
+  );
   const deferred = (path: string) => later.some((re) => re.test(path));
   return { core: used.filter(([path]) => !deferred(path)), later: used.filter(([path]) => deferred(path)) };
 }

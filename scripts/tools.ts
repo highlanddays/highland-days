@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { installHooks } from './hooks.ts';
@@ -79,12 +79,57 @@ export async function installGitleaks({ log = console.log } = {}): Promise<void>
   log(`✅ gitleaks ${installedGitleaksVersion() ?? '?'} terpasang di .tools/gitleaks`);
 }
 
+export const LIBKTX_VERSION = '4.4.2';
+export const libktxAsset = (version: string): string => `KTX-Software-${version}-Web-libktx.zip`;
+export const libktxDir = (): string => join(TOOLS_DIR, 'libktx');
+const LIBKTX_FILES = ['libktx.js', 'libktx.wasm'];
+const LIBKTX_STAMP = 'VERSION';
+
+export function parseSha1(text: string): string | null {
+  return /^([a-f0-9]{40})\b/i.exec(text.trim())?.[1]?.toLowerCase() ?? null;
+}
+
+export function installedLibktxVersion(): string | null {
+  const ready = [...LIBKTX_FILES, LIBKTX_STAMP].every((f) => existsSync(join(libktxDir(), f)));
+  return ready ? readFileSync(join(libktxDir(), LIBKTX_STAMP), 'utf8').trim() : null;
+}
+
+export async function installLibktx({ log = console.log } = {}): Promise<void> {
+  if (installedLibktxVersion() === LIBKTX_VERSION) {
+    log(`✅ libktx ${LIBKTX_VERSION} sudah terpasang (.tools/libktx)`);
+    return;
+  }
+  const asset = libktxAsset(LIBKTX_VERSION);
+  const url = `https://github.com/KhronosGroup/KTX-Software/releases/download/v${LIBKTX_VERSION}/${asset}`;
+  const work = mkdtempSync(join(tmpdir(), 'bb-libktx-'));
+  try {
+    log(`⬇️  Mengunduh ${asset} …`);
+    const [archive, sum] = await Promise.all([download(url), download(`${url}.sha1`)]);
+    const expected = parseSha1(sum.toString('utf8'));
+    const actual = createHash('sha1').update(archive).digest('hex');
+    if (expected !== actual) throw new Error(`Checksum ${asset} TIDAK cocok (harap ${expected ?? '?'}, dapat ${actual}). Dibatalkan.`);
+    log(`🔐 Checksum SHA-1 resmi cocok (${actual.slice(0, 12)}…)`);
+    writeFileSync(join(work, asset), archive);
+    mkdirSync(join(work, 'out'));
+    extract(join(work, asset), join(work, 'out'));
+    rmSync(libktxDir(), { recursive: true, force: true });
+    mkdirSync(libktxDir(), { recursive: true });
+    for (const file of LIBKTX_FILES) copyFileSync(join(work, 'out', file), join(libktxDir(), file));
+    writeFileSync(join(libktxDir(), LIBKTX_STAMP), LIBKTX_VERSION);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  log(`✅ libktx ${LIBKTX_VERSION} terpasang di .tools/libktx (encoder KTX2 untuk npm run textures)`);
+}
+
 if (isMain(import.meta.url)) {
-  installGitleaks().then(
-    () => installHooks(),
-    (error: unknown) => {
-      console.error(`❌ ${errorMessage(error)}`);
-      process.exit(1);
-    },
-  );
+  installGitleaks()
+    .then(() => installLibktx())
+    .then(
+      () => installHooks(),
+      (error: unknown) => {
+        console.error(`❌ ${errorMessage(error)}`);
+        process.exit(1);
+      },
+    );
 }

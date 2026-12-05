@@ -11,3 +11,4 @@ src/content/personal/
 .vercel/
 .vercel-cli/
 *.md
+.tools/

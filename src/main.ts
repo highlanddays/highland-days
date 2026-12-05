@@ -13,6 +13,7 @@ import { GraphicsRuntime } from './render/setup';
 import { connectAudio, connectGraphics } from './ui/graphicsBridge';
 import { AudioRuntime } from './systems/audio/runtime';
 import { uiStore } from './ui/uiState';
+import { setupKtx2 } from './render/ktx2';
 
 const graphics = new GraphicsRuntime();
 const createdAt = new Date().toISOString();
@@ -34,6 +35,7 @@ world.notify = (key) => {
 };
 if (debugRequested(location.search, __DEBUG_ALLOWED__)) world.enableDebug();
 const engine = new Engine(gameRoot, scenes, currentView(), input);
+setupKtx2(engine.renderer);
 if (graphics.hour !== null) world.setHour(graphics.hour);
 installViewScaling(engine);
 graphics.attach(engine, [world.environment, title.environment]);

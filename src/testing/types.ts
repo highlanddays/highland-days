@@ -99,6 +99,12 @@ export interface TestApi {
     receiveShadow: boolean;
   } | null;
   surfaces(): { ready: boolean; pbr: number };
+  textures(): Promise<{
+    ground: { size: number; layers: number; levels: number; compressed: boolean };
+    surfaces: { ready: boolean; size: number; compressed: boolean };
+    gpu: boolean;
+    files: string[];
+  }>;
   downloads(): DownloadStats;
   lighting(): {
     hour: number;

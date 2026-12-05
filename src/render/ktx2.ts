@@ -1,0 +1,65 @@
+import {
+  CompressedTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  LoadingManager,
+  RepeatWrapping,
+  type CompressedArrayTexture,
+  type CompressedTextureMipmap,
+  type Texture,
+  type WebGLRenderer,
+} from 'three';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { textureFile } from '../config/textures';
+import { ASSET_VERSION, assetUrl } from '../core/assetUrl';
+import { sizedChoice } from '../systems/download/logic';
+import { profile } from './look';
+
+export const TRANSCODER_PATH = 'libs/basis/';
+
+let loader: KTX2Loader | null = null;
+
+export function setupKtx2(renderer: WebGLRenderer): void {
+  const base = `${import.meta.env.BASE_URL}assets/${TRANSCODER_PATH}`;
+  const manager = new LoadingManager();
+  manager.setURLModifier((url) => (url.startsWith(base) && !url.includes('?') ? `${url}?v=${ASSET_VERSION}` : url));
+  loader ??= new KTX2Loader(manager).setTranscoderPath(base).detectSupport(renderer);
+}
+
+const paths = (): string[] => __ASSET_MANIFEST__.map(([path]) => path);
+
+export function sizedPath(base: string, limit = profile().texture): string {
+  const size = sizedChoice(paths(), limit).get(base);
+  if (size === undefined) throw new Error(`Tekstur ${base} tidak ada di manifest`);
+  return textureFile(base, size);
+}
+
+function prepare<T extends Texture>(texture: T): T {
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export async function loadKtx2(path: string): Promise<CompressedTexture> {
+  if (!loader) throw new Error('KTX2Loader belum disiapkan (setupKtx2)');
+  const texture = await loader.loadAsync(assetUrl(path));
+  texture.name = path;
+  return prepare(texture);
+}
+
+export function sliceLayers(array: CompressedArrayTexture): CompressedTexture[] {
+  const { width, height, depth } = array.image;
+  return Array.from({ length: depth }, (_, layer) => {
+    const mipmaps: CompressedTextureMipmap[] = array.mipmaps.map((mip) => {
+      const step = mip.data.length / depth;
+      return { width: mip.width, height: mip.height, data: mip.data.subarray(layer * step, (layer + 1) * step) };
+    });
+    const texture = new CompressedTexture(mipmaps, width, height, array.format, array.type);
+    texture.colorSpace = array.colorSpace;
+    texture.generateMipmaps = false;
+    return prepare(texture);
+  });
+}

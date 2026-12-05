@@ -16,11 +16,16 @@ Setiap aset pihak ketiga **wajib** dicatat di sini (lihat `docs/42-aset-lisensi.
 | `public/assets/tilesets/ground.png` (atlas tanah placeholder 16px: rumput, jalan, tanah garapan, pasir, air, batu, lantai kayu, tebing, aspal, paving, keramik, karpet + penanda ketinggian/garapan) | Dibuat sendiri untuk proyek ini (AI agent, digambar lewat kode) | — | Milik proyek | — |
 | `public/assets/maps/*.tmj` (`sandbox`, `lembang`, `buahbatu`, `kos_a`, `rumah_pemain`; prototipe) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/maps/`) | — | Milik proyek | — |
 
-| `public/assets/textures/ground/*.webp` (tekstur tanah bergaya lukis: albedo, normal map, roughness untuk 14 jenis tanah) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/textures/`) | — | Milik proyek | — |
-| `public/assets/textures/surfaces/*.webp` (tekstur permukaan prop & bangunan bergaya lukis: kayu, plester, bata, genteng, seng, bilik bambu, batu, tebing, tanah, rumput, aspal, paving, kanstin, riak & buih air + normal map & roughness) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/textures/`) | — | Milik proyek | — |
+| `public/assets/textures/ground/*.ktx2` (tekstur tanah bergaya lukis: albedo, normal map, ORM untuk 14 jenis tanah; KTX2 Basis per ukuran 512/1024) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/textures/`) | — | Milik proyek | — |
+| `public/assets/textures/surfaces/*.ktx2` (tekstur permukaan prop & bangunan bergaya lukis: kayu, plester, bata, genteng, seng, bilik bambu, batu, tebing, tanah, rumput, aspal, paving, kanstin, riak & buih air + normal map & ORM; KTX2 Basis per ukuran 512/1024) | Dibuat sendiri untuk proyek ini (AI agent, dibangkitkan `scripts/textures/`) | — | Milik proyek | — |
 
 *Tekstur prop 3D (`src/world/props/textures.ts`) digambar lewat kode (milik proyek).*
 *Gerumbul rumput 3D (`src/render/foliage.ts`, P1B-06a) dimodelkan lewat kode oleh AI agent untuk proyek ini (milik proyek).*
+
+## Pustaka yang ikut diunduh
+| File | Pembuat | Sumber | Lisensi | Modifikasi |
+|---|---|---|---|---|
+| `public/assets/libs/basis/basis_transcoder.js`, `.wasm` (pengurai tekstur KTX2/Basis di browser) | Binomial LLC (Basis Universal), dibundel three.js | https://github.com/BinomialLLC/basis_universal | Apache-2.0 (`public/assets/licenses/Apache-2.0-BasisUniversal.txt`) | Tidak diubah (salinan `three/examples/jsm/libs/basis`) |
 
 ## Audio
 | Aset (path) | Pembuat | Sumber (URL) | Lisensi | Modifikasi |

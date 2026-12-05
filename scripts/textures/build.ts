@@ -1,63 +1,62 @@
-import { chromium, type Page } from '@playwright/test';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { GRAPHICS, TIERS } from '../../src/config/graphics.ts';
 import { GROUND, GROUND_LAYERS } from '../../src/config/ground.ts';
 import { SURFACES, SURFACE_NAMES } from '../../src/config/surfaces.ts';
-import { GROUND_PAINTERS, grayscale, normalFromHeight, paintWith, type PainterSpec } from './paint.ts';
+import { TEXTURE_MAPS, textureFile, type TextureSet } from '../../src/config/textures.ts';
+import { encodeKtx2 } from '../lib/ktx.ts';
+import { levelsFrom, mipChain, packOrm, sizesFor, type MapKind } from './mips.ts';
+import { GROUND_PAINTERS, normalFromHeight, paintWith, type PainterSpec } from './paint.ts';
 import { SURFACE_PAINTERS } from './surfaces.ts';
 
 const root = join(import.meta.dirname, '..', '..', 'public', 'assets');
+const NORMAL_REFERENCE = 512;
 
 interface Strip {
-  files: { albedo: string; normal: string; rough: string };
+  files: TextureSet;
   size: number;
   specs: [string, PainterSpec][];
 }
 
-async function writeStrip(page: Page, { files, size, specs }: Strip): Promise<void> {
-  const maps = { albedo: [] as string[], normal: [] as string[], rough: [] as string[] };
+const MODES: Record<MapKind, { srgb: boolean; mode: 'etc1s' | 'uastc' }> = {
+  albedo: { srgb: true, mode: 'etc1s' },
+  orm: { srgb: false, mode: 'etc1s' },
+  normal: { srgb: false, mode: 'uastc' },
+};
+
+async function writeStrip({ files, size, specs }: Strip, kinds: readonly MapKind[]): Promise<void> {
+  const chains: Record<MapKind, Uint8Array[][]> = { albedo: [], normal: [], orm: [] };
   for (const [name, spec] of specs) {
     const painted = paintWith(spec, size);
-    maps.albedo.push(Buffer.from(painted.albedo).toString('base64'));
-    maps.normal.push(Buffer.from(normalFromHeight(painted.height, size, painted.normalStrength)).toString('base64'));
-    maps.rough.push(Buffer.from(grayscale(painted.rough)).toString('base64'));
+    const normal = normalFromHeight(painted.height, size, (painted.normalStrength * size) / NORMAL_REFERENCE);
+    chains.albedo.push(mipChain(new Uint8Array(painted.albedo.buffer), size, 'albedo'));
+    chains.normal.push(mipChain(new Uint8Array(normal.buffer), size, 'normal'));
+    chains.orm.push(mipChain(packOrm(painted.rough), size, 'orm'));
     console.log(`dilukis: ${name}`);
   }
-  for (const [kind, layers] of Object.entries(maps) as [keyof typeof maps, string[]][]) {
-    await page.evaluate(
-      ([w, h]) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        (window as unknown as { strip: HTMLCanvasElement }).strip = canvas;
-      },
-      [size, size * specs.length] as const,
-    );
-    for (const [index, data] of layers.entries())
-      await page.evaluate(
-        ([b64, s, i]) => {
-          const bytes = Uint8ClampedArray.from(atob(b64), (c) => c.charCodeAt(0));
-          const g = (window as unknown as { strip: HTMLCanvasElement }).strip.getContext('2d');
-          g?.putImageData(new ImageData(bytes, s, s), 0, i * s);
-        },
-        [data, size, index] as const,
-      );
-    const webp = await page.evaluate(
-      (quality) => (window as unknown as { strip: HTMLCanvasElement }).strip.toDataURL('image/webp', quality).split(',')[1] ?? '',
-      kind === 'albedo' ? 0.9 : 0.95,
-    );
-    const file = join(root, files[kind]);
-    mkdirSync(join(file, '..'), { recursive: true });
-    writeFileSync(file, Buffer.from(webp, 'base64'));
-    console.log(`${files[kind]} ${String(size)}×${String(size * specs.length)}`);
+  const sizes = sizesFor(
+    size,
+    TIERS.map((t) => GRAPHICS.tiers[t].texture),
+  );
+  for (const kind of kinds) {
+    const base = files[kind];
+    const dir = join(root, dirname(base));
+    mkdirSync(dir, { recursive: true });
+    const stem = base.slice(base.lastIndexOf('/') + 1);
+    for (const old of readdirSync(dir)) if (old.startsWith(`${stem}.`) || old.startsWith(`${stem}-`)) rmSync(join(dir, old));
+    for (const out of sizes) {
+      const perLayer = chains[kind].map((chain) => levelsFrom(chain, size, out));
+      const levels = (perLayer[0] ?? []).map((_, level) => perLayer.map((layer) => layer[level] ?? new Uint8Array()));
+      const bytes = await encodeKtx2({ size: out, levels, ...MODES[kind] });
+      writeFileSync(join(root, textureFile(base, out)), bytes);
+      console.log(`${textureFile(base, out)} ${String(specs.length)} lapis · ${(bytes.length / 1024).toFixed(0)} kB`);
+    }
   }
 }
 
 const only = process.argv[2];
-const browser = await chromium.launch();
-const page = await browser.newPage();
-if (!only || only === 'ground')
-  await writeStrip(page, { files: GROUND.files, size: GROUND.size, specs: GROUND_LAYERS.map((l) => [l, GROUND_PAINTERS[l]]) });
-if (!only || only === 'surfaces')
-  await writeStrip(page, { files: SURFACES.files, size: SURFACES.size, specs: SURFACE_NAMES.map((n) => [n, SURFACE_PAINTERS[n]]) });
-await browser.close();
+const kinds = TEXTURE_MAPS.filter((k) => !process.argv[3] || k === process.argv[3]);
+if (!only || only === 'all' || only === 'ground')
+  await writeStrip({ files: GROUND.files, size: GROUND.size, specs: GROUND_LAYERS.map((l) => [l, GROUND_PAINTERS[l]]) }, kinds);
+if (!only || only === 'all' || only === 'surfaces')
+  await writeStrip({ files: SURFACES.files, size: SURFACES.size, specs: SURFACE_NAMES.map((n) => [n, SURFACE_PAINTERS[n]]) }, kinds);

@@ -14,13 +14,14 @@ export interface TierProfile {
   shadowRadius: number;
   fx: FxProfile;
   grass: number;
+  texture: number;
 }
 
 export const GRAPHICS = {
   tiers: {
-    low: { maxDpr: 1, shadowMap: 1024, shadowRadius: 2, fx: { ssao: 'off', multisampling: 2 }, grass: 0.4 },
-    balanced: { maxDpr: 1.5, shadowMap: 2048, shadowRadius: 4, fx: { ssao: 'half', multisampling: 4 }, grass: 0.7 },
-    high: { maxDpr: 2, shadowMap: 2048, shadowRadius: 5, fx: { ssao: 'full', multisampling: 4 }, grass: 1 },
+    low: { maxDpr: 1, shadowMap: 1024, shadowRadius: 2, fx: { ssao: 'off', multisampling: 2 }, grass: 0.4, texture: 512 },
+    balanced: { maxDpr: 1.5, shadowMap: 2048, shadowRadius: 4, fx: { ssao: 'half', multisampling: 4 }, grass: 0.7, texture: 1024 },
+    high: { maxDpr: 2, shadowMap: 2048, shadowRadius: 5, fx: { ssao: 'full', multisampling: 4 }, grass: 1, texture: 2048 },
   } satisfies Record<Tier, TierProfile>,
   maxAspect: 640 / 240,
   storageKey: 'bb.graphics',

@@ -10,6 +10,7 @@ import { uiStore } from '../ui/uiState';
 import { waitForFonts } from '../utils/fonts';
 import { loadSurfaces } from '../render/surfaces';
 import { groundTextures } from '../render/ground';
+import { profile } from '../render/look';
 import { SCENE } from './keys';
 import type { WorldScene } from './WorldScene';
 
@@ -52,6 +53,7 @@ export class PreloadScene implements GameScene {
       pickFormat(),
       AUDIO.formats.map((f) => f.ext),
       DOWNLOAD.later,
+      profile().texture,
     );
     await pruneAssets([...plan.core, ...plan.later]).catch((error: unknown) => {
       logger.info('cache aset tidak bisa dirapikan', error);

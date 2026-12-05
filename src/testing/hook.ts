@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh, type BufferGeometry, type Material } from 'three';
+import { InstancedMesh, Mesh, RGBAFormat, type BufferGeometry, type Material } from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -11,7 +11,8 @@ import { SCENE } from '../scenes/keys';
 import { standHeight } from '../world/map/logic';
 import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
-import { surfacesReady } from '../render/surfaces';
+import { surfaceSet, surfacesReady } from '../render/surfaces';
+import { groundTextures } from '../render/ground';
 import { downloadStats } from '../systems/download';
 import { waterTime } from '../render/water';
 import { grassUniforms, setGrassPush } from '../render/foliage';
@@ -174,6 +175,32 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         if (list.some((m) => m.normalMap)) pbr++;
       });
       return { ready: surfacesReady(), pbr };
+    },
+    textures: async () => {
+      const ground = await groundTextures();
+      const gl = engine.renderer.extensions;
+      const gpu = [
+        'WEBGL_compressed_texture_astc',
+        'EXT_texture_compression_bptc',
+        'WEBGL_compressed_texture_s3tc',
+        'WEBGL_compressed_texture_etc',
+      ].some((e) => gl.has(e));
+      const plank = surfaceSet('planks');
+      return {
+        ground: {
+          size: ground.albedo.image.width,
+          layers: ground.albedo.image.depth,
+          levels: ground.albedo.mipmaps.length,
+          compressed: (ground.albedo.format as number) !== RGBAFormat,
+        },
+        surfaces: {
+          ready: surfacesReady(),
+          size: (plank?.map.image as { width?: number } | undefined)?.width ?? 0,
+          compressed: plank ? (plank.map.format as number) !== RGBAFormat : false,
+        },
+        gpu,
+        files: [ground.albedo.name, ground.normal.name, ground.orm.name],
+      };
     },
     waterSurface: (x?: number, z?: number) => {
       const node = world.world.scene.getObjectByName('water');

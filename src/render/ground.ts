@@ -1,62 +1,29 @@
-import {
-  DataArrayTexture,
-  DataTexture,
-  LinearMipmapLinearFilter,
-  LinearFilter,
-  MeshStandardMaterial,
-  NoColorSpace,
-  RepeatWrapping,
-  SRGBColorSpace,
-  ShaderChunk,
-  Vector2,
-  Vector3,
-  type ColorSpace,
-} from 'three';
+import { CompressedArrayTexture, DataTexture, MeshStandardMaterial, ShaderChunk, Vector2, Vector3 } from 'three';
 import { GROUND, GROUND_LAYERS } from '../config/ground';
 import { TERRAIN_SHAPE } from '../config/world';
-import { assetUrl } from '../core/assetUrl';
+import { loadKtx2, sizedPath } from './ktx2';
 
 export interface GroundTextures {
-  albedo: DataArrayTexture;
-  normal: DataArrayTexture;
-  rough: DataArrayTexture;
+  albedo: CompressedArrayTexture;
+  normal: CompressedArrayTexture;
+  orm: CompressedArrayTexture;
 }
 
-async function loadArray(path: string, colorSpace: ColorSpace): Promise<DataArrayTexture> {
-  const response = await fetch(assetUrl(path));
-  if (!response.ok) throw new Error(`Tekstur ${path} gagal dimuat (HTTP ${String(response.status)})`);
-  const bitmap = await createImageBitmap(await response.blob());
-  const size = bitmap.width;
-  const tall = bitmap.height;
-  const layers = Math.round(tall / size);
-  const canvas = new OffscreenCanvas(size, tall);
-  const g = canvas.getContext('2d', { willReadFrequently: true });
-  if (!g) throw new Error('canvas 2d tidak tersedia');
-  g.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const data = new Uint8Array(g.getImageData(0, 0, size, tall).data.buffer);
-  const texture = new DataArrayTexture(data, size, size, layers);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.anisotropy = 4;
-  texture.colorSpace = colorSpace;
-  texture.needsUpdate = true;
+async function loadArray(base: string): Promise<CompressedArrayTexture> {
+  const texture = await loadKtx2(sizedPath(base));
+  if (!(texture instanceof CompressedArrayTexture)) throw new Error(`Tekstur ${base} bukan array`);
   return texture;
 }
 
 let loading: Promise<GroundTextures> | null = null;
 
 export function groundTextures(): Promise<GroundTextures> {
-  loading ??= Promise.all([
-    loadArray(GROUND.files.albedo, SRGBColorSpace),
-    loadArray(GROUND.files.normal, NoColorSpace),
-    loadArray(GROUND.files.rough, NoColorSpace),
-  ]).then(([albedo, normal, rough]) => {
-    if (albedo.image.depth !== GROUND_LAYERS.length) throw new Error('Jumlah lapisan tekstur tanah tidak cocok');
-    return { albedo, normal, rough };
-  });
+  loading ??= Promise.all([loadArray(GROUND.files.albedo), loadArray(GROUND.files.normal), loadArray(GROUND.files.orm)]).then(
+    ([albedo, normal, orm]) => {
+      if (albedo.image.depth !== GROUND_LAYERS.length) throw new Error('Jumlah lapisan tekstur tanah tidak cocok');
+      return { albedo, normal, orm };
+    },
+  );
   return loading;
 }
 
@@ -80,7 +47,7 @@ const FRAGMENT_HEAD = `
 precision highp sampler2DArray;
 uniform sampler2DArray groundAlbedo;
 uniform sampler2DArray groundNormal;
-uniform sampler2DArray groundRough;
+uniform sampler2DArray groundOrm;
 uniform float groundSharp;
 uniform float groundRock;
 uniform vec3 groundRockLook;
@@ -150,7 +117,7 @@ vec2 gNormalUv;
   }
   gNormalUv = groundUvFor( top );
   gNormal = texture( groundNormal, vec3( gNormalUv, top ) ).xyz;
-  gRough = texture( groundRough, vec3( gNormalUv, top ) ).r;
+  gRough = texture( groundOrm, vec3( gNormalUv, top ) ).g;
 }
 diffuseColor.rgb *= gAlbedo;
 `;
@@ -175,7 +142,7 @@ export function groundMaterial(textures: GroundTextures): MeshStandardMaterial {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.groundAlbedo = { value: textures.albedo };
     shader.uniforms.groundNormal = { value: textures.normal };
-    shader.uniforms.groundRough = { value: textures.rough };
+    shader.uniforms.groundOrm = { value: textures.orm };
     shader.uniforms.groundSharp = { value: GROUND.blendSharpness };
     shader.uniforms.groundRock = { value: GROUND_LAYERS.indexOf('cliff') };
     shader.uniforms.groundRockLook = { value: new Vector3(TERRAIN_SHAPE.rock.sharp, TERRAIN_SHAPE.rock.stretch, GROUND.worldScale) };

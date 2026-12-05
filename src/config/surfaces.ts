@@ -20,7 +20,7 @@ export const SURFACE_NAMES = [
 export type SurfaceName = (typeof SURFACE_NAMES)[number];
 
 export const SURFACES = {
-  size: 512,
-  files: { albedo: 'textures/surfaces/albedo.webp', normal: 'textures/surfaces/normal.webp', rough: 'textures/surfaces/rough.webp' },
+  size: 1024,
+  files: { albedo: 'textures/surfaces/albedo', normal: 'textures/surfaces/normal', orm: 'textures/surfaces/orm' },
   normalScale: 1,
 } as const;

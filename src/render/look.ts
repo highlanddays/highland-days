@@ -13,7 +13,7 @@ export const profile = (): TierProfile => GRAPHICS.tiers[tier];
 export function filterTexture<T extends Texture>(texture: T, mipmaps = true): T {
   texture.magFilter = LinearFilter;
   texture.minFilter = mipmaps ? LinearMipmapLinearFilter : LinearFilter;
-  texture.generateMipmaps = mipmaps;
+  texture.generateMipmaps = mipmaps && !('isCompressedTexture' in texture);
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;

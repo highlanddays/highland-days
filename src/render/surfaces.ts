@@ -1,15 +1,6 @@
-import {
-  CanvasTexture,
-  LinearFilter,
-  LinearMipmapLinearFilter,
-  NoColorSpace,
-  RepeatWrapping,
-  SRGBColorSpace,
-  type ColorSpace,
-  type Texture,
-} from 'three';
+import { CompressedArrayTexture, type Texture } from 'three';
 import { SURFACES, SURFACE_NAMES, type SurfaceName } from '../config/surfaces';
-import { assetUrl } from '../core/assetUrl';
+import { loadKtx2, sizedPath, sliceLayers } from './ktx2';
 
 export interface SurfaceSet {
   map: Texture;
@@ -20,48 +11,32 @@ export interface SurfaceSet {
 const library = new Map<SurfaceName, SurfaceSet>();
 const byAlbedo = new Map<string, SurfaceSet>();
 
-async function slices(path: string, colorSpace: ColorSpace): Promise<Texture[]> {
-  const response = await fetch(assetUrl(path));
-  if (!response.ok) throw new Error(`Tekstur ${path} gagal dimuat (HTTP ${String(response.status)})`);
-  const strip = await createImageBitmap(await response.blob());
-  const size = strip.width;
-  const count = Math.round(strip.height / size);
-  const out: Texture[] = [];
-  for (let i = 0; i < count; i++) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = size;
-    canvas.getContext('2d')?.drawImage(strip, 0, i * size, size, size, 0, 0, size, size);
-    const texture = new CanvasTexture(canvas);
-    texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.magFilter = LinearFilter;
-    texture.minFilter = LinearMipmapLinearFilter;
-    texture.anisotropy = 4;
-    texture.colorSpace = colorSpace;
-    texture.needsUpdate = true;
-    out.push(texture);
-  }
-  strip.close();
-  return out;
+async function slices(base: string): Promise<Texture[]> {
+  const array = await loadKtx2(sizedPath(base));
+  if (!(array instanceof CompressedArrayTexture)) throw new Error(`Tekstur ${base} bukan array`);
+  const layers = sliceLayers(array);
+  array.dispose();
+  return layers;
 }
 
 let loading: Promise<void> | null = null;
 
 export function loadSurfaces(): Promise<void> {
-  loading ??= Promise.all([
-    slices(SURFACES.files.albedo, SRGBColorSpace),
-    slices(SURFACES.files.normal, NoColorSpace),
-    slices(SURFACES.files.rough, NoColorSpace),
-  ]).then(([albedo, normal, rough]) => {
-    if (albedo.length !== SURFACE_NAMES.length) throw new Error('Jumlah tekstur permukaan tidak cocok');
-    SURFACE_NAMES.forEach((name, i) => {
-      const set = { map: albedo[i], normalMap: normal[i], roughnessMap: rough[i] };
-      if (!set.map || !set.normalMap || !set.roughnessMap) return;
-      set.map.name = `surface:${name}`;
-      const full = set as SurfaceSet;
-      library.set(name, full);
-      byAlbedo.set(full.map.source.uuid, full);
-    });
-  });
+  loading ??= Promise.all([slices(SURFACES.files.albedo), slices(SURFACES.files.normal), slices(SURFACES.files.orm)]).then(
+    ([albedo, normal, orm]) => {
+      if (albedo.length !== SURFACE_NAMES.length) throw new Error('Jumlah tekstur permukaan tidak cocok');
+      SURFACE_NAMES.forEach((name, i) => {
+        const map = albedo[i];
+        const normalMap = normal[i];
+        const roughnessMap = orm[i];
+        if (!map || !normalMap || !roughnessMap) return;
+        map.name = `surface:${name}`;
+        const set = { map, normalMap, roughnessMap };
+        library.set(name, set);
+        byAlbedo.set(map.source.uuid, set);
+      });
+    },
+  );
   return loading;
 }
 
