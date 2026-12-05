@@ -116,8 +116,8 @@ for (const [x, y, color] of [
 ] as const)
   m.decor('flower', x, y, { color, scale: 1.3 });
 for (const [x, y] of [
-  [12.6, 15.2],
-  [13.2, 15.4],
+  [33.4, 24.9],
+  [34.1, 24.6],
 ] as const)
   m.decor('reed', x, y, { scale: 1.1 });
 m.decor('lily', 29.6, 21.4, { bloom: true, scale: 1.2 });
