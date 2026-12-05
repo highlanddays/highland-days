@@ -6,7 +6,7 @@ const root = join(import.meta.dirname, '..');
 const words = (s: string) => s.trim().split(/\s+/);
 const SYSTEMS = words(`time:11 weather:11 farming:12 animals:12 inventory:12 economy:13 shops:13 careers:13 bank:13
   housing:14 vehicles:14 outfits:15 needs:16 relationship:16 family:17 npc:18 dialog:18 quests:19 cutscene:19 events:19
-  fishing:20 cooking:20 crafting:20 exploration:20 photo:20 collections:21 progression:21 audio:41`).map(
+  fishing:20 cooking:20 crafting:20 exploration:20 photo:20 collections:21 progression:21 audio:41 download:42`).map(
   (s) => s.split(':') as [string, string],
 );
 const DIRECTORIES = words(`maps api supabase/migrations scripts tests e2e docs

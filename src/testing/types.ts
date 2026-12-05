@@ -4,6 +4,7 @@ import type { GameState } from '../core/state';
 import type { Appearance, Direction, PlayerMotion } from '../entities';
 import type { Action, MoveVector } from '../input';
 import type { SceneKey } from '../scenes/keys';
+import type { DownloadStats } from '../systems/download';
 
 export interface AreaInfo {
   id: string;
@@ -108,6 +109,7 @@ export interface TestApi {
     receiveShadow: boolean;
   } | null;
   surfaces(): { ready: boolean; pbr: number };
+  downloads(): DownloadStats;
   lighting(): {
     hour: number;
     phase: string;

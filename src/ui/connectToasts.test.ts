@@ -21,7 +21,7 @@ function setup() {
   const store = createStore<UiState>({
     scene: null,
     toasts: [],
-    loading: null,
+    download: null,
     fatal: null,
     prompt: null,
     dialog: null,

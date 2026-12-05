@@ -8,7 +8,7 @@ import type { Toast } from './toasts';
 export interface UiState {
   scene: SceneKey | null;
   toasts: Toast[];
-  loading: number | null;
+  download: DownloadView | null;
   fatal: I18nKey | null;
   prompt: InteractPrompt | null;
   dialog: DialogView | null;
@@ -25,6 +25,12 @@ export interface UiState {
   settingsTab: 'graphics' | 'audio';
   help: 'auto' | 'open' | null;
   indoor: boolean;
+}
+
+export interface DownloadView {
+  loaded: number;
+  total: number;
+  failed: boolean;
 }
 
 export interface DebugInfo {
@@ -57,7 +63,7 @@ export interface InteractPrompt {
 export const uiStore = createStore<UiState>({
   scene: null,
   toasts: [],
-  loading: null,
+  download: null,
   fatal: null,
   prompt: null,
   dialog: null,

@@ -12,6 +12,7 @@ import { standHeight } from '../world/map/logic';
 import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfacesReady } from '../render/surfaces';
+import { downloadStats } from '../systems/download';
 import { waterTime } from '../render/water';
 import { grassUniforms, setGrassPush } from '../render/foliage';
 import { profile } from '../render/look';
@@ -166,6 +167,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         receiveShadow: node.receiveShadow,
       };
     },
+    downloads: () => ({ ...downloadStats }),
     surfaces: () => {
       let pbr = 0;
       world.world.scene.traverse((n) => {
@@ -346,6 +348,7 @@ const QUERIES = new Set<keyof TestApi>([
   'beds',
   'decor',
   'surfaces',
+  'downloads',
   'lighting',
   'debug',
   'dialog',

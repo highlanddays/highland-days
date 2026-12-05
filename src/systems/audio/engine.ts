@@ -20,7 +20,7 @@ export interface AudioStats {
   music: MusicStats;
 }
 
-function pickFormat(): string {
+export function pickFormat(): string {
   if (typeof Audio === 'undefined') return AUDIO.formats[0].ext;
   const probe = new Audio();
   return AUDIO.formats.find((f) => probe.canPlayType(f.mime) !== '')?.ext ?? AUDIO.formats[0].ext;
