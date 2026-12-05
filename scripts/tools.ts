@@ -42,9 +42,15 @@ async function download(url: string): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 
+export function extractCommand(archive: string, into: string, platform: NodeJS.Platform = process.platform): [string, string[]] {
+  if (platform === 'win32') return [join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe'), ['-xf', archive, '-C', into]];
+  if (archive.endsWith('.zip')) return ['unzip', ['-q', '-o', archive, '-d', into]];
+  return ['tar', ['-xf', archive, '-C', into]];
+}
+
 function extract(archive: string, into: string): void {
-  const tar = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
-  const result = spawnSync(tar, ['-xf', archive, '-C', into], { encoding: 'utf8' });
+  const [command, args] = extractCommand(archive, into);
+  const result = spawnSync(command, args, { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`Gagal mengekstrak ${archive}: ${result.stderr || (result.error?.message ?? '')}`);
 }
 

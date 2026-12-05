@@ -4,7 +4,7 @@ import { mask, parseEnv, upsertEnv } from '../scripts/lib/env.ts';
 import { envsToSync, isProjectHelperList, nodeMajor } from '../scripts/setup.ts';
 import { exitCode, formatReport, gate } from '../scripts/lib/report.ts';
 import { compareTasks, currentTask, isRequiredNow, parseTaskId } from '../scripts/lib/tasks.ts';
-import { gitleaksAsset, libktxAsset, parseChecksums, parseSha1 } from '../scripts/tools.ts';
+import { extractCommand, gitleaksAsset, libktxAsset, parseChecksums, parseSha1 } from '../scripts/tools.ts';
 import { prunable, type Deployment } from '../scripts/vercel-prune.ts';
 
 describe('parseEnv', () => {
@@ -195,6 +195,11 @@ describe('tools (libktx, encoder KTX2)', () => {
 `),
     ).toBe(hash);
     expect(parseSha1('bukan hash')).toBeNull();
+  });
+  it('zip diekstrak dengan unzip di Linux/macOS (tar GNU tidak bisa zip), tar.exe di Windows', () => {
+    expect(extractCommand('a.zip', 'out', 'linux')).toEqual(['unzip', ['-q', '-o', 'a.zip', '-d', 'out']]);
+    expect(extractCommand('a.tar.gz', 'out', 'darwin')).toEqual(['tar', ['-xf', 'a.tar.gz', '-C', 'out']]);
+    expect(extractCommand('a.zip', 'out', 'win32')[0]).toMatch(/tar\.exe$/);
   });
 });
 
