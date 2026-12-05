@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
-import { MAX_SUBSTEP } from '../src/entities/player/logic';
 import { hold, manual, step } from './clock';
 import { expect, test } from './fixtures';
 
@@ -19,16 +18,18 @@ test('pemain tidak menembus rumah, berhenti tepat di depan dinding', async ({ ga
   expect(p?.y).toBeGreaterThanOrEqual(9.4 + PLAYER.radius - 0.01);
 });
 
-test('pemain tidak bisa berjalan ke bagian kolam yang dalam', async ({ game: { page } }) => {
+test('pemain bisa masuk sampai ke tengah kolam yang dalam (berenang), tanpa batas sisi (P1B-06c)', async ({ game: { page } }) => {
   await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(31, 16.5, 's');
   });
-  const edge = 20 - PLAYER.radius;
   const q = await walk(page, ['KeyS'], 4);
-  expect(q?.y).toBeGreaterThan(edge - MAX_SUBSTEP);
-  expect(q?.y).toBeLessThanOrEqual(edge + 1e-6);
+  expect(q?.y).toBeGreaterThan(22);
+  expect(q?.anim).toBe('swim');
+  await page.evaluate(() => window.__BB__?.placePlayer(26.4, 22, 'e'));
+  const side = await walk(page, ['KeyD'], 2.5);
+  expect(side?.x).toBeGreaterThan(29.5);
 });
 
 test('tebing menghalangi, tangga batu membawa pemain naik ke dataran tinggi', async ({ game: { page } }) => {

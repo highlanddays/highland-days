@@ -24,6 +24,7 @@ export const PLAYER = {
   climbProbe: 0.4,
   shallowTiles: 1,
   wadeFactor: 0.5,
+  swimFactor: 0.6,
   jumpTime: 0.55,
   jumpHeight: 0.6,
   ledge: 0.85,

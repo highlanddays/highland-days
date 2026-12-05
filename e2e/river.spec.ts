@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { PLAYER } from '../src/config/balance';
 import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
@@ -21,7 +20,7 @@ test('hulu sungai yang dangkal bisa diarungi sampai seberang', async ({ game: { 
   expect((await water(page))?.inWater).toBe(false);
 });
 
-test('alur sungai yang dalam dekat jembatan menghalangi pemain', async ({ game: { page } }) => {
+test('alur sungai yang dalam dekat jembatan bisa diseberangi dengan berenang (P1B-06c)', async ({ game: { page } }) => {
   await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
@@ -29,11 +28,11 @@ test('alur sungai yang dalam dekat jembatan menghalangi pemain', async ({ game: 
   });
   await page.keyboard.down('KeyD');
   expect(await until(page, async () => (await water(page))?.inWater === true, 3)).toBe(true);
-  await step(page, 2.5);
+  expect(await until(page, async () => (await water(page))?.swimming === true, 4)).toBe(true);
+  await step(page, 1.5);
   const p = await player(page);
   await page.keyboard.up('KeyD');
-  expect(p?.x).toBeGreaterThan(25);
-  expect(p?.x).toBeLessThanOrEqual(26 - PLAYER.radius + 1e-6);
+  expect(p?.x).toBeGreaterThan(26.5);
 });
 
 test('arus sungai sandbox mengikuti kelokan: ke barat di hulu, menyerong di tikungan, ke selatan di bawah jembatan', async ({

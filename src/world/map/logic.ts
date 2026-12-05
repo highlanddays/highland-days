@@ -420,8 +420,11 @@ export function walkLevel(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
   if (bridge) return deckAt(bridge, x, y);
   const inMap = x >= 0 && y >= 0 && x < area.width && y < area.height;
-  if (inMap && area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water')
-    return tileLevel(area, Math.floor(x), Math.floor(y)) + WATER_DEPTH;
+  if (inMap && area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water') {
+    if (!area.field) return tileLevel(area, Math.floor(x), Math.floor(y)) + WATER_DEPTH;
+    const i = tileIndex(area, Math.floor(x), Math.floor(y));
+    return Math.max(elevation(area, x, y), (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface - WATER.deep);
+  }
   return standHeight(area, x, y);
 }
 
@@ -467,9 +470,5 @@ export function bodyBlocked(area: AreaData, x: number, y: number, from: number, 
     for (const [dx, dy] of CORNERS) ledge = Math.max(ledge, ledgeAt(area, x + dx * r, y + dy * r));
     if (ledge > 0 && (lift <= 0 || ledge > body.ledge)) return true;
   }
-  if (!bridgeAt(area, x, y))
-    for (let ty = Math.floor(y - r); ty <= Math.floor(y + r - 1e-6); ty++)
-      for (let tx = Math.floor(x - r); tx <= Math.floor(x + r - 1e-6); tx++)
-        if (isDeep(area, tileIndex(area, tx, ty), body.shallowTiles)) return true;
   return area.collisions.some((c) => x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h);
 }

@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
+import { SWIM } from '../src/config/world';
 import { expect, test } from './fixtures';
 
 const water = (page: Page) => page.evaluate(() => window.__BB__?.water() ?? null);
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
-test('nyebur ke air dangkal: cipratan, basah, berhenti sebelum air dalam, menetes setelah naik', async ({ game: { page } }) => {
+test('nyebur ke air dangkal: cipratan, basah, masih ngarung (belum berenang), menetes setelah naik', async ({ game: { page } }) => {
   await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
@@ -17,11 +18,14 @@ test('nyebur ke air dangkal: cipratan, basah, berhenti sebelum air dalam, menete
   await page.keyboard.down('KeyS');
   expect(await until(page, async () => (await water(page))?.inWater === true, 3)).toBe(true);
   expect((await water(page))?.splashes).toBe(before + 1);
-  await step(page, 1.5);
+  await step(page, 0.4);
   await page.keyboard.up('KeyS');
   const wading = await player(page);
-  expect(wading?.y).toBeGreaterThan(19);
+  expect(wading?.y).toBeGreaterThan(18.8);
   expect(wading?.y).toBeLessThan(20);
+  expect(wading?.anim).not.toBe('swim');
+  expect((await water(page))?.swimming).toBe(false);
+  await step(page, 1.2);
   expect((await water(page))?.wetness).toBe(1);
 
   await page.keyboard.down('KeyW');
@@ -71,6 +75,63 @@ test('snapshot cipratan bulat', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('cipratan-bulat.png', { timeout: 60_000 });
 });
+
+async function swimTo(page: Page, seconds: number, key: 'KeyS' | 'KeyD' = 'KeyS') {
+  await manual(page);
+  await page.evaluate(async (east) => {
+    await window.__BB__?.enterArea('sandbox');
+    if (east) window.__BB__?.placePlayer(25.6, 22.4, 'e');
+    else window.__BB__?.placePlayer(31, 16.5, 's');
+    window.__BB__?.setCamera({ yaw: 0, zoom: 0.8 });
+  }, key === 'KeyD');
+  await page.keyboard.down(key);
+  await step(page, seconds);
+}
+
+test('berenang di air dalam: badan miring & kepala di atas air, diam → mengapung, tak bisa lompat, naik ke darat → jalan lagi (P1B-06c)', async ({
+  game: { page },
+}) => {
+  await swimTo(page, 3);
+  const swim = await water(page);
+  const p = await player(page);
+  expect(p?.anim).toBe('swim');
+  expect(swim?.swimming).toBe(true);
+  expect(swim?.pitch).toBeGreaterThan(0.9);
+  expect(swim?.body).toBeCloseTo((swim?.surface ?? 0) - SWIM.lie - SWIM.hip, 1);
+  expect(swim?.ripples).toBeGreaterThan(0);
+
+  await page.keyboard.up('KeyS');
+  await step(page, 1);
+  const tread = await water(page);
+  expect((await player(page))?.anim).toBe('tread');
+  expect(tread?.pitch).toBeLessThan(0.05);
+  expect(tread?.body).toBeLessThan((tread?.surface ?? 0) - 0.4);
+  await page.keyboard.press('Space');
+  await step(page, 0.2);
+  expect((await player(page))?.air).toBeUndefined();
+
+  await page.keyboard.down('KeyW');
+  expect(await until(page, async () => (await water(page))?.inWater === false, 6)).toBe(true);
+  await page.keyboard.up('KeyW');
+  expect((await player(page))?.anim).toBe('walk');
+  expect((await water(page))?.swimming).toBe(false);
+});
+
+for (const [name, still] of [
+  ['renang-kolam', false],
+  ['mengapung-kolam', true],
+] as const)
+  test(`snapshot ${name}`, async ({ game: { page } }) => {
+    const key = still ? 'KeyS' : 'KeyD';
+    await swimTo(page, 3, key);
+    if (still) {
+      await page.keyboard.up(key);
+      await step(page, 1.2);
+    } else expect((await player(page))?.anim).toBe('swim');
+    await page.evaluate(() => window.__BB__?.freeze(true));
+    await expect(page).toHaveScreenshot(`${name}.png`, { timeout: 60_000 });
+    if (!still) await page.keyboard.up(key);
+  });
 
 test('berjalan di air lebih lambat daripada di darat', async ({ game: { page } }) => {
   await manual(page);

@@ -22,7 +22,7 @@ import type { PlayerAnim } from './logic';
 
 const CELL_W = 32;
 const CELL_H = 128;
-const CLIP: Record<PlayerAnim, string> = { idle: 'idle', walk: 'walk', run: 'sprint', jump: 'jump' };
+const CLIP: Record<PlayerAnim, string> = { idle: 'idle', walk: 'walk', run: 'sprint', jump: 'jump', swim: 'walk', tread: 'idle' };
 
 const unused = new Texture();
 const modelLoader = new GLTFLoader().register(() => ({ name: 'skip_embedded_textures', loadTexture: () => Promise.resolve(unused) }));

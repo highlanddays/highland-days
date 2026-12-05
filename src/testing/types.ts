@@ -137,7 +137,18 @@ export interface TestApi {
     center: { x: number; y: number } | null;
   };
   camera(): { yaw: number; zoom: number; focus: { x: number; y: number }; pan: { x: number; y: number } };
-  water(): { inWater: boolean; wetness: number; particles: number; ripples: number; splashes: number; waterfalls: number };
+  water(): {
+    inWater: boolean;
+    swimming: boolean;
+    body: number;
+    surface: number;
+    pitch: number;
+    wetness: number;
+    particles: number;
+    ripples: number;
+    splashes: number;
+    waterfalls: number;
+  };
   drops(): { shape: string; triangles: number; opacity: number; scales: number[] };
   player(): (PlayerMotion & { area: string }) | null;
   placePlayer(x: number, y: number, facing: Direction): void;

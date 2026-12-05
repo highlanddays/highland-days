@@ -1,7 +1,7 @@
 import { readBaked } from '../world/vector/load';
 import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D } from 'three';
 import { PLAYER } from '../config/balance';
-import { DEBUG, DEFAULT_AREA, INTERACTION, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
+import { DEBUG, DEFAULT_AREA, INTERACTION, SWIM, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
 import { WaterFx } from '../world/waterFx';
 import { WaterfallView } from '../world/water/mesh';
@@ -18,7 +18,18 @@ import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entit
 import { logger } from '../core/logger';
 import { assetUrl } from '../core/assetUrl';
 import type { Engine, GameScene } from '../engine/engine';
-import { APPEARANCE, PlayerView, jumpHeight, stepJump, stepMotion, type Appearance, type Direction, type PlayerMotion } from '../entities';
+import {
+  APPEARANCE,
+  PlayerView,
+  bodyHeight,
+  jumpHeight,
+  stepJump,
+  stepMotion,
+  swimPose,
+  type Appearance,
+  type Direction,
+  type PlayerMotion,
+} from '../entities';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import { buildArea, disposeTree, preloadArea, setGrassDensity } from '../world/build';
@@ -56,6 +67,18 @@ const wait = (ms: number) =>
   new Promise<void>((done) => {
     uiClock.setTimeout(done, ms);
   });
+export interface WaterState {
+  inWater: boolean;
+  swimming: boolean;
+  body: number;
+  surface: number;
+  pitch: number;
+  wetness: number;
+  particles: number;
+  ripples: number;
+  splashes: number;
+  waterfalls: number;
+}
 export interface InteractionEvent {
   id: number;
   kind: Interactable['kind'];
@@ -211,7 +234,8 @@ export class WorldScene implements GameScene {
     const talking = this.dialog.open;
     this.dialog.update(dt, engine.input);
     const raw = talking ? { x: 0, y: 0 } : rotateVec(engine.input.move(), this.rig.yaw);
-    const wade = waterAt(area, player.x, player.y, PLAYER.shallowTiles) === 'none' ? 1 : PLAYER.wadeFactor;
+    const medium = this.medium(area, player.x, player.y);
+    const wade = medium === 'none' ? 1 : medium === 'deep' ? PLAYER.swimFactor : PLAYER.wadeFactor;
     const climb = bridgeAt(area, player.x, player.y)
       ? 1
       : climbFactor(gradeAlong(heightfieldOf(area), player.x, player.y, raw.x, raw.y, PLAYER.climbProbe), PLAYER.climbSlow);
@@ -226,7 +250,8 @@ export class WorldScene implements GameScene {
       PLAYER,
       (x, y, fx, fy) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER, lift),
     );
-    this.player = stepJump(moved, !talking && engine.input.justPressed('jump'), dt, PLAYER);
+    const jumped = stepJump(moved, !talking && medium !== 'deep' && engine.input.justPressed('jump'), dt, PLAYER);
+    this.player = swimPose(player, jumped, this.medium(area, jumped.x, jumped.y) === 'deep', dt);
     this.cueSound(area, player, this.player, dt, engine.input.isDown('run'));
     if (this.travelling) return;
     const crossed = enteredEdge(area, this.player.x, this.player.y, this.insideEdge);
@@ -309,9 +334,22 @@ export class WorldScene implements GameScene {
     return this.climb;
   }
 
-  waterState(): { inWater: boolean; wetness: number; particles: number; ripples: number; splashes: number; waterfalls: number } {
+  private medium(area: AreaData, x: number, y: number): 'none' | 'shallow' | 'deep' {
+    return bridgeAt(area, x, y) ? 'none' : waterAt(area, x, y, PLAYER.shallowTiles);
+  }
+
+  private bodyAt(area: AreaData, p: PlayerMotion): number {
+    const ground = standHeight(area, p.x, p.y);
+    return this.medium(area, p.x, p.y) === 'none' ? ground : bodyHeight(p.anim, ground, waterSurface(area, p.x, p.y), SWIM);
+  }
+
+  waterState(): WaterState {
     return {
       inWater: this.wet.inWater,
+      swimming: this.player?.anim === 'swim' || this.player?.anim === 'tread',
+      body: this.playerView.object.position.y,
+      surface: this.area && this.player ? waterSurface(this.area, this.player.x, this.player.y) : 0,
+      pitch: this.playerView.pitch,
       wetness: this.wet.wetness,
       splashes: this.splashes,
       waterfalls: this.falls.count(),
@@ -324,7 +362,7 @@ export class WorldScene implements GameScene {
   }
 
   private splashAndDrip(area: AreaData, p: PlayerMotion, dt: number): void {
-    const inWater = waterAt(area, p.x, p.y, PLAYER.shallowTiles) !== 'none';
+    const inWater = this.medium(area, p.x, p.y) !== 'none';
     const step = stepWet(this.wet, inWater, dt, WATER_FX);
     this.wet = step.state;
     const rnd = seeded(p.x * 31.7 + p.y * 17.3 + this.fxTick++);
@@ -394,7 +432,7 @@ export class WorldScene implements GameScene {
       this.sound.step({
         terrain: area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))],
         bridge: bridgeAt(area, x, y) !== null,
-        wading: waterAt(area, x, y, PLAYER.shallowTiles) !== 'none',
+        wading: this.medium(area, x, y) !== 'none',
       });
     }
     const z = this.waterZones;
@@ -484,7 +522,7 @@ export class WorldScene implements GameScene {
 
   private showPlayer(dt: number | null, input: CameraInput = STILL): void {
     if (!this.area || !this.player) return;
-    this.playerView.apply(this.player, standHeight(this.area, this.player.x, this.player.y), dt, jumpHeight(this.player, PLAYER));
+    this.playerView.apply(this.player, this.bodyAt(this.area, this.player), dt, jumpHeight(this.player, PLAYER));
     this.placeCamera(this.player, dt, input);
     const h = standHeight(this.area, this.player.x, this.player.y);
     this.occlusion.update(

@@ -6,6 +6,8 @@ export {
   jumpHeight,
   stepJump,
   stepMotion,
+  swimPose,
+  bodyHeight,
   yawOf,
   type Direction,
   type PlayerAnim,

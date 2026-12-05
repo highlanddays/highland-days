@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../config/balance';
-import { facingOf, jumpHeight, stepJump, stepMotion, yawOf, type PlayerMotion } from './logic';
+import { SWIM } from '../../config/world';
+import { bodyHeight, facingOf, jumpHeight, stepJump, stepMotion, swimPose, yawOf, type PlayerMotion } from './logic';
 
 const start: PlayerMotion = { x: 5, y: 5, facing: 's', anim: 'idle', animTime: 0 };
 const bounds = { width: 10, height: 8 };
@@ -110,5 +111,33 @@ describe('lompat', () => {
     m = stepJump(m, true, 0.1, rules);
     expect(m).toMatchObject({ anim: 'jump', air: 0.1 });
     expect(m.x).toBeGreaterThan(1);
+  });
+});
+
+describe('berenang (P1B-06c)', () => {
+  const at = (anim: PlayerMotion['anim'], animTime = 0.5): PlayerMotion => ({ x: 1, y: 1, facing: 's', anim, animTime });
+
+  it('di air dalam: bergerak → renang, diam → mengapung tegak; waktu animasi lanjut, berganti → mulai dari nol', () => {
+    expect(swimPose(at('swim'), at('walk', 0), true, 0.1)).toMatchObject({ anim: 'swim', animTime: 0.6 });
+    expect(swimPose(at('swim'), at('run', 0), true, 0.1)).toMatchObject({ anim: 'swim', animTime: 0.6 });
+    expect(swimPose(at('swim'), at('idle', 0), true, 0.1)).toMatchObject({ anim: 'tread', animTime: 0 });
+    expect(swimPose(at('tread'), at('idle', 0), true, 0.1)).toMatchObject({ anim: 'tread', animTime: 0.6 });
+  });
+
+  it('di darat / air dangkal / saat melompat pose tidak diubah', () => {
+    const walk = at('walk', 0);
+    expect(swimPose(at('swim'), walk, false, 0.1)).toBe(walk);
+    const air = { ...at('jump'), air: 0.2 };
+    expect(swimPose(at('jump'), air, true, 0.1)).toBe(air);
+  });
+
+  it('renang: pinggul di bawah permukaan (kepala muncul, kaki menjulur di air); mengapung: sebatas bahu, tidak menembus dasar', () => {
+    expect(bodyHeight('swim', -1, 0, SWIM) + SWIM.hip).toBeCloseTo(-SWIM.lie);
+    expect(bodyHeight('swim', -0.4, 0, SWIM)).toBeLessThan(-0.4);
+    expect((1.6 - SWIM.hip) * Math.cos(SWIM.pitch) - SWIM.lie).toBeGreaterThan(0.2);
+    expect(bodyHeight('tread', -2, 0, SWIM)).toBeCloseTo(-SWIM.tread);
+    expect(bodyHeight('tread', -0.5, 0, SWIM)).toBe(-0.5);
+    expect(bodyHeight('walk', -0.3, 0, SWIM)).toBe(-0.3);
+    expect(SWIM.tread).toBeLessThan(1.6 * 0.8);
   });
 });

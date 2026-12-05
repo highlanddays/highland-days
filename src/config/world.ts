@@ -275,6 +275,7 @@ export const OCCLUSION = {
   ],
 } as const;
 export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
+export const SWIM = { tread: 1.12, lie: 0.2, hip: 0.75, pitch: 0.95, blend: 7 } as const;
 export const WORLD_FOG = { near: 30, far: 70 } as const;
 export const MAP_LAYERS = ['Ground', 'Height', 'Farmable', 'Collision', 'Objects'] as const;
 export const OBJECT_RULES = {

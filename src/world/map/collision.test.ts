@@ -56,14 +56,14 @@ const stairs: MapObject = {
 };
 
 describe('bodyBlocked', () => {
-  it('kotak tabrakan, air dalam & tepi peta menghalangi; tanah lapang bebas', () => {
+  it('kotak tabrakan & tepi peta menghalangi; air dangkal maupun dalam & tanah lapang bebas (P1B-06c)', () => {
     const area = makeArea({ water: lake, collisions: [{ x: 2, y: 3, w: 1, h: 1 }] });
     expect(bodyBlocked(area, 1, 1, 0, body)).toBe(false);
     expect(bodyBlocked(area, 2.5, 3.5, 0, body)).toBe(true);
     expect(bodyBlocked(area, 1.8, 3.5, 0, body)).toBe(true);
     expect(bodyBlocked(area, 1.6, 3.5, 0, body)).toBe(false);
-    expect(bodyBlocked(area, 6.5, 2.5, 0, body)).toBe(true);
-    expect(bodyBlocked(area, 5.9, 2.5, 0, body)).toBe(true);
+    expect(bodyBlocked(area, 6.5, 2.5, 0, body)).toBe(false);
+    expect(bodyBlocked(area, 5.9, 2.5, 0, body)).toBe(false);
     expect(bodyBlocked(area, 4.5, 2.5, 0, body)).toBe(false);
     expect(bodyBlocked(area, 5.5, 4.5, 0, body)).toBe(false);
     expect(bodyBlocked(area, 0.2, 1, 0, body)).toBe(true);
@@ -149,14 +149,29 @@ describe('air dangkal & dalam', () => {
     expect(waterAt(area, -1, 2, 1)).toBe('none');
   });
 
-  it('pemain bisa melangkah ke air dangkal, terendam lebih rendah dari daratan, tapi berhenti sebelum air dalam', () => {
+  it('pemain melangkah ke air dangkal (terendam lebih rendah dari daratan) lalu terus ke air dalam sampai seberang, tanpa batas sisi', () => {
     expect(walkLevel(area, 4.5, 2.5)).toBe(0);
     expect(standHeight(area, 4.5, 2.5)).toBeLessThan(0);
     let m: PlayerMotion = { x: 2.5, y: 2.5, facing: 'e', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER);
-    for (let i = 0; i < 90; i++) m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
-    expect(waterAt(area, m.x, m.y, 1)).toBe('shallow');
-    expect(m.x).toBeLessThanOrEqual(6 - PLAYER.radius + 1e-9);
+    const seen = new Set<string>();
+    for (let i = 0; i < 80; i++) {
+      m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
+      seen.add(waterAt(area, m.x, m.y, 1));
+    }
+    expect([...seen].sort()).toEqual(['deep', 'none', 'shallow']);
+    expect(m.x).toBeGreaterThan(9);
+    for (let i = 0; i < 60; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, area, PLAYER, blocked);
+    expect(m.y).toBeGreaterThan(4.5);
+  });
+});
+
+describe('air terjun tetap tak bisa direnangi naik (P1B-06c)', () => {
+  it('permukaan air atas lebih tinggi dari langkah maksimum → menghalangi dari bawah; turun pun tertahan', () => {
+    const area = makeArea({ water: lake, high: lake.filter(([x]) => x >= 7) });
+    expect(bodyBlocked(area, 7.5, 2.5, walkLevel(area, 6.5, 2.5), PLAYER)).toBe(true);
+    expect(bodyBlocked(area, 6.5, 2.5, walkLevel(area, 7.5, 2.5), PLAYER)).toBe(true);
+    expect(bodyBlocked(area, 5.5, 2.5, walkLevel(area, 6.5, 2.5), PLAYER)).toBe(false);
   });
 });
 
@@ -194,7 +209,14 @@ describe('kedalaman sungai menentukan bisa diarungi (P1B-05a)', () => {
     expect(waterAt(shallow, 10.5, 6.5, PLAYER.shallowTiles)).toBe('shallow');
     expect(waterAt(deep, 10.5, 6.5, PLAYER.shallowTiles)).toBe('deep');
     expect(bodyBlocked(shallow, 10.5, 6.5, walkLevel(shallow, 10.5, 6.5), PLAYER)).toBe(false);
-    expect(bodyBlocked(deep, 10.5, 6.5, walkLevel(deep, 10.5, 6.5), PLAYER)).toBe(true);
+    expect(bodyBlocked(deep, 10.5, 6.5, walkLevel(deep, 10.5, 6.5), PLAYER)).toBe(false);
+    const floor = walkLevel(deep, 10.5, 6.5);
+    expect(floor).toBeGreaterThan(standHeight(deep, 10.5, 6.5));
+    expect(Math.abs(walkLevel(deep, 10.1, 5.6) - floor)).toBeLessThan(0.02);
+    let m: PlayerMotion = { x: 10.5, y: 1.5, facing: 's', anim: 'idle', animTime: 0 };
+    const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(deep, x, y, walkLevel(deep, fx, fy), PLAYER);
+    for (let i = 0; i < 120; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, deep, PLAYER, blocked);
+    expect(m.y).toBeGreaterThan(10.5);
     const narrow = readBaked(
       bakeVector({
         ...source(0.9),

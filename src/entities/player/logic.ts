@@ -2,7 +2,7 @@ import type { MoveVector } from '../../input/logic';
 
 export const DIRECTIONS = ['s', 'sw', 'w', 'nw', 'n', 'ne', 'e', 'se'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
-export type PlayerAnim = 'idle' | 'walk' | 'run' | 'jump';
+export type PlayerAnim = 'idle' | 'walk' | 'run' | 'jump' | 'swim' | 'tread';
 
 export interface PlayerMotion {
   x: number;
@@ -96,4 +96,22 @@ export function jumpHeight(m: Pick<PlayerMotion, 'air'>, rules: JumpRules): numb
   if (m.air === undefined) return 0;
   const t = Math.min(1, Math.max(0, m.air / rules.jumpTime));
   return 4 * rules.jumpHeight * t * (1 - t);
+}
+
+export function swimPose(prev: PlayerMotion, next: PlayerMotion, deep: boolean, dt: number): PlayerMotion {
+  if (!deep || next.air !== undefined) return next;
+  const anim: PlayerAnim = next.anim === 'idle' || next.anim === 'tread' ? 'tread' : 'swim';
+  return { ...next, anim, animTime: anim === prev.anim ? prev.animTime + dt : 0 };
+}
+
+export interface SwimRules {
+  tread: number;
+  lie: number;
+  hip: number;
+}
+
+export function bodyHeight(anim: PlayerAnim, ground: number, surface: number, rules: SwimRules): number {
+  if (anim === 'swim') return surface - rules.lie - rules.hip;
+  if (anim === 'tread') return Math.max(ground, surface - rules.tread);
+  return ground;
 }

@@ -49,10 +49,11 @@ describe('jembatan', () => {
     expect(bridgeAt(a, 4.5, 5)).toBeNull();
   });
 
-  it('air dalam di bawah jembatan tidak menghalangi, tanpa jembatan menghalangi', () => {
+  it('air dalam bisa dilalui: lewat jembatan di atasnya, atau berenang tanpa jembatan (P1B-06c)', () => {
     const a = river([bridge(2.8, 2, 3.4, 2)]);
     expect(bodyBlocked(a, 4.5, 3, walkLevel(a, 4.4, 3), body)).toBe(false);
-    expect(bodyBlocked(river(), 4.5, 3, 0, body)).toBe(true);
+    expect(walkLevel(a, 4.5, 3)).toBeGreaterThan(walkLevel(river(), 4.5, 3));
+    expect(bodyBlocked(river(), 4.5, 3, 0, body)).toBe(false);
   });
 
   it('naik dari tepian ke lantai jembatan tidak melebihi langkah maksimum', () => {
