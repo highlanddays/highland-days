@@ -13,6 +13,7 @@ import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfaceSet, surfacesReady } from '../render/surfaces';
 import { groundTextures } from '../render/ground';
+import { loadGltf } from '../render/gltf';
 import { downloadStats } from '../systems/download';
 import { waterTime } from '../render/water';
 import { grassUniforms, setGrassPush } from '../render/foliage';
@@ -201,6 +202,30 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         gpu,
         files: [ground.albedo.name, ground.normal.name, ground.orm.name],
       };
+    },
+    models: async () => {
+      const files = [
+        ...new Set(
+          __ASSET_MANIFEST__
+            .map(([path]) => path)
+            .filter((path) => path.startsWith('models/') && path.endsWith('.glb'))
+            .map((path) => path.slice('models/'.length).replace(/(-\d+)?\.glb$/, '')),
+        ),
+      ];
+      const failed: string[] = [];
+      let meshes = 0;
+      let animations = 0;
+      for (const file of files)
+        try {
+          const gltf = await loadGltf(file);
+          gltf.scene.traverse((node) => {
+            if (node instanceof Mesh) meshes++;
+          });
+          animations += gltf.animations.length;
+        } catch (error) {
+          failed.push(`${file}: ${String(error)}`);
+        }
+      return { files: files.length, meshes, animations, failed };
     },
     waterSurface: (x?: number, z?: number) => {
       const node = world.world.scene.getObjectByName('water');

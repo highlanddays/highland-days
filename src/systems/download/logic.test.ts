@@ -64,12 +64,12 @@ describe('ukuran tekstur per tingkat kualitas', () => {
     const paths = sized.map(([p]) => p);
     expect(sizedChoice(paths, 2048)).toEqual(
       new Map([
-        ['textures/a/albedo', 1024],
-        ['textures/b/normal', 512],
+        ['textures/a/albedo.ktx2', 1024],
+        ['textures/b/normal.ktx2', 512],
       ]),
     );
-    expect(sizedChoice(paths, 512).get('textures/a/albedo')).toBe(512);
-    expect(sizedChoice(paths, 256).get('textures/a/albedo')).toBe(512);
+    expect(sizedChoice(paths, 512).get('textures/a/albedo.ktx2')).toBe(512);
+    expect(sizedChoice(paths, 256).get('textures/a/albedo.ktx2')).toBe(512);
   });
 
   it('rencana unduhan hanya membawa satu ukuran per tekstur, file lain tetap', () => {

@@ -105,6 +105,7 @@ export interface TestApi {
     gpu: boolean;
     files: string[];
   }>;
+  models(): Promise<{ files: number; meshes: number; animations: number; failed: string[] }>;
   downloads(): DownloadStats;
   lighting(): {
     hour: number;

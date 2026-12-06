@@ -14,13 +14,18 @@ const MB = 1024 * 1024;
 
 const extension = (path: string) => path.slice(path.lastIndexOf('.') + 1);
 
-const SIZED = /^(.*)-(\d+)\.ktx2$/;
+const SIZED = /^(.*)-(\d+)\.(ktx2|glb)$/;
+
+function sized(path: string): { key: string; size: number } | null {
+  const m = SIZED.exec(path);
+  return m?.[1] && m[2] && m[3] ? { key: `${m[1]}.${m[3]}`, size: Number(m[2]) } : null;
+}
 
 export function sizedChoice(paths: readonly string[], limit: number): Map<string, number> {
   const sizes = new Map<string, number[]>();
   for (const path of paths) {
-    const m = SIZED.exec(path);
-    if (m?.[1] && m[2]) sizes.set(m[1], [...(sizes.get(m[1]) ?? []), Number(m[2])]);
+    const s = sized(path);
+    if (s) sizes.set(s.key, [...(sizes.get(s.key) ?? []), s.size]);
   }
   const out = new Map<string, number>();
   for (const [base, list] of sizes) {
@@ -36,8 +41,8 @@ export function forTextureSize(manifest: readonly Asset[], limit: number): Asset
     limit,
   );
   return manifest.filter(([path]) => {
-    const m = SIZED.exec(path);
-    return !m?.[1] || chosen.get(m[1]) === Number(m[2]);
+    const s = sized(path);
+    return !s || chosen.get(s.key) === s.size;
   });
 }
 

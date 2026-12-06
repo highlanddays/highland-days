@@ -9,3 +9,5 @@
 *.m4a binary
 *.woff2 binary
 *.ttf binary
+*.glb binary
+*.ktx2 binary

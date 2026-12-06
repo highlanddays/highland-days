@@ -11,9 +11,8 @@ import {
   type Material,
   type Object3D,
 } from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ASSET_LOOK } from '../../config/world';
-import { assetUrl } from '../../core/assetUrl';
+import { loadGltf } from '../../render/gltf';
 import { filterTexture } from '../../render/look';
 import { fitScale, projectUVs } from './logic';
 import { TEX } from './textures';
@@ -28,7 +27,7 @@ export function preloadAssets(files: readonly string[]): Promise<void> {
     files.map((file) => {
       let p = pending.get(file);
       if (!p) {
-        p = new GLTFLoader().loadAsync(assetUrl(`models/${file}.glb`)).then((gltf) => {
+        p = loadGltf(file).then((gltf) => {
           loaded.set(file, prepare(gltf.scene));
         });
         pending.set(file, p);

@@ -8,15 +8,16 @@ import {
   MeshLambertMaterial,
   NearestFilter,
   SRGBColorSpace,
-  Texture,
+  type Texture,
   Vector3,
   type AnimationAction,
   type Object3D,
 } from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { CHARACTER, WATER_FX } from '../../config/world';
 import { assetUrl } from '../../core/assetUrl';
+import { loadGltf } from '../../render/gltf';
 import type { Appearance, PaletteCell } from './appearance';
 import type { PlayerAnim } from './logic';
 
@@ -24,15 +25,13 @@ const CELL_W = 32;
 const CELL_H = 128;
 const CLIP: Record<PlayerAnim, string> = { idle: 'idle', walk: 'walk', run: 'sprint', jump: 'jump', swim: 'walk', tread: 'idle' };
 
-const unused = new Texture();
-const modelLoader = new GLTFLoader().register(() => ({ name: 'skip_embedded_textures', loadTexture: () => Promise.resolve(unused) }));
 const models = new Map<string, Promise<GLTF>>();
 let palette: Promise<HTMLImageElement> | null = null;
 
 export const loadModel = (name: string): Promise<GLTF> => {
   let p = models.get(name);
   if (!p) {
-    p = modelLoader.loadAsync(assetUrl(`models/characters/${name}.glb`));
+    p = loadGltf(`characters/${name}`);
     models.set(name, p);
   }
   return p;

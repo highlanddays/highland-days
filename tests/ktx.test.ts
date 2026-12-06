@@ -91,7 +91,7 @@ describe('tekstur KTX2 terpasang', () => {
     let compressed = 0;
     for (const { files } of STRIPS)
       for (const kind of TEXTURE_MAPS) {
-        const size = chosen.get(files[kind]);
+        const size = chosen.get(`${files[kind]}.ktx2`);
         expect(size).toBeDefined();
         const info = ktx2Info(readFileSync(join(ASSETS, textureFile(files[kind], size ?? 0))));
         compressed += gpuBytes(info, TEXTURE_BUDGET.bytesPerPixel[MODEL[kind]]);

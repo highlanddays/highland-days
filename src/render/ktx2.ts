@@ -10,6 +10,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { modelFile } from '../config/models';
 import { textureFile } from '../config/textures';
 import { ASSET_VERSION, assetUrl } from '../core/assetUrl';
 import { sizedChoice } from '../systems/download/logic';
@@ -26,12 +27,22 @@ export function setupKtx2(renderer: WebGLRenderer): void {
   loader ??= new KTX2Loader(manager).setTranscoderPath(base).detectSupport(renderer);
 }
 
+export function ktx2Loader(): KTX2Loader {
+  if (!loader) throw new Error('KTX2Loader belum disiapkan (setupKtx2)');
+  return loader;
+}
+
 const paths = (): string[] => __ASSET_MANIFEST__.map(([path]) => path);
 
 export function sizedPath(base: string, limit = profile().texture): string {
-  const size = sizedChoice(paths(), limit).get(base);
+  const size = sizedChoice(paths(), limit).get(`${base}.ktx2`);
   if (size === undefined) throw new Error(`Tekstur ${base} tidak ada di manifest`);
   return textureFile(base, size);
+}
+
+export function modelPath(file: string, limit = profile().texture): string {
+  const size = sizedChoice(paths(), limit).get(`models/${file}.glb`);
+  return size === undefined ? `models/${file}.glb` : modelFile(`models/${file}`, size);
 }
 
 function prepare<T extends Texture>(texture: T): T {
@@ -44,8 +55,7 @@ function prepare<T extends Texture>(texture: T): T {
 }
 
 export async function loadKtx2(path: string): Promise<CompressedTexture> {
-  if (!loader) throw new Error('KTX2Loader belum disiapkan (setupKtx2)');
-  const texture = await loader.loadAsync(assetUrl(path));
+  const texture = await ktx2Loader().loadAsync(assetUrl(path));
   texture.name = path;
   return prepare(texture);
 }
