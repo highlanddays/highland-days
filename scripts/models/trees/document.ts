@@ -2,8 +2,8 @@ import { Document, Logger, type Material, type Texture } from '@gltf-transform/c
 import { blank, encodePng, type Rgba } from '../../lib/image.ts';
 import { bakeShading, buildCluster, findSprites, type ClusterMaps } from '../foliage/cluster.ts';
 import { ambientCg } from '../sources.ts';
-import { barkMesh, growTree, leafMesh, type MeshData } from './skeleton.ts';
-import type { TreeKind } from './species.ts';
+import { barkMesh, growTree, leafMesh, lodShape, lodSpecies, type MeshData } from './skeleton.ts';
+import { TREE_LODS, type TreeKind } from './species.ts';
 
 const CELL = 512;
 const CELLS = 2;
@@ -80,6 +80,8 @@ export const SWAY_ATTRIBUTE = '_SWAY';
 
 export const variantName = (name: string, variant: number): string => `${name}_${String(variant + 1)}`;
 
+export const lodName = (id: string, level: number): string => `${id}_lod${String(level)}`;
+
 export async function treeDocument(name: string, kind: TreeKind): Promise<Document> {
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   doc.createBuffer();
@@ -106,11 +108,21 @@ export async function treeDocument(name: string, kind: TreeKind): Promise<Docume
   for (let variant = 0; variant < kind.variants; variant++) {
     const shape = growTree(kind.species, variant);
     const id = variantName(name, variant);
-    const mesh = doc
-      .createMesh(id)
-      .addPrimitive(primitive(doc, barkMesh(shape, kind.species), bark))
-      .addPrimitive(primitive(doc, leafMesh(shape, CELLS), leaves));
-    scene.addChild(doc.createNode(id).setMesh(mesh));
+    const levels = [
+      { id, shape, species: kind.species },
+      ...(kind.lod ? TREE_LODS : []).map((lod, i) => ({
+        id: lodName(id, i + 1),
+        shape: lodShape(shape, lod),
+        species: lodSpecies(kind.species, lod),
+      })),
+    ];
+    for (const level of levels) {
+      const mesh = doc
+        .createMesh(level.id)
+        .addPrimitive(primitive(doc, barkMesh(level.shape, level.species), bark))
+        .addPrimitive(primitive(doc, leafMesh(level.shape, CELLS), leaves));
+      scene.addChild(doc.createNode(level.id).setMesh(mesh));
+    }
   }
   return doc;
 }

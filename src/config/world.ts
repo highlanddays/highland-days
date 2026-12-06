@@ -93,6 +93,8 @@ export const GRASS = {
   part: { radius: 0.85, core: 0.25, push: 0.38, sink: 0.4 },
   far: 1e5,
 } as const;
+export const TREE_LOD = { distances: [30, 60], hysteresis: 0.1 } as const;
+
 export const TREE_WIND = {
   speed: 0.9,
   wave: 0.35,

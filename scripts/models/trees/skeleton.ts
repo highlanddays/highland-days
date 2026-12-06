@@ -243,3 +243,28 @@ export function leafMesh(shape: TreeShape, cellsPerRow: number): MeshData {
   }
   return mesh;
 }
+
+export interface LodLevel {
+  maxLevel: number;
+  every: number;
+  grow: number;
+  radial: number;
+  stride: number;
+}
+
+const thin = (branch: Branch, stride: number): Branch => {
+  const keep = branch.points.map((_, i) => i).filter((i) => i % stride === 0 || i === branch.points.length - 1);
+  return { level: branch.level, points: keep.map((i) => branch.points[i] ?? [0, 0, 0]), radii: keep.map((i) => branch.radii[i] ?? 0) };
+};
+
+export function lodShape(shape: TreeShape, lod: LodLevel): TreeShape {
+  return {
+    branches: shape.branches.filter((b) => b.level <= lod.maxLevel).map((b) => thin(b, lod.stride)),
+    cards: shape.cards.filter((_, i) => i % lod.every === 0).map((c) => ({ ...c, size: c.size * lod.grow })),
+  };
+}
+
+export const lodSpecies = (species: Species, lod: LodLevel): Species => ({
+  ...species,
+  levels: species.levels.map((l) => ({ ...l, radial: Math.max(3, Math.round(l.radial * lod.radial)) })),
+});

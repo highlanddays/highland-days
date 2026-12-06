@@ -84,6 +84,17 @@ describe('model hasil npm run assets', () => {
     }
   });
 
+  it('pohon ber-LOD membawa node _lod1 & _lod2 untuk tiap varian, semak tidak', () => {
+    for (const ref of PROP_ASSETS.tree) {
+      const part = assetNode(ref);
+      if (part === undefined || !assetFile(ref).startsWith('trees/')) continue;
+      for (const out of outputs.filter((o) => stemOf(o) === assetFile(ref)))
+        expect(glbInfo(readFileSync(join(OUTPUT, out))).nodes, out).toEqual(expect.arrayContaining([`${part}_lod1`, `${part}_lod2`]));
+    }
+    for (const out of outputs.filter((o) => o.startsWith('trees/shrub')))
+      expect(glbInfo(readFileSync(join(OUTPUT, out))).nodes.some((n) => n.includes('_lod'))).toBe(false);
+  });
+
   it('total model lebih kecil dari sumbernya', () => {
     const size = (dir: string, files: string[]) => files.reduce((s, f) => s + statSync(join(dir, f)).size, 0);
     const converted = outputs.filter((o) => !generated.includes(stemOf(o)));

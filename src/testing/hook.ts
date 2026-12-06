@@ -1,4 +1,4 @@
-import { InstancedMesh, Mesh, RGBAFormat, type BufferGeometry, type Material } from 'three';
+import { InstancedMesh, LOD, Mesh, RGBAFormat, type BufferGeometry, type Material } from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -263,8 +263,10 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       let leaves = 0;
       let colored = 0;
       const programs = new Set<string>();
+      const lod: (number | undefined)[] = [];
       world.world.scene.traverse((node) => {
         if (node.name === 'prop:tree' || node.name === 'prop:bush') props++;
+        if (node instanceof LOD) lod[node.getCurrentLevel()] = (lod[node.getCurrentLevel()] ?? 0) + 1;
         if (!(node instanceof Mesh)) return;
         const geometry = node.geometry as BufferGeometry;
         if (!geometry.hasAttribute(SWAY_ATTRIBUTE)) return;
@@ -274,7 +276,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         if (isLeafMaterial(material)) leaves++;
         if (Object.hasOwn(material, 'customProgramCacheKey')) programs.add(material.customProgramCacheKey());
       });
-      return { props, swaying, programs: [...programs].sort(), leaves, colored };
+      return { props, swaying, programs: [...programs].sort(), leaves, colored, lod: Array.from(lod, (n) => n ?? 0) };
     },
     showGrass(on) {
       for (const name of ['grass', 'decor']) {

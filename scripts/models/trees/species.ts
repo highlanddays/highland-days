@@ -1,10 +1,11 @@
-import type { Species } from './skeleton.ts';
+import type { LodLevel, Species } from './skeleton.ts';
 
 export interface TreeKind {
   species: Species;
   leaf: string;
   bark: string;
   variants: number;
+  lod: boolean;
   cluster: { leaves: [number, number]; length: [number, number]; spread: [number, number]; shade: [number, number] };
 }
 
@@ -12,11 +13,17 @@ const twigLevel = { segments: 3, radial: 3, curve: 0.5, lift: 0.08, radius: 0.55
 
 export const MAX_LEAF_OVERDRAW = 35;
 
+export const TREE_LODS: readonly LodLevel[] = [
+  { maxLevel: 1, every: 3, grow: 1.6, radial: 0.5, stride: 2 },
+  { maxLevel: 0, every: 12, grow: 2.6, radial: 0.34, stride: 3 },
+];
+
 export const TREE_KINDS: Record<string, TreeKind> = {
   mango: {
     leaf: 'LeafSet022',
     bark: 'Bark014',
     variants: 3,
+    lod: true,
     cluster: { leaves: [12, 16], length: [0.3, 0.4], spread: [45, 80], shade: [0.82, 1.08] },
     species: {
       seed: 11,
@@ -58,6 +65,7 @@ export const TREE_KINDS: Record<string, TreeKind> = {
     leaf: 'LeafSet024',
     bark: 'Bark012',
     variants: 2,
+    lod: true,
     cluster: { leaves: [9, 12], length: [0.3, 0.4], spread: [55, 85], shade: [0.82, 1.08] },
     species: {
       seed: 23,
@@ -88,6 +96,7 @@ export const TREE_KINDS: Record<string, TreeKind> = {
     leaf: 'LeafSet024',
     bark: 'Bark014',
     variants: 2,
+    lod: false,
     cluster: { leaves: [10, 14], length: [0.28, 0.36], spread: [40, 75], shade: [0.82, 1.08] },
     species: {
       seed: 37,

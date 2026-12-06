@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ASSET_LOOK, FURNITURE, PROP_ASSETS, PROP_MODELS } from '../../config/world';
-import { assetFile, assetNode, assetsFor, fenceLayout, fitScale, pickIndex, projectUVs, varied } from './logic';
+import { assetFile, assetNode, assetsFor, fenceLayout, fitScale, lodNodes, pickIndex, projectUVs, varied } from './logic';
 
 describe('pickIndex', () => {
   it('memetakan seed 0..1 ke indeks yang valid', () => {
@@ -62,6 +62,12 @@ describe('assetsFor', () => {
     expect(assetNode('trees/mango#mango_2')).toBe('mango_2');
     expect(assetFile('nature/fence_simple')).toBe('nature/fence_simple');
     expect(assetNode('nature/fence_simple')).toBeUndefined();
+  });
+
+  it('tingkat LOD sebuah bagian diurutkan _lod1, _lod2, … sampai tidak ada lagi', () => {
+    const names = new Set(['mango_1', 'mango_1_lod1', 'mango_1_lod2', 'mango_1_lod4']);
+    expect(lodNodes('mango_1', (n) => names.has(n))).toEqual(['mango_1_lod1', 'mango_1_lod2']);
+    expect(lodNodes('shrub_1', (n) => names.has(n))).toEqual([]);
   });
 
   it('semua aset terdaftar ada di public/assets/models dan dipakai model prop yang sah', () => {

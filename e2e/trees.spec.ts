@@ -38,3 +38,17 @@ test('pohon bergoyang ditiup angin seiring waktu, dan diam saat waktu berhenti',
   await step(page, 0.7);
   expect(Buffer.compare(a, await crop(page))).not.toBe(0);
 });
+
+test('pohon jauh memakai LOD lebih sederhana, pohon dekat tetap detail penuh', async ({ game: { page } }) => {
+  await nearTree(page);
+  const levels = async () => {
+    await step(page, 0);
+    return (await trees(page))?.lod ?? [];
+  };
+  await expect.poll(async () => (await levels()).length).toBeGreaterThan(1);
+  const far = await levels();
+  expect(far[0]).toBeGreaterThan(0);
+  expect(far.slice(1).reduce((a, b) => a + b, 0)).toBeGreaterThan(0);
+  await page.evaluate(() => window.__BB__?.setCamera({ zoom: 0.7 }));
+  await expect.poll(async () => (await levels())[0]).toBeGreaterThan(far[0] ?? 0);
+});

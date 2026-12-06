@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { blank, encodePng, decodeImage, resize, sample } from '../scripts/lib/image';
 import { bakeShading, bleed, buildCluster, findSprites, rotateNormal } from '../scripts/models/foliage/cluster';
 import { AMBIENTCG, ambientCgUrl } from '../scripts/models/sources';
-import { variantName } from '../scripts/models/trees/document';
-import { barkMesh, growTree, leafMesh, leafOverdraw, leafTint } from '../scripts/models/trees/skeleton';
-import { MAX_LEAF_OVERDRAW, TREE_KINDS, treeJobs } from '../scripts/models/trees/species';
+import { lodName, variantName } from '../scripts/models/trees/document';
+import { barkMesh, growTree, leafMesh, leafOverdraw, leafTint, lodShape, lodSpecies } from '../scripts/models/trees/skeleton';
+import { MAX_LEAF_OVERDRAW, TREE_KINDS, TREE_LODS, treeJobs } from '../scripts/models/trees/species';
 import { MODEL_PIPELINE } from '../src/config/models';
 
 const close = (a: number, b: number) => {
@@ -159,6 +159,33 @@ describe('pembangkit pohon', () => {
   it.each(Object.entries(TREE_KINDS))('%s: kartu daun tidak menumpuk berlebihan (biaya piksel di HP & CI)', (_, kind) => {
     for (let v = 0; v < kind.variants; v++) expect(leafOverdraw(growTree(kind.species, v))).toBeLessThanOrEqual(MAX_LEAF_OVERDRAW);
   });
+
+  it.each(Object.entries(TREE_KINDS).filter(([, k]) => k.lod))(
+    '%s: tiap tingkat LOD makin ringan (segitiga & kartu berkurang), tetap ada batang & daun',
+    (_, kind) => {
+      const full = growTree(kind.species, 0);
+      let tris = barkMesh(full, kind.species).index.length + leafMesh(full, 2).index.length;
+      let cards = full.cards.length;
+      for (const lod of TREE_LODS) {
+        const shape = lodShape(full, lod);
+        const species = lodSpecies(kind.species, lod);
+        const bark = barkMesh(shape, species);
+        const leaves = leafMesh(shape, 2);
+        validMesh(bark);
+        validMesh(leaves);
+        expect(shape.branches.every((b) => b.level <= lod.maxLevel)).toBe(true);
+        expect(shape.cards.length).toBeGreaterThan(0);
+        expect(shape.cards.length).toBeLessThan(cards);
+        expect(bark.index.length + leaves.index.length).toBeLessThan(tris);
+        expect(species.levels.every((l) => l.radial >= 3)).toBe(true);
+        for (const [i, b] of shape.branches.entries())
+          expect(b.points.at(-1)).toEqual(full.branches.filter((f) => f.level <= lod.maxLevel)[i]?.points.at(-1));
+        tris = bark.index.length + leaves.index.length;
+        cards = shape.cards.length;
+      }
+      expect(lodName('mango_1', 2)).toBe('mango_1_lod2');
+    },
+  );
 
   it('daftar pohon yang dibangun hanya berisi jenis yang ada, satu file per jenis berisi semua varian', () => {
     expect(treeJobs('trees', ['mango', 'shrub']).map((j) => j.stem)).toEqual(['trees/mango', 'trees/shrub']);

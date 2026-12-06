@@ -3,6 +3,7 @@ import {
   BufferAttribute,
   Color,
   Group,
+  LOD,
   Mesh,
   MeshLambertMaterial,
   MeshStandardMaterial,
@@ -11,11 +12,11 @@ import {
   type Material,
   type Object3D,
 } from 'three';
-import { ASSET_LOOK } from '../../config/world';
+import { ASSET_LOOK, TREE_LOD } from '../../config/world';
 import { isLeafMaterial, leafMaterial, SWAY_ATTRIBUTE, treeMaterial } from '../../render/foliage';
 import { loadGltf } from '../../render/gltf';
 import { filterTexture } from '../../render/look';
-import { assetFile, assetNode, fitScale, projectUVs } from './logic';
+import { assetFile, assetNode, fitScale, lodNodes, projectUVs } from './logic';
 import { TEX } from './textures';
 
 const pending = new Map<string, Promise<void>>();
@@ -95,12 +96,7 @@ function lambert(source: Material, tint: Tint): MeshLambertMaterial {
   return created;
 }
 
-export function asset(file: string, tint: Tint = {}): Group {
-  const scene = loaded.get(assetFile(file));
-  if (!scene) throw new Error(`aset ${file} belum dimuat`);
-  const part = assetNode(file);
-  const source = part === undefined ? scene : scene.getObjectByName(part);
-  if (!source) throw new Error(`aset ${file}: bagian ${part ?? ''} tidak ada`);
+function dress(source: Object3D, tint: Tint): Object3D {
   const model = source.clone(true);
   model.traverse((node) => {
     if (!(node instanceof Mesh)) return;
@@ -110,7 +106,30 @@ export function asset(file: string, tint: Tint = {}): Group {
       : look(node.material as Material, tint, geometry);
     node.userData.shared = true;
   });
-  const box = new Box3().setFromObject(model);
+  return model;
+}
+
+function lodModel(levels: Object3D[], tint: Tint): LOD {
+  const lod = new LOD();
+  levels.forEach((level, i) => {
+    const model = dress(level, tint);
+    model.position.set(0, 0, 0);
+    model.userData.lodLevel = i;
+    lod.addLevel(model, i === 0 ? 0 : (TREE_LOD.distances[i - 1] ?? Infinity), TREE_LOD.hysteresis);
+  });
+  return lod;
+}
+
+export function asset(file: string, tint: Tint = {}): Group {
+  const scene = loaded.get(assetFile(file));
+  if (!scene) throw new Error(`aset ${file} belum dimuat`);
+  const part = assetNode(file);
+  const source = part === undefined ? scene : scene.getObjectByName(part);
+  if (!source) throw new Error(`aset ${file}: bagian ${part ?? ''} tidak ada`);
+  const lods = part === undefined ? [] : lodNodes(part, (name) => scene.getObjectByName(name) !== undefined);
+  const model =
+    lods.length === 0 ? dress(source, tint) : lodModel([source, ...lods.map((name) => scene.getObjectByName(name) ?? source)], tint);
+  const box = bounds(model);
   const center = box.getCenter(new Vector3());
   model.position.set(-center.x, -box.min.y, -center.z);
   const holder = new Group();
@@ -119,7 +138,23 @@ export function asset(file: string, tint: Tint = {}): Group {
   return holder;
 }
 
-export const sizeOf = (object: Object3D): Vector3 => new Box3().setFromObject(object).getSize(new Vector3());
+export function bounds(object: Object3D): Box3 {
+  object.updateWorldMatrix(false, true);
+  const box = new Box3();
+  const walk = (node: Object3D): void => {
+    if (Number(node.userData.lodLevel ?? 0) > 0) return;
+    if (node instanceof Mesh) {
+      const geometry = node.geometry as BufferGeometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      if (geometry.boundingBox) box.union(geometry.boundingBox.clone().applyMatrix4(node.matrixWorld));
+    }
+    node.children.forEach(walk);
+  };
+  walk(object);
+  return box;
+}
+
+export const sizeOf = (object: Object3D): Vector3 => bounds(object).getSize(new Vector3());
 
 export function fit(object: Object3D, target: number, axis: 'y' | 'xz' = 'y'): Object3D {
   const size = sizeOf(object);

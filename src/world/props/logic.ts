@@ -16,6 +16,12 @@ export const assetFile = (ref: string): string => ref.split('#')[0] ?? ref;
 
 export const assetNode = (ref: string): string | undefined => ref.split('#')[1];
 
+export const lodNodes = (node: string, has: (name: string) => boolean): string[] => {
+  const names: string[] = [];
+  for (let level = 1; has(`${node}_lod${String(level)}`); level++) names.push(`${node}_lod${String(level)}`);
+  return names;
+};
+
 export const assetsFor = (models: Iterable<unknown>): string[] => {
   const files = new Set<string>();
   for (const model of models) {

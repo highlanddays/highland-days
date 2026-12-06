@@ -2,6 +2,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   InstancedMesh,
+  LOD,
   Matrix4,
   Mesh,
   SkinnedMesh,
@@ -132,14 +133,25 @@ const mergeable = (node: Object3D): node is Mesh =>
   node.userData.dynamic !== true &&
   !node.morphTargetInfluences;
 
+const isLod = (node: Object3D): node is LOD => node instanceof LOD;
+
+function collect(node: Object3D, root: Object3D, meshes: Mesh[], lods: LOD[]): void {
+  if (node !== root && isLod(node)) {
+    lods.push(node);
+    return;
+  }
+  if (node !== root && mergeable(node)) meshes.push(node);
+  for (const child of node.children) collect(child, root, meshes, lods);
+}
+
 export function mergeStatic(root: Object3D): number {
   root.updateMatrixWorld(true);
   const inverse = new Matrix4().copy(root.matrixWorld).invert();
   const meshes: Mesh[] = [];
-  root.traverse((n) => {
-    if (n !== root && mergeable(n)) meshes.push(n);
-  });
-  if (meshes.length < 2) return meshes.length;
+  const lods: LOD[] = [];
+  collect(root, root, meshes, lods);
+  const levels = lods.reduce((sum, lod) => sum + lod.levels.reduce((n, level) => n + mergeStatic(level.object), 0), 0);
+  if (meshes.length < 2) return levels + meshes.length;
   const buckets = new Map<string, { material: Material; cast: boolean; receive: boolean; geometries: BufferGeometry[] }>();
   for (const mesh of meshes) {
     const relative = new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
@@ -171,5 +183,5 @@ export function mergeStatic(root: Object3D): number {
     root.add(merged);
     count++;
   }
-  return count;
+  return levels + count;
 }

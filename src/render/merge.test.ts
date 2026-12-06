@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshLambertMaterial, MeshStandardMaterial, SkinnedMesh, Texture } from 'three';
+import { BoxGeometry, Group, LOD, Mesh, MeshLambertMaterial, MeshStandardMaterial, SkinnedMesh, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
 import { mergeStatic } from './merge';
 
@@ -38,6 +38,22 @@ describe('penggabungan geometri statis (ADR-030: kurangi draw call)', () => {
     m?.geometry.computeBoundingBox();
     expect(m?.geometry.boundingBox?.max.x).toBeCloseTo(10.5);
     expect(m?.geometry.boundingBox?.min.x).toBeCloseTo(-0.5);
+  });
+
+  it('tiap tingkat LOD digabung sendiri-sendiri, tidak dicampur dengan tingkat lain', () => {
+    const mat = new MeshLambertMaterial();
+    const lod = new LOD();
+    for (const [i, far] of [0, 30, 60].entries()) {
+      const level = new Group();
+      level.add(new Mesh(new BoxGeometry(), mat), new Mesh(new BoxGeometry(), mat));
+      level.name = `level${String(i)}`;
+      lod.addLevel(level, far);
+    }
+    const g = new Group();
+    g.add(lod);
+    expect(mergeStatic(g)).toBe(3);
+    expect(lod.levels.map((l) => l.object.children.filter((c) => c instanceof Mesh).length)).toEqual([1, 1, 1]);
+    expect(lod.parent).toBe(g);
   });
 
   it('material berbeda tetap terpisah; material sama-sifat (beda objek) disatukan', () => {
