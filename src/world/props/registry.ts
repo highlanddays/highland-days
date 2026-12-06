@@ -5,7 +5,7 @@ import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
 import { farmhouse, stairs, strawberryPlot } from './models';
 import { RAMP_DIRS } from '../map/logic';
-import { FENCE_STYLES, bush, fence, pine, pot, rock, streetLamp, tree } from './nature';
+import { FENCE_STYLES, bamboo, banana, bush, fence, pine, pot, rock, streetLamp, tree } from './nature';
 import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './furniture';
 import { bench, foodCart, haystack, powerPole, signBoard } from './street';
 
@@ -48,6 +48,8 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   building: (p) => building(buildingSpec(p)),
   tree: (p, seed) => tree(num(p.scale, 1), seed),
   pine: (p, seed) => pine(num(p.scale, 1), seed),
+  bamboo: (p, seed) => bamboo(num(p.scale, 1), seed),
+  banana: (p, seed) => banana(num(p.scale, 1), seed),
   bush: (p, seed) => bush(num(p.scale, 1), str(p.flowers, ''), seed),
   rock: (p, seed) => rock(num(p.scale, 1), seed),
   fence: (p) => fence(num(p.length, 1), oneOf(FENCE_STYLES, p.style, 'wood')),

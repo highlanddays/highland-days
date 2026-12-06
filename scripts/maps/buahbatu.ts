@@ -207,4 +207,12 @@ for (const [x, y, f] of [
   [37.5, 31.8, '#e04a5a'],
 ] as const)
   m.solid('bush', x, y, 0.9, { flowers: f });
+for (const [model, x, y, s] of [
+  ['bamboo', 12.5, 2.2, 1],
+  ['bamboo', 38, 2, 1.1],
+  ['banana', 9.9, 29.4, 0.9],
+  ['banana', 18.6, 29.6, 1],
+  ['banana', 32.8, 20.2, 1],
+] as const)
+  m.tree(model, x, y, s);
 m.write('buahbatu');

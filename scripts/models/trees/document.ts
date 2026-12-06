@@ -1,8 +1,9 @@
 import { Document, Logger, type Material, type Texture } from '@gltf-transform/core';
-import { blank, encodePng, type Rgba } from '../../lib/image.ts';
+import { blank, encodePng } from '../../lib/image.ts';
 import { bakeShading, buildCluster, findSprites, type ClusterMaps } from '../foliage/cluster.ts';
 import { ambientCg } from '../sources.ts';
-import { barkMesh, growTree, leafMesh, lodShape, lodSpecies, type MeshData } from './skeleton.ts';
+import { PROCEDURAL_BARK, PROCEDURAL_BLADE, PROCEDURAL_LEAF, type BarkMaps } from './procedural.ts';
+import { barkMesh, bladeMesh, growTree, leafMesh, lodShape, lodSpecies, type MeshData } from './skeleton.ts';
 import { TREE_LODS, type TreeKind } from './species.ts';
 
 const CELL = 512;
@@ -12,11 +13,7 @@ const LEAF_ROUGHNESS = 0.9;
 const LEAF_LIGHT = [0.35, 0.45, 0.82] as const;
 const LEAF_AMBIENT = 0.55;
 
-interface Maps {
-  color: Rgba;
-  normal: Rgba;
-  orm: Rgba;
-}
+type Maps = BarkMaps;
 
 const clusters = new Map<string, Promise<ClusterMaps>>();
 const barks = new Map<string, Promise<Maps>>();
@@ -24,10 +21,18 @@ const barks = new Map<string, Promise<Maps>>();
 function leafMaps(kind: TreeKind, name: string): Promise<ClusterMaps> {
   let p = clusters.get(name);
   if (!p) {
-    p = ambientCg(kind.leaf).then((map) => {
-      const source = { color: map('Color'), opacity: map('Opacity'), normal: map('NormalGL'), roughness: map('Roughness') };
+    const procedural = PROCEDURAL_LEAF[kind.leaf];
+    const load = procedural
+      ? Promise.resolve(procedural(CELL * CELLS))
+      : ambientCg(kind.leaf).then((map) => ({
+          color: map('Color'),
+          opacity: map('Opacity'),
+          normal: map('NormalGL'),
+          roughness: map('Roughness'),
+        }));
+    p = load.then((source) => {
       const sprites = findSprites(source.opacity, 400);
-      const maps = buildCluster(source, sprites, { ...kind.cluster, twig: TWIG, twigWidth: 7 }, CELL, CELLS, kind.species.seed);
+      const maps = buildCluster(source, sprites, { twig: TWIG, ...kind.cluster, twigWidth: 7 }, CELL, CELLS, kind.species.seed);
       bakeShading(maps, LEAF_LIGHT, LEAF_AMBIENT);
       return maps;
     });
@@ -38,6 +43,11 @@ function leafMaps(kind: TreeKind, name: string): Promise<ClusterMaps> {
 
 function barkMaps(id: string): Promise<Maps> {
   let p = barks.get(id);
+  const procedural = PROCEDURAL_BARK[id];
+  if (!p && procedural) {
+    p = Promise.resolve(procedural(CELL * CELLS));
+    barks.set(id, p);
+  }
   if (!p) {
     p = ambientCg(id).then((map) => {
       const rough = map('Roughness');
@@ -86,7 +96,8 @@ export async function treeDocument(name: string, kind: TreeKind): Promise<Docume
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   doc.createBuffer();
   const barkSource = await barkMaps(kind.bark);
-  const leafSource = await leafMaps(kind, name);
+  const blade = PROCEDURAL_BLADE[kind.leaf];
+  const leafColor = blade ? blade(CELL * CELLS) : (await leafMaps(kind, name)).color;
   const barkOrm = texture(doc, 'bark', 'orm', barkSource);
   const bark = doc
     .createMaterial('bark')
@@ -98,7 +109,7 @@ export async function treeDocument(name: string, kind: TreeKind): Promise<Docume
     .setRoughnessFactor(1);
   const leaves = doc
     .createMaterial('leaves')
-    .setBaseColorTexture(texture(doc, 'leaves', 'color', leafSource))
+    .setBaseColorTexture(doc.createTexture('leaves_color').setImage(encodePng(leafColor)).setMimeType('image/png'))
     .setMetallicFactor(0)
     .setRoughnessFactor(LEAF_ROUGHNESS)
     .setAlphaMode('MASK')
@@ -117,10 +128,12 @@ export async function treeDocument(name: string, kind: TreeKind): Promise<Docume
       })),
     ];
     for (const level of levels) {
-      const mesh = doc
-        .createMesh(level.id)
-        .addPrimitive(primitive(doc, barkMesh(level.shape, level.species), bark))
-        .addPrimitive(primitive(doc, leafMesh(level.shape, CELLS), leaves));
+      const mesh = doc.createMesh(level.id);
+      for (const [data, material] of [
+        [barkMesh(level.shape, level.species), bark],
+        [blade ? bladeMesh(level.shape, level.species) : leafMesh(level.shape, CELLS), leaves],
+      ] as const)
+        if (data.index.length > 0) mesh.addPrimitive(primitive(doc, data, material));
       scene.addChild(doc.createNode(level.id).setMesh(mesh));
     }
   }

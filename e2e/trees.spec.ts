@@ -52,3 +52,21 @@ test('pohon jauh memakai LOD lebih sederhana, pohon dekat tetap detail penuh', a
   await page.evaluate(() => window.__BB__?.setCamera({ zoom: 0.7 }));
   await expect.poll(async () => (await levels())[0]).toBeGreaterThan(far[0] ?? 0);
 });
+
+test('bambu & pisang khas Bandung tampil di Lembang dan Buahbatu, ikut angin seperti pohon lain', async ({ game: { page } }) => {
+  await manual(page);
+  for (const [area, bamboo, banana] of [
+    ['lembang', 2, 3],
+    ['buahbatu', 2, 3],
+  ] as const) {
+    await page.evaluate(async (a) => {
+      await window.__BB__?.enterArea(a);
+    }, area);
+    await step(page, 0.2);
+    const t = await trees(page);
+    expect(t?.kinds.bamboo, area).toBe(bamboo);
+    expect(t?.kinds.banana, area).toBe(banana);
+    expect(t?.colored).toBe(t?.swaying);
+  }
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+});

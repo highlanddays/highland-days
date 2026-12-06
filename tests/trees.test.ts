@@ -3,7 +3,25 @@ import { blank, encodePng, decodeImage, resize, sample } from '../scripts/lib/im
 import { bakeShading, bleed, buildCluster, findSprites, rotateNormal } from '../scripts/models/foliage/cluster';
 import { AMBIENTCG, ambientCgUrl } from '../scripts/models/sources';
 import { lodName, variantName } from '../scripts/models/trees/document';
-import { barkMesh, growTree, leafMesh, leafOverdraw, leafTint, lodShape, lodSpecies } from '../scripts/models/trees/skeleton';
+import {
+  PROCEDURAL_BARK,
+  PROCEDURAL_BLADE,
+  PROCEDURAL_LEAF,
+  bambooCulm,
+  bambooLeaves,
+  bananaLeaf,
+} from '../scripts/models/trees/procedural';
+import {
+  barkMesh,
+  bladeMesh,
+  bladeWidth,
+  growTree,
+  leafMesh,
+  leafOverdraw,
+  leafTint,
+  lodShape,
+  lodSpecies,
+} from '../scripts/models/trees/skeleton';
 import { MAX_LEAF_OVERDRAW, TREE_KINDS, TREE_LODS, treeJobs } from '../scripts/models/trees/species';
 import { MODEL_PIPELINE } from '../src/config/models';
 
@@ -113,10 +131,10 @@ describe('pembangkit pohon', () => {
     expect(yellow[0] - yellow[2]).toBeGreaterThan(green[0] - green[2]);
   });
 
-  it('sumber ambientCG dipatok checksum SHA-256 & diunduh versi 1K PNG', () => {
+  it('sumber ambientCG dipatok checksum SHA-256 & diunduh versi 1K PNG; sisanya tekstur buatan kode yang terdaftar', () => {
     for (const kind of Object.values(TREE_KINDS)) {
-      expect(AMBIENTCG[kind.leaf]).toMatch(/^[0-9a-f]{64}$/);
-      expect(AMBIENTCG[kind.bark]).toMatch(/^[0-9a-f]{64}$/);
+      if (!PROCEDURAL_LEAF[kind.leaf] && !PROCEDURAL_BLADE[kind.leaf]) expect(AMBIENTCG[kind.leaf]).toMatch(/^[0-9a-f]{64}$/);
+      if (!PROCEDURAL_BARK[kind.bark]) expect(AMBIENTCG[kind.bark]).toMatch(/^[0-9a-f]{64}$/);
     }
     expect(ambientCgUrl('Bark012')).toBe('https://ambientcg.com/get?file=Bark012_1K-PNG.zip');
   });
@@ -126,7 +144,8 @@ describe('pembangkit pohon', () => {
     expect(growTree(kind.species, 0)).toEqual(a);
     expect(growTree(kind.species, 1)).not.toEqual(a);
     expect(a.branches[0]?.level).toBe(0);
-    expect(a.cards.length).toBeGreaterThan(20);
+    if (kind.species.blades) expect(a.branches.filter((b) => b.width !== undefined).length).toBeGreaterThanOrEqual(6);
+    else expect(a.cards.length).toBeGreaterThan(20);
     const height = Math.max(...a.branches.flatMap((b) => b.points.map((p) => p[1])));
     expect(height).toBeGreaterThan(kind.species.height[0] * 0.8);
     for (const card of a.cards) expect(card.cell).toBeLessThan(kind.species.cells);
@@ -151,7 +170,7 @@ describe('pembangkit pohon', () => {
     expect(lowest).toBeLessThan(0.01);
     for (const branch of shape.branches) expect(branch.radii.at(-1) ?? 0).toBeLessThan(branch.radii[0] ?? 0);
     const rings = shape.branches
-      .filter((br) => br.level <= kind.species.leaves.level)
+      .filter((br) => br.level <= kind.species.leaves.level && br.level < (kind.species.blades?.level ?? Infinity))
       .reduce((n, br) => n + br.points.length * ((kind.species.levels[br.level]?.radial ?? 0) + 1), 0);
     expect(bark.position.length / 3, 'ranting halus di dalam kartu daun tidak diberi batang').toBe(rings);
   });
@@ -186,6 +205,74 @@ describe('pembangkit pohon', () => {
       expect(lodName('mango_1', 2)).toBe('mango_1_lod2');
     },
   );
+
+  it('bambu: rumpun banyak batang dari pangkal yang berbeda, melengkung keluar, batang hampir sama besar sampai pucuk', () => {
+    const bamboo = TREE_KINDS.bamboo;
+    expect(bamboo?.species.clump).toBeDefined();
+    if (!bamboo?.species.clump) return;
+    const culms = growTree(bamboo.species, 0).branches.filter((b) => b.level === 0);
+    expect(culms.length).toBeGreaterThanOrEqual(bamboo.species.clump.count[0]);
+    expect(new Set(culms.map((c) => c.points[0]?.join())).size).toBe(culms.length);
+    for (const culm of culms) {
+      const flat = (p: readonly number[] | undefined) => Math.hypot(p?.[0] ?? 0, p?.[2] ?? 0);
+      expect(flat(culm.points[0])).toBeLessThanOrEqual(bamboo.species.clump.spread + 1e-9);
+      expect(flat(culm.points.at(-1))).toBeGreaterThan(flat(culm.points[0]));
+      expect((culm.radii.at(-1) ?? 0) / (culm.radii[0] ?? 1)).toBeGreaterThan(0.5);
+    }
+  });
+
+  it('pisang: helai daun lebar jadi pita bertulang daun (tengah terangkat), sempit di tangkai & ujung', () => {
+    const banana = TREE_KINDS.banana;
+    if (!banana?.species.blades) throw new Error('pisang tanpa helai');
+    const shape = growTree(banana.species, 0);
+    const blades = shape.branches.filter((b) => b.level === banana.species.blades?.level);
+    const mesh = bladeMesh(shape, banana.species);
+    validMesh(mesh);
+    expect(mesh.position.length / 3).toBe(blades.reduce((n, b) => n + b.points.length * 3, 0));
+    expect(mesh.uv.every((v) => v >= 0 && v <= 1)).toBe(true);
+    expect(mesh.sway).toHaveLength((mesh.position.length / 3) * 2);
+    for (const b of blades) {
+      expect(b.width).toBeGreaterThanOrEqual(banana.species.blades.width[0]);
+      expect(b.width).toBeLessThanOrEqual(banana.species.blades.width[1]);
+    }
+    const p = (i: number): [number, number, number] => [
+      mesh.position[i * 3] ?? 0,
+      mesh.position[i * 3 + 1] ?? 0,
+      mesh.position[i * 3 + 2] ?? 0,
+    ];
+    const mid = Math.floor((blades[0]?.points.length ?? 0) / 2) * 3;
+    expect(p(mid + 1)[1]).toBeGreaterThan((p(mid)[1] + p(mid + 2)[1]) / 2);
+    expect(bladeWidth(0.05, 0.12)).toBeLessThan(0.1);
+    expect(bladeWidth(0.56, 0.12)).toBeCloseTo(1, 5);
+    expect(bladeWidth(1, 0.12)).toBeLessThan(0.1);
+    expect(barkMesh(shape, banana.species).position.length / 3).toBe(
+      shape.branches.filter((b) => b.level === 0).reduce((n, b) => n + b.points.length * ((banana.species.levels[0]?.radial ?? 0) + 1), 0),
+    );
+  });
+
+  it('tekstur buatan kode: ruas bambu lebih gelap dari batangnya, daun bambu terpisah per helai, daun pisang bertulang & bersobek', () => {
+    const culm = bambooCulm(71);
+    expect(culm(0.5, 0).color[1]).toBeLessThan(culm(0.5, 0.5).color[1]);
+    expect(culm(0.5, 0).height).toBeGreaterThan(culm(0.5, 0.5).height);
+    const leaves = bambooLeaves(256, 79);
+    const sprites = findSprites(leaves.opacity, 100);
+    expect(sprites).toHaveLength(8);
+    for (const s of sprites) expect((s.y1 - s.y0) / (s.x1 - s.x0)).toBeGreaterThan(2.5);
+    const blade = bananaLeaf(128, 83);
+    const alpha = (x: number, y: number) => blade.data[(y * 128 + x) * 4 + 3] ?? 0;
+    let holes = 0;
+    for (let y = 0; y < 128; y++) {
+      expect(alpha(64, y)).toBe(255);
+      for (let x = 84; x < 120; x++) if (alpha(x, y) === 0) holes++;
+    }
+    expect(holes / (128 * 36)).toBeGreaterThan(0.01);
+    expect(holes / (128 * 36)).toBeLessThan(0.3);
+    expect(bananaLeaf(128, 83).data).toEqual(blade.data);
+    for (const make of [...Object.values(PROCEDURAL_BARK)]) {
+      const maps = make(64);
+      for (const map of [maps.color, maps.normal, maps.orm]) expect(map.data).toHaveLength(64 * 64 * 4);
+    }
+  });
 
   it('daftar pohon yang dibangun hanya berisi jenis yang ada, satu file per jenis berisi semua varian', () => {
     expect(treeJobs('trees', ['mango', 'shrub']).map((j) => j.stem)).toEqual(['trees/mango', 'trees/shrub']);

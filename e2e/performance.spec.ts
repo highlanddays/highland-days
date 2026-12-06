@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 for (const [area, spawn, maxCalls] of [
   ['sandbox', 'start', 100],
-  ['lembang', 'start', 150],
+  ['lembang', 'start', 160],
   ['buahbatu', 'start', 300],
   ['rumah_pemain', 'pintu', 150],
 ] as const)

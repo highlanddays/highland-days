@@ -19,6 +19,10 @@ export const tree = (scale = 1, seed = 0): Group => wrap(variant(PROP_ASSETS.tre
 
 export const pine = (scale = 1, seed = 0): Group => wrap(variant(PROP_ASSETS.pine, seed, S.pine * scale));
 
+export const bamboo = (scale = 1, seed = 0): Group => wrap(variant(PROP_ASSETS.bamboo, seed, S.bamboo * scale));
+
+export const banana = (scale = 1, seed = 0): Group => wrap(variant(PROP_ASSETS.banana, seed, S.banana * scale));
+
 export const rock = (scale = 1, seed = 0): Group => wrap(variant(PROP_ASSETS.rock, seed, S.rock * scale, 'xz'));
 
 function flowerAt(hex: string, height: number, x: number, z: number, turn: number): Object3D {

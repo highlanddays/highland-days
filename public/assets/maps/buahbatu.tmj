@@ -11,7 +11,7 @@
  "tilewidth": 16,
  "tileheight": 16,
  "nextlayerid": 6,
- "nextobjectid": 143,
+ "nextobjectid": 153,
  "properties": [
   {
    "name": "sky",
@@ -5286,6 +5286,61 @@
      "rotation": 0,
      "visible": true,
      "properties": []
+    },
+    {
+     "id": 144,
+     "name": "",
+     "x": 195.2,
+     "y": 30.400000000000002,
+     "width": 9.6,
+     "height": 9.6,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 146,
+     "name": "",
+     "x": 603.2,
+     "y": 27.2,
+     "width": 9.6,
+     "height": 9.6,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 148,
+     "name": "",
+     "x": 153.6,
+     "y": 465.59999999999997,
+     "width": 9.6,
+     "height": 9.6,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 150,
+     "name": "",
+     "x": 292.8,
+     "y": 468.8,
+     "width": 9.6,
+     "height": 9.6,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
+    },
+    {
+     "id": 152,
+     "name": "",
+     "x": 520,
+     "y": 318.4,
+     "width": 9.6,
+     "height": 9.6,
+     "rotation": 0,
+     "visible": true,
+     "properties": []
     }
    ]
   },
@@ -7794,6 +7849,126 @@
        "name": "flowers",
        "type": "string",
        "value": "#e04a5a"
+      }
+     ]
+    },
+    {
+     "id": 143,
+     "name": "",
+     "type": "prop",
+     "x": 200,
+     "y": 35.2,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "model",
+       "type": "string",
+       "value": "bamboo"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": 145,
+     "name": "",
+     "type": "prop",
+     "x": 608,
+     "y": 32,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "model",
+       "type": "string",
+       "value": "bamboo"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.1
+      }
+     ]
+    },
+    {
+     "id": 147,
+     "name": "",
+     "type": "prop",
+     "x": 158.4,
+     "y": 470.4,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "model",
+       "type": "string",
+       "value": "banana"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.9
+      }
+     ]
+    },
+    {
+     "id": 149,
+     "name": "",
+     "type": "prop",
+     "x": 297.6,
+     "y": 473.6,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "model",
+       "type": "string",
+       "value": "banana"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1
+      }
+     ]
+    },
+    {
+     "id": 151,
+     "name": "",
+     "type": "prop",
+     "x": 524.8,
+     "y": 323.2,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "model",
+       "type": "string",
+       "value": "banana"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1
       }
      ]
     }

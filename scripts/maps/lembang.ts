@@ -164,6 +164,14 @@ for (const [x, y, s] of [
   [21.5, 33.5, 1.2],
 ] as const)
   m.tree('tree', x, y, s);
+for (const [model, x, y, s] of [
+  ['bamboo', 22.6, 26, 1],
+  ['bamboo', 46.3, 22.5, 1.1],
+  ['banana', 13.9, 13.4, 1],
+  ['banana', 32, 13, 0.9],
+  ['banana', 41.2, 12, 1],
+] as const)
+  m.tree(model, x, y, s);
 for (const [x, y, f] of [
   [5, 16, '#f6f0ff'],
   [14.5, 16, ''],

@@ -14,6 +14,7 @@ export interface BranchLevel {
   curve: number;
   lift: number;
   taper?: number;
+  shrink?: number;
 }
 
 export interface Species {
@@ -25,12 +26,15 @@ export interface Species {
   leaves: { level: number; perBranch: Range; size: Range; along: Range; tilt: number };
   bark: { tile: number };
   cells: number;
+  clump?: { count: Range; spread: number; lean: number };
+  blades?: { level: number; width: Range; petiole: number; fold: number };
 }
 
 export interface Branch {
   level: number;
   points: Vec3[];
   radii: number[];
+  width?: number;
 }
 
 export interface Card {
@@ -96,9 +100,10 @@ export function growTree(species: Species, variant: number): TreeShape {
       const wobble: Vec3 = [random() - 0.5, (random() - 0.5) * 0.3, random() - 0.5];
       d = normalize(add(add(d, scale(wobble, cfg.curve)), [0, cfg.lift, 0]));
       points.push(add(points[i - 1] ?? origin, scale(d, step)));
-      radii.push(radius * (1 - (0.8 * i) / cfg.segments));
+      radii.push(radius * (1 - ((cfg.shrink ?? 0.8) * i) / cfg.segments));
     }
     const branch: Branch = { level, points, radii };
+    if (species.blades?.level === level) branch.width = pick(random, species.blades.width);
     branches.push(branch);
     const next = species.levels[level + 1];
     if (next) {
@@ -130,8 +135,21 @@ export function growTree(species: Species, variant: number): TreeShape {
       }
     }
   };
-  const lean: Vec3 = [(random() - 0.5) * species.lean, 1, (random() - 0.5) * species.lean];
-  grow([0, 0, 0], normalize(lean), pick(random, species.height), pick(random, species.radius), 0);
+  const clump = species.clump;
+  if (!clump) {
+    const lean: Vec3 = [(random() - 0.5) * species.lean, 1, (random() - 0.5) * species.lean];
+    grow([0, 0, 0], normalize(lean), pick(random, species.height), pick(random, species.radius), 0);
+    return { branches, cards };
+  }
+  const count = Math.round(pick(random, clump.count));
+  for (let r = 0; r < count; r++) {
+    const a = r * GOLDEN + random() * 0.5;
+    const reach = Math.sqrt((r + 0.5) / count);
+    const out: Vec3 = [Math.cos(a), 0, Math.sin(a)];
+    const wobble: Vec3 = [(random() - 0.5) * species.lean, 1, (random() - 0.5) * species.lean];
+    const dir = normalize(add(wobble, scale(out, clump.lean * (0.3 + 0.7 * reach))));
+    grow(scale(out, clump.spread * reach), dir, pick(random, species.height), pick(random, species.radius), 0);
+  }
   return { branches, cards };
 }
 
@@ -173,7 +191,7 @@ export function barkMesh(shape: TreeShape, species: Species): MeshData {
   const mesh = emptyMesh();
   const top = treeTop(shape);
   for (const branch of shape.branches) {
-    if (branch.level > species.leaves.level) continue;
+    if (branch.level > species.leaves.level || (species.blades && branch.level >= species.blades.level)) continue;
     const radial = species.levels[branch.level]?.radial ?? 4;
     const base = mesh.position.length / 3;
     let travelled = 0;
@@ -245,6 +263,45 @@ export function leafMesh(shape: TreeShape, cellsPerRow: number): MeshData {
   return mesh;
 }
 
+export const bladeWidth = (f: number, petiole: number): number =>
+  f < petiole ? 0.06 : Math.max(0.06, Math.sin((Math.PI * (f - petiole)) / (1 - petiole)) ** 0.45);
+
+export function bladeMesh(shape: TreeShape, species: Species): MeshData {
+  const mesh = emptyMesh();
+  const blades = species.blades;
+  if (!blades) return mesh;
+  const top = treeTop(shape);
+  for (const branch of shape.branches) {
+    if (branch.level !== blades.level) continue;
+    const width = branch.width ?? blades.width[0];
+    const n = branch.points.length;
+    const base = mesh.position.length / 3;
+    branch.points.forEach((p, i) => {
+      const f = i / (n - 1);
+      const t = normalize(sub(branch.points[Math.min(n - 1, i + 1)] ?? p, branch.points[Math.max(0, i - 1)] ?? p));
+      const side = Math.abs(t[1]) < 0.98 ? normalize(cross(t, [0, 1, 0])) : perpendicular(t);
+      const lift = cross(side, t);
+      const up = lift[1] < 0 ? scale(lift, -1) : lift;
+      const half = (width / 2) * bladeWidth(f, blades.petiole);
+      for (const s of [-1, 0, 1]) {
+        const at = add(add(p, scale(side, s * half)), scale(up, s === 0 ? blades.fold * half : 0));
+        mesh.position.push(...at);
+        mesh.normal.push(...normalize(add(up, scale(side, s * blades.fold))));
+        mesh.uv.push((s + 1) / 2, f);
+        const tone = 0.84 + 0.16 * f;
+        mesh.color.push(tone, tone, tone);
+        mesh.sway.push(bend(at[1], top), 0.25 + 0.75 * f);
+      }
+    });
+    for (let i = 0; i < n - 1; i++)
+      for (let j = 0; j < 2; j++) {
+        const a = base + i * 3 + j;
+        mesh.index.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
+      }
+  }
+  return mesh;
+}
+
 export interface LodLevel {
   maxLevel: number;
   every: number;
@@ -255,7 +312,7 @@ export interface LodLevel {
 
 const thin = (branch: Branch, stride: number): Branch => {
   const keep = branch.points.map((_, i) => i).filter((i) => i % stride === 0 || i === branch.points.length - 1);
-  return { level: branch.level, points: keep.map((i) => branch.points[i] ?? [0, 0, 0]), radii: keep.map((i) => branch.radii[i] ?? 0) };
+  return { ...branch, points: keep.map((i) => branch.points[i] ?? [0, 0, 0]), radii: keep.map((i) => branch.radii[i] ?? 0) };
 };
 
 export function lodShape(shape: TreeShape, lod: LodLevel): TreeShape {

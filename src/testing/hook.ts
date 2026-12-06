@@ -264,8 +264,10 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       let colored = 0;
       const programs = new Set<string>();
       const lod: (number | undefined)[] = [];
+      const kinds: Record<string, number> = {};
       world.world.scene.traverse((node) => {
         if (node.name === 'prop:tree' || node.name === 'prop:bush') props++;
+        if (node.name.startsWith('prop:')) kinds[node.name.slice(5)] = (kinds[node.name.slice(5)] ?? 0) + 1;
         if (node instanceof LOD) lod[node.getCurrentLevel()] = (lod[node.getCurrentLevel()] ?? 0) + 1;
         if (!(node instanceof Mesh)) return;
         const geometry = node.geometry as BufferGeometry;
@@ -276,7 +278,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         if (isLeafMaterial(material)) leaves++;
         if (Object.hasOwn(material, 'customProgramCacheKey')) programs.add(material.customProgramCacheKey());
       });
-      return { props, swaying, programs: [...programs].sort(), leaves, colored, lod: Array.from(lod, (n) => n ?? 0) };
+      return { props, swaying, programs: [...programs].sort(), leaves, colored, lod: Array.from(lod, (n) => n ?? 0), kinds };
     },
     showGrass(on) {
       for (const name of ['grass', 'decor']) {

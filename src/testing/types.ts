@@ -106,7 +106,15 @@ export interface TestApi {
     files: string[];
   }>;
   models(): Promise<{ files: number; meshes: number; animations: number; failed: string[] }>;
-  trees(): { props: number; swaying: number; programs: string[]; leaves: number; colored: number; lod: number[] };
+  trees(): {
+    props: number;
+    swaying: number;
+    programs: string[];
+    leaves: number;
+    colored: number;
+    lod: number[];
+    kinds: Record<string, number>;
+  };
   showGrass(on: boolean): void;
   downloads(): DownloadStats;
   lighting(): {

@@ -76,7 +76,7 @@ export class VectorBuilder {
     return w >= h ? this.block(x, y, w, t).block(x, y + h - t, w, t) : this.block(x, y, t, h).block(x + w - t, y, t, h);
   }
 
-  tree(model: 'tree' | 'pine', x: number, y: number, scale = 1): this {
+  tree(model: 'tree' | 'pine' | 'bamboo' | 'banana', x: number, y: number, scale = 1): this {
     this.prop(model, x, y, { scale });
     return this.block(x - 0.3, y - 0.3, 0.6, 0.6);
   }

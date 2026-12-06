@@ -84,14 +84,14 @@ describe('model hasil npm run assets', () => {
     }
   });
 
-  it('pohon ber-LOD membawa node _lod1 & _lod2 untuk tiap varian, semak tidak', () => {
-    for (const ref of [...PROP_ASSETS.tree, ...PROP_ASSETS.pine]) {
+  it('pohon ber-LOD membawa node _lod1 & _lod2 untuk tiap varian, semak & pisang tidak', () => {
+    for (const ref of [...PROP_ASSETS.tree, ...PROP_ASSETS.pine, ...PROP_ASSETS.bamboo]) {
       const part = assetNode(ref);
       if (part === undefined || !assetFile(ref).startsWith('trees/')) continue;
       for (const out of outputs.filter((o) => stemOf(o) === assetFile(ref)))
         expect(glbInfo(readFileSync(join(OUTPUT, out))).nodes, out).toEqual(expect.arrayContaining([`${part}_lod1`, `${part}_lod2`]));
     }
-    for (const out of outputs.filter((o) => o.startsWith('trees/shrub')))
+    for (const out of outputs.filter((o) => o.startsWith('trees/shrub') || o.startsWith('trees/banana')))
       expect(glbInfo(readFileSync(join(OUTPUT, out))).nodes.some((n) => n.includes('_lod'))).toBe(false);
   });
 
