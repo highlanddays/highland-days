@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { blank, encodePng, decodeImage, resize, sample } from '../scripts/lib/image';
 import { bleed, buildCluster, findSprites, rotateNormal } from '../scripts/models/foliage/cluster';
 import { AMBIENTCG, ambientCgUrl } from '../scripts/models/sources';
-import { barkMesh, growTree, leafMesh } from '../scripts/models/trees/skeleton';
+import { variantName } from '../scripts/models/trees/document';
+import { barkMesh, growTree, leafMesh, leafTint } from '../scripts/models/trees/skeleton';
 import { TREE_KINDS, treeJobs } from '../scripts/models/trees/species';
 import { MODEL_PIPELINE } from '../src/config/models';
 
@@ -93,6 +94,15 @@ describe('kartu ranting berdaun', () => {
 });
 
 describe('pembangkit pohon', () => {
+  it('rona daun: bagian dalam tajuk lebih gelap, sebagian ranting lebih kuning', () => {
+    const inner = leafTint(0.5, 0);
+    const outer = leafTint(0.5, 1);
+    expect(inner[1]).toBeLessThan(outer[1]);
+    const green = leafTint(0, 1);
+    const yellow = leafTint(1, 1);
+    expect(yellow[0] - yellow[2]).toBeGreaterThan(green[0] - green[2]);
+  });
+
   it('sumber ambientCG dipatok checksum SHA-256 & diunduh versi 1K PNG', () => {
     for (const kind of Object.values(TREE_KINDS)) {
       expect(AMBIENTCG[kind.leaf]).toMatch(/^[0-9a-f]{64}$/);
@@ -114,16 +124,31 @@ describe('pembangkit pohon', () => {
 
   it.each(Object.entries(TREE_KINDS))('%s: mesh kulit kayu & daun valid, cabang mengecil ke ujung', (_, kind) => {
     const shape = growTree(kind.species, 0);
-    validMesh(barkMesh(shape, kind.species));
+    const bark = barkMesh(shape, kind.species);
+    validMesh(bark);
+    expect(bark.sway.filter((_, i) => i % 2 === 1).every((f) => f === 0)).toBe(true);
     const leaves = leafMesh(shape, 2);
     validMesh(leaves);
     expect(leaves.index).toHaveLength(shape.cards.length * 6);
     expect(leaves.uv.every((v) => v >= 0 && v <= 1)).toBe(true);
+    expect(leaves.color).toHaveLength(leaves.position.length);
+    expect(leaves.color.every((c) => c > 0.6 && c <= 1)).toBe(true);
+    for (const mesh of [bark, leaves]) {
+      expect(mesh.sway).toHaveLength((mesh.position.length / 3) * 2);
+      expect(mesh.sway.every((w) => w >= 0 && w <= 1)).toBe(true);
+    }
+    const lowest = bark.sway[0] ?? 1;
+    expect(lowest).toBeLessThan(0.01);
     for (const branch of shape.branches) expect(branch.radii.at(-1) ?? 0).toBeLessThan(branch.radii[0] ?? 0);
+    const rings = shape.branches
+      .filter((br) => br.level <= kind.species.leaves.level)
+      .reduce((n, br) => n + br.points.length * ((kind.species.levels[br.level]?.radial ?? 0) + 1), 0);
+    expect(bark.position.length / 3, 'ranting halus di dalam kartu daun tidak diberi batang').toBe(rings);
   });
 
-  it('daftar pohon yang dibangun hanya berisi jenis yang ada, satu file per varian', () => {
-    expect(treeJobs('trees', ['mango']).map((j) => j.stem)).toEqual(['trees/mango_1', 'trees/mango_2', 'trees/mango_3']);
+  it('daftar pohon yang dibangun hanya berisi jenis yang ada, satu file per jenis berisi semua varian', () => {
+    expect(treeJobs('trees', ['mango', 'shrub']).map((j) => j.stem)).toEqual(['trees/mango', 'trees/shrub']);
+    expect(variantName('mango', 0)).toBe('mango_1');
     expect(() => treeJobs('trees', ['beringin'])).toThrow(/beringin/);
     expect(() => treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds)).not.toThrow();
   });

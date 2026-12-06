@@ -6,9 +6,10 @@ import {
   MeshStandardMaterial,
   ShaderChunk,
   Vector4,
+  type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { GRASS } from '../config/world';
+import { GRASS, TREE_WIND } from '../config/world';
 import type { Actor } from '../world/nature/grass';
 
 export interface ClumpData {
@@ -222,4 +223,57 @@ export function flowerMaterial(): MeshStandardMaterial {
   m.customProgramCacheKey = () => 'flower';
   flowerShared = m;
   return m;
+}
+
+const treeUniforms = {
+  treeWind: { value: new Vector4(TREE_WIND.speed, TREE_WIND.wave, TREE_WIND.amp, TREE_WIND.gust) },
+  treeFlutter: { value: new Vector4(...TREE_WIND.flutterSpeed, TREE_WIND.flutter) },
+  treeFlutterScale: { value: TREE_WIND.flutterScale },
+};
+
+export const SWAY_ATTRIBUTE = '_sway';
+
+const TREE_HEAD = `
+uniform float grassTime;
+uniform vec4 grassWind;
+uniform vec4 grassGust;
+uniform vec4 treeWind;
+uniform vec4 treeFlutter;
+uniform float treeFlutterScale;
+attribute vec2 ${SWAY_ATTRIBUTE};
+`;
+
+const TREE_SWAY = `
+#include <begin_vertex>
+{
+  vec3 tRoot = ( modelMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz;
+  float tAlong = dot( tRoot.xz, grassWind.xy );
+  float tGust = sin( tAlong * grassGust.x - grassTime * grassGust.y ) * 0.5 + 0.5;
+  float tBend = ( sin( grassTime * treeWind.x + tAlong * treeWind.y ) * treeWind.z + tGust * treeWind.w ) * ${SWAY_ATTRIBUTE}.x;
+  vec3 tP = ( mat3( modelMatrix ) * position ) * treeFlutterScale;
+  float tF = treeFlutter.w * ${SWAY_ATTRIBUTE}.y * ${SWAY_ATTRIBUTE}.x;
+  vec3 tOff = vec3(
+    grassWind.x * tBend + sin( grassTime * treeFlutter.x + tP.x + tP.y ) * tF,
+    sin( grassTime * treeFlutter.y + tP.z ) * tF,
+    grassWind.y * tBend + sin( grassTime * treeFlutter.z + tP.y + tP.z ) * tF
+  );
+  transformed += inverse( mat3( modelMatrix ) ) * tOff;
+}
+`;
+
+export const isLeafMaterial = (material: Material): boolean => material.alphaTest > 0 && material.side === DoubleSide;
+
+export function treeMaterial(material: MeshStandardMaterial, sway: boolean): MeshStandardMaterial {
+  const leaves = isLeafMaterial(material);
+  if (!sway && !leaves) return material;
+  material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
+    if (sway) {
+      Object.assign(shader.uniforms, uniforms, treeUniforms);
+      shader.vertexShader = `${TREE_HEAD}${shader.vertexShader.replace('#include <begin_vertex>', TREE_SWAY)}`;
+    }
+    if (leaves) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', FRONT);
+  };
+  const key = `tree:${String(sway)}:${String(leaves)}`;
+  material.customProgramCacheKey = () => key;
+  return material;
 }

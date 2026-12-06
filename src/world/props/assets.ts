@@ -2,21 +2,20 @@ import {
   Box3,
   BufferAttribute,
   Color,
-  DoubleSide,
   Group,
   Mesh,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  ShaderChunk,
   Vector3,
   type BufferGeometry,
   type Material,
   type Object3D,
 } from 'three';
 import { ASSET_LOOK } from '../../config/world';
+import { SWAY_ATTRIBUTE, treeMaterial } from '../../render/foliage';
 import { loadGltf } from '../../render/gltf';
 import { filterTexture } from '../../render/look';
-import { fitScale, projectUVs } from './logic';
+import { assetFile, assetNode, fitScale, projectUVs } from './logic';
 import { TEX } from './textures';
 
 const pending = new Map<string, Promise<void>>();
@@ -27,12 +26,13 @@ export type Tint = Readonly<Record<string, string>>;
 export function preloadAssets(files: readonly string[]): Promise<void> {
   return Promise.all(
     files.map((file) => {
-      let p = pending.get(file);
+      const path = assetFile(file);
+      let p = pending.get(path);
       if (!p) {
-        p = loadGltf(file).then((gltf) => {
-          loaded.set(file, prepare(gltf.scene));
+        p = loadGltf(path).then((gltf) => {
+          loaded.set(path, prepare(gltf.scene));
         });
-        pending.set(file, p);
+        pending.set(path, p);
       }
       return p;
     }),
@@ -53,21 +53,9 @@ function prepare(scene: Object3D): Object3D {
 
 const realistic = (source: Material): source is MeshStandardMaterial => source instanceof MeshStandardMaterial && source.normalMap !== null;
 
-const FACE = 'float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;';
-
-function foliage(material: MeshStandardMaterial): void {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_begin>',
-      ShaderChunk.normal_fragment_begin.replace(FACE, 'float faceDirection = 1.0;'),
-    );
-  };
-  material.customProgramCacheKey = () => 'foliage';
-}
-
-function look(source: Material, tint: Tint): Material {
+function look(source: Material, tint: Tint, geometry: BufferGeometry): Material {
   if (!realistic(source)) return lambert(source, tint);
-  if (!source.userData.shared && source.alphaTest > 0 && source.side === DoubleSide) foliage(source);
+  if (source.userData.shared !== true) treeMaterial(source, geometry.hasAttribute(SWAY_ATTRIBUTE));
   source.userData.shared = true;
   return source;
 }
@@ -95,14 +83,18 @@ function lambert(source: Material, tint: Tint): MeshLambertMaterial {
 }
 
 export function asset(file: string, tint: Tint = {}): Group {
-  const source = loaded.get(file);
-  if (!source) throw new Error(`aset ${file} belum dimuat`);
+  const scene = loaded.get(assetFile(file));
+  if (!scene) throw new Error(`aset ${file} belum dimuat`);
+  const part = assetNode(file);
+  const source = part === undefined ? scene : scene.getObjectByName(part);
+  if (!source) throw new Error(`aset ${file}: bagian ${part ?? ''} tidak ada`);
   const model = source.clone(true);
   model.traverse((node) => {
     if (!(node instanceof Mesh)) return;
+    const geometry = node.geometry as BufferGeometry;
     node.material = Array.isArray(node.material)
-      ? node.material.map((m: Material) => look(m, tint))
-      : look(node.material as Material, tint);
+      ? node.material.map((m: Material) => look(m, tint, geometry))
+      : look(node.material as Material, tint, geometry);
     node.userData.shared = true;
   });
   const box = new Box3().setFromObject(model);

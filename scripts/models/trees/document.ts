@@ -66,11 +66,17 @@ function primitive(doc: Document, mesh: MeshData, material: Material) {
     .setAttribute('POSITION', accessor(new Float32Array(mesh.position), 'VEC3'))
     .setAttribute('NORMAL', accessor(new Float32Array(mesh.normal), 'VEC3'))
     .setAttribute('TEXCOORD_0', accessor(new Float32Array(mesh.uv), 'VEC2'))
+    .setAttribute('COLOR_0', accessor(new Float32Array(mesh.color), 'VEC3'))
+    .setAttribute(SWAY_ATTRIBUTE, accessor(new Float32Array(mesh.sway), 'VEC2'))
     .setIndices(accessor(vertices < 65535 ? new Uint16Array(mesh.index) : new Uint32Array(mesh.index), 'SCALAR'))
     .setMaterial(material);
 }
 
-export async function treeDocument(name: string, kind: TreeKind, variant: number): Promise<Document> {
+export const SWAY_ATTRIBUTE = '_SWAY';
+
+export const variantName = (name: string, variant: number): string => `${name}_${String(variant + 1)}`;
+
+export async function treeDocument(name: string, kind: TreeKind): Promise<Document> {
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   doc.createBuffer();
   const [barkColor, barkNormal, barkOrm] = textures(doc, 'bark', await barkMaps(kind.bark));
@@ -94,11 +100,15 @@ export async function treeDocument(name: string, kind: TreeKind, variant: number
     .setAlphaMode('MASK')
     .setAlphaCutoff(0.5)
     .setDoubleSided(true);
-  const shape = growTree(kind.species, variant);
-  const mesh = doc
-    .createMesh(name)
-    .addPrimitive(primitive(doc, barkMesh(shape, kind.species), bark))
-    .addPrimitive(primitive(doc, leafMesh(shape, CELLS), leaves));
-  doc.createScene(name).addChild(doc.createNode(name).setMesh(mesh));
+  const scene = doc.createScene(name);
+  for (let variant = 0; variant < kind.variants; variant++) {
+    const shape = growTree(kind.species, variant);
+    const id = variantName(name, variant);
+    const mesh = doc
+      .createMesh(id)
+      .addPrimitive(primitive(doc, barkMesh(shape, kind.species), bark))
+      .addPrimitive(primitive(doc, leafMesh(shape, CELLS), leaves));
+    scene.addChild(doc.createNode(id).setMesh(mesh));
+  }
   return doc;
 }

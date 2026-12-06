@@ -1,5 +1,6 @@
 import { Mesh, Raycaster, Vector3, type Camera, type Material, type Object3D } from 'three';
 import { OCCLUSION } from '../config/world';
+import { cloneMaterial } from '../render/material';
 
 export const fadeStep = (current: number, target: number, dt: number, speed: number): number =>
   current < target ? Math.min(target, current + speed * dt) : Math.max(target, current - speed * dt);
@@ -19,7 +20,7 @@ function fade(root: Object3D): Faded {
     if (!(node instanceof Mesh)) return;
     const original = node.material as Material | Material[];
     const copy = (m: Material) => {
-      const c = m.clone();
+      const c = cloneMaterial(m);
       c.transparent = true;
       c.depthWrite = false;
       clones.push(c);

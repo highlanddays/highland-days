@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ASSET_LOOK, FURNITURE, PROP_ASSETS, PROP_MODELS } from '../../config/world';
-import { assetsFor, fenceLayout, fitScale, pickIndex, projectUVs, varied } from './logic';
+import { assetFile, assetNode, assetsFor, fenceLayout, fitScale, pickIndex, projectUVs, varied } from './logic';
 
 describe('pickIndex', () => {
   it('memetakan seed 0..1 ke indeks yang valid', () => {
@@ -53,14 +53,24 @@ describe('fenceLayout', () => {
 describe('assetsFor', () => {
   it('mengumpulkan file unik per model prop dan mengabaikan model tanpa aset', () => {
     expect(assetsFor(['bush', 'pot', 'farmhouse', 'tidak_ada', 'constructor', 7])).toEqual(
-      [...new Set([...PROP_ASSETS.bush, ...PROP_ASSETS.pot])].sort(),
+      [...new Set([...PROP_ASSETS.bush, ...PROP_ASSETS.pot].map(assetFile))].sort(),
     );
+  });
+
+  it('rujukan aset bisa menunjuk satu varian di dalam file (file#bagian)', () => {
+    expect(assetFile('trees/mango#mango_2')).toBe('trees/mango');
+    expect(assetNode('trees/mango#mango_2')).toBe('mango_2');
+    expect(assetFile('nature/fence_simple')).toBe('nature/fence_simple');
+    expect(assetNode('nature/fence_simple')).toBeUndefined();
   });
 
   it('semua aset terdaftar ada di public/assets/models dan dipakai model prop yang sah', () => {
     for (const [model, files] of Object.entries(PROP_ASSETS)) {
       expect(PROP_MODELS).toContain(model);
-      for (const file of files) expect(existsSync(`public/assets/models/${file}.glb`), file).toBe(true);
+      for (const file of files) {
+        const base = `public/assets/models/${assetFile(file)}`;
+        expect(existsSync(`${base}.glb`) || existsSync(`${base}-512.glb`), file).toBe(true);
+      }
     }
   });
 

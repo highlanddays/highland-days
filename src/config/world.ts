@@ -93,6 +93,15 @@ export const GRASS = {
   part: { radius: 0.85, core: 0.25, push: 0.38, sink: 0.4 },
   far: 1e5,
 } as const;
+export const TREE_WIND = {
+  speed: 0.9,
+  wave: 0.35,
+  amp: 0.06,
+  gust: 0.08,
+  flutter: 0.025,
+  flutterSpeed: [5.1, 6.3, 4.7],
+  flutterScale: 2.3,
+} as const;
 export const FLOWERS = {
   step: 0.5,
   density: 0.75,
@@ -331,9 +340,9 @@ export const PROP_MODELS = [
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
 export const PROP_ASSETS = {
-  tree: ['nature/tree_oak', 'nature/tree_default', 'nature/tree_detailed', 'nature/tree_fat'],
+  tree: ['trees/mango#mango_1', 'trees/mango#mango_2', 'trees/mango#mango_3', 'trees/ketapang#ketapang_1', 'trees/ketapang#ketapang_2'],
   pine: ['nature/tree_pineRoundA', 'nature/tree_pineTallA_detailed', 'nature/tree_pineDefaultA'],
-  bush: ['nature/plant_bushDetailed', 'nature/plant_bushLarge', 'nature/flower_redA'],
+  bush: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2', 'nature/flower_redA'],
   rock: ['nature/stone_largeA', 'nature/stone_largeB', 'nature/stone_largeC', 'nature/stone_largeD'],
   fence: ['nature/fence_simple'],
   pot: ['nature/pot_small', 'nature/flower_redA'],

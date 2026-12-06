@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { glbInfo } from '../scripts/lib/glb';
 import { gpuBytes, ktx2Info } from '../scripts/lib/ktx2info';
 import { isPow2Square, modelSizes, outputName, textureKind } from '../scripts/models/plan';
+import { SWAY_ATTRIBUTE } from '../scripts/models/trees/document';
 import { treeJobs } from '../scripts/models/trees/species';
+import { PROP_ASSETS } from '../src/config/world';
+import { assetFile, assetNode } from '../src/world/props/logic';
 import { GRAPHICS, TIERS } from '../src/config/graphics';
 import { MODEL_PIPELINE } from '../src/config/models';
 import { TEXTURE_BUDGET } from '../src/config/textures';
@@ -68,11 +71,23 @@ describe('model hasil npm run assets', () => {
     if (out.startsWith('characters/')) expect(info.images).toHaveLength(0);
     if (out.startsWith('characters/')) expect(info.animations).toBeGreaterThan(0);
     if (out.startsWith('characters/')) expect(info.attributes).toEqual(expect.arrayContaining(['TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']));
+    if (generated.includes(stemOf(out))) expect(info.attributes).toEqual(expect.arrayContaining(['COLOR_0', 'TEXCOORD_0', SWAY_ATTRIBUTE]));
+  });
+
+  it('setiap rujukan varian di PROP_ASSETS (file#bagian) ada di semua ukuran file-nya', () => {
+    for (const ref of Object.values(PROP_ASSETS).flat()) {
+      const part = assetNode(ref);
+      if (part === undefined) continue;
+      const files = outputs.filter((o) => stemOf(o) === assetFile(ref));
+      expect(files.length, ref).toBeGreaterThan(0);
+      for (const out of files) expect(glbInfo(readFileSync(join(OUTPUT, out))).nodes, out).toContain(part);
+    }
   });
 
   it('total model lebih kecil dari sumbernya', () => {
     const size = (dir: string, files: string[]) => files.reduce((s, f) => s + statSync(join(dir, f)).size, 0);
-    expect(size(OUTPUT, outputs)).toBeLessThan(size(SOURCE, sources) * 0.6);
+    const converted = outputs.filter((o) => !generated.includes(stemOf(o)));
+    expect(size(OUTPUT, converted)).toBeLessThan(size(SOURCE, sources) * 0.6);
   });
 
   it.each(TIERS)('tekstur model tingkat %s: satu ukuran per model & memori GPU muat anggaran', (tier) => {

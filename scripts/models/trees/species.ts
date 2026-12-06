@@ -118,13 +118,12 @@ export interface TreeJob {
   stem: string;
   name: string;
   kind: TreeKind;
-  variant: number;
 }
 
 export function treeJobs(dir: string, kinds: readonly string[]): TreeJob[] {
-  return kinds.flatMap((name) => {
+  return kinds.map((name) => {
     const kind = TREE_KINDS[name];
     if (!kind) throw new Error(`jenis pohon ${name} tidak ada di TREE_KINDS`);
-    return Array.from({ length: kind.variants }, (_, variant) => ({ stem: `${dir}/${name}_${String(variant + 1)}`, name, kind, variant }));
+    return { stem: `${dir}/${name}`, name, kind };
   });
 }

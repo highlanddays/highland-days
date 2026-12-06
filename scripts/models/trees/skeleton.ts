@@ -38,6 +38,7 @@ export interface Card {
   right: Vec3;
   size: number;
   cell: number;
+  tint: number;
 }
 
 export interface TreeShape {
@@ -117,7 +118,14 @@ export function growTree(species: Species, variant: number): TreeShape {
         const out = normalize(add(perpendicular(at.dir), [random() - 0.5, random() - 0.5, random() - 0.5]));
         const up = normalize(add(add(scale(at.dir, 0.6), scale(out, 0.7)), [0, species.leaves.tilt, 0]));
         const right = normalize(rotateAround(perpendicular(up), up, random() * Math.PI));
-        cards.push({ base: at.point, up, right, size: pick(random, species.leaves.size), cell: Math.floor(random() * species.cells) });
+        cards.push({
+          base: at.point,
+          up,
+          right,
+          size: pick(random, species.leaves.size),
+          cell: Math.floor(random() * species.cells),
+          tint: random(),
+        });
       }
     }
   };
@@ -130,14 +138,32 @@ export interface MeshData {
   position: number[];
   normal: number[];
   uv: number[];
+  color: number[];
+  sway: number[];
   index: number[];
 }
 
-const emptyMesh = (): MeshData => ({ position: [], normal: [], uv: [], index: [] });
+const emptyMesh = (): MeshData => ({ position: [], normal: [], uv: [], color: [], sway: [], index: [] });
+
+export function treeTop(shape: TreeShape): number {
+  let top = 0;
+  for (const b of shape.branches) for (const p of b.points) top = Math.max(top, p[1]);
+  for (const c of shape.cards) top = Math.max(top, c.base[1] + c.size);
+  return top || 1;
+}
+
+const bend = (y: number, top: number) => Math.min(1, Math.max(0, y / top)) ** 2;
+
+export function leafTint(tint: number, depth: number): Vec3 {
+  const shade = 0.74 + 0.26 * Math.min(1, Math.max(0, depth));
+  return [shade * (0.9 + 0.1 * tint), shade * (0.95 + 0.05 * tint), shade * (0.92 - 0.14 * tint)];
+}
 
 export function barkMesh(shape: TreeShape, species: Species): MeshData {
   const mesh = emptyMesh();
+  const top = treeTop(shape);
   for (const branch of shape.branches) {
+    if (branch.level > species.leaves.level) continue;
     const radial = species.levels[branch.level]?.radial ?? 4;
     const base = mesh.position.length / 3;
     let travelled = 0;
@@ -153,7 +179,10 @@ export function barkMesh(shape: TreeShape, species: Species): MeshData {
       for (let j = 0; j <= radial; j++) {
         const a = (j / radial) * Math.PI * 2;
         const dir = add(scale(n, Math.cos(a)), scale(b, Math.sin(a)));
-        mesh.position.push(...add(p, scale(dir, branch.radii[i] ?? 0)));
+        const at = add(p, scale(dir, branch.radii[i] ?? 0));
+        mesh.position.push(...at);
+        mesh.color.push(1, 1, 1);
+        mesh.sway.push(bend(at[1], top), 0);
         mesh.normal.push(...dir);
         mesh.uv.push((j / radial) * around, travelled / species.bark.tile);
       }
@@ -176,20 +205,25 @@ export function leafMesh(shape: TreeShape, cellsPerRow: number): MeshData {
     1 / Math.max(1, shape.cards.length),
   );
   const cell = 1 / cellsPerRow;
+  const top = treeTop(shape);
+  const reach = Math.max(1e-6, ...shape.cards.map((c) => Math.hypot(...sub(c.base, center))));
   for (const card of shape.cards) {
+    const tint = leafTint(card.tint, Math.hypot(...sub(card.base, center)) / reach);
     const base = mesh.position.length / 3;
     const half = scale(card.right, card.size / 2);
-    const top = add(card.base, scale(card.up, card.size));
+    const tip = add(card.base, scale(card.up, card.size));
     const facing = normalize(cross(card.right, card.up));
     const u0 = (card.cell % cellsPerRow) * cell;
     const v0 = Math.floor(card.cell / cellsPerRow) * cell;
-    const corners: [Vec3, number, number][] = [
-      [sub(card.base, half), u0, v0 + cell],
-      [add(card.base, half), u0 + cell, v0 + cell],
-      [add(top, half), u0 + cell, v0],
-      [sub(top, half), u0, v0],
+    const corners: [Vec3, number, number, number][] = [
+      [sub(card.base, half), u0, v0 + cell, 0.25],
+      [add(card.base, half), u0 + cell, v0 + cell, 0.25],
+      [add(tip, half), u0 + cell, v0, 1],
+      [sub(tip, half), u0, v0, 1],
     ];
-    for (const [p, u, v] of corners) {
+    for (const [p, u, v, flutter] of corners) {
+      mesh.color.push(...tint);
+      mesh.sway.push(bend(p[1], top), flutter);
       const outward = normalize(add(sub(p, center), [0, 0.6, 0]));
       const n = normalize(add(scale(outward, 0.8), scale(facing, dot(facing, outward) >= 0 ? 0.2 : -0.2)));
       mesh.position.push(...p);

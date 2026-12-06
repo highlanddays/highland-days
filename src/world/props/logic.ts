@@ -12,12 +12,17 @@ export function fenceLayout(length: number, segment: number): { count: number; s
   return { count, stretch: step / segment, offsets: Array.from({ length: count }, (_, i) => -length / 2 + (i + 0.5) * step) };
 }
 
+export const assetFile = (ref: string): string => ref.split('#')[0] ?? ref;
+
+export const assetNode = (ref: string): string | undefined => ref.split('#')[1];
+
 export const assetsFor = (models: Iterable<unknown>): string[] => {
   const files = new Set<string>();
   for (const model of models) {
     if (typeof model !== 'string') continue;
     if (Object.hasOwn(PROP_ASSETS, model))
-      for (const file of (PROP_ASSETS as Partial<Record<PropModel, readonly string[]>>)[model as PropModel] ?? []) files.add(file);
+      for (const file of (PROP_ASSETS as Partial<Record<PropModel, readonly string[]>>)[model as PropModel] ?? [])
+        files.add(assetFile(file));
     if (Object.hasOwn(FURNITURE, model)) for (const part of FURNITURE[model as keyof typeof FURNITURE].parts) files.add(part.file);
   }
   return [...files].sort();

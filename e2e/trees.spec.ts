@@ -1,0 +1,40 @@
+import type { Page } from '@playwright/test';
+import { manual, step } from './clock';
+import { expect, test } from './fixtures';
+
+const trees = (page: Page) => page.evaluate(() => window.__BB__?.trees() ?? null);
+
+async function nearTree(page: Page) {
+  await manual(page);
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('sandbox', 'start');
+    window.__BB__?.placePlayer(13.5, 8, 's');
+    window.__BB__?.setCamera({ yaw: 0, zoom: 1.7 });
+  });
+  await step(page, 0.5);
+}
+
+const crop = (page: Page) => page.screenshot({ clip: { x: 740, y: 220, width: 220, height: 180 } });
+
+test('pohon & semak realistis dari pembangkit pohon: batang + daun bergoyang, warna per ranting, shader daun utuh', async ({
+  game: { page },
+}) => {
+  await nearTree(page);
+  const t = await trees(page);
+  expect(t?.props).toBeGreaterThan(5);
+  expect(t?.swaying).toBeGreaterThanOrEqual((t?.props ?? 0) * 2);
+  expect(t?.leaves).toBeGreaterThanOrEqual(t?.props ?? 0);
+  expect(t?.colored).toBe(t?.swaying);
+  expect(t?.programs).toEqual(['tree:true:false|bbCurve', 'tree:true:true|bbCurve']);
+});
+
+test('pohon bergoyang ditiup angin seiring waktu, dan diam saat waktu berhenti', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'potongan layar memakai bingkai kamera desktop');
+  await nearTree(page);
+  await page.evaluate(() => window.__BB__?.showGrass(false));
+  await step(page, 0);
+  const a = await crop(page);
+  expect(Buffer.compare(a, await crop(page))).toBe(0);
+  await step(page, 0.7);
+  expect(Buffer.compare(a, await crop(page))).not.toBe(0);
+});

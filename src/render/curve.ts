@@ -75,6 +75,7 @@ export class WorldCurve {
   private patch(material: Material): void {
     if (this.seen.has(material) || material instanceof ShaderMaterial) return;
     this.seen.add(material);
+    if (material.customProgramCacheKey().includes(MARK)) return;
     const previous = material.onBeforeCompile.bind(material);
     const uniforms = this.uniforms;
     material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer) => {

@@ -10,6 +10,7 @@ import {
   type Texture,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { cloneMaterial } from './material';
 
 interface Piece {
   geometry: BufferGeometry;
@@ -56,6 +57,7 @@ function keyOf(m: Mapped): string {
     String(m.alphaTest),
     String(m.depthWrite),
     String(m.blending),
+    Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : '',
   ].join('|');
 }
 
@@ -77,7 +79,7 @@ function shared(m: Mapped): Material {
   if (key.startsWith('uuid:')) return m;
   let c = canonical.get(key);
   if (!c) {
-    c = m.clone();
+    c = cloneMaterial(m);
     const cm = c as Mapped;
     if (cm.map) cm.map = plainMap(cm.map);
     if (cm.normalMap) cm.normalMap = plainMap(cm.normalMap);

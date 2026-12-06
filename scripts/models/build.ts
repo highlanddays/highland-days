@@ -84,15 +84,13 @@ const sourceJobs: Job[] = listModels(sourceDir).map((rel) => {
   };
 });
 
-const generatedJobs: Job[] = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map(
-  ({ stem, name, kind, variant }) => ({
-    stem,
-    drop: false,
-    simplify: undefined,
-    source: 0,
-    load: () => treeDocument(name, kind, variant),
-  }),
-);
+const generatedJobs: Job[] = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map(({ stem, name, kind }) => ({
+  stem,
+  drop: false,
+  simplify: undefined,
+  source: 0,
+  load: () => treeDocument(name, kind),
+}));
 
 const only = process.argv[2];
 const written = new Set<string>();

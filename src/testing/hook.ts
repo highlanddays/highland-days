@@ -16,7 +16,7 @@ import { groundTextures } from '../render/ground';
 import { loadGltf } from '../render/gltf';
 import { downloadStats } from '../systems/download';
 import { waterTime } from '../render/water';
-import { grassUniforms, setGrassPush } from '../render/foliage';
+import { grassUniforms, isLeafMaterial, setGrassPush, SWAY_ATTRIBUTE } from '../render/foliage';
 import { profile } from '../render/look';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
@@ -257,6 +257,31 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         spacing: nearest.d,
       };
     },
+    trees: () => {
+      let props = 0;
+      let swaying = 0;
+      let leaves = 0;
+      let colored = 0;
+      const programs = new Set<string>();
+      world.world.scene.traverse((node) => {
+        if (node.name === 'prop:tree' || node.name === 'prop:bush') props++;
+        if (!(node instanceof Mesh)) return;
+        const geometry = node.geometry as BufferGeometry;
+        if (!geometry.hasAttribute(SWAY_ATTRIBUTE)) return;
+        swaying++;
+        if (geometry.hasAttribute('color')) colored++;
+        const material = node.material as Material;
+        if (isLeafMaterial(material)) leaves++;
+        if (Object.hasOwn(material, 'customProgramCacheKey')) programs.add(material.customProgramCacheKey());
+      });
+      return { props, swaying, programs: [...programs].sort(), leaves, colored };
+    },
+    showGrass(on) {
+      for (const name of ['grass', 'decor']) {
+        const node = world.world.scene.getObjectByName(name);
+        if (node) node.visible = on;
+      }
+    },
     terrain: () => {
       const node = world.world.scene.getObjectByName('terrain');
       const material = node && 'material' in node ? (node.material as { name?: string; userData?: Record<string, unknown> }) : null;
@@ -379,6 +404,7 @@ const QUERIES = new Set<keyof TestApi>([
   'audio',
   'waterSurface',
   'terrain',
+  'trees',
   'beds',
   'decor',
   'surfaces',

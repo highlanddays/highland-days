@@ -11,9 +11,11 @@ export interface GlbInfo {
   meshes: number;
   animations: number;
   attributes: string[];
+  nodes: string[];
 }
 
 interface GltfJson {
+  nodes?: { name?: string }[];
   extensionsUsed?: string[];
   extensionsRequired?: string[];
   images?: { mimeType?: string; uri?: string; bufferView?: number }[];
@@ -51,5 +53,6 @@ export function glbInfo(bytes: Uint8Array): GlbInfo {
     meshes: json.meshes?.length ?? 0,
     animations: json.animations?.length ?? 0,
     attributes: [...new Set((json.meshes ?? []).flatMap((m) => m.primitives.flatMap((p) => Object.keys(p.attributes))))].sort(),
+    nodes: (json.nodes ?? []).flatMap((n) => (n.name ? [n.name] : [])),
   };
 }

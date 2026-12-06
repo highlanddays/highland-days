@@ -1,0 +1,13 @@
+ambientCG (https://ambientcg.com) - Lennart Demes
+
+Aset yang dipakai (paket 1K PNG):
+- LeafSet022 (atlas daun)   https://ambientcg.com/view?id=LeafSet022
+- LeafSet024 (atlas daun)   https://ambientcg.com/view?id=LeafSet024
+- Bark012 (kulit kayu)      https://ambientcg.com/view?id=Bark012
+- Bark014 (kulit kayu)      https://ambientcg.com/view?id=Bark014
+
+Lisensi: Creative Commons CC0 1.0 Universal (Public Domain Dedication)
+https://docs.ambientcg.com/license/
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Atribusi tidak diwajibkan; dicantumkan sebagai ucapan terima kasih.
