@@ -1,0 +1,202 @@
+import { rng, type Rng } from '../../textures/noise.ts';
+
+export type Vec3 = [number, number, number];
+type Range = readonly [number, number];
+
+export interface BranchLevel {
+  children: Range;
+  start: Range;
+  angle: Range;
+  length: Range;
+  radius: number;
+  segments: number;
+  radial: number;
+  curve: number;
+  lift: number;
+}
+
+export interface Species {
+  seed: number;
+  height: Range;
+  radius: Range;
+  lean: number;
+  levels: readonly BranchLevel[];
+  leaves: { level: number; perBranch: Range; size: Range; along: Range; tilt: number };
+  bark: { tile: number };
+  cells: number;
+}
+
+export interface Branch {
+  level: number;
+  points: Vec3[];
+  radii: number[];
+}
+
+export interface Card {
+  base: Vec3;
+  up: Vec3;
+  right: Vec3;
+  size: number;
+  cell: number;
+}
+
+export interface TreeShape {
+  branches: Branch[];
+  cards: Card[];
+}
+
+export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+export const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s];
+export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const normalize = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(...a) || 1));
+
+export function perpendicular(d: Vec3): Vec3 {
+  return normalize(Math.abs(d[1]) < 0.9 ? cross(d, [0, 1, 0]) : cross(d, [1, 0, 0]));
+}
+
+export function rotateAround(v: Vec3, axis: Vec3, angle: number): Vec3 {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return add(add(scale(v, c), scale(cross(axis, v), s)), scale(axis, dot(axis, v) * (1 - c)));
+}
+
+const pick = (random: Rng, [a, b]: Range) => a + (b - a) * random();
+
+function pointAt(branch: Branch, t: number): { point: Vec3; dir: Vec3; radius: number } {
+  const f = t * (branch.points.length - 1);
+  const i = Math.min(branch.points.length - 2, Math.floor(f));
+  const k = f - i;
+  const a = branch.points[i] ?? [0, 0, 0];
+  const b = branch.points[i + 1] ?? a;
+  return {
+    point: add(a, scale(sub(b, a), k)),
+    dir: normalize(sub(b, a)),
+    radius: (branch.radii[i] ?? 0) * (1 - k) + (branch.radii[i + 1] ?? 0) * k,
+  };
+}
+
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+export function growTree(species: Species, variant: number): TreeShape {
+  const random = rng(species.seed * 7919 + variant * 104729);
+  const branches: Branch[] = [];
+  const cards: Card[] = [];
+  const grow = (origin: Vec3, dir: Vec3, length: number, radius: number, level: number) => {
+    const cfg = species.levels[level];
+    if (!cfg) return;
+    const points: Vec3[] = [origin];
+    const radii = [radius];
+    let d = dir;
+    const step = length / cfg.segments;
+    for (let i = 1; i <= cfg.segments; i++) {
+      const wobble: Vec3 = [random() - 0.5, (random() - 0.5) * 0.3, random() - 0.5];
+      d = normalize(add(add(d, scale(wobble, cfg.curve)), [0, cfg.lift, 0]));
+      points.push(add(points[i - 1] ?? origin, scale(d, step)));
+      radii.push(radius * (1 - (0.8 * i) / cfg.segments));
+    }
+    const branch: Branch = { level, points, radii };
+    branches.push(branch);
+    const next = species.levels[level + 1];
+    if (next) {
+      const count = Math.round(pick(random, next.children));
+      const roll0 = random() * Math.PI * 2;
+      for (let k = 0; k < count; k++) {
+        const t = pick(random, next.start) + ((next.start[1] - next.start[0]) * k) / Math.max(1, count) / 2;
+        const at = pointAt(branch, Math.min(0.98, t));
+        const axis = rotateAround(perpendicular(at.dir), at.dir, roll0 + k * GOLDEN + (random() - 0.5) * 0.6);
+        const childDir = normalize(rotateAround(at.dir, axis, (pick(random, next.angle) * Math.PI) / 180));
+        grow(at.point, childDir, length * pick(random, next.length) * (1 - 0.35 * t), at.radius * next.radius, level + 1);
+      }
+    }
+    if (level >= species.leaves.level) {
+      const count = Math.round(pick(random, species.leaves.perBranch));
+      for (let k = 0; k < count; k++) {
+        const at = pointAt(branch, pick(random, species.leaves.along));
+        const out = normalize(add(perpendicular(at.dir), [random() - 0.5, random() - 0.5, random() - 0.5]));
+        const up = normalize(add(add(scale(at.dir, 0.6), scale(out, 0.7)), [0, species.leaves.tilt, 0]));
+        const right = normalize(rotateAround(perpendicular(up), up, random() * Math.PI));
+        cards.push({ base: at.point, up, right, size: pick(random, species.leaves.size), cell: Math.floor(random() * species.cells) });
+      }
+    }
+  };
+  const lean: Vec3 = [(random() - 0.5) * species.lean, 1, (random() - 0.5) * species.lean];
+  grow([0, 0, 0], normalize(lean), pick(random, species.height), pick(random, species.radius), 0);
+  return { branches, cards };
+}
+
+export interface MeshData {
+  position: number[];
+  normal: number[];
+  uv: number[];
+  index: number[];
+}
+
+const emptyMesh = (): MeshData => ({ position: [], normal: [], uv: [], index: [] });
+
+export function barkMesh(shape: TreeShape, species: Species): MeshData {
+  const mesh = emptyMesh();
+  for (const branch of shape.branches) {
+    const radial = species.levels[branch.level]?.radial ?? 4;
+    const base = mesh.position.length / 3;
+    let travelled = 0;
+    let n = perpendicular(normalize(sub(branch.points[1] ?? [0, 1, 0], branch.points[0] ?? [0, 0, 0])));
+    const around = Math.max(1, Math.round((2 * Math.PI * (branch.radii[0] ?? 0.1)) / species.bark.tile));
+    branch.points.forEach((p, i) => {
+      const prev = branch.points[Math.max(0, i - 1)] ?? p;
+      const next = branch.points[Math.min(branch.points.length - 1, i + 1)] ?? p;
+      const t = normalize(sub(next, prev));
+      n = normalize(sub(n, scale(t, dot(n, t))));
+      const b = cross(t, n);
+      if (i > 0) travelled += Math.hypot(...sub(p, prev));
+      for (let j = 0; j <= radial; j++) {
+        const a = (j / radial) * Math.PI * 2;
+        const dir = add(scale(n, Math.cos(a)), scale(b, Math.sin(a)));
+        mesh.position.push(...add(p, scale(dir, branch.radii[i] ?? 0)));
+        mesh.normal.push(...dir);
+        mesh.uv.push((j / radial) * around, travelled / species.bark.tile);
+      }
+    });
+    const ring = radial + 1;
+    for (let i = 0; i < branch.points.length - 1; i++)
+      for (let j = 0; j < radial; j++) {
+        const a = base + i * ring + j;
+        const c = a + ring;
+        mesh.index.push(a, c, a + 1, a + 1, c, c + 1);
+      }
+  }
+  return mesh;
+}
+
+export function leafMesh(shape: TreeShape, cellsPerRow: number): MeshData {
+  const mesh = emptyMesh();
+  const center = scale(
+    shape.cards.reduce<Vec3>((s, c) => add(s, c.base), [0, 0, 0]),
+    1 / Math.max(1, shape.cards.length),
+  );
+  const cell = 1 / cellsPerRow;
+  for (const card of shape.cards) {
+    const base = mesh.position.length / 3;
+    const half = scale(card.right, card.size / 2);
+    const top = add(card.base, scale(card.up, card.size));
+    const facing = normalize(cross(card.right, card.up));
+    const u0 = (card.cell % cellsPerRow) * cell;
+    const v0 = Math.floor(card.cell / cellsPerRow) * cell;
+    const corners: [Vec3, number, number][] = [
+      [sub(card.base, half), u0, v0 + cell],
+      [add(card.base, half), u0 + cell, v0 + cell],
+      [add(top, half), u0 + cell, v0],
+      [sub(top, half), u0, v0],
+    ];
+    for (const [p, u, v] of corners) {
+      const outward = normalize(add(sub(p, center), [0, 0.6, 0]));
+      const n = normalize(add(scale(outward, 0.8), scale(facing, dot(facing, outward) >= 0 ? 0.2 : -0.2)));
+      mesh.position.push(...p);
+      mesh.normal.push(...n);
+      mesh.uv.push(u, v);
+    }
+    mesh.index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  return mesh;
+}

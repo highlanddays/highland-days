@@ -1,0 +1,42 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { readImage, type Rgba } from '../lib/image.ts';
+import { download, extract } from '../tools.ts';
+
+export const AMBIENTCG: Record<string, string> = {
+  LeafSet022: '5a137508f47324e754b5700797991a3295b3169e96b047b67ae4baa7b7c739ee',
+  LeafSet024: 'd5cc56cede89f9ed4f6c115b41cf04a724956a2de4190f7c54f5df36d757db74',
+  Bark012: '9b7c6f949b179b132593364990d900d7dd50ffb8ccda9b14131491f47c34af3d',
+  Bark014: '57b041e2b2494d7a044405317716db21accc9c876e0dfbc1480a6f0554a564ed',
+};
+
+export const ambientCgUrl = (id: string): string => `https://ambientcg.com/get?file=${id}_1K-PNG.zip`;
+
+const cacheDir = join(import.meta.dirname, '..', '..', '.cache', 'ambientcg');
+
+export async function ambientCg(id: string): Promise<(map: string) => Rgba> {
+  const expected = AMBIENTCG[id];
+  if (!expected) throw new Error(`${id} belum terdaftar di AMBIENTCG`);
+  const dir = join(cacheDir, id);
+  if (!existsSync(join(dir, 'ok'))) {
+    const archive = await download(ambientCgUrl(id));
+    const actual = createHash('sha256').update(archive).digest('hex');
+    if (actual !== expected)
+      throw new Error(`Checksum ${id} tidak cocok (${actual.slice(0, 12)}…): perbarui AMBIENTCG kalau ambientCG mengganti arsipnya`);
+    const work = mkdtempSync(join(tmpdir(), 'bb-acg-'));
+    try {
+      writeFileSync(join(work, `${id}.zip`), archive);
+      mkdirSync(join(work, 'out'));
+      extract(join(work, `${id}.zip`), join(work, 'out'));
+      rmSync(dir, { recursive: true, force: true });
+      mkdirSync(cacheDir, { recursive: true });
+      renameSync(join(work, 'out'), dir);
+      writeFileSync(join(dir, 'ok'), expected);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  }
+  return (map) => readImage(join(dir, `${id}_1K-PNG_${map}.png`));
+}

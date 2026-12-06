@@ -12,3 +12,4 @@ src/content/personal/
 .vercel-cli/
 *.md
 .tools/
+.cache/

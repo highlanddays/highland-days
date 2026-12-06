@@ -3,5 +3,8 @@ export const modelFile = (base: string, size: number): string => `${base}-${Stri
 export const MODEL_PIPELINE = {
   source: 'assets-src/models',
   output: 'public/assets/models',
+  generated: { dir: 'trees', kinds: [] as readonly string[] },
   dropTextures: ['characters'],
+  simplify: {} as Readonly<Record<string, number>>,
+  simplifyError: 0.01,
 } as const;

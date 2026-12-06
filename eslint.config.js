@@ -16,7 +16,18 @@ const IMPURE_PATTERNS = [
 
 export default tseslint.config(
   {
-    ignores: ['dist/', 'dist-test/', 'coverage/', 'playwright-report/', 'test-results/', '.vercel/', '.vercel-cli/', 'public/', '.tools/'],
+    ignores: [
+      'dist/',
+      'dist-test/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
+      '.vercel/',
+      '.vercel-cli/',
+      'public/',
+      '.tools/',
+      '.cache/',
+    ],
   },
   js.configs.recommended,
   {

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { glbInfo } from '../scripts/lib/glb';
 import { gpuBytes, ktx2Info } from '../scripts/lib/ktx2info';
 import { isPow2Square, modelSizes, outputName, textureKind } from '../scripts/models/plan';
+import { treeJobs } from '../scripts/models/trees/species';
 import { GRAPHICS, TIERS } from '../src/config/graphics';
 import { MODEL_PIPELINE } from '../src/config/models';
 import { TEXTURE_BUDGET } from '../src/config/textures';
@@ -15,14 +16,16 @@ const OUTPUT = join(ROOT, MODEL_PIPELINE.output);
 const TIER_SIZES = TIERS.map((t) => GRAPHICS.tiers[t].texture);
 const MB = 1024 * 1024;
 
-const glbs = (dir: string): string[] =>
+const models = (dir: string, pattern: RegExp): string[] =>
   readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((f) => f.endsWith('.glb'))
+    .filter((f) => pattern.test(f))
     .map((f) => f.replaceAll('\\', '/'))
     .sort();
 
-const sources = glbs(SOURCE);
-const outputs = glbs(OUTPUT);
+const SOURCE_FILE = /\.(glb|gltf)$/;
+const sources = models(SOURCE, SOURCE_FILE);
+const outputs = models(OUTPUT, /\.glb$/);
+const generated = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map((j) => j.stem);
 const stemOf = (out: string) => out.replace(/(-\d+)?\.glb$/, '');
 
 describe('rencana pipeline model', () => {
@@ -50,7 +53,7 @@ describe('rencana pipeline model', () => {
 describe('model hasil npm run assets', () => {
   it('setiap model sumber punya hasil, dan tidak ada hasil tanpa sumber', () => {
     expect(sources.length).toBeGreaterThan(0);
-    expect([...new Set(outputs.map(stemOf))]).toEqual(sources.map((s) => s.slice(0, -'.glb'.length)));
+    expect([...new Set(outputs.map(stemOf))]).toEqual([...sources.map((s) => s.replace(SOURCE_FILE, '')), ...generated].sort());
   });
 
   it.each(outputs)('%s: meshopt, tekstur hanya KTX2 tertanam', (out) => {

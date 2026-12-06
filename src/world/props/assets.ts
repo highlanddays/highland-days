@@ -2,10 +2,12 @@ import {
   Box3,
   BufferAttribute,
   Color,
+  DoubleSide,
   Group,
   Mesh,
   MeshLambertMaterial,
   MeshStandardMaterial,
+  ShaderChunk,
   Vector3,
   type BufferGeometry,
   type Material,
@@ -49,6 +51,27 @@ function prepare(scene: Object3D): Object3D {
   return scene;
 }
 
+const realistic = (source: Material): source is MeshStandardMaterial => source instanceof MeshStandardMaterial && source.normalMap !== null;
+
+const FACE = 'float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;';
+
+function foliage(material: MeshStandardMaterial): void {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      ShaderChunk.normal_fragment_begin.replace(FACE, 'float faceDirection = 1.0;'),
+    );
+  };
+  material.customProgramCacheKey = () => 'foliage';
+}
+
+function look(source: Material, tint: Tint): Material {
+  if (!realistic(source)) return lambert(source, tint);
+  if (!source.userData.shared && source.alphaTest > 0 && source.side === DoubleSide) foliage(source);
+  source.userData.shared = true;
+  return source;
+}
+
 function lambert(source: Material, tint: Tint): MeshLambertMaterial {
   const override = tint[source.name];
   const look = override ? undefined : ASSET_LOOK.textures[source.name];
@@ -78,8 +101,8 @@ export function asset(file: string, tint: Tint = {}): Group {
   model.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     node.material = Array.isArray(node.material)
-      ? node.material.map((m: Material) => lambert(m, tint))
-      : lambert(node.material as Material, tint);
+      ? node.material.map((m: Material) => look(m, tint))
+      : look(node.material as Material, tint);
     node.userData.shared = true;
   });
   const box = new Box3().setFromObject(model);

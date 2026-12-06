@@ -36,7 +36,7 @@ export function installedGitleaksVersion(): string | null {
   return out.status === 0 ? out.stdout.trim().replace(/^v/, '') : null;
 }
 
-async function download(url: string): Promise<Buffer> {
+export async function download(url: string): Promise<Buffer> {
   const response = await fetch(url, { redirect: 'follow' });
   if (!response.ok) throw new Error(`Gagal mengunduh ${url}: HTTP ${response.status}`);
   return Buffer.from(await response.arrayBuffer());
@@ -48,7 +48,7 @@ export function extractCommand(archive: string, into: string, platform: NodeJS.P
   return ['tar', ['-xf', archive, '-C', into]];
 }
 
-function extract(archive: string, into: string): void {
+export function extract(archive: string, into: string): void {
   const [command, args] = extractCommand(archive, into);
   const result = spawnSync(command, args, { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`Gagal mengekstrak ${archive}: ${result.stderr || (result.error?.message ?? '')}`);

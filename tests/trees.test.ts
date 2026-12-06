@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import { blank, encodePng, decodeImage, resize, sample } from '../scripts/lib/image';
+import { bleed, buildCluster, findSprites, rotateNormal } from '../scripts/models/foliage/cluster';
+import { AMBIENTCG, ambientCgUrl } from '../scripts/models/sources';
+import { barkMesh, growTree, leafMesh } from '../scripts/models/trees/skeleton';
+import { TREE_KINDS, treeJobs } from '../scripts/models/trees/species';
+import { MODEL_PIPELINE } from '../src/config/models';
+
+const close = (a: number, b: number) => {
+  expect(a).toBeCloseTo(b, 5);
+};
+
+function validMesh(mesh: { position: number[]; normal: number[]; uv: number[]; index: number[] }) {
+  const vertices = mesh.position.length / 3;
+  expect(mesh.normal).toHaveLength(mesh.position.length);
+  expect(mesh.uv).toHaveLength(vertices * 2);
+  expect(mesh.index.length % 3).toBe(0);
+  expect(Math.max(...mesh.index)).toBeLessThan(vertices);
+  expect(mesh.position.every(Number.isFinite)).toBe(true);
+  for (let i = 0; i < mesh.normal.length; i += 3)
+    close(Math.hypot(mesh.normal[i] ?? 0, mesh.normal[i + 1] ?? 0, mesh.normal[i + 2] ?? 0), 1);
+}
+
+describe('gambar', () => {
+  it('PNG bolak-balik tanpa berubah, sampel bilinear di tengah dua piksel = rata-rata', () => {
+    const image = blank(2, 1, [0, 0, 0, 255]);
+    image.data.set([200, 100, 50, 255], 4);
+    expect(decodeImage(encodePng(image), 'image/png').data).toEqual(image.data);
+    expect(sample(image, 0.5, 0.5)[0]).toBeCloseTo(100, 0);
+    expect(resize(blank(8, 8, [10, 20, 30, 255]), 4).data.slice(0, 4)).toEqual(new Uint8Array([10, 20, 30, 255]));
+  });
+});
+
+describe('kartu ranting berdaun', () => {
+  it('menemukan tiap daun di atlas sebagai sprite terpisah, yang terlalu kecil diabaikan', () => {
+    const opacity = blank(10, 6);
+    const fill = (x0: number, y0: number, x1: number, y1: number) => {
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          opacity.data.set([255, 255, 255, 255], (y * 10 + x) * 4);
+        }
+    };
+    fill(0, 0, 3, 4);
+    fill(5, 1, 9, 6);
+    fill(0, 5, 1, 6);
+    expect(findSprites(opacity, 2)).toEqual([
+      { x0: 0, y0: 0, x1: 3, y1: 4 },
+      { x0: 5, y0: 1, x1: 9, y1: 6 },
+    ]);
+  });
+
+  it('normal map ikut diputar bersama daun', () => {
+    const [x, y] = rotateNormal(1, 0, Math.PI / 2);
+    close(x, 0);
+    close(y, -1);
+    const [a, b] = rotateNormal(0.6, 0.8, 1.234);
+    close(Math.hypot(a, b), 1);
+  });
+
+  it('warna transparan diisi rata-rata daun supaya tepi mipmap tidak bergaris gelap', () => {
+    const color = blank(2, 1);
+    color.data.set([40, 160, 20, 255], 0);
+    bleed(color);
+    expect([...color.data.slice(4, 8)]).toEqual([40, 160, 20, 0]);
+  });
+
+  it('atlas ranting: daun menempel, kasar (tidak memantulkan langit biru), dan deterministik', () => {
+    const leaf = blank(8, 16, [60, 140, 40, 255]);
+    const opacity = blank(8, 16, [255, 255, 255, 255]);
+    const source = { color: leaf, opacity, normal: blank(8, 16, [128, 128, 255, 255]), roughness: blank(8, 16, [90, 90, 90, 255]) };
+    const style = {
+      leaves: [6, 6] as [number, number],
+      length: [0.3, 0.3] as [number, number],
+      spread: [50, 60] as [number, number],
+      shade: [1, 1] as [number, number],
+      twig: [70, 60, 40] as const,
+      twigWidth: 3,
+    };
+    const build = () => buildCluster(source, [{ x0: 0, y0: 0, x1: 8, y1: 16 }], style, 64, 2, 5);
+    const maps = build();
+    expect(maps.color.width).toBe(128);
+    let solid = 0;
+    let minRough = 255;
+    for (let i = 0; i < maps.color.data.length; i += 4)
+      if ((maps.color.data[i + 3] ?? 0) > 127) {
+        solid++;
+        minRough = Math.min(minRough, maps.orm.data[i + 1] ?? 0);
+      }
+    expect(solid / (128 * 128)).toBeGreaterThan(0.1);
+    expect(minRough).toBeGreaterThanOrEqual(200);
+    expect(build().color.data).toEqual(maps.color.data);
+  });
+});
+
+describe('pembangkit pohon', () => {
+  it('sumber ambientCG dipatok checksum SHA-256 & diunduh versi 1K PNG', () => {
+    for (const kind of Object.values(TREE_KINDS)) {
+      expect(AMBIENTCG[kind.leaf]).toMatch(/^[0-9a-f]{64}$/);
+      expect(AMBIENTCG[kind.bark]).toMatch(/^[0-9a-f]{64}$/);
+    }
+    expect(ambientCgUrl('Bark012')).toBe('https://ambientcg.com/get?file=Bark012_1K-PNG.zip');
+  });
+
+  it.each(Object.entries(TREE_KINDS))('%s: kerangka deterministik per varian, varian berbeda bentuknya', (_, kind) => {
+    const a = growTree(kind.species, 0);
+    expect(growTree(kind.species, 0)).toEqual(a);
+    expect(growTree(kind.species, 1)).not.toEqual(a);
+    expect(a.branches[0]?.level).toBe(0);
+    expect(a.cards.length).toBeGreaterThan(20);
+    const height = Math.max(...a.branches.flatMap((b) => b.points.map((p) => p[1])));
+    expect(height).toBeGreaterThan(kind.species.height[0] * 0.8);
+    for (const card of a.cards) expect(card.cell).toBeLessThan(kind.species.cells);
+  });
+
+  it.each(Object.entries(TREE_KINDS))('%s: mesh kulit kayu & daun valid, cabang mengecil ke ujung', (_, kind) => {
+    const shape = growTree(kind.species, 0);
+    validMesh(barkMesh(shape, kind.species));
+    const leaves = leafMesh(shape, 2);
+    validMesh(leaves);
+    expect(leaves.index).toHaveLength(shape.cards.length * 6);
+    expect(leaves.uv.every((v) => v >= 0 && v <= 1)).toBe(true);
+    for (const branch of shape.branches) expect(branch.radii.at(-1) ?? 0).toBeLessThan(branch.radii[0] ?? 0);
+  });
+
+  it('daftar pohon yang dibangun hanya berisi jenis yang ada, satu file per varian', () => {
+    expect(treeJobs('trees', ['mango']).map((j) => j.stem)).toEqual(['trees/mango_1', 'trees/mango_2', 'trees/mango_3']);
+    expect(() => treeJobs('trees', ['beringin'])).toThrow(/beringin/);
+    expect(() => treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds)).not.toThrow();
+  });
+});

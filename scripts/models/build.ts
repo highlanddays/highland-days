@@ -1,50 +1,39 @@
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { Logger, NodeIO, type Texture } from '@gltf-transform/core';
+import { Logger, NodeIO, type Document, type Texture } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
-import { dedup, getTextureColorSpace, listTextureSlots, prune, reorder } from '@gltf-transform/functions';
-import jpeg from 'jpeg-js';
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { PNG } from 'pngjs';
+import { dedup, getTextureColorSpace, listTextureSlots, prune, reorder, simplify, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { GRAPHICS, TIERS } from '../../src/config/graphics.ts';
 import { MODEL_PIPELINE } from '../../src/config/models.ts';
+import { decodeImage } from '../lib/image.ts';
 import { encodeKtx2 } from '../lib/ktx.ts';
 import { levelsFrom, mipChain } from '../textures/mips.ts';
 import { MIP_KIND, isPow2Square, modelSizes, outputName, textureKind } from './plan.ts';
+import { treeDocument } from './trees/document.ts';
+import { treeJobs } from './trees/species.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const sourceDir = join(root, MODEL_PIPELINE.source);
 const outputDir = join(root, MODEL_PIPELINE.output);
 const tiers = TIERS.map((t) => GRAPHICS.tiers[t].texture);
 
-await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 const io = new NodeIO()
   .setLogger(new Logger(Logger.Verbosity.WARN))
   .registerExtensions(ALL_EXTENSIONS)
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
-interface Pixels {
-  width: number;
-  height: number;
-  data: Uint8Array;
-}
-
-function decode(texture: Texture): Pixels {
+function decode(texture: Texture) {
   const image = texture.getImage();
-  const mime = texture.getMimeType();
   if (!image) throw new Error(`tekstur ${texture.getName()} kosong`);
-  if (mime === 'image/png') {
-    const png = PNG.sync.read(Buffer.from(image));
-    return { width: png.width, height: png.height, data: new Uint8Array(png.data) };
-  }
-  if (mime === 'image/jpeg') return jpeg.decode(image, { useTArray: true, formatAsRGBA: true });
-  throw new Error(`format tekstur ${mime} belum didukung`);
+  return decodeImage(image, texture.getMimeType());
 }
 
 async function toKtx2(texture: Texture, limit: number | null): Promise<void> {
   const { width, height, data } = decode(texture);
   if (!isPow2Square(width, height))
-    throw new Error(`tekstur ${texture.getURI()} harus persegi pangkat 2 (${String(width)}×${String(height)})`);
+    throw new Error(`tekstur ${texture.getName() || texture.getURI()} harus persegi pangkat 2 (${String(width)}×${String(height)})`);
   const kind = textureKind(listTextureSlots(texture), getTextureColorSpace(texture));
   const size = Math.min(width, limit ?? width);
   const levels = levelsFrom(mipChain(data, width, MIP_KIND[kind]), width, size).map((level) => [level]);
@@ -52,57 +41,82 @@ async function toKtx2(texture: Texture, limit: number | null): Promise<void> {
   texture.setImage(bytes).setMimeType('image/ktx2').setURI('');
 }
 
-async function largestTexture(file: string, drop: boolean): Promise<number> {
-  if (drop) return 0;
-  const doc = await io.read(file);
-  return Math.max(
-    0,
-    ...doc
-      .getRoot()
-      .listTextures()
-      .map((t) => decode(t).width),
-  );
+interface Job {
+  stem: string;
+  drop: boolean;
+  simplify: number | undefined;
+  source: number;
+  load: () => Promise<Document>;
 }
 
-async function build(file: string, drop: boolean, limit: number | null): Promise<Uint8Array> {
-  const doc = await io.read(file);
+async function build(job: Job, limit: number | null): Promise<Uint8Array> {
+  const doc = await job.load();
   const textures = doc.getRoot().listTextures();
   for (const texture of textures) {
-    if (drop) texture.dispose();
+    if (job.drop) texture.dispose();
     else await toKtx2(texture, limit);
   }
-  if (!drop && textures.length > 0) doc.createExtension(KHRTextureBasisu).setRequired(true);
+  if (!job.drop && textures.length > 0) doc.createExtension(KHRTextureBasisu).setRequired(true);
+  if (job.simplify !== undefined)
+    await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: job.simplify, error: MODEL_PIPELINE.simplifyError }));
   await doc.transform(dedup(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   return io.writeBinary(doc);
 }
 
+const MODEL_FILE = /\.(glb|gltf)$/;
+
 function listModels(dir: string): string[] {
   return readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((f) => f.endsWith('.glb'))
     .map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => MODEL_FILE.test(f))
     .sort();
 }
+
+const sourceJobs: Job[] = listModels(sourceDir).map((rel) => {
+  const stem = rel.replace(MODEL_FILE, '');
+  return {
+    stem,
+    drop: (MODEL_PIPELINE.dropTextures as readonly string[]).includes(rel.split('/')[0] ?? ''),
+    simplify: (MODEL_PIPELINE.simplify as Partial<Record<string, number>>)[stem],
+    source: statSync(join(sourceDir, rel)).size,
+    load: () => io.read(join(sourceDir, rel)),
+  };
+});
+
+const generatedJobs: Job[] = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map(
+  ({ stem, name, kind, variant }) => ({
+    stem,
+    drop: false,
+    simplify: undefined,
+    source: 0,
+    load: () => treeDocument(name, kind, variant),
+  }),
+);
 
 const only = process.argv[2];
 const written = new Set<string>();
 let before = 0;
 let after = 0;
-for (const rel of listModels(sourceDir).filter((f) => !only || f.includes(only))) {
-  const file = join(sourceDir, rel);
-  const drop = (MODEL_PIPELINE.dropTextures as readonly string[]).includes(rel.split('/')[0] ?? '');
-  const stem = rel.slice(0, -'.glb'.length);
-  const sizes = modelSizes(await largestTexture(file, drop), tiers);
-  const source = statSync(file).size;
-  for (const size of sizes) {
-    const bytes = await build(file, drop, size);
-    const out = outputName(stem, size);
+for (const job of [...sourceJobs, ...generatedJobs].filter((j) => !only || j.stem.includes(only))) {
+  const largest = job.drop
+    ? 0
+    : Math.max(
+        0,
+        ...(await job.load())
+          .getRoot()
+          .listTextures()
+          .map((t) => decode(t).width),
+      );
+  for (const size of modelSizes(largest, tiers)) {
+    const bytes = await build(job, size);
+    const out = outputName(job.stem, size);
     mkdirSync(dirname(join(outputDir, out)), { recursive: true });
     writeFileSync(join(outputDir, out), bytes);
     written.add(out);
-    before += source;
+    before += job.source;
     after += bytes.length;
-    console.log(`${out} ${(source / 1024).toFixed(0)} → ${(bytes.length / 1024).toFixed(0)} kB`);
+    console.log(`${out} ${(job.source / 1024).toFixed(0)} → ${(bytes.length / 1024).toFixed(0)} kB`);
   }
 }
 if (!only)
