@@ -357,6 +357,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         world.resetPose();
         engine.freezeAt(0);
       } else engine.wake();
+      uiClock.hold(on);
       document.documentElement.toggleAttribute('data-frozen', on);
     },
   };

@@ -17,6 +17,7 @@ export class SwitchClock implements Clock {
   private source: (() => number) | null = null;
   private offset = 0;
   private timers: Timer[] = [];
+  private held = false;
 
   private readonly real: Clock;
 
@@ -41,7 +42,16 @@ export class SwitchClock implements Clock {
         }, ms);
   }
 
+  hold(on: boolean): void {
+    if (on && !this.source) {
+      const at = this.now();
+      this.follow(() => at);
+      this.held = true;
+    } else if (!on && this.held) this.follow(null);
+  }
+
   follow(source: (() => number) | null): void {
+    this.held = false;
     const now = this.now();
     this.source = source;
     this.offset = source ? now - source() : 0;

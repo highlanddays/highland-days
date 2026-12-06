@@ -63,6 +63,37 @@ describe('SwitchClock: masa tampil UI ikut jam game saat tes memakai waktu manua
     expect(fired).toEqual(['lama']);
   });
 
+  it('ditahan saat layar dibekukan (snapshot): pesan tidak kedaluwarsa walau mesin lambat, dilepas → jalan lagi', () => {
+    const real = fakeReal();
+    const c = new SwitchClock(real.clock);
+    const fired: string[] = [];
+    c.setTimeout(() => fired.push('toast'), 3500);
+    c.hold(true);
+    real.pass(60_000);
+    c.flush();
+    expect(fired).toEqual([]);
+    c.hold(false);
+    expect(c.manual).toBe(false);
+    real.pass(0);
+    expect(fired).toEqual(['toast']);
+  });
+
+  it('menahan tidak mengganggu mode manual: jam game tetap dipakai sesudah dilepas', () => {
+    const real = fakeReal();
+    let game = 0;
+    const c = new SwitchClock(real.clock);
+    c.follow(() => game);
+    c.hold(true);
+    c.hold(false);
+    expect(c.manual).toBe(true);
+    game = 250;
+    expect(c.now()).toBe(1250);
+    c.hold(true);
+    c.follow(() => game);
+    c.hold(false);
+    expect(c.manual).toBe(true);
+  });
+
   it('kembali ke jam nyata: pewaktu tersisa dijadwalkan ulang', () => {
     const real = fakeReal();
     let game = 0;
