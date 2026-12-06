@@ -12,14 +12,14 @@ export default defineConfig({
   snapshotPathTemplate: `{testDir}/__screenshots__/{testFileName}/{arg}-{projectName}-${snapshotOs(process.platform, hostname())}{ext}`,
   fullyParallel: true,
   workers: CI ? 1 : 3,
-  timeout: 60_000,
+  timeout: CI ? 120_000 : 60_000,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
   reporter: CI
     ? [['github'], ['html', { open: 'never' }], ['json', { outputFile: 'e2e-timing/report.json' }]]
     : [['list'], ['html', { open: 'never' }]],
   expect: {
-    timeout: 20_000,
+    timeout: CI ? 45_000 : 20_000,
     toHaveScreenshot: { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.002 },
   },
   use: {

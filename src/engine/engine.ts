@@ -1,6 +1,7 @@
 import { AgXToneMapping, Color, PCFShadowMap, WebGLRenderer, type Camera, type Scene } from 'three';
 import type { InputState } from '../input/logic';
 import { logger } from '../core/logger';
+import { heartbeatDue } from './heartbeat';
 import type * as PostModule from '../render/post';
 import type { PostPipeline, RenderStats } from '../render/post';
 import { profile } from '../render/look';
@@ -17,8 +18,6 @@ export interface GameScene {
   resize?(width: number, height: number): void;
   exit?(): void;
 }
-
-const MANUAL_HEARTBEAT_MS = 500;
 
 const NEUTRAL_GRADE: Grade = {
   exposure: 1,
@@ -40,6 +39,8 @@ export class Engine {
   private manual = false;
   private pending = 0;
   private drawn = 0;
+  private cost = 0;
+  private rendered = false;
   private count = 0;
   private time = 0;
   private last = 0;
@@ -246,10 +247,15 @@ export class Engine {
   private readonly tick = (now: number): void => {
     if (!this.running) return;
     if (this.manual) {
-      if (this.pending === 0 && now - this.drawn < MANUAL_HEARTBEAT_MS) return;
+      if (this.rendered) {
+        this.cost = now - this.drawn;
+        this.rendered = false;
+      }
+      if (this.pending === 0 && !heartbeatDue(now, this.drawn, this.cost)) return;
       this.pending = Math.max(0, this.pending - 1);
       this.drawn = now;
       this.render(0);
+      this.rendered = true;
       return;
     }
     const dt = this.last === 0 ? 0 : Math.min(0.1, (now - this.last) / 1000);

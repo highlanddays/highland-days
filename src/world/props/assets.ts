@@ -12,7 +12,7 @@ import {
   type Object3D,
 } from 'three';
 import { ASSET_LOOK } from '../../config/world';
-import { SWAY_ATTRIBUTE, treeMaterial } from '../../render/foliage';
+import { isLeafMaterial, leafMaterial, SWAY_ATTRIBUTE, treeMaterial } from '../../render/foliage';
 import { loadGltf } from '../../render/gltf';
 import { filterTexture } from '../../render/look';
 import { assetFile, assetNode, fitScale, projectUVs } from './logic';
@@ -21,6 +21,7 @@ import { TEX } from './textures';
 const pending = new Map<string, Promise<void>>();
 const loaded = new Map<string, Object3D>();
 const materials = new Map<string, MeshLambertMaterial>();
+const leaves = new Map<string, MeshLambertMaterial>();
 export type Tint = Readonly<Record<string, string>>;
 
 export function preloadAssets(files: readonly string[]): Promise<void> {
@@ -56,9 +57,20 @@ const realistic = (source: Material, geometry: BufferGeometry): source is MeshSt
 
 function look(source: Material, tint: Tint, geometry: BufferGeometry): Material {
   if (!realistic(source, geometry)) return lambert(source, tint);
-  if (source.userData.shared !== true) treeMaterial(source, geometry.hasAttribute(SWAY_ATTRIBUTE));
+  const sway = geometry.hasAttribute(SWAY_ATTRIBUTE);
+  if (isLeafMaterial(source)) return leaf(source, sway);
+  if (source.userData.shared !== true) treeMaterial(source, sway);
   source.userData.shared = true;
   return source;
+}
+
+function leaf(source: MeshStandardMaterial, sway: boolean): MeshLambertMaterial {
+  const cached = leaves.get(source.uuid);
+  if (cached) return cached;
+  const created = treeMaterial(leafMaterial(source), sway);
+  created.userData.shared = true;
+  leaves.set(source.uuid, created);
+  return created;
 }
 
 function lambert(source: Material, tint: Tint): MeshLambertMaterial {

@@ -1,6 +1,18 @@
+import { DoubleSide, MeshLambertMaterial, MeshStandardMaterial, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
 import { GRASS } from '../config/world';
-import { clumpData, clumpGeometry, grassMaterial, grassUniforms, setGrassActors, setGrassPush, setGrassTime } from './foliage';
+import {
+  clumpData,
+  clumpGeometry,
+  grassMaterial,
+  grassUniforms,
+  isLeafMaterial,
+  leafMaterial,
+  setGrassActors,
+  setGrassPush,
+  setGrassTime,
+  treeMaterial,
+} from './foliage';
 
 describe('clumpData', () => {
   const d = clumpData();
@@ -63,5 +75,19 @@ describe('grassMaterial & seragam', () => {
     expect(grassUniforms().actors).toEqual([]);
     setGrassPush(true);
     expect(grassUniforms().actors).toEqual([{ x: 1, z: 2 }]);
+  });
+});
+
+describe('material daun pohon', () => {
+  it('daun memakai Lambert murah yang tetap memotong alpha, dua sisi, berwarna per ranting & bergoyang', () => {
+    const map = new Texture();
+    const source = new MeshStandardMaterial({ name: 'leaves', map, alphaTest: 0.5, side: DoubleSide, vertexColors: true });
+    const leaf = treeMaterial(leafMaterial(source), true);
+    expect(leaf).toBeInstanceOf(MeshLambertMaterial);
+    expect(leaf.map).toBe(map);
+    expect(leaf.name).toBe('leaves');
+    expect(leaf.vertexColors).toBe(true);
+    expect(isLeafMaterial(leaf)).toBe(true);
+    expect(leaf.customProgramCacheKey()).toBe('tree:true:true');
   });
 });

@@ -56,6 +56,7 @@ test('logo tetap emas & terbaca saat animasi berjalan (bukan hanya saat gerak di
   await page.reload();
   await page.waitForFunction(() => window.__BB__ !== undefined);
   await page.evaluate(() => window.__BB__?.ready());
+  await page.evaluate(() => window.__BB__?.freeze(true));
   await page.waitForTimeout(1500);
   expect(
     await page

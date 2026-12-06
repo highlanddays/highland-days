@@ -3,6 +3,7 @@ import {
   Color,
   DoubleSide,
   Float32BufferAttribute,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   ShaderChunk,
   Vector4,
@@ -264,7 +265,17 @@ const TREE_SWAY = `
 
 export const isLeafMaterial = (material: Material): boolean => material.alphaTest > 0 && material.side === DoubleSide;
 
-export function treeMaterial(material: MeshStandardMaterial, sway: boolean): MeshStandardMaterial {
+export const leafMaterial = (source: MeshStandardMaterial): MeshLambertMaterial =>
+  new MeshLambertMaterial({
+    name: source.name,
+    map: source.map,
+    color: source.color,
+    alphaTest: source.alphaTest,
+    side: source.side,
+    vertexColors: source.vertexColors,
+  });
+
+export function treeMaterial<T extends MeshStandardMaterial | MeshLambertMaterial>(material: T, sway: boolean): T {
   const leaves = isLeafMaterial(material);
   if (!sway && !leaves) return material;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
