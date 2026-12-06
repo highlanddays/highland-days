@@ -28,7 +28,7 @@ test('pratinjau ?area=sandbox memuat peta, tekstur tanah KTX2, transcoder & mode
   const map = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/world/sandbox.json'));
   const ground = page.waitForResponse((r) => /\/assets\/textures\/ground\/albedo-\d+\.ktx2$/.test(new URL(r.url()).pathname));
   const transcoder = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/libs/basis/basis_transcoder.wasm'));
-  const tree = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/assets/models/nature/tree_oak.glb'));
+  const tree = page.waitForResponse((r) => /\/assets\/models\/trees\/mango-\d+\.glb$/.test(new URL(r.url()).pathname));
   await page.goto('/?area=sandbox');
   expect((await map).status()).toBe(200);
   expect((await ground).status()).toBe(200);
