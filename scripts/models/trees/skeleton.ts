@@ -13,6 +13,7 @@ export interface BranchLevel {
   radial: number;
   curve: number;
   lift: number;
+  taper?: number;
 }
 
 export interface Species {
@@ -108,7 +109,7 @@ export function growTree(species: Species, variant: number): TreeShape {
         const at = pointAt(branch, Math.min(0.98, t));
         const axis = rotateAround(perpendicular(at.dir), at.dir, roll0 + k * GOLDEN + (random() - 0.5) * 0.6);
         const childDir = normalize(rotateAround(at.dir, axis, (pick(random, next.angle) * Math.PI) / 180));
-        grow(at.point, childDir, length * pick(random, next.length) * (1 - 0.35 * t), at.radius * next.radius, level + 1);
+        grow(at.point, childDir, length * pick(random, next.length) * (1 - (next.taper ?? 0.35) * t), at.radius * next.radius, level + 1);
       }
     }
     if (level >= species.leaves.level) {

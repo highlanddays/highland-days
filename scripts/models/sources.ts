@@ -8,6 +8,7 @@ import { download, extract } from '../tools.ts';
 export const AMBIENTCG: Record<string, string> = {
   LeafSet022: '5a137508f47324e754b5700797991a3295b3169e96b047b67ae4baa7b7c739ee',
   LeafSet024: 'd5cc56cede89f9ed4f6c115b41cf04a724956a2de4190f7c54f5df36d757db74',
+  LeafSet019: 'f98aadf62c982965ae1b6c26919448e3c98b7ed06cf91c349c83f18a7a9fb054',
   Bark012: '9b7c6f949b179b132593364990d900d7dd50ffb8ccda9b14131491f47c34af3d',
   Bark014: '57b041e2b2494d7a044405317716db21accc9c876e0dfbc1480a6f0554a564ed',
 };

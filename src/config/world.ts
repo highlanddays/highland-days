@@ -343,7 +343,7 @@ export const PROP_MODELS = [
 export type PropModel = (typeof PROP_MODELS)[number];
 export const PROP_ASSETS = {
   tree: ['trees/mango#mango_1', 'trees/mango#mango_2', 'trees/mango#mango_3', 'trees/ketapang#ketapang_1', 'trees/ketapang#ketapang_2'],
-  pine: ['nature/tree_pineRoundA', 'nature/tree_pineTallA_detailed', 'nature/tree_pineDefaultA'],
+  pine: ['trees/pine#pine_1', 'trees/pine#pine_2', 'trees/pine#pine_3'],
   bush: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2', 'nature/flower_redA'],
   rock: ['nature/stone_largeA', 'nature/stone_largeB', 'nature/stone_largeC', 'nature/stone_largeD'],
   fence: ['nature/fence_simple'],
@@ -432,7 +432,7 @@ export const ASSET_LOOK = {
     woodDark: '#6e4a2c',
     _defaultMat: '#7a5436',
   } as Record<string, string>,
-  size: { tree: 4, pine: 4.6, bush: 0.9, flower: 0.35, rock: 1.3, fence: 0.9, pot: 0.5, streetLamp: 3.4 },
+  size: { tree: 4, pine: 6, bush: 0.9, flower: 0.35, rock: 1.3, fence: 0.9, pot: 0.5, streetLamp: 3.4 },
   textures: {
     leafsGreen: { texture: 'leaves', tint: '#c4e0a8' },
     leafsDark: { texture: 'leaves', tint: '#9cc0a0' },

@@ -85,7 +85,7 @@ describe('model hasil npm run assets', () => {
   });
 
   it('pohon ber-LOD membawa node _lod1 & _lod2 untuk tiap varian, semak tidak', () => {
-    for (const ref of PROP_ASSETS.tree) {
+    for (const ref of [...PROP_ASSETS.tree, ...PROP_ASSETS.pine]) {
       const part = assetNode(ref);
       if (part === undefined || !assetFile(ref).startsWith('trees/')) continue;
       for (const out of outputs.filter((o) => stemOf(o) === assetFile(ref)))
