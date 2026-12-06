@@ -250,6 +250,12 @@ export const WATERFALL = {
   opacity: 0.88,
   colors: { curtain: '#d9f0ff', foam: '#ffffff', mist: '#eef8ff' },
 } as const;
+export const DOOR_STEP = {
+  building: { w: 1.6, d: 0.7, h: 0.18, gap: 0.1, depth: 4 },
+  porch: { d: 1.6, h: 0.2 },
+  farmhouse: { w: 1.8, d: 0.9, h: 0.2, gap: 0.11, depth: 4.6 },
+} as const;
+export const STAIRS = { footing: 0.4 } as const;
 export const BRIDGE = {
   deck: 0.1,
   arch: { wood: 0.55, concrete: 0 },

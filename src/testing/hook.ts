@@ -1,4 +1,4 @@
-import { InstancedMesh, LOD, Mesh, RGBAFormat, type BufferGeometry, type Material } from 'three';
+import { InstancedMesh, LOD, Mesh, RGBAFormat, Vector3, type BufferGeometry, type Material } from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -370,6 +370,15 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       uiStore.set({ fade: area !== null, place: area === null ? null : placeKey(area) });
     },
     ground: (x, y) => (world.area ? standHeight(world.area, x, y) : null),
+    props(model) {
+      const out: { x: number; y: number; z: number }[] = [];
+      world.world.scene.traverse((node) => {
+        if (node.name !== `prop:${model}`) return;
+        const p = node.getWorldPosition(new Vector3());
+        out.push({ x: p.x, y: p.y, z: p.z });
+      });
+      return out;
+    },
     debug: () => ({ overlay: world.debugState(), info: uiStore.get().debug }),
     interactions: () => [...world.interactions()],
     setCamera(change) {

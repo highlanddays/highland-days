@@ -1,4 +1,15 @@
-import { BRIDGE, HEIGHT_STEP, HILL, MAP_LAYERS, OBJECT_RULES, TERRAIN_SHAPE, TILE_PX, WATER, WATER_DEPTH } from '../../config/world';
+import {
+  BRIDGE,
+  DOOR_STEP,
+  HEIGHT_STEP,
+  HILL,
+  MAP_LAYERS,
+  OBJECT_RULES,
+  TERRAIN_SHAPE,
+  TILE_PX,
+  WATER,
+  WATER_DEPTH,
+} from '../../config/world';
 import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
 import { tiledMapSchema, type PropertyValue, type TiledMap, type TiledObject } from './schema';
 
@@ -295,6 +306,45 @@ export function rampsOf(area: AreaData): Ramp[] {
   return ramps;
 }
 
+export const rampAt = (area: AreaData, x: number, y: number): Ramp | null =>
+  rampsOf(area).find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) ?? null;
+
+export interface Step extends Rect {
+  top: number;
+}
+
+const stepCache = new WeakMap<AreaData, Step[]>();
+
+export function stepsOf(area: AreaData): Step[] {
+  const cached = stepCache.get(area);
+  if (cached) return cached;
+  const steps: Step[] = [];
+  for (const o of area.objects) {
+    if (o.kind !== 'prop' || Number(o.props.rotation ?? 0) !== 0) continue;
+    const cx = o.x + o.w / 2;
+    const cy = o.y + o.h / 2;
+    const base = elevation(area, cx, cy);
+    if (o.props.model === 'building') {
+      const { building, porch } = DOOR_STEP;
+      const w = Number(o.props.w ?? 6);
+      const front = cy + Number(o.props.d ?? building.depth) / 2;
+      const doorX = cx + Number(o.props.doorX ?? 0);
+      steps.push({ x: doorX - building.w / 2, y: front + building.gap, w: building.w, h: building.d, top: base + building.h });
+      if (o.props.porch === true) steps.push({ x: cx - w / 2, y: front, w, h: porch.d, top: base + porch.h });
+    }
+    if (o.props.model === 'farmhouse') {
+      const { farmhouse } = DOOR_STEP;
+      const front = cy + farmhouse.depth / 2 + farmhouse.gap;
+      steps.push({ x: cx - farmhouse.w / 2, y: front, w: farmhouse.w, h: farmhouse.d, top: base + farmhouse.h });
+    }
+  }
+  stepCache.set(area, steps);
+  return steps;
+}
+
+export const onStructure = (area: AreaData, x: number, y: number): boolean =>
+  rampAt(area, x, y) !== null || stepsOf(area).some((s) => inside(s, x, y));
+
 export function rampProgress(r: Ramp, x: number, y: number): number {
   const t = { n: (r.y + r.h - y) / r.h, s: (y - r.y) / r.h, e: (x - r.x) / r.w, w: (r.x + r.w - x) / r.w }[r.dir];
   return Math.min(1, Math.max(0, t));
@@ -346,7 +396,9 @@ export const bridgeAt = (area: AreaData, x: number, y: number): Bridge | null =>
 
 export function standHeight(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
-  return bridge ? deckAt(bridge, x, y) : elevation(area, x, y);
+  if (bridge) return deckAt(bridge, x, y);
+  const ground = elevation(area, x, y);
+  return stepsOf(area).reduce((top, s) => (inside(s, x, y) ? Math.max(top, s.top) : top), ground);
 }
 
 export interface Body {

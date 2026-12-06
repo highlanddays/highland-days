@@ -101,3 +101,35 @@ test('pohon di antara kamera & pemain memudar supaya pemain tetap terlihat', asy
   });
   await expect.poll(() => page.evaluate(() => window.__BB__?.occluding())).toEqual([]);
 });
+
+test('tangga batu Lembang menapak: kaki tangga setinggi tanah bawah, puncaknya setinggi tanah atas (tidak melayang)', async ({
+  game: { page },
+}) => {
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  const stairs = await page.evaluate(() => window.__BB__?.props('stairs') ?? []);
+  expect(stairs).toHaveLength(4);
+  const ups: Record<string, [number, number]> = { '22,4': [-1, 0], '10.5,5': [0, -1], '30,9': [0, -1], '46.5,5': [0, -1] };
+  for (const s of stairs) {
+    const [ux, uy] = ups[`${String(s.x)},${String(s.z)}`] ?? [0, 0];
+    expect(ux + uy, `tangga ${String(s.x)},${String(s.z)}`).not.toBe(0);
+    const [foot, top] = await page.evaluate(
+      ([x, z, dx, dz]) => [
+        window.__BB__?.ground(x - dx * 1.15, z - dz * 1.15) ?? 0,
+        window.__BB__?.ground(x + dx * 1.15, z + dz * 1.15) ?? 0,
+      ],
+      [s.x, s.z, ux, uy] as const,
+    );
+    expect(Math.abs(s.y - foot), `kaki tangga ${String(s.x)},${String(s.z)}`).toBeLessThan(0.12);
+    expect(Math.abs(s.y + 1 - top), `puncak tangga ${String(s.x)},${String(s.z)}`).toBeLessThan(0.2);
+  }
+});
+
+test('undakan batu depan pintu & teras bisa dipijak: pemain naik ke atasnya, tidak tembus', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'depan_toko_bibit'));
+  const [step, beside] = await page.evaluate(() => [window.__BB__?.ground(9.5, 15.6) ?? 0, window.__BB__?.ground(11.5, 16.2) ?? 0]);
+  expect(step - beside).toBeGreaterThan(0.12);
+  expect(step - beside).toBeLessThan(0.25);
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  const [porch, yard] = await page.evaluate(() => [window.__BB__?.ground(6, 30.2) ?? 0, window.__BB__?.ground(6, 31.2) ?? 0]);
+  expect(porch - yard).toBeGreaterThan(0.12);
+});

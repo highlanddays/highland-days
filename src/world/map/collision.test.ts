@@ -3,9 +3,13 @@ import { PLAYER } from '../../config/balance';
 import { stepMotion, type PlayerMotion } from '../../entities/player/logic';
 import { bakeVector } from '../vector/bake';
 import { readBaked } from '../vector/load';
+import { DOOR_STEP } from '../../config/world';
 import {
   bodyBlocked,
+  onStructure,
+  rampAt,
   rampProgress,
+  stepsOf,
   rampsOf,
   shoreDistance,
   standHeight,
@@ -110,6 +114,43 @@ describe('tangga (ramp)', () => {
     let side: PlayerMotion = { x: 3, y: 0.6, facing: 'e', anim: 'idle', animTime: 0 };
     for (let i = 0; i < 60; i++) side = stepMotion(side, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
     expect(side.x).toBeLessThan(7);
+  });
+});
+
+describe('tangga & undakan menapak (P1B-07a3a)', () => {
+  it('tangga dipasang di kaki tanjakan (dasar ramp), bukan di tinggi titik tengahnya yang sudah setengah naik', () => {
+    const area = makeArea({ high: plateau, objects: [stairs] });
+    const ramp = rampAt(area, 6, 3);
+    expect(ramp?.base).toBe(0);
+    expect(standHeight(area, 6, 3)).toBeCloseTo(0.5);
+    expect(rampAt(area, 3, 3)).toBeNull();
+  });
+
+  it('undakan depan pintu & teras bisa dipijak: tinggi pijakan naik setinggi undakan, di luar undakan tetap tanah', () => {
+    const house: MapObject = { id: 2, kind: 'prop', name: '', x: 3, y: 1, w: 0, h: 0, props: { model: 'building', w: 4, d: 2, doorX: 1 } };
+    const porch: MapObject = { ...house, id: 3, x: 3, y: 3, props: { model: 'building', w: 4, d: 2, porch: true } };
+    const turned: MapObject = { ...house, id: 4, props: { ...house.props, rotation: 90 } };
+    const area = makeArea({ objects: [house] });
+    const { building } = DOOR_STEP;
+    const y = 2 + building.gap + building.d / 2;
+    expect(standHeight(area, 4, y)).toBeCloseTo(building.h);
+    expect(standHeight(area, 4 + building.w, y)).toBe(0);
+    expect(onStructure(area, 4, y)).toBe(true);
+    expect(onStructure(area, 1, 5)).toBe(false);
+    expect(stepsOf(makeArea({ objects: [porch] }))).toHaveLength(2);
+    expect(standHeight(makeArea({ objects: [porch] }), 1.5, 4 + DOOR_STEP.porch.d / 2)).toBeCloseTo(DOOR_STEP.porch.h);
+    expect(stepsOf(makeArea({ objects: [turned] }))).toHaveLength(0);
+  });
+
+  it('pemain berjalan naik ke undakan pintu tanpa tertahan (lebih rendah dari langkah maksimum)', () => {
+    const house: MapObject = { id: 2, kind: 'prop', name: '', x: 3, y: 1, w: 0, h: 0, props: { model: 'building', w: 4, d: 2 } };
+    const area = makeArea({ objects: [house], collisions: [{ x: 1, y: 0, w: 4, h: 2 }] });
+    expect(DOOR_STEP.building.h).toBeLessThan(PLAYER.maxStep);
+    let m: PlayerMotion = { x: 3, y: 5, facing: 'n', anim: 'idle', animTime: 0 };
+    const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER);
+    for (let i = 0; i < 40; i++) m = stepMotion(m, { x: 0, y: -1 }, false, 1 / 30, area, PLAYER, blocked);
+    expect(m.y).toBeLessThan(2.8);
+    expect(standHeight(area, m.x, m.y)).toBeCloseTo(DOOR_STEP.building.h);
   });
 });
 

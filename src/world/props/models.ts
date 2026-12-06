@@ -1,4 +1,5 @@
 import { ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry } from 'three';
+import { DOOR_STEP, STAIRS } from '../../config/world';
 import { box, color, textured, texturedBox } from './kit';
 import { TEX } from './textures';
 
@@ -64,7 +65,8 @@ export function farmhouse(): Group {
   const front = D / 2 + 0.06;
   g.add(box(1.4, 2.2, 0.16, color(0x5a341b), 0, base + 1.1, front - 0.02));
   g.add(box(1.1, 2, 0.1, textured(TEX.door()), 0, base + 1, front + 0.04));
-  g.add(texturedBox(1.8, 0.2, 0.9, TEX.stone(), 1.6, 0, 0.1, front + 0.5));
+  const step = DOOR_STEP.farmhouse;
+  g.add(texturedBox(step.w, step.h, step.d, TEX.stone(), 1.6, 0, step.h / 2, D / 2 + step.gap + step.d / 2));
   g.add(windowUnit(-1.95, base + 1.5, front, 1), windowUnit(1.95, base + 1.5, front, 1), windowUnit(-1.2, base + 1.5, -front, -1));
   g.add(box(0.22, 0.32, 0.22, new MeshBasicMaterial({ color: 0xffd27a }), -0.95, base + 2.05, front + 0.1));
   g.add(box(0.3, 0.06, 0.3, color(0x3b2a20), -0.95, base + 2.24, front + 0.1));
@@ -84,8 +86,11 @@ export function stairs(w: number, d: number, dir: keyof typeof STAIR_TURN, rise:
   const stepH = rise / count;
   const stepL = length / count;
   const inner = new Group();
+  const sink = STAIRS.footing;
   for (let i = 0; i < count; i++)
-    inner.add(texturedBox(width, (i + 1) * stepH, length - i * stepL, TEX.stone(), 1.2, 0, ((i + 1) * stepH) / 2, (-i * stepL) / 2));
+    inner.add(
+      texturedBox(width, (i + 1) * stepH + sink, length - i * stepL, TEX.stone(), 1.2, 0, ((i + 1) * stepH - sink) / 2, (-i * stepL) / 2),
+    );
   inner.rotation.y = STAIR_TURN[dir];
   return new Group().add(inner);
 }

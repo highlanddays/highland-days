@@ -10,6 +10,7 @@ import {
   ShapeGeometry,
   type Texture,
 } from 'three';
+import { DOOR_STEP } from '../../config/world';
 import { box, color, signPanel, textured, texturedBox } from './kit';
 import { TEX, awning, repeated, signTexture } from './textures';
 
@@ -212,7 +213,8 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
       front + 0.06,
     ),
   );
-  g.add(texturedBox(1.6, 0.18, 0.7, TEX.stone(), 1.5, spec.doorX, 0.09, front + 0.45));
+  const step = DOOR_STEP.building;
+  g.add(texturedBox(step.w, step.h, step.d, TEX.stone(), 1.5, spec.doorX, step.h / 2, front + step.gap + step.d / 2));
   const slots = Math.max(0, Math.floor(spec.windows));
   const usable = spec.w - 1.2;
   for (let floor = 0; floor < spec.floors; floor++)
@@ -253,7 +255,9 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
     g.add(fan, box(0.05, 0.05, 0.6, color('#ecebe6'), spec.w / 2 + 0.05, y + 0.45, -spec.d / 4 + 0.4));
   }
   if (spec.porch) {
-    g.add(texturedBox(spec.w, 0.2, 1.6, TEX.planks(), 1, 0, 0.1, front + 0.8));
+    g.add(
+      texturedBox(spec.w, DOOR_STEP.porch.h, DOOR_STEP.porch.d, TEX.planks(), 1, 0, DOOR_STEP.porch.h / 2, front + DOOR_STEP.porch.d / 2),
+    );
     for (const x of [-spec.w / 2 + 0.2, spec.w / 2 - 0.2]) g.add(box(0.18, 2.3, 0.18, color(spec.trim), x, 1.25, front + 1.45));
     g.add(
       texturedBox(

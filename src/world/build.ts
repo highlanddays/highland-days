@@ -18,7 +18,7 @@ import { distanceKeep, grassBlocks, scatterGrass, visibleCount, type Actor, type
 import { mergeStatic } from '../render/merge';
 
 const MERGED = ['prop:', 'road', 'bridge:'] as const;
-import { bridgesOf, elevation, isBlocked, type AreaData } from './map/logic';
+import { bridgesOf, elevation, isBlocked, onStructure, rampAt, type AreaData } from './map/logic';
 import { buildTerrain, buildWater, tileHash, type TerrainMesh } from './map/terrain';
 import { buildSkirt } from './map/skirt';
 import { preloadAssets } from './props/assets';
@@ -119,7 +119,7 @@ function grassBlock(key: string, clumps: readonly GrassClump[]): InstancedMesh {
 }
 
 export function grassMesh(area: AreaData): Group | null {
-  const clumps = scatterGrass(area, (x, z) => isBlocked(area, x, z));
+  const clumps = scatterGrass(area, (x, z) => isBlocked(area, x, z) || onStructure(area, x, z));
   if (clumps.length === 0) return null;
   const g = new Group();
   g.name = 'grass';
@@ -128,7 +128,7 @@ export function grassMesh(area: AreaData): Group | null {
 }
 
 export function decorMesh(area: AreaData): Group | null {
-  const blocked = (x: number, z: number) => isBlocked(area, x, z);
+  const blocked = (x: number, z: number) => isBlocked(area, x, z) || onStructure(area, x, z);
   const flowers = flowerMeshes(scatterFlowers(area, blocked));
   const rocks = rockMesh(scatterRocks(area, blocked));
   const solid = (x: number, z: number) => obstacle(area, x, z);
@@ -177,7 +177,8 @@ export function buildArea(area: AreaData, ground: GroundTextures): Group {
     const x = o.x + o.w / 2;
     const z = o.y + o.h / 2;
     const prop = PROP_FACTORIES[o.props.model](o.props, tileHash(Math.round(x * 4), Math.round(z * 4), 7));
-    prop.position.set(x, elevation(area, x, z), z);
+    const ramp = o.props.model === 'stairs' ? rampAt(area, x, z) : null;
+    prop.position.set(x, ramp ? ramp.base : elevation(area, x, z), z);
     prop.rotation.y = (-Number(o.props.rotation ?? 0) * Math.PI) / 180;
     prop.name = `prop:${o.props.model}`;
     prop.traverse((n) => {
