@@ -1,6 +1,6 @@
 import { Document, Logger, type Material, type Texture } from '@gltf-transform/core';
 import { blank, encodePng, type Rgba } from '../../lib/image.ts';
-import { buildCluster, findSprites, type ClusterMaps } from '../foliage/cluster.ts';
+import { bakeShading, buildCluster, findSprites, type ClusterMaps } from '../foliage/cluster.ts';
 import { ambientCg } from '../sources.ts';
 import { barkMesh, growTree, leafMesh, type MeshData } from './skeleton.ts';
 import type { TreeKind } from './species.ts';
@@ -8,6 +8,9 @@ import type { TreeKind } from './species.ts';
 const CELL = 512;
 const CELLS = 2;
 const TWIG = [78, 62, 45] as const;
+const LEAF_ROUGHNESS = 0.9;
+const LEAF_LIGHT = [0.35, 0.45, 0.82] as const;
+const LEAF_AMBIENT = 0.55;
 
 interface Maps {
   color: Rgba;
@@ -24,7 +27,9 @@ function leafMaps(kind: TreeKind, name: string): Promise<ClusterMaps> {
     p = ambientCg(kind.leaf).then((map) => {
       const source = { color: map('Color'), opacity: map('Opacity'), normal: map('NormalGL'), roughness: map('Roughness') };
       const sprites = findSprites(source.opacity, 400);
-      return buildCluster(source, sprites, { ...kind.cluster, twig: TWIG, twigWidth: 7 }, CELL, CELLS, kind.species.seed);
+      const maps = buildCluster(source, sprites, { ...kind.cluster, twig: TWIG, twigWidth: 7 }, CELL, CELLS, kind.species.seed);
+      bakeShading(maps, LEAF_LIGHT, LEAF_AMBIENT);
+      return maps;
     });
     clusters.set(name, p);
   }
@@ -49,9 +54,8 @@ function barkMaps(id: string): Promise<Maps> {
   return p;
 }
 
-function textures(doc: Document, name: string, maps: Maps): [Texture, Texture, Texture] {
-  const make = (map: string, image: Rgba) => doc.createTexture(`${name}_${map}`).setImage(encodePng(image)).setMimeType('image/png');
-  return [make('color', maps.color), make('normal', maps.normal), make('orm', maps.orm)];
+function texture(doc: Document, name: string, map: keyof Maps, maps: Maps): Texture {
+  return doc.createTexture(`${name}_${map}`).setImage(encodePng(maps[map])).setMimeType('image/png');
 }
 
 function primitive(doc: Document, mesh: MeshData, material: Material) {
@@ -79,24 +83,22 @@ export const variantName = (name: string, variant: number): string => `${name}_$
 export async function treeDocument(name: string, kind: TreeKind): Promise<Document> {
   const doc = new Document().setLogger(new Logger(Logger.Verbosity.WARN));
   doc.createBuffer();
-  const [barkColor, barkNormal, barkOrm] = textures(doc, 'bark', await barkMaps(kind.bark));
-  const [leafColor, leafNormal, leafOrm] = textures(doc, 'leaves', await leafMaps(kind, name));
+  const barkSource = await barkMaps(kind.bark);
+  const leafSource = await leafMaps(kind, name);
+  const barkOrm = texture(doc, 'bark', 'orm', barkSource);
   const bark = doc
     .createMaterial('bark')
-    .setBaseColorTexture(barkColor)
-    .setNormalTexture(barkNormal)
+    .setBaseColorTexture(texture(doc, 'bark', 'color', barkSource))
+    .setNormalTexture(texture(doc, 'bark', 'normal', barkSource))
     .setMetallicRoughnessTexture(barkOrm)
     .setOcclusionTexture(barkOrm)
     .setMetallicFactor(0)
     .setRoughnessFactor(1);
   const leaves = doc
     .createMaterial('leaves')
-    .setBaseColorTexture(leafColor)
-    .setNormalTexture(leafNormal)
-    .setMetallicRoughnessTexture(leafOrm)
-    .setOcclusionTexture(leafOrm)
+    .setBaseColorTexture(texture(doc, 'leaves', 'color', leafSource))
     .setMetallicFactor(0)
-    .setRoughnessFactor(1)
+    .setRoughnessFactor(LEAF_ROUGHNESS)
     .setAlphaMode('MASK')
     .setAlphaCutoff(0.5)
     .setDoubleSided(true);

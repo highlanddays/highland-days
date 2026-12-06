@@ -51,10 +51,11 @@ function prepare(scene: Object3D): Object3D {
   return scene;
 }
 
-const realistic = (source: Material): source is MeshStandardMaterial => source instanceof MeshStandardMaterial && source.normalMap !== null;
+const realistic = (source: Material, geometry: BufferGeometry): source is MeshStandardMaterial =>
+  source instanceof MeshStandardMaterial && (source.normalMap !== null || geometry.hasAttribute(SWAY_ATTRIBUTE));
 
 function look(source: Material, tint: Tint, geometry: BufferGeometry): Material {
-  if (!realistic(source)) return lambert(source, tint);
+  if (!realistic(source, geometry)) return lambert(source, tint);
   if (source.userData.shared !== true) treeMaterial(source, geometry.hasAttribute(SWAY_ATTRIBUTE));
   source.userData.shared = true;
   return source;

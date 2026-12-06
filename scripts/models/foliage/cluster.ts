@@ -224,3 +224,17 @@ export function bleed(color: Rgba): void {
   if (n === 0) return;
   for (let i = 0; i < color.data.length; i += 4) if ((color.data[i + 3] ?? 0) === 0) color.data.set([r / n, g / n, b / n], i);
 }
+
+export function bakeShading(maps: ClusterMaps, light: readonly [number, number, number], ambient: number): void {
+  const length = Math.hypot(...light);
+  const [lx, ly, lz] = light.map((v) => v / length) as [number, number, number];
+  const { color, normal } = maps;
+  for (let i = 0; i < color.data.length; i += 4) {
+    if ((color.data[i + 3] ?? 0) === 0) continue;
+    const nx = (normal.data[i] ?? 128) / 127.5 - 1;
+    const ny = (normal.data[i + 1] ?? 128) / 127.5 - 1;
+    const nz = (normal.data[i + 2] ?? 255) / 127.5 - 1;
+    const lit = ambient + (1 - ambient) * Math.max(0, (nx * lx + ny * ly + nz * lz) / (Math.hypot(nx, ny, nz) || 1));
+    for (let c = 0; c < 3; c++) color.data[i + c] = Math.round((color.data[i + c] ?? 0) * lit);
+  }
+}

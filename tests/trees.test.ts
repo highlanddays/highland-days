@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blank, encodePng, decodeImage, resize, sample } from '../scripts/lib/image';
-import { bleed, buildCluster, findSprites, rotateNormal } from '../scripts/models/foliage/cluster';
+import { bakeShading, bleed, buildCluster, findSprites, rotateNormal } from '../scripts/models/foliage/cluster';
 import { AMBIENTCG, ambientCgUrl } from '../scripts/models/sources';
 import { variantName } from '../scripts/models/trees/document';
 import { barkMesh, growTree, leafMesh, leafOverdraw, leafTint } from '../scripts/models/trees/skeleton';
@@ -48,6 +48,16 @@ describe('kartu ranting berdaun', () => {
       { x0: 0, y0: 0, x1: 3, y1: 4 },
       { x0: 5, y0: 1, x1: 9, y1: 6 },
     ]);
+  });
+
+  it('cahaya dari normal map dipanggang ke warna: yang menghadap cahaya terang, yang membelakangi gelap, latar kosong tetap', () => {
+    const maps = { color: blank(3, 1, [200, 200, 200, 255]), normal: blank(3, 1, [128, 128, 255, 255]), orm: blank(3, 1) };
+    maps.normal.data.set([0, 128, 128, 255], 4);
+    maps.color.data.set([200, 200, 200, 0], 8);
+    bakeShading(maps, [0, 0, 1], 0.5);
+    expect(maps.color.data[0]).toBe(200);
+    expect(maps.color.data[4]).toBe(100);
+    expect(maps.color.data[8]).toBe(200);
   });
 
   it('normal map ikut diputar bersama daun', () => {

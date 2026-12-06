@@ -10,7 +10,7 @@ export interface TreeKind {
 
 const twigLevel = { segments: 3, radial: 3, curve: 0.5, lift: 0.08, radius: 0.55 } as const;
 
-export const MAX_LEAF_OVERDRAW = 70;
+export const MAX_LEAF_OVERDRAW = 35;
 
 export const TREE_KINDS: Record<string, TreeKind> = {
   mango: {
@@ -49,7 +49,7 @@ export const TREE_KINDS: Record<string, TreeKind> = {
         },
         { ...twigLevel, children: [3, 4], start: [0.4, 0.95], angle: [30, 55], length: [0.45, 0.6] },
       ],
-      leaves: { level: 2, perBranch: [1, 2], size: [1.6, 2.1], along: [0.1, 1], tilt: 0.3 },
+      leaves: { level: 2, perBranch: [1, 2], size: [1.2, 1.6], along: [0.1, 1], tilt: 0.3 },
       bark: { tile: 0.9 },
       cells: 4,
     },
@@ -79,7 +79,7 @@ export const TREE_KINDS: Record<string, TreeKind> = {
         },
         { ...twigLevel, children: [4, 6], start: [0.3, 0.95], angle: [40, 70], length: [0.35, 0.5], lift: 0.02 },
       ],
-      leaves: { level: 1, perBranch: [5, 7], size: [1.3, 1.7], along: [0.3, 1], tilt: 0.55 },
+      leaves: { level: 1, perBranch: [3, 5], size: [1.3, 1.7], along: [0.3, 1], tilt: 0.55 },
       bark: { tile: 0.9 },
       cells: 4,
     },
@@ -109,7 +109,7 @@ export const TREE_KINDS: Record<string, TreeKind> = {
         },
         { ...twigLevel, children: [3, 5], start: [0.2, 0.95], angle: [30, 60], length: [0.35, 0.5] },
       ],
-      leaves: { level: 1, perBranch: [5, 6], size: [0.6, 0.85], along: [0.15, 1], tilt: 0.3 },
+      leaves: { level: 1, perBranch: [4, 5], size: [0.6, 0.85], along: [0.15, 1], tilt: 0.3 },
       bark: { tile: 0.6 },
       cells: 4,
     },
