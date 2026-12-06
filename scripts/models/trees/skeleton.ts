@@ -145,6 +145,15 @@ export interface MeshData {
 
 const emptyMesh = (): MeshData => ({ position: [], normal: [], uv: [], color: [], sway: [], index: [] });
 
+export function leafOverdraw(shape: TreeShape): number {
+  if (shape.cards.length === 0) return 0;
+  const xs = shape.cards.map((c) => c.base[0]);
+  const zs = shape.cards.map((c) => c.base[2]);
+  const radius = (values: number[]) => (Math.max(...values) - Math.min(...values)) / 2 + 0.5;
+  const area = shape.cards.reduce((sum, c) => sum + c.size * c.size, 0);
+  return area / (Math.PI * radius(xs) * radius(zs));
+}
+
 export function treeTop(shape: TreeShape): number {
   let top = 0;
   for (const b of shape.branches) for (const p of b.points) top = Math.max(top, p[1]);

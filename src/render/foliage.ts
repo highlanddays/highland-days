@@ -257,7 +257,8 @@ const TREE_SWAY = `
     sin( grassTime * treeFlutter.y + tP.z ) * tF,
     grassWind.y * tBend + sin( grassTime * treeFlutter.z + tP.y + tP.z ) * tF
   );
-  transformed += inverse( mat3( modelMatrix ) ) * tOff;
+  mat3 tBasis = mat3( modelMatrix );
+  transformed += transpose( tBasis ) * tOff / max( dot( tBasis[0], tBasis[0] ), 1e-6 );
 }
 `;
 

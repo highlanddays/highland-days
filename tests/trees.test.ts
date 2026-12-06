@@ -3,8 +3,8 @@ import { blank, encodePng, decodeImage, resize, sample } from '../scripts/lib/im
 import { bleed, buildCluster, findSprites, rotateNormal } from '../scripts/models/foliage/cluster';
 import { AMBIENTCG, ambientCgUrl } from '../scripts/models/sources';
 import { variantName } from '../scripts/models/trees/document';
-import { barkMesh, growTree, leafMesh, leafTint } from '../scripts/models/trees/skeleton';
-import { TREE_KINDS, treeJobs } from '../scripts/models/trees/species';
+import { barkMesh, growTree, leafMesh, leafOverdraw, leafTint } from '../scripts/models/trees/skeleton';
+import { MAX_LEAF_OVERDRAW, TREE_KINDS, treeJobs } from '../scripts/models/trees/species';
 import { MODEL_PIPELINE } from '../src/config/models';
 
 const close = (a: number, b: number) => {
@@ -144,6 +144,10 @@ describe('pembangkit pohon', () => {
       .filter((br) => br.level <= kind.species.leaves.level)
       .reduce((n, br) => n + br.points.length * ((kind.species.levels[br.level]?.radial ?? 0) + 1), 0);
     expect(bark.position.length / 3, 'ranting halus di dalam kartu daun tidak diberi batang').toBe(rings);
+  });
+
+  it.each(Object.entries(TREE_KINDS))('%s: kartu daun tidak menumpuk berlebihan (biaya piksel di HP & CI)', (_, kind) => {
+    for (let v = 0; v < kind.variants; v++) expect(leafOverdraw(growTree(kind.species, v))).toBeLessThanOrEqual(MAX_LEAF_OVERDRAW);
   });
 
   it('daftar pohon yang dibangun hanya berisi jenis yang ada, satu file per jenis berisi semua varian', () => {
