@@ -1,4 +1,4 @@
-import { CompressedArrayTexture, DataTexture, MeshStandardMaterial, ShaderChunk, Vector2, Vector3 } from 'three';
+import { CompressedArrayTexture, DataTexture, MeshStandardMaterial, ShaderChunk, Vector2, Vector3, Vector4 } from 'three';
 import { GROUND, GROUND_LAYERS } from '../config/ground';
 import { TERRAIN_SHAPE } from '../config/world';
 import { loadKtx2, sizedPath } from './ktx2';
@@ -51,6 +51,12 @@ uniform sampler2DArray groundOrm;
 uniform float groundSharp;
 uniform float groundRock;
 uniform vec3 groundRockLook;
+uniform int groundOrganic;
+uniform vec2 groundMacroScale;
+uniform vec3 groundMacroDark;
+uniform vec3 groundMacroLight;
+uniform vec4 groundDetail;
+uniform vec2 groundDetailMix;
 flat varying vec4 vLayers;
 varying vec4 vWeights;
 varying vec2 vGroundUv;
@@ -70,9 +76,39 @@ bool isRock( float layer ) {
   return abs( layer - groundRock ) < 0.5;
 }
 
+bool isOrganic( float layer ) {
+  return ( ( groundOrganic >> int( layer + 0.5 ) ) & 1 ) == 1;
+}
+
+float groundHash( vec2 p ) {
+  return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+}
+
+float groundNoise( vec2 p ) {
+  vec2 i = floor( p );
+  vec2 f = fract( p );
+  vec2 u = f * f * ( 3.0 - 2.0 * f );
+  float a = groundHash( i );
+  float b = groundHash( i + vec2( 1.0, 0.0 ) );
+  float c = groundHash( i + vec2( 0.0, 1.0 ) );
+  float d = groundHash( i + vec2( 1.0, 1.0 ) );
+  return mix( mix( a, b, u.x ), mix( c, d, u.x ), u.y );
+}
+
+vec3 groundTint = vec3( 1.0 );
+float groundMix = 0.0;
+
+vec2 groundDetailUv() {
+  float s = sin( groundDetail.y );
+  float c = cos( groundDetail.y );
+  return mat2( c, -s, s, c ) * vGroundUv * groundDetail.x + 0.37;
+}
+
 vec3 groundAt( float layer ) {
   vec3 w = isRock( layer ) ? rockBlend() : vec3( 0.0, 1.0, 0.0 );
-  vec3 c = w.y * texture( groundAlbedo, vec3( vGroundUv, layer ) ).rgb;
+  vec3 base = texture( groundAlbedo, vec3( vGroundUv, layer ) ).rgb;
+  if ( isOrganic( layer ) ) base = mix( base, texture( groundAlbedo, vec3( groundDetailUv(), layer ) ).rgb, groundMix ) * groundTint;
+  vec3 c = w.y * base;
   if ( w.x > 0.01 ) c += w.x * texture( groundAlbedo, vec3( rockSide( true ), layer ) ).rgb;
   if ( w.z > 0.01 ) c += w.z * texture( groundAlbedo, vec3( rockSide( false ), layer ) ).rgb;
   return c;
@@ -93,6 +129,9 @@ vec3 gNormal;
 float gRough;
 vec2 gNormalUv;
 {
+  float gMacro = groundNoise( vGroundUv * groundMacroScale.x ) * 0.6 + groundNoise( vGroundUv * groundMacroScale.y + 5.3 ) * 0.4;
+  groundTint = mix( groundMacroDark, groundMacroLight, smoothstep( 0.2, 0.8, gMacro ) );
+  groundMix = smoothstep( groundDetailMix.x, groundDetailMix.y, groundNoise( vGroundUv * groundDetail.z ) );
   vec4 w = vWeights;
   float top = vLayers.x;
   vec3 a0 = groundAt( vLayers.x );
@@ -127,6 +166,8 @@ export const NORMAL_BEGIN = ShaderChunk.normal_fragment_begin.replace(
   '$1gNormalUv',
 );
 
+export const organicMask = (): number => GROUND.organic.reduce((mask, layer) => mask | (1 << GROUND_LAYERS.indexOf(layer)), 0);
+
 export function groundMaterial(textures: GroundTextures): MeshStandardMaterial {
   const material = new MeshStandardMaterial({
     vertexColors: true,
@@ -145,6 +186,13 @@ export function groundMaterial(textures: GroundTextures): MeshStandardMaterial {
     shader.uniforms.groundOrm = { value: textures.orm };
     shader.uniforms.groundSharp = { value: GROUND.blendSharpness };
     shader.uniforms.groundRock = { value: GROUND_LAYERS.indexOf('cliff') };
+    const { macro } = GROUND;
+    shader.uniforms.groundOrganic = { value: organicMask() };
+    shader.uniforms.groundMacroScale = { value: new Vector2(macro.scales[0], macro.scales[1]) };
+    shader.uniforms.groundMacroDark = { value: new Vector3(...macro.dark) };
+    shader.uniforms.groundMacroLight = { value: new Vector3(...macro.light) };
+    shader.uniforms.groundDetail = { value: new Vector4(macro.detail.scale, macro.detail.turn, macro.detail.noise, 0) };
+    shader.uniforms.groundDetailMix = { value: new Vector2(macro.detail.from, macro.detail.to) };
     shader.uniforms.groundRockLook = { value: new Vector3(TERRAIN_SHAPE.rock.sharp, TERRAIN_SHAPE.rock.stretch, GROUND.worldScale) };
     shader.vertexShader =
       VERTEX_HEAD +

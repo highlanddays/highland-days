@@ -55,7 +55,7 @@ export const grass = (seed: number): Painter => {
     const patch = fbm(u + warp, v - warp, 3, 5, seed);
     const clump = fbm(u - warp, v + warp, 9, 3, seed + 7);
     const blade = stretched(u, v, 224, 112, seed + 3) * 0.55 + stretched(u, v, 384, 192, seed + 5) * 0.45;
-    let color = mix(deep, mid, smoothstep(0.25, 0.75, patch));
+    let color = mix(deep, mid, 0.4 + 0.6 * smoothstep(0.25, 0.75, patch));
     color = mix(color, light, smoothstep(0.6, 0.85, clump) * 0.5);
     color = shade(color, 0.93 + blade * 0.14);
     return { color, height: blade * 0.65 + clump * 0.35, rough: 0.92 };

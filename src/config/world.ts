@@ -73,22 +73,11 @@ export const FIELD_BED = {
 } as const;
 
 export const GRASS = {
-  step: 0.42,
   block: 16,
-  reach: 14,
   lod: { near: 12, far: 28, keep: 0.3 },
-  sink: 0.03,
-  minWeight: 0.35,
   fieldMargin: 0.08,
   steep: 0.9,
-  patch: { size: 6, seed: 61, detail: 2.2 },
-  accept: { sparse: 0.22, lush: 0.9 },
-  height: { short: 0.2, tall: 0.46 },
-  width: [0.9, 1.15],
-  blades: { short: 0.55, full: 1 },
   clear: { kinds: ['road', 'bridge', 'door', 'waterfall'], props: ['tree', 'pine', 'bamboo', 'banana', 'bush', 'rock'], margin: 0.15 },
-  clump: { blades: 8, width: 0.11, spread: 0.13, lean: 0.4, fold: 0.3, rows: [0, 0.4, 0.75, 1], minHeight: 0.55, normalUp: 0.65 },
-  color: { base: '#3b6a2a', tip: '#a8cf62', tint: 0.12, dry: '#d8d27a', dryAmount: 0.35 },
   wind: { dir: [0.8, 0.6], wave: 0.45, speed: 1.7, amp: 0.1, gust: { size: 0.12, speed: 0.35, amp: 0.12 } },
   part: { radius: 0.85, core: 0.25, push: 0.38, sink: 0.4 },
   far: 1e5,

@@ -16,7 +16,7 @@ import { groundTextures } from '../render/ground';
 import { loadGltf } from '../render/gltf';
 import { downloadStats } from '../systems/download';
 import { waterTime } from '../render/water';
-import { grassUniforms, isLeafMaterial, setGrassPush, SWAY_ATTRIBUTE } from '../render/foliage';
+import { grassUniforms, isLeafMaterial, SWAY_ATTRIBUTE } from '../render/foliage';
 import { profile } from '../render/look';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
@@ -76,33 +76,11 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       return { ...engine.stats };
     },
     grass() {
-      const blocks = (world.world.scene.getObjectByName('grass')?.children ?? []).filter(
-        (n): n is InstancedMesh<BufferGeometry, Material> => n instanceof InstancedMesh,
-      );
-      const first = blocks[0];
-      const material = first ? first.material : null;
-      const positions = first ? first.geometry.getAttribute('position') : null;
-      const ys = positions ? Array.from({ length: positions.count }, (_, i) => positions.getY(i)) : [];
-      return {
-        blocks: blocks.length,
-        total: blocks.reduce((s, b) => s + Number(b.userData.total), 0),
-        drawn: blocks.reduce((s, b) => s + b.count, 0),
-        density: profile().grass,
-        material: material?.name ?? null,
-        castShadow: blocks.some((b) => b.castShadow),
-        clump: first
-          ? {
-              triangles: (first.geometry.index?.count ?? 0) / 3,
-              vertices: positions?.count ?? 0,
-              height: Math.max(0, ...ys),
-            }
-          : null,
-        instanced: blocks.every((b) => b.instanceColor !== null && b.geometry.getAttribute('aGrass').count === b.instanceMatrix.count),
-        ...grassUniforms(),
-      };
-    },
-    grassPush(on) {
-      setGrassPush(on);
+      let blocks = 0;
+      world.world.scene.traverse((n) => {
+        if (n.name === 'grass' || n.name.startsWith('grass:')) blocks++;
+      });
+      return { blocks, density: profile().grass, ...grassUniforms() };
     },
     async setFx(on) {
       engine.fx = on;

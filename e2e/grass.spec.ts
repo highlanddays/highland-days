@@ -17,37 +17,15 @@ async function enterMeadow(page: Page, x = 33.5, y = 7.5) {
   await step(page, 0.5);
 }
 
-function crop(page: Page, x: number, y: number, width: number, height: number) {
-  const v = page.viewportSize() ?? { width: 1280, height: 720 };
-  return page.screenshot({ clip: { x: v.width * x, y: v.height * y, width: v.width * width, height: v.height * height } });
-}
-
-const differs = (a: Buffer, b: Buffer) => Buffer.compare(a, b) !== 0;
-
-test('rumput 3D bervolume: instance per blok, bukan bidang tipis, tanpa bayangan jatuh', async ({ game: { page } }) => {
+test('padang cukup tekstur tanah rumput: tanpa gerumbul rumput 3D, tumbuhan 3D lain tetap ada (P1B-07a4a)', async ({ game: { page } }) => {
   await enterMeadow(page);
   const g = await grass(page);
-  expect(g?.material).toBe('grass');
-  expect(g?.instanced).toBe(true);
-  expect(g?.blocks).toBeGreaterThan(1);
-  expect(g?.total).toBeGreaterThan(5000);
-  expect(g?.clump?.triangles).toBeGreaterThanOrEqual(50);
-  expect(g?.clump?.height).toBeGreaterThan(0.9);
-  expect(g?.castShadow).toBe(false);
-});
-
-test('kerapatan rumput ikut tingkat kualitas tanpa muat ulang', async ({ game: { page } }) => {
-  await enterMeadow(page);
-  await page.evaluate(() => window.__BB__?.setGraphics({ tier: 'high' }));
-  await step(page, 0.1);
-  const high = await grass(page);
-  await page.evaluate(() => window.__BB__?.setGraphics({ tier: 'low' }));
-  await step(page, 0.1);
-  const low = await grass(page);
-  expect(high?.drawn).toBeLessThanOrEqual(high?.total ?? 0);
-  expect(low?.total).toBe(high?.total);
-  expect(low?.drawn).toBeLessThan((high?.drawn ?? 0) * 0.5);
-  expect(low?.drawn).toBeGreaterThan(0);
+  expect(g?.blocks).toBe(0);
+  const t = await page.evaluate(() => window.__BB__?.terrain() ?? null);
+  expect(t?.material).toBe('ground');
+  expect(t?.layers).toBeGreaterThan(1);
+  const d = await page.evaluate(() => window.__BB__?.decor() ?? null);
+  expect(d?.flowers.length).toBeGreaterThan(0);
 });
 
 for (const [area, x, y] of [
@@ -67,37 +45,23 @@ for (const [area, x, y] of [
       [area, x, y] as const,
     );
     await step(page, 0.3);
-    const g = await grass(page);
     const stats = await page.evaluate(() => window.__BB__?.renderStats());
-    expect(g?.drawn).toBeLessThan(g?.total ?? 0);
     expect(stats?.triangles).toBeLessThanOrEqual(400_000);
   });
 
-test('rumput bergoyang ditiup angin seiring waktu', async ({ game: { page } }) => {
+test('angin & menyibak tetap berjalan untuk bunga dan alang-alang', async ({ game: { page } }) => {
   await enterMeadow(page);
-  const before = await crop(page, 0.55, 0.58, 0.2, 0.28);
   const t0 = (await grass(page))?.time ?? 0;
   await step(page, 0.6);
-  expect((await grass(page))?.time).toBeGreaterThan(t0);
-  expect(differs(before, await crop(page, 0.55, 0.58, 0.2, 0.28))).toBe(true);
-});
-
-test('rumput menyibak di sekitar pemain yang lewat', async ({ game: { page } }) => {
-  await enterMeadow(page);
-  const p = await page.evaluate(() => window.__BB__?.player() ?? null);
   const g = await grass(page);
+  const p = await page.evaluate(() => window.__BB__?.player() ?? null);
+  expect(g?.time).toBeGreaterThan(t0);
+  expect(g?.push).toBe(true);
   expect(g?.actors[0]?.x).toBeCloseTo(p?.x ?? 0, 3);
   expect(g?.actors[0]?.z).toBeCloseTo(p?.y ?? 0, 3);
-  await page.evaluate(() => window.__BB__?.freeze(true));
-  const parted = await crop(page, 0.44, 0.53, 0.125, 0.17);
-  await page.evaluate(() => window.__BB__?.grassPush(false));
-  await step(page, 0);
-  const upright = await crop(page, 0.44, 0.53, 0.125, 0.17);
-  await page.evaluate(() => window.__BB__?.grassPush(true));
-  expect(differs(parted, upright)).toBe(true);
 });
 
-test('padang rumput 3D', async ({ game: { page } }) => {
+test('padang rumput', async ({ game: { page } }) => {
   await enterMeadow(page);
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('padang-rumput.png');

@@ -1,8 +1,5 @@
 import {
-  BufferGeometry,
-  Color,
   DoubleSide,
-  Float32BufferAttribute,
   MeshLambertMaterial,
   MeshStandardMaterial,
   ShaderChunk,
@@ -12,88 +9,6 @@ import {
 } from 'three';
 import { GRASS, TREE_WIND } from '../config/world';
 import type { Actor } from '../world/nature/grass';
-
-export interface ClumpData {
-  positions: number[];
-  normals: number[];
-  colors: number[];
-  bend: number[];
-  blade: number[];
-  indices: number[];
-}
-
-type Clump = typeof GRASS.clump;
-
-const frac = (v: number) => v - Math.floor(v);
-
-function bladeColor(base: Color, tip: Color, t: number): [number, number, number] {
-  const c = base.clone().lerp(tip, Math.pow(t, 0.8));
-  return [c.r, c.g, c.b];
-}
-
-export function clumpData(rules: Clump = GRASS.clump, color: Pick<typeof GRASS.color, 'base' | 'tip'> = GRASS.color): ClumpData {
-  const out: ClumpData = { positions: [], normals: [], colors: [], bend: [], blade: [], indices: [] };
-  const base = new Color(color.base);
-  const tip = new Color(color.tip);
-  const up = rules.normalUp;
-  for (let b = 0; b < rules.blades; b++) {
-    const angle = b * 2.39996 + 0.3;
-    const ox = Math.cos(angle);
-    const oz = Math.sin(angle);
-    const r = rules.spread * Math.sqrt((b + 0.5) / rules.blades);
-    const height = rules.minHeight + (1 - rules.minHeight) * frac(b * 0.618 + 0.2);
-    const lean = rules.lean * (0.6 + 0.4 * frac(b * 0.37 + 0.1));
-    const width = rules.width * (0.8 + 0.4 * frac(b * 0.53 + 0.4));
-    const order = (b * 3 + 1) % rules.blades;
-    const start = out.positions.length / 3;
-    for (const t of rules.rows) {
-      const cx = ox * (r + lean * t * t * height);
-      const cz = oz * (r + lean * t * t * height);
-      const cy = height * t * (1 - 0.18 * lean * t);
-      const half = t >= 1 ? 0 : (width / 2) * (1 - Math.pow(t, 1.6));
-      const points: [number, number, number, number][] =
-        t >= 1
-          ? [[cx, cy, cz, 0]]
-          : [
-              [cx + oz * half, cy, cz - ox * half, 1],
-              [cx + ox * rules.fold * half, cy, cz + oz * rules.fold * half, 0],
-              [cx - oz * half, cy, cz + ox * half, -1],
-            ];
-      for (const [px, py, pz, side] of points) {
-        out.positions.push(px, py, pz);
-        const nx = ox * (1 - up) + oz * side * 0.25;
-        const nz = oz * (1 - up) - ox * side * 0.25;
-        const len = Math.hypot(nx, up, nz);
-        out.normals.push(nx / len, up / len, nz / len);
-        out.colors.push(...bladeColor(base, tip, t));
-        out.bend.push(t);
-        out.blade.push((order + 0.5) / rules.blades);
-      }
-    }
-    const rows = rules.rows.length - 1;
-    for (let row = 0; row < rows - 1; row++) {
-      const a = start + row * 3;
-      const n = a + 3;
-      out.indices.push(a, a + 1, n + 1, a, n + 1, n, a + 1, a + 2, n + 2, a + 1, n + 2, n + 1);
-    }
-    const last = start + (rows - 1) * 3;
-    const tipIndex = start + rows * 3;
-    out.indices.push(last, last + 1, tipIndex, last + 1, last + 2, tipIndex);
-  }
-  return out;
-}
-
-export function clumpGeometry(data: ClumpData = clumpData()): BufferGeometry {
-  const g = new BufferGeometry();
-  g.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
-  g.setAttribute('normal', new Float32BufferAttribute(data.normals, 3));
-  g.setAttribute('color', new Float32BufferAttribute(data.colors, 3));
-  g.setAttribute('aBend', new Float32BufferAttribute(data.bend, 1));
-  g.setAttribute('aBlade', new Float32BufferAttribute(data.blade, 1));
-  g.setIndex(data.indices);
-  g.computeBoundingSphere();
-  return g;
-}
 
 const { wind, part } = GRASS;
 

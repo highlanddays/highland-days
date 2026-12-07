@@ -96,7 +96,6 @@ export class WorldScene implements GameScene {
   area: AreaData | null = null;
   private target: { area: string; spawn?: string } = { area: DEFAULT_AREA };
   private root: Group | null = null;
-  private grass: Object3D | null = null;
   private flowers: Object3D | null = null;
   private reeds: Object3D | null = null;
   private readonly maps = new Map<string, Promise<AreaData>>();
@@ -219,7 +218,6 @@ export class WorldScene implements GameScene {
     setWaterTime(time);
     setGrassTime(time);
     const focus = this.player ? { x: this.player.x, z: this.player.y } : null;
-    setGrassDensity(this.grass, profile().grass, focus);
     setGrassDensity(this.flowers, profile().grass, focus);
     setGrassDensity(this.reeds, profile().grass, focus);
     if (focus) setGrassActors([focus]);
@@ -458,7 +456,6 @@ export class WorldScene implements GameScene {
     if (this.root) disposeTree(this.root);
     this.root = buildArea(area, ground);
     this.root.updateMatrixWorld(true);
-    this.grass = this.root.getObjectByName('grass') ?? null;
     this.flowers = this.root.getObjectByName('flowers') ?? null;
     this.reeds = this.root.getObjectByName('reeds') ?? null;
     this.occlusion.setCandidates(this.root.children.filter((n) => n.name.startsWith('prop:')));
