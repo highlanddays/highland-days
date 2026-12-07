@@ -19,16 +19,6 @@ export function bench(): Group {
   return g;
 }
 
-export function powerPole(): Group {
-  const g = new Group();
-  const pole = new Mesh(new CylinderGeometry(0.09, 0.12, 5, 6), color('#9aa0a6'));
-  pole.position.y = 2.5;
-  g.add(pole, box(1.4, 0.1, 0.1, color('#6b7075'), 0, 4.6, 0));
-  for (const x of [-0.6, 0, 0.6]) g.add(box(0.08, 0.14, 0.08, color('#e8e2d0'), x, 4.72, 0));
-  g.add(new Mesh(new CylinderGeometry(0.22, 0.22, 0.5, 8), color('#5c6166')).translateY(3.9).translateX(0.25));
-  return g;
-}
-
 export function foodCart(tint = '#d9534a', label = ''): Group {
   const g = new Group();
   g.add(

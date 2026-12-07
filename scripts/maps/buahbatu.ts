@@ -184,7 +184,9 @@ m.item('sign', 1.2, 17.4, 2.4, 0.3, { text: 'sign.buahbatu', color: '#3f6e9a' })
   .solid('pot', 3.5, 10.6, 0.5, { flower: '#f6f0ff' })
   .solid('pot', 27.5, 10.6, 0.5, { flower: '#e04a5a' });
 for (let x = 3; x < 44; x += 10) m.solid('street_lamp', x, 17.6, 0.3);
-for (const x of [8.6, 15.5, 21.3, 27.2, 34]) m.solid('power_pole', x, 10.4, 0.3);
+const poles = [8.6, 15.5, 21.3, 27.2, 34];
+for (const x of poles) m.solid('power_pole', x, 10.4, 0.3);
+poles.slice(1).forEach((x, i) => m.prop('power_line', (x + (poles[i] ?? x)) / 2, 10.4, { length: x - (poles[i] ?? x) }));
 for (const [x, y, s] of [
   [2, 2, 1.1],
   [9, 1.5, 1],

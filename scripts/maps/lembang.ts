@@ -134,6 +134,7 @@ m.solid('haystack', 41, 17, 1.4)
   .solid('rock', 27, 31.5, 0.8)
   .solid('rock', 2, 33, 1, { scale: 1.1 });
 for (let x = 4; x < 48; x += 9) m.solid('power_pole', x, 17.3, 0.3);
+for (let x = 4; x + 9 < 48; x += 9) m.prop('power_line', x + 4.5, 17.3, { length: 9 });
 for (const [x, y, s] of [
   [2, 2, 1.3],
   [6, 1.5, 1.1],

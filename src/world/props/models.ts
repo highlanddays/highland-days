@@ -82,15 +82,42 @@ export function stairs(w: number, d: number, dir: keyof typeof STAIR_TURN, rise:
   const along = dir === 'n' || dir === 's';
   const width = along ? w : d;
   const length = along ? d : w;
-  const count = Math.max(2, Math.round(rise * 4));
+  const { footing: sink, perMeter, nosing, slab, jitter, density } = STAIRS;
+  const count = Math.max(2, Math.round(rise * perMeter));
   const stepH = rise / count;
   const stepL = length / count;
   const inner = new Group();
-  const sink = STAIRS.footing;
-  for (let i = 0; i < count; i++)
+  for (let i = 0; i < count; i++) {
+    const top = (i + 1) * stepH;
+    const front = length / 2 - i * stepL;
+    const shift = (((i * 7.31 + 0.37) % 1) * 2 - 1) * jitter;
     inner.add(
-      texturedBox(width, (i + 1) * stepH + sink, length - i * stepL, TEX.stone(), 1.2, 0, ((i + 1) * stepH - sink) / 2, (-i * stepL) / 2),
+      texturedBox(
+        width,
+        top - slab + sink,
+        length - i * stepL,
+        TEX.andesite(),
+        density,
+        0,
+        (top - slab - sink) / 2,
+        (-i * stepL) / 2,
+        '#dcdcd8',
+      ),
     );
+    const tread = texturedBox(
+      width + 0.02,
+      slab,
+      stepL + nosing,
+      TEX.andesite(),
+      density,
+      shift,
+      top - slab / 2 + Math.abs(shift) * 0.3,
+      front - (stepL - nosing) / 2,
+    );
+    tread.rotation.y = shift;
+    tread.userData.shadow = false;
+    inner.add(tread);
+  }
   inner.rotation.y = STAIR_TURN[dir];
   return new Group().add(inner);
 }

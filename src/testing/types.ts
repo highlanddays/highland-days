@@ -5,6 +5,8 @@ import type { Appearance, Direction, PlayerMotion } from '../entities';
 import type { Action, MoveVector } from '../input';
 import type { SceneKey } from '../scenes/keys';
 import type { DownloadStats } from '../systems/download';
+import type { PropModel } from '../config/world';
+import type { Props } from '../world/map/logic';
 
 export interface AreaInfo {
   id: string;
@@ -33,6 +35,7 @@ export interface TestApi {
   ground(x: number, y: number): number | null;
   props(model: string): { x: number; y: number; z: number }[];
   materials(): string[];
+  propTriangles(model: PropModel, props?: Props): number;
   renderStats(): { calls: number; triangles: number };
   frames(): number;
   shutdown(): void;

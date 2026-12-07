@@ -21,6 +21,7 @@ import { profile } from '../render/look';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import type { Flower, Lily, Reed, Rock } from '../world/nature/decor';
+import { PROP_FACTORIES } from '../world/props/registry';
 import type { TestApi } from './types';
 
 interface TestHookContext {
@@ -377,6 +378,15 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         for (const m of [node.material as Material | Material[]].flat()) if (m.name) names.add(m.name);
       });
       return [...names].sort();
+    },
+    propTriangles(model, props = {}) {
+      let triangles = 0;
+      PROP_FACTORIES[model](props, 0.5).traverse((node) => {
+        if (!(node instanceof Mesh)) return;
+        const geometry = node.geometry as BufferGeometry;
+        triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+      });
+      return triangles;
     },
     props(model) {
       const out: { x: number; y: number; z: number }[] = [];

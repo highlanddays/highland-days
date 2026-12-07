@@ -1,5 +1,6 @@
 import type { SurfaceName } from '../../src/config/surfaces.ts';
 import { clamp01, fbm, hash2, smoothstep } from './noise.ts';
+import { bambooCulm } from '../models/trees/procedural.ts';
 import { GROUND_PAINTERS, blocks, hex, mix, shade, stretched, type Painter, type PainterSpec } from './paint.ts';
 
 const plaster = (seed: number, a: string, b: string): Painter => {
@@ -85,6 +86,22 @@ const curb = (seed: number): Painter => {
   };
 };
 
+const andesite = (seed: number): Painter => {
+  const dark = hex('#80817c');
+  const light = hex('#a5a69f');
+  const moss = hex('#5c6842');
+  return (u, v) => {
+    const mottle = fbm(u, v, 4, 4, seed);
+    const grain = fbm(u, v, 40, 3, seed + 3);
+    const chisel = stretched(u, v, 3, 160, seed + 5);
+    const pore = smoothstep(0.86, 0.95, hash2(Math.floor(u * 220), Math.floor(v * 220), seed + 7));
+    const mossy = smoothstep(0.68, 0.84, fbm(u, v, 3, 4, seed + 11));
+    let color = shade(mix(dark, light, mottle * 0.7 + grain * 0.3), (0.9 + chisel * 0.14) * (1 - pore * 0.45));
+    color = mix(color, moss, mossy * 0.25);
+    return { color, height: grain * 0.35 + chisel * 0.25 - pore * 0.6, rough: 0.86 + pore * 0.1 };
+  };
+};
+
 const WAVES = [
   [3, 1, 1],
   [-2, 3, 0.8],
@@ -132,4 +149,6 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   paving: GROUND_PAINTERS.paving,
   curb: { paint: curb(38), normal: 1.8 },
   water: { paint: ripples(39), normal: 6 },
+  andesite: { paint: andesite(40), normal: 2.4 },
+  bambooCulm: { paint: bambooCulm(41), normal: 2.4 },
 };

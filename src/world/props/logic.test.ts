@@ -1,7 +1,19 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ASSET_LOOK, FURNITURE, PROP_ASSETS, PROP_MODELS } from '../../config/world';
-import { assetFile, assetNode, assetsFor, fenceLayout, fitScale, lodNodes, pickIndex, projectUVs, varied } from './logic';
+import {
+  assetFile,
+  assetNode,
+  assetsFor,
+  fenceLayout,
+  fencePosts,
+  fitScale,
+  lodNodes,
+  pickIndex,
+  projectUVs,
+  varied,
+  wirePoints,
+} from './logic';
 
 describe('pickIndex', () => {
   it('memetakan seed 0..1 ke indeks yang valid', () => {
@@ -47,6 +59,32 @@ describe('fenceLayout', () => {
 
   it('minimal satu segmen untuk pagar pendek', () => {
     expect(fenceLayout(0.4, 2.5).count).toBe(1);
+  });
+});
+
+describe('fencePosts', () => {
+  it('tiang di kedua ujung dan berjarak sama, tidak lebih dari bentang', () => {
+    const posts = fencePosts(9, 1.8);
+    expect(posts).toHaveLength(6);
+    expect(posts[0]).toBeCloseTo(-4.5);
+    expect(posts.at(-1)).toBeCloseTo(4.5);
+    expect((posts[1] ?? 0) - (posts[0] ?? 0)).toBeCloseTo(1.8);
+  });
+
+  it('pagar pendek tetap punya dua tiang', () => {
+    expect(fencePosts(0.5, 1.8)).toEqual([-0.25, 0.25]);
+  });
+});
+
+describe('wirePoints', () => {
+  it('kabel menggantung: ujung di tinggi tiang, titik terendah di tengah sedalam sag', () => {
+    const points = wirePoints(8, 5, 0.5, 14);
+    expect(points).toHaveLength(15);
+    expect(points[0]).toEqual([-4, 5]);
+    expect(points.at(-1)?.[1]).toBeCloseTo(5);
+    expect(points[7]?.[0]).toBeCloseTo(0);
+    expect(points[7]?.[1]).toBeCloseTo(4.5);
+    expect(Math.min(...points.map((p) => p[1]))).toBeCloseTo(4.5);
   });
 });
 

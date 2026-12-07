@@ -15,7 +15,8 @@ import { preloadAssets } from '../world/props/assets';
 import { assetsFor } from '../world/props/logic';
 import { farmhouse, strawberryPlot } from '../world/props/models';
 import { loadSurfaces } from '../render/surfaces';
-import { fence, tree } from '../world/props/nature';
+import { fence } from '../world/props/fences';
+import { tree } from '../world/props/nature';
 import { SCENE } from './keys';
 
 const CAMERA = { fov: 38, distance: 22, height: 7, lookY: 2.5, lookZ: -14, focusZ: 3, sway: 0.16, speed: 0.12 } as const;

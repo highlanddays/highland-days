@@ -46,3 +46,17 @@ export function projectUVs(position: ArrayLike<number>, normal: ArrayLike<number
   }
   return uv;
 }
+
+export function fencePosts(length: number, span: number): number[] {
+  const { count } = fenceLayout(length, span);
+  const step = length / count;
+  return Array.from({ length: count + 1 }, (_, i) => -length / 2 + i * step);
+}
+
+export function wirePoints(length: number, height: number, sag: number, segments: number): [number, number][] {
+  const n = Math.max(1, Math.round(segments));
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n;
+    return [-length / 2 + t * length, height - sag * 4 * t * (1 - t)];
+  });
+}

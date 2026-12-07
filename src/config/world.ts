@@ -255,7 +255,44 @@ export const DOOR_STEP = {
   porch: { d: 1.6, h: 0.2 },
   farmhouse: { w: 1.8, d: 0.9, h: 0.2, gap: 0.11, depth: 4.6 },
 } as const;
-export const STAIRS = { footing: 0.4 } as const;
+export const STAIRS = { footing: 0.4, perMeter: 4, nosing: 0.04, slab: 0.07, jitter: 0.012, density: 1.6 } as const;
+export const STREET_LAMP = {
+  height: 4.8,
+  base: 0.1,
+  top: 0.055,
+  sides: 8,
+  plate: { size: 0.36, height: 0.04, bolts: 0.13 },
+  arm: { reach: 1.45, rise: 0.5, radius: 0.04, segments: 8 },
+  head: { length: 0.6, width: 0.24, height: 0.11 },
+  metal: '#a8acaf',
+  housing: '#55595d',
+  lens: '#fff1d2',
+} as const;
+export const POWER_POLE = {
+  height: 5.8,
+  base: 0.15,
+  top: 0.1,
+  sides: 8,
+  concrete: '#b3b0a7',
+  arm: { length: 1.6, y: 5.45, size: 0.09 },
+  insulators: [-0.65, 0, 0.65],
+  insulator: { height: 0.2, radius: 0.055, sheds: 2, sides: 5 },
+  cable: { y: 4.5, radius: 0.035, clamp: 0.12 },
+  box: { w: 0.28, h: 0.38, d: 0.16, y: 2.6 },
+  metal: '#a8acaf',
+  porcelain: '#7a8f86',
+} as const;
+export const POWER_LINE = { sag: 0.5, segments: 6, wire: 0.012, cable: 0.026, color: '#1f2124' } as const;
+export const FENCE = {
+  span: 2.2,
+  height: 0.95,
+  post: 0.11,
+  rails: [0.32, 0.72],
+  rail: { h: 0.11, d: 0.045 },
+  bamboo: { radius: 0.05, rail: 0.035, sides: 7, node: 0.4, tie: '#6f5a32', slat: { gap: 0.13, radius: 0.028, sides: 5, drop: 0.08 } },
+  wall: { height: 1.1, depth: 0.22, plinth: 0.18, cap: 0.1, pier: 0.3, span: 2 },
+  wood: '#c9a27a',
+} as const;
 export const BRIDGE = {
   deck: 0.1,
   arch: { wood: 0.55, concrete: 0 },
@@ -291,6 +328,7 @@ export const OCCLUSION = {
     'food_cart',
     'haystack',
     'sign',
+    'street_lamp',
   ],
 } as const;
 export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
@@ -329,6 +367,7 @@ export const PROP_MODELS = [
   'bench',
   'street_lamp',
   'power_pole',
+  'power_line',
   'food_cart',
   'sign',
   'room',
@@ -366,9 +405,7 @@ export const PROP_ASSETS = {
     'polyhaven/rock_moss_set_01#rock_moss_set_01_rock06',
     'polyhaven/rock_07',
   ],
-  fence: ['nature/fence_simple'],
   pot: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
-  street_lamp: ['roads/light-curved'],
 } as const satisfies Partial<Record<PropModel, readonly string[]>>;
 export interface FurniturePart {
   file: string;
@@ -452,7 +489,7 @@ export const ASSET_LOOK = {
     woodDark: '#6e4a2c',
     _defaultMat: '#7a5436',
   } as Record<string, string>,
-  size: { tree: 4, pine: 6, bamboo: 7, banana: 3, bush: 0.9, flower: 0.35, rock: 1.3, fence: 0.9, pot: 0.5, streetLamp: 3.4 },
+  size: { tree: 4, pine: 6, bamboo: 7, banana: 3, bush: 0.9, flower: 0.35, rock: 1.3, pot: 0.5 },
   textures: {
     leafsGreen: { texture: 'leaves', tint: '#c4e0a8' },
     leafsDark: { texture: 'leaves', tint: '#9cc0a0' },
@@ -466,7 +503,6 @@ export const ASSET_LOOK = {
   } as Record<string, { texture: 'leaves' | 'bark' | 'rock' | 'planks'; tint: string }>,
   uvDensity: 3,
   jitter: 0.12,
-  bamboo: { wood: '#c2ad5c', woodDark: '#9a8a45' },
 } as const;
 export const POT = {
   height: 0.36,

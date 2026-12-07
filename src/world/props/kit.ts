@@ -26,6 +26,18 @@ export function color(hex: number | string): MeshLambertMaterial {
   return created;
 }
 
+const metals = new Map<string, MeshStandardMaterial>();
+
+export function metal(hex: string, roughness = 0.45, metalness = 0.7): MeshStandardMaterial {
+  const key = `${hex}:${String(roughness)}:${String(metalness)}`;
+  const cached = metals.get(key);
+  if (cached) return cached;
+  const created = new MeshStandardMaterial({ color: new Color(hex), roughness, metalness });
+  created.name = `metal:${hex}`;
+  metals.set(key, created);
+  return created;
+}
+
 export function textured(texture: Texture, rx = 1, ry = 1, tint?: string, side?: Side): MeshLambertMaterial | MeshStandardMaterial {
   const extra = { ...(tint ? { color: new Color(tint) } : {}), ...(side === undefined ? {} : { side }) };
   const set = surfaceOf(texture);

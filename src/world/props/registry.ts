@@ -5,9 +5,11 @@ import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
 import { farmhouse, stairs, strawberryPlot } from './models';
 import { RAMP_DIRS } from '../map/logic';
-import { FENCE_STYLES, bamboo, banana, bush, fence, pine, pot, rock, streetLamp, tree } from './nature';
+import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
+import { FENCE_STYLES, fence } from './fences';
+import { powerLine, powerPole, streetLamp } from './utility';
 import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './furniture';
-import { bench, foodCart, haystack, powerPole, signBoard } from './street';
+import { bench, foodCart, haystack, signBoard } from './street';
 
 type Value = Props[string] | undefined;
 
@@ -60,6 +62,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   bench: () => bench(),
   street_lamp: () => streetLamp(),
   power_pole: () => powerPole(),
+  power_line: (p) => powerLine(num(p.length, 6)),
   food_cart: (p) => foodCart(str(p.color, '#d9534a'), text(p.label)),
   sign: (p) => signBoard(text(p.text), str(p.color, '#2f5d50')),
   room: (p) =>

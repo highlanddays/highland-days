@@ -257,6 +257,19 @@ export const TEX = {
       }
       for (let i = 0; i < 10; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1, '#c9bfb2');
     }),
+  andesite: () =>
+    surfaceTexture('andesite') ??
+    make('andesite', 16, (px, rnd) => {
+      px(0, 0, 16, 16, '#6a6c69');
+      for (let i = 0; i < 24; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1, rnd() > 0.5 ? '#585a58' : '#7c7e7a');
+    }),
+  bambooCulm: () =>
+    surfaceTexture('bambooCulm') ??
+    make('bambooCulm', 16, (px) => {
+      px(0, 0, 16, 16, '#7ea04c');
+      px(0, 0, 16, 1, '#a08a4a');
+      px(0, 13, 16, 2, '#b9c6a0');
+    }),
 };
 
 export const awning = (a: string, b: string): Texture =>

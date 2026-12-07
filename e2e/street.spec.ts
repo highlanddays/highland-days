@@ -1,0 +1,31 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+
+const count = (page: Page, model: string) => page.evaluate((m) => window.__BB__?.props(m).length ?? 0, model);
+
+test('lampu PJU, tiang PLN berkabel & pagar rakitan sendiri tampil di Buahbatu dan Lembang (P1B-07a3c)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  expect(await count(page, 'street_lamp')).toBe(5);
+  expect(await count(page, 'power_pole')).toBe(5);
+  expect(await count(page, 'power_line')).toBe(4);
+  expect(await count(page, 'fence')).toBe(16);
+  const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
+  for (const name of ['lamp:steel', 'metal:#a8acaf', 'pole:insulator']) expect(materials).toContain(name);
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  expect(await count(page, 'power_pole')).toBe(5);
+  expect(await count(page, 'power_line')).toBe(4);
+  expect(await count(page, 'stairs')).toBe(4);
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+});
+
+test('prop jalan, pagar & tangga cukup ringan tanpa LOD (segitiga per prop)', async ({ game: { page } }) => {
+  const tris = (model: 'street_lamp' | 'power_pole' | 'power_line' | 'fence' | 'stairs', props: Record<string, string | number> = {}) =>
+    page.evaluate(([m, p]) => window.__BB__?.propTriangles(m, p) ?? Infinity, [model, props] as const);
+  expect(await tris('street_lamp')).toBeLessThan(700);
+  expect(await tris('power_pole')).toBeLessThan(900);
+  expect(await tris('power_line', { length: 9 })).toBeLessThan(500);
+  expect(await tris('fence', { length: 12, style: 'bamboo' })).toBeLessThan(3000);
+  expect(await tris('fence', { length: 12, style: 'wood' })).toBeLessThan(600);
+  expect(await tris('fence', { length: 12, style: 'wall' })).toBeLessThan(800);
+  expect(await tris('stairs', { w: 2, d: 3, dir: 'n', rise: 1.5 })).toBeLessThan(800);
+});
