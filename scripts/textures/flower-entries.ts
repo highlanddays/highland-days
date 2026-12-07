@@ -21,4 +21,31 @@ export const FLOWER_ENTRIES: AtlasEntry[] = [
     strip: { from: [760, 427], to: [400, 210], width: 14 },
     cell: 6,
   },
+  {
+    source: 'grass_medium_02_diff',
+    rect: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    strip: { from: [375, 742], to: [410, 270], width: 46, dark: 75 },
+    cell: 8,
+    gain: 1.1,
+  },
+  {
+    source: 'grass_medium_01_diff',
+    rect: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    strip: { from: [875, 165], to: [885, 18], width: 64, dark: 95 },
+    cell: 9,
+    gain: 1.3,
+  },
+  {
+    source: 'anthurium_botany_01_diff',
+    rect: { x0: 220, y0: 540, x1: 400, y1: 720 },
+    cell: 10,
+    disc: { notch: 0.5 },
+    gain: 1.35,
+  },
+  {
+    source: 'flower_gazania_diff',
+    rect: { x0: 15, y0: 670, x1: 358, y1: 1012 },
+    cell: 11,
+    recolor: { kind: 'hue', hue: 335, lift: 0.45 },
+  },
 ];

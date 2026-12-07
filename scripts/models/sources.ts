@@ -26,6 +26,18 @@ export const POLYHAVEN_TEXTURES: Record<string, { url: string; sha256: string }>
     url: 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dandelion_01/dandelion_01_diff_1k.jpg',
     sha256: '17e49d535dfce890e539038a80eaa77d90dab5f1781350266dd8f736ee7370d6',
   },
+  grass_medium_01_diff: {
+    url: 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_01/grass_medium_01_diff_1k.jpg',
+    sha256: '71495bd6a11fddcab0aaff38246fea1a7b802a705483f1c7cbca53955daa8050',
+  },
+  grass_medium_02_diff: {
+    url: 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/grass_medium_02/grass_medium_02_diff_1k.jpg',
+    sha256: '91ae99005b449011aceb207a68a937258fd9bfd66ff367d344c50398b1df389c',
+  },
+  anthurium_botany_01_diff: {
+    url: 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/anthurium_botany_01/anthurium_botany_01_diff_1k.jpg',
+    sha256: 'f759421f00e848d7d2915b409d98c6311cc601e4be17d4155e0852429fa4993e',
+  },
 };
 
 export async function polyHavenTexture(id: string): Promise<Rgba> {

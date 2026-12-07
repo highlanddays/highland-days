@@ -134,9 +134,12 @@ export const REEDS = {
   patch: { size: 2.6, seed: 97, cut: 0.52 },
   height: [0.55, 1],
   size: [0.9, 1.3],
-  blades: 5,
-  cattails: 2,
-  color: { base: '#4d7a33', tip: '#a9c766', head: '#7a4a2a' },
+  blades: 6,
+  blade: { width: 0.075, lean: [0.1, 0.24], top: [0.72, 1], mid: 0.5 },
+  plumes: 2,
+  plume: { stalk: [0.88, 1], length: 0.26, width: 0.12, stem: 0.018, sink: 0.15 },
+  cells: { blade: 8, plume: 9 },
+  shade: [0.55, 0.8, 1],
 } as const;
 export const LILIES = {
   step: 0.8,
@@ -148,9 +151,13 @@ export const LILIES = {
   size: [0.26, 0.42],
   bloom: 0.3,
   lift: 0.012,
-  segments: 14,
-  notch: 0.5,
-  color: { pad: '#4f9a3c', rim: '#7cc05a', petal: '#ffb3cf', center: '#ffd75a' },
+  cells: { pad: 10, bloom: 11 },
+  pad: { center: 0.012, rim: 0.02, segments: 8 },
+  rings: [
+    { radius: 0.24, base: 0.03, rise: 0.07, turn: 0 },
+    { radius: 0.15, base: 0.05, rise: 0.11, turn: 0.39 },
+  ],
+  segments: 8,
 } as const;
 export const DECOR_TYPES = ['flower', 'rock', 'reed', 'lily'] as const;
 export const SHADOW = { extent: 15, bias: -0.0015, normalBias: 0.02 } as const;

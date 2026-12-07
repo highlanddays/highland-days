@@ -6,8 +6,11 @@ Aset yang dipakai (model 1K glTF):
 
 Tekstur yang dipakai (atlas bunga, diff 1K):
 - periwinkle_plant (kepala merah muda/ungu/putih, daun)  https://polyhaven.com/a/periwinkle_plant
-- flower_gazania (kepala jingga & merah, tangkai)       https://polyhaven.com/a/flower_gazania
+- flower_gazania (kepala jingga & merah, tangkai, bunga teratai pink)  https://polyhaven.com/a/flower_gazania
 - dandelion_01 (kepala kuning)                         https://polyhaven.com/a/dandelion_01
+- grass_medium_02 (helai daun alang-alang)             https://polyhaven.com/a/grass_medium_02
+- grass_medium_01 (malai alang-alang)                  https://polyhaven.com/a/grass_medium_01
+- anthurium_botany_01 (permukaan daun teratai)         https://polyhaven.com/a/anthurium_botany_01
 
 Lisensi: Creative Commons CC0 1.0 Universal (Public Domain Dedication)
 https://polyhaven.com/license

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { blank, type Rgba } from '../scripts/lib/image';
 import { FLOWER_ENTRIES } from '../scripts/textures/flower-entries';
-import { DARK, HOLE, flowerAtlas, hsl, keyMask, maskBounds, recolorPixel, rgb } from '../scripts/textures/flowers';
-import { FLOWERS } from '../src/config/world';
+import { DARK, HOLE, discMask, flowerAtlas, hsl, keyMask, maskBounds, recolorPixel, rgb } from '../scripts/textures/flowers';
+import { FLOWERS, LILIES, REEDS } from '../src/config/world';
 
 const paint = (image: Rgba, x: number, y: number, c: readonly number[]) => {
   image.data.set([...c, 255], (y * image.width + x) * 4);
@@ -58,6 +58,10 @@ describe('pewarnaan ulang kelopak', () => {
     expect(hsl(...white)[1]).toBeLessThan(0.3);
     expect(Math.min(...white)).toBeGreaterThan(0.75);
     expect(recolorPixel(...petal, { kind: 'keep' }, dominant)).toEqual(petal);
+    const pastel = recolorPixel(...petal, { kind: 'hue', hue: 335, lift: 0.45 }, dominant);
+    expect(hsl(...pastel)[0]).toBeCloseTo(335, 0);
+    expect(hsl(...pastel)[2]).toBeGreaterThan(hsl(...petal)[2] + 0.1);
+    expect(hsl(...pastel)[1]).toBeLessThan(hsl(...petal)[1]);
   });
 });
 
@@ -85,10 +89,32 @@ describe('atlas bunga', () => {
     expect(solid / (56 * 56)).toBeGreaterThan(0.95);
   });
 
-  it('daftar entri: satu kepala per warna palet, daun & tangkai di sel yang ditunjuk config', () => {
+  it('daun teratai: lingkaran penuh dengan takik ke pusat, foto dipotong bentuk itu & bisa dicerahkan', () => {
+    const mask = discMask(40, 40, 0.5);
+    const at = (x: number, y: number) => mask[y * 40 + x];
+    expect(at(20, 30)).toBe(1);
+    expect(at(8, 20)).toBe(1);
+    expect(at(20, 4)).toBe(0);
+    expect(at(1, 1)).toBe(0);
+    const image = blank(64, 64, [100, 120, 60, 255]);
+    const atlas = flowerAtlas({ a: image }, [{ source: 'a', rect, cell: 0, disc: { notch: 0.5 }, gain: 1.5 }], rules);
+    const px = (x: number, y: number) => [...atlas.data.subarray((y * 128 + x) * 4, (y * 128 + x) * 4 + 4)];
+    expect(px(32, 50)).toEqual([150, 180, 90, 255]);
+    expect(px(32, 8)[3]).toBe(0);
+  });
+
+  it('daftar entri: satu kepala per warna palet, daun, tangkai, alang-alang & teratai di sel yang ditunjuk config', () => {
     const cells = FLOWER_ENTRIES.map((e) => e.cell);
     expect(new Set(cells).size).toBe(cells.length);
-    expect(cells).toEqual(expect.arrayContaining([...Object.keys(FLOWERS.colors).keys(), FLOWERS.atlas.leaf, FLOWERS.atlas.stem]));
+    expect(cells).toEqual(
+      expect.arrayContaining([
+        ...Object.keys(FLOWERS.colors).keys(),
+        FLOWERS.atlas.leaf,
+        FLOWERS.atlas.stem,
+        ...Object.values(REEDS.cells),
+        ...Object.values(LILIES.cells),
+      ]),
+    );
     expect(Math.max(...cells)).toBeLessThan(FLOWERS.atlas.grid ** 2);
   });
 });

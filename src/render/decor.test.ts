@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FLOWERS } from '../config/world';
-import type { InstancedMesh } from 'three';
+import { FLOWERS, LILIES, REEDS } from '../config/world';
+import type { InstancedMesh, Material } from 'three';
 import { flowerCell } from '../world/props/logic';
 import { flowerData, flowerMeshes, lilyFlowerData, lilyMeshes, lilyPadData, reedData, reedMeshes, rockGeometry, rockMesh } from './decor';
 
@@ -68,41 +68,61 @@ describe('alang-alang & teratai buatan kode', () => {
   const reed = (x: number, rank: number) => ({ x, y: 0, z: 1, turn: 0, height: 0.8, size: 1, phase: 0, rank, manual: false });
   const lily = (x: number, bloom: boolean) => ({ x, y: 0.1, z: 1, turn: 0, size: 0.3, bloom, manual: false });
 
-  it('alang-alang: daun runcing + tangkai berkepala cokelat, pangkal diam & ujung bergoyang', () => {
+  const cellsOf = (d: { uvs: number[]; positions: number[] }) => {
+    const { grid } = FLOWERS.atlas;
+    const out = new Set<number>();
+    for (let t = 0; t < d.positions.length / 9; t++) {
+      let u = 0;
+      let v = 0;
+      for (let k = 0; k < 3; k++) {
+        u += (d.uvs[(t * 3 + k) * 2] ?? 0) / 3;
+        v += (d.uvs[(t * 3 + k) * 2 + 1] ?? 0) / 3;
+      }
+      out.add(Math.floor(u * grid) + Math.floor(v * grid) * grid);
+    }
+    return [...out].sort((x, y) => x - y);
+  };
+
+  it('alang-alang: helai daun & malai bertekstur foto, pangkal diam & ujung bergoyang, ≤ 40 segitiga', () => {
     const d = reedData();
     const n = d.positions.length / 3;
-    expect(d.colors).toHaveLength(n * 3);
+    expect(n / 3).toBeLessThanOrEqual(40);
+    expect(d.uvs).toHaveLength(n * 2);
+    expect(d.mask.every((m) => m === 0)).toBe(true);
+    expect(cellsOf(d)).toEqual([REEDS.cells.blade, REEDS.cells.plume]);
     expect(Math.min(...d.bend)).toBe(0);
     expect(Math.max(...d.bend)).toBe(1);
     const tops = Array.from({ length: n }, (_, i) => d.positions[i * 3 + 1] ?? 0);
     expect(Math.max(...tops)).toBeGreaterThan(0.9);
-    expect(reedData(5, 0).positions.length).toBeLessThan(d.positions.length);
+    expect(cellsOf(reedData(6, 0))).toEqual([REEDS.cells.blade]);
   });
 
-  it('alang-alang memakai shader rumput (goyang & tersibak), per blok 16 m, urut kepadatan', () => {
+  it('alang-alang memakai material atlas foto (goyang & tersibak), per blok 16 m, urut kepadatan', () => {
     const g = reedMeshes([reed(1, 0.9), reed(2, 0.1), reed(20, 0.5)]);
     expect(g?.name).toBe('reeds');
     expect(g?.children).toHaveLength(2);
     const first = g?.children[0] as InstancedMesh;
+    expect((first.material as Material).name).toBe('flower');
     expect(first.geometry.getAttribute('aGrass').count).toBe(2);
+    expect(first.geometry.getAttribute('aCell').count).toBe(2);
     expect((first.userData.items as { rank: number }[]).map((r) => r.rank)).toEqual([0.1, 0.9]);
     expect(first.castShadow).toBe(false);
     expect(reedMeshes([])).toBeNull();
   });
 
-  it('teratai: daun bulat berlekuk rata di air, bunga hanya untuk yang mekar', () => {
-    const pad = lilyPadData(12, 0.5);
-    expect(pad.positions.length / 9).toBe(12);
-    const ys = pad.positions.filter((_, i) => i % 3 === 1);
-    expect(Math.max(...ys)).toBeLessThan(0.05);
-    expect(
-      lilyFlowerData()
-        .positions.filter((_, i) => i % 3 === 1)
-        .every((y) => y > 0),
-    ).toBe(true);
+  it('teratai: daun bulat foto rata di air, bunga berlapis hanya untuk yang mekar', () => {
+    const pad = lilyPadData();
+    expect(pad.positions.length / 9).toBe(LILIES.pad.segments);
+    expect(cellsOf(pad)).toEqual([LILIES.cells.pad]);
+    expect(Math.max(...pad.positions.filter((_, i) => i % 3 === 1))).toBeLessThan(0.05);
+    const bloom = lilyFlowerData();
+    expect(bloom.positions.length / 9).toBe(LILIES.segments * LILIES.rings.length);
+    expect(cellsOf(bloom)).toEqual([LILIES.cells.bloom]);
+    expect(bloom.positions.filter((_, i) => i % 3 === 1).every((y) => y > 0)).toBe(true);
     const g = lilyMeshes([lily(1, true), lily(2, false), lily(3, false)]);
     expect(g?.getObjectByName('lily-pads')).toMatchObject({ count: 3 });
     expect(g?.getObjectByName('lily-flowers')).toMatchObject({ count: 1 });
+    expect(((g?.getObjectByName('lily-pads') as InstancedMesh).material as Material).name).toBe('flower');
     expect(lilyMeshes([lily(1, false)])?.getObjectByName('lily-flowers')).toBeUndefined();
     expect(lilyMeshes([])).toBeNull();
   });

@@ -8,12 +8,13 @@ export interface Rect {
   y1: number;
 }
 
-export type Recolor = { kind: 'keep' } | { kind: 'hue'; hue: number } | { kind: 'white' };
+export type Recolor = { kind: 'keep' } | { kind: 'hue'; hue: number; lift?: number } | { kind: 'white' };
 
 export interface Strip {
   from: [number, number];
   to: [number, number];
   width: number;
+  dark?: number;
 }
 
 export interface AtlasEntry {
@@ -24,6 +25,8 @@ export interface AtlasEntry {
   turn?: number;
   fit?: 'contain' | 'fill';
   recolor?: Recolor;
+  disc?: { notch: number };
+  gain?: number;
 }
 
 export interface AtlasRules {
@@ -106,6 +109,19 @@ export function largest(mask: Uint8Array, w: number): Uint8Array {
   return mask.map((m, k) => (m && label[k] === best ? 1 : 0));
 }
 
+export function discMask(w: number, h: number, notch: number): Uint8Array {
+  const mask = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const dx = (x + 0.5) / w - 0.5;
+      const dy = (y + 0.5) / h - 0.5;
+      const inside = Math.hypot(dx, dy) <= 0.5;
+      const cut = Math.abs(Math.atan2(dx, -dy)) < notch / 2;
+      mask[y * w + x] = inside && !cut ? 1 : 0;
+    }
+  return mask;
+}
+
 export function maskBounds(mask: Uint8Array, w: number): Rect {
   const h = mask.length / w;
   const box = { x0: w, y0: h, x1: 0, y1: 0 };
@@ -161,12 +177,15 @@ export function recolorPixel(r: number, g: number, b: number, rule: Recolor, dom
   if (rule.kind === 'keep') return [r, g, b];
   const [h, s, l] = hsl(r, g, b);
   if (s < 0.2 || hueGap(h, dominant) > span) return [r, g, b];
-  if (rule.kind === 'hue') return rgb((rule.hue + 360) % 360, s, l);
+  if (rule.kind === 'hue') {
+    const lift = rule.lift ?? 0;
+    return rgb((rule.hue + 360) % 360, s * (1 - lift * 0.5), l + (1 - l) * lift);
+  }
   const white = Math.min(1, 0.55 + l * 0.6);
   return [white, white * 0.985, white * 0.96];
 }
 
-function stampStrip(atlas: Rgba, image: Rgba, strip: Strip, ox: number, oy: number, cell: number, inner: number): void {
+function stampStrip(atlas: Rgba, image: Rgba, strip: Strip, ox: number, oy: number, cell: number, inner: number, gain: number): void {
   const [ax, ay] = strip.from;
   const [bx, by] = strip.to;
   const length = Math.hypot(bx - ax, by - ay);
@@ -180,9 +199,10 @@ function stampStrip(atlas: Rgba, image: Rgba, strip: Strip, ox: number, oy: numb
       const s = ((x + 0.5 - ox - margin) / span - 0.5) * strip.width;
       const sx = Math.round(ax + (bx - ax) * t + nx * s);
       const sy = Math.round(ay + (by - ay) * t + ny * s);
-      if (sx < 0 || sy < 0 || sx >= image.width || sy >= image.height || brightness(image, sx, sy) < DARK) continue;
+      if (sx < 0 || sy < 0 || sx >= image.width || sy >= image.height || brightness(image, sx, sy) < (strip.dark ?? DARK)) continue;
       const i = at(image, sx, sy);
-      atlas.data.set([image.data[i] ?? 0, image.data[i + 1] ?? 0, image.data[i + 2] ?? 0, 255], at(atlas, x, y));
+      const out = (c: number | undefined) => Math.min(255, Math.round((c ?? 0) * gain));
+      atlas.data.set([out(image.data[i]), out(image.data[i + 1]), out(image.data[i + 2]), 255], at(atlas, x, y));
     }
 }
 
@@ -198,11 +218,12 @@ export function stamp(atlas: Rgba, image: Rgba, entry: AtlasEntry, rules: AtlasR
       Math.floor(entry.cell / rules.grid) * cellSize,
       cellSize,
       cellSize * (1 - rules.pad * 2),
+      entry.gain ?? 1,
     );
     return;
   }
   const w = rect.x1 - rect.x0;
-  const mask = keyMask(image, rect);
+  const mask = entry.disc ? discMask(w, rect.y1 - rect.y0, entry.disc.notch) : keyMask(image, rect);
   const box = maskBounds(mask, w);
   const rule = entry.recolor ?? { kind: 'keep' };
   const dominant = dominantHue(image, rect, mask);
@@ -214,8 +235,10 @@ export function stamp(atlas: Rgba, image: Rgba, entry: AtlasEntry, rules: AtlasR
   const bw = turned ? box.y1 - box.y0 : box.x1 - box.x0;
   const bh = turned ? box.x1 - box.x0 : box.y1 - box.y0;
   const contain = Math.min(inner / bw, inner / bh);
-  const sx = entry.fit === 'fill' ? inner / bw : contain;
-  const sy = entry.fit === 'fill' ? inner / bh : contain;
+  const fill = entry.fit === 'fill' || entry.disc !== undefined;
+  const sx = fill ? inner / bw : contain;
+  const sy = fill ? inner / bh : contain;
+  const gain = entry.gain ?? 1;
   const left = ox + (cell - bw * sx) / 2;
   const top = oy + (cell - bh * sy) / 2;
   for (let y = oy; y < oy + cell; y++)
@@ -234,7 +257,8 @@ export function stamp(atlas: Rgba, image: Rgba, entry: AtlasEntry, rules: AtlasR
         rule,
         dominant,
       );
-      atlas.data.set([Math.round(r * 255), Math.round(g * 255), Math.round(b * 255), 255], at(atlas, x, y));
+      const out = (c: number) => Math.min(255, Math.round(c * gain * 255));
+      atlas.data.set([out(r), out(g), out(b), 255], at(atlas, x, y));
     }
 }
 

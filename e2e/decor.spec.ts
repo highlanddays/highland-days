@@ -40,7 +40,9 @@ test('hiasan darat sandbox: bunga 3D beraneka warna di zona bunga, batu di kaki 
   expect(d?.rockShadow).toBe(true);
 });
 
-test('hiasan air: alang-alang di tepi air, teratai di air tenang, manual terpasang, ikut kualitas', async ({ game: { page } }) => {
+test('hiasan air: alang-alang & teratai bertekstur foto: alang-alang di tepi air, teratai di air tenang, manual terpasang, ikut kualitas', async ({
+  game: { page },
+}) => {
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.manualTime(true);
@@ -56,8 +58,8 @@ test('hiasan air: alang-alang di tepi air, teratai di air tenang, manual terpasa
   expect(lilies.filter((l) => l.manual && l.bloom)).toHaveLength(1);
   expect(d?.blooms).toBeGreaterThan(1);
   expect(d?.blooms).toBeLessThan(lilies.length);
-  expect(d?.reedMaterial).toBe('grass');
-  expect(d?.lilyMaterial).toBe('lily');
+  expect(d?.reedMaterial).toBe('flower');
+  expect(d?.lilyMaterial).toBe('flower');
   const water = await page.evaluate(
     (list) =>
       list.map(([x, z]) => {

@@ -1,23 +1,8 @@
 import { DoubleSide, MeshLambertMaterial, MeshStandardMaterial, Texture } from 'three';
 import { describe, expect, it } from 'vitest';
-import {
-  grassMaterial,
-  grassUniforms,
-  isLeafMaterial,
-  leafMaterial,
-  setGrassActors,
-  setGrassPush,
-  setGrassTime,
-  treeMaterial,
-} from './foliage';
+import { grassUniforms, isLeafMaterial, leafMaterial, setGrassActors, setGrassPush, setGrassTime, treeMaterial } from './foliage';
 
-describe('grassMaterial & seragam', () => {
-  it('satu material bersama, dua sisi', () => {
-    const m = grassMaterial();
-    expect(grassMaterial()).toBe(m);
-    expect(m.name).toBe('grass');
-  });
-
+describe('seragam angin & dorongan', () => {
   it('waktu & pemain diteruskan, dorongan bisa dimatikan', () => {
     setGrassTime(4.5);
     setGrassActors([{ x: 1, z: 2 }]);
