@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 test('semua model .glb (meshopt + KTX2) termuat tanpa error, animasi karakter utuh', async ({ game: { page } }) => {
   const info = await page.evaluate(() => window.__BB__?.models());
   expect(info?.failed).toEqual([]);
-  expect(info?.files).toBeGreaterThanOrEqual(45);
+  expect(info?.files).toBeGreaterThanOrEqual(43);
   expect(info?.meshes).toBeGreaterThan(info?.files ?? 0);
   expect(info?.animations).toBeGreaterThanOrEqual(13 * 32);
 });

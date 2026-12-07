@@ -356,10 +356,18 @@ export const PROP_ASSETS = {
   pine: ['trees/pine#pine_1', 'trees/pine#pine_2', 'trees/pine#pine_3'],
   bamboo: ['trees/bamboo#bamboo_1', 'trees/bamboo#bamboo_2', 'trees/bamboo#bamboo_3'],
   banana: ['trees/banana#banana_1', 'trees/banana#banana_2', 'trees/banana#banana_3'],
-  bush: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2', 'nature/flower_redA'],
-  rock: ['nature/stone_largeA', 'nature/stone_largeB', 'nature/stone_largeC', 'nature/stone_largeD'],
+  bush: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
+  rock: [
+    'polyhaven/rock_moss_set_01#rock_moss_set_01_rock01',
+    'polyhaven/rock_moss_set_01#rock_moss_set_01_rock02',
+    'polyhaven/rock_moss_set_01#rock_moss_set_01_rock03',
+    'polyhaven/rock_moss_set_01#rock_moss_set_01_rock04',
+    'polyhaven/rock_moss_set_01#rock_moss_set_01_rock05',
+    'polyhaven/rock_moss_set_01#rock_moss_set_01_rock06',
+    'polyhaven/rock_07',
+  ],
   fence: ['nature/fence_simple'],
-  pot: ['nature/pot_small', 'nature/flower_redA'],
+  pot: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
   street_lamp: ['roads/light-curved'],
 } as const satisfies Partial<Record<PropModel, readonly string[]>>;
 export interface FurniturePart {
@@ -459,7 +467,19 @@ export const ASSET_LOOK = {
   uvDensity: 3,
   jitter: 0.12,
   bamboo: { wood: '#c2ad5c', woodDark: '#9a8a45' },
-  clay: { wood: '#b5583d', woodBarkDark: '#8e4a33', _defaultMat: '#6b4a32' },
+} as const;
+export const POT = {
+  height: 0.36,
+  bottom: 0.12,
+  top: 0.19,
+  lip: 0.03,
+  segments: 16,
+  clay: ['#b4643f', '#9a4f31', '#c98a62'],
+  soil: '#3f2c1e',
+  plant: 0.42,
+  flowers: 6,
+  bushFlowers: 5,
+  flowerSize: 0.13,
 } as const;
 export const AREA_IDS = [
   'sandbox',

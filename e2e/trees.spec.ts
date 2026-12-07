@@ -70,3 +70,14 @@ test('bambu & pisang khas Bandung tampil di Lembang dan Buahbatu, ikut angin sep
   }
   expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
 });
+
+test('batu berlumut Poly Haven, pot tanah liat berisi tanaman & bunga semak tampil di Lembang (P1B-07a3b)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
+  expect(materials).toContain('pot:clay');
+  for (const hex of ['#f2c94c', '#e04a5a', '#f6f0ff']) expect(materials).toContain(`flower:${hex}`);
+  expect(materials.some((m) => m.startsWith('rock_'))).toBe(true);
+  expect(await page.evaluate(() => window.__BB__?.props('rock').length)).toBe(3);
+  expect(await page.evaluate(() => window.__BB__?.props('pot').length)).toBe(2);
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+});

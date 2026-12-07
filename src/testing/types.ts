@@ -32,6 +32,7 @@ export interface TestApi {
   travelCard(area: string | null): void;
   ground(x: number, y: number): number | null;
   props(model: string): { x: number; y: number; z: number }[];
+  materials(): string[];
   renderStats(): { calls: number; triangles: number };
   frames(): number;
   shutdown(): void;

@@ -1,0 +1,11 @@
+Poly Haven (https://polyhaven.com)
+
+Aset yang dipakai (model 1K glTF):
+- rock_moss_set_01 (6 batu berlumut)  https://polyhaven.com/a/rock_moss_set_01
+- rock_07 (batu)                       https://polyhaven.com/a/rock_07
+
+Lisensi: Creative Commons CC0 1.0 Universal (Public Domain Dedication)
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Atribusi tidak diwajibkan; dicantumkan sebagai ucapan terima kasih.

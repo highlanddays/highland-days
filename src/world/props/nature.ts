@@ -1,8 +1,9 @@
 import { Group, type Object3D } from 'three';
-import { ASSET_LOOK, PROP_ASSETS } from '../../config/world';
+import { ASSET_LOOK, POT, PROP_ASSETS } from '../../config/world';
 import { asset, fit, sizeOf, type Tint } from './assets';
 import { box, color, texturedBox } from './kit';
 import { fenceLayout, pickIndex, varied } from './logic';
+import { flowerHead, noShadow, potBody } from './flora';
 import { TEX } from './textures';
 
 const S = ASSET_LOOK.size;
@@ -25,38 +26,34 @@ export const banana = (scale = 1, seed = 0): Group => wrap(variant(PROP_ASSETS.b
 
 export const rock = (scale = 1, seed = 0): Group => wrap(variant(PROP_ASSETS.rock, seed, S.rock * scale, 'xz'));
 
-function flowerAt(hex: string, height: number, x: number, z: number, turn: number): Object3D {
-  const f = fit(asset('nature/flower_redA', { colorRed: hex }), height);
-  f.position.set(x, 0, z);
-  f.rotation.y = turn;
-  return f;
+function blooms(hex: string, count: number, radius: number, height: number, size: number, seed: number, stalk: boolean): Object3D[] {
+  let state = Math.floor(seed * 2147483646) + 1;
+  const rnd = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2 + rnd() * 0.8;
+    const r = radius * (0.35 + 0.65 * rnd());
+    const f = flowerHead(hex, size * (0.8 + 0.4 * rnd()), height * (0.85 + 0.25 * rnd()), (rnd() - 0.5) * 0.7, rnd() * Math.PI, stalk);
+    f.position.set(Math.cos(angle) * r, 0, Math.sin(angle) * r);
+    return f;
+  });
 }
 
 export function bush(scale = 1, flowers = '', seed = 0): Group {
-  const g = wrap(variant(PROP_ASSETS.bush.slice(0, 2), seed, S.bush * scale));
+  const g = wrap(variant(PROP_ASSETS.bush, seed, S.bush * scale));
   if (flowers)
-    for (const [x, z, t] of [
-      [0.35, 0.45, 0],
-      [-0.45, 0.3, 2],
-      [0.1, -0.5, 4],
-    ] as const)
-      g.add(flowerAt(flowers, S.flower * scale * 1.6, x * scale, z * scale, t));
+    g.add(...blooms(flowers, POT.bushFlowers, S.bush * scale * 0.4, S.bush * scale * 0.95, POT.flowerSize * 1.6 * scale, seed, false));
   return g;
 }
 
 export function pot(flower = '#e04a5a', seed = 0): Group {
-  const base = fit(asset('nature/pot_small', ASSET_LOOK.clay), S.pot);
-  const top = sizeOf(base).y * 0.85;
-  const g = wrap(base);
-  for (const [x, z, t] of [
-    [0.08, 0.06, 0],
-    [-0.1, 0.04, 2.1],
-    [0, -0.1, 4.2],
-  ] as const) {
-    const f = flowerAt(flower, S.flower * varied(seed + x, 0.15), x, z, t);
-    f.position.y = top;
-    g.add(f);
-  }
+  const body = potBody();
+  const plant = variant(PROP_ASSETS.pot, seed, POT.plant);
+  plant.position.y = POT.height - POT.lip * 1.5;
+  const flowers = new Group().add(...blooms(flower, POT.flowers, POT.top * 0.9, POT.plant * 0.95, POT.flowerSize, seed, true));
+  flowers.position.y = plant.position.y;
+  const g = wrap(body, plant, flowers);
+  noShadow(g);
+  g.scale.setScalar(S.pot / POT.height);
   return g;
 }
 

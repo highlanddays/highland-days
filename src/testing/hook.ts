@@ -370,6 +370,14 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       uiStore.set({ fade: area !== null, place: area === null ? null : placeKey(area) });
     },
     ground: (x, y) => (world.area ? standHeight(world.area, x, y) : null),
+    materials() {
+      const names = new Set<string>();
+      world.world.scene.traverse((node) => {
+        if (!(node instanceof Mesh)) return;
+        for (const m of [node.material as Material | Material[]].flat()) if (m.name) names.add(m.name);
+      });
+      return [...names].sort();
+    },
     props(model) {
       const out: { x: number; y: number; z: number }[] = [];
       world.world.scene.traverse((node) => {

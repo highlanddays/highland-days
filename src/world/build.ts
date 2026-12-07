@@ -182,7 +182,7 @@ export function buildArea(area: AreaData, ground: GroundTextures): Group {
     prop.rotation.y = (-Number(o.props.rotation ?? 0) * Math.PI) / 180;
     prop.name = `prop:${o.props.model}`;
     prop.traverse((n) => {
-      n.castShadow = true;
+      n.castShadow = n.userData.shadow !== false;
       n.receiveShadow = true;
     });
     root.add(prop);

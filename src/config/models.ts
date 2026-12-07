@@ -5,6 +5,6 @@ export const MODEL_PIPELINE = {
   output: 'public/assets/models',
   generated: { dir: 'trees', kinds: ['mango', 'ketapang', 'pine', 'bamboo', 'banana', 'shrub'] as readonly string[] },
   dropTextures: ['characters'],
-  simplify: {} as Readonly<Record<string, number>>,
+  simplify: { 'polyhaven/rock_moss_set_01': 0.045, 'polyhaven/rock_07': 0.04 } as Readonly<Record<string, number>>,
   simplifyError: 0.01,
 } as const;
