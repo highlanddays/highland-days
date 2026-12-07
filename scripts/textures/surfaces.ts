@@ -1,6 +1,7 @@
 import type { SurfaceName } from '../../src/config/surfaces.ts';
 import { clamp01, fbm, hash2, smoothstep } from './noise.ts';
 import { bambooCulm } from '../models/trees/procedural.ts';
+import type { PhotoSpec } from './photo.ts';
 import { GROUND_PAINTERS, blocks, hex, mix, shade, stretched, type Painter, type PainterSpec } from './paint.ts';
 
 const plaster = (seed: number, a: string, b: string): Painter => {
@@ -151,4 +152,14 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   water: { paint: ripples(39), normal: 6 },
   andesite: { paint: andesite(40), normal: 2.4 },
   bambooCulm: { paint: bambooCulm(41), normal: 2.4 },
+};
+
+export const SURFACE_PHOTOS: Partial<Record<SurfaceName, PhotoSpec>> = {
+  planks: { id: 'WoodSiding008', tiles: 1 },
+  plaster: { id: 'Plaster001', tiles: 1, gray: 0.86 },
+  plasterWhite: { id: 'Plaster002', tiles: 1, gray: 0.9 },
+  brick: { id: 'Bricks085', tiles: 1 },
+  roofTiles: { id: 'RoofingTiles014A', tiles: 1 },
+  roofGray: { id: 'RoofingTiles014A', tiles: 1, gray: 0.62 },
+  zinc: { id: 'CorrugatedSteel005', tiles: 1, rough: [0.25, 0.85] },
 };

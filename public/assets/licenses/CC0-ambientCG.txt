@@ -6,6 +6,12 @@ Aset yang dipakai (paket 1K PNG):
 - LeafSet019 (daun jarum)   https://ambientcg.com/view?id=LeafSet019
 - Bark012 (kulit kayu)      https://ambientcg.com/view?id=Bark012
 - Bark014 (kulit kayu)      https://ambientcg.com/view?id=Bark014
+- WoodSiding008 (papan kayu dinding, perabot & jembatan)  https://ambientcg.com/view?id=WoodSiding008
+- Plaster001 (plester krem)                https://ambientcg.com/view?id=Plaster001
+- Plaster002 (plester putih)               https://ambientcg.com/view?id=Plaster002
+- Bricks085 (bata ekspos)                  https://ambientcg.com/view?id=Bricks085
+- RoofingTiles014A (genteng tanah liat & genteng abu)  https://ambientcg.com/view?id=RoofingTiles014A
+- CorrugatedSteel005 (seng gelombang)      https://ambientcg.com/view?id=CorrugatedSteel005
 
 Lisensi: Creative Commons CC0 1.0 Universal (Public Domain Dedication)
 https://docs.ambientcg.com/license/

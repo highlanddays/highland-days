@@ -11,6 +11,12 @@ export const AMBIENTCG: Record<string, string> = {
   LeafSet019: 'f98aadf62c982965ae1b6c26919448e3c98b7ed06cf91c349c83f18a7a9fb054',
   Bark012: '9b7c6f949b179b132593364990d900d7dd50ffb8ccda9b14131491f47c34af3d',
   Bark014: '57b041e2b2494d7a044405317716db21accc9c876e0dfbc1480a6f0554a564ed',
+  Plaster001: '080f62f6a8b052e4963dfbdaed8b6da86c002d5b1aeea7f82dc27a9a11400aba',
+  Plaster002: 'cd2bbeee26dc111dc2679ce8ed3f25e2e8ccb2de86cb5c67b9c1ed02a3ab4ca4',
+  Bricks085: '229b61d0810209f2e80267f1f6792d42bd27011e2a1c2f9c0a5b8d3a1efa0c98',
+  RoofingTiles014A: '063ee741ba0254e0884080c549fe1098263d29b207ff63789388ebdb31f9ff6a',
+  CorrugatedSteel005: '26896417a243c041d761240afc582ddcbfe5038b74ff8641e9ae8a4792f166ea',
+  WoodSiding008: '3e6c1ed75ee96e3aa9ea3628efa030bcbc7e22254ab26650c6ce2050d1b0f3d9',
 };
 
 export const POLYHAVEN_TEXTURES: Record<string, { url: string; sha256: string }> = {
