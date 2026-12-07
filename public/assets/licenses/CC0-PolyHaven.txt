@@ -4,6 +4,11 @@ Aset yang dipakai (model 1K glTF):
 - rock_moss_set_01 (6 batu berlumut)  https://polyhaven.com/a/rock_moss_set_01
 - rock_07 (batu)                       https://polyhaven.com/a/rock_07
 
+Tekstur yang dipakai (atlas bunga, diff 1K):
+- periwinkle_plant (kepala merah muda/ungu/putih, daun)  https://polyhaven.com/a/periwinkle_plant
+- flower_gazania (kepala jingga & merah, tangkai)       https://polyhaven.com/a/flower_gazania
+- dandelion_01 (kepala kuning)                         https://polyhaven.com/a/dandelion_01
+
 Lisensi: Creative Commons CC0 1.0 Universal (Public Domain Dedication)
 https://polyhaven.com/license
 https://creativecommons.org/publicdomain/zero/1.0/legalcode

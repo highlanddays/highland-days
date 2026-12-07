@@ -1,26 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import { FLOWERS } from '../config/world';
 import type { InstancedMesh } from 'three';
+import { flowerCell } from '../world/props/logic';
 import { flowerData, flowerMeshes, lilyFlowerData, lilyMeshes, lilyPadData, reedData, reedMeshes, rockGeometry, rockMesh } from './decor';
 
 describe('bunga 3D buatan kode', () => {
-  it('kelopak (ditandai untuk warna per bunga) di puncak tangkai, tangkai melengkung dari pangkal', () => {
+  it('tangkai, 2 daun & kepala bunga bertekstur foto: UV ke sel atlas, kepala ditandai untuk ganti sel per warna', () => {
     const d = flowerData();
     const n = d.positions.length / 3;
-    expect(d.mask.filter((m) => m === 1)).toHaveLength(FLOWERS.petals * 2 * 3);
-    for (let i = 0; i < n; i++) if (d.mask[i] === 1) expect(d.positions[i * 3 + 1]).toBeGreaterThanOrEqual(1);
+    expect(n / 3).toBeLessThanOrEqual(16);
+    expect(d.uvs).toHaveLength(n * 2);
+    expect(d.colors).toHaveLength(n * 3);
+    const { grid } = FLOWERS.atlas;
+    const cells = { head: new Set<number>(), other: new Set<number>() };
+    for (let t = 0; t < n / 3; t++) {
+      let u = 0;
+      let v = 0;
+      for (let k = 0; k < 3; k++) {
+        u += (d.uvs[(t * 3 + k) * 2] ?? 0) / 3;
+        v += (d.uvs[(t * 3 + k) * 2 + 1] ?? 0) / 3;
+      }
+      const cell = Math.floor(u * grid) + Math.floor(v * grid) * grid;
+      const head = d.mask[t * 3] === 1;
+      (head ? cells.head : cells.other).add(cell);
+      if (head) for (let k = 0; k < 3; k++) expect(d.positions[(t * 3 + k) * 3 + 1]).toBeGreaterThanOrEqual(1);
+    }
+    expect([...cells.head]).toEqual([0]);
+    expect([...cells.other].sort()).toEqual([FLOWERS.atlas.leaf, FLOWERS.atlas.stem].sort());
+    expect(d.mask.filter((m) => m === 1)).toHaveLength(12);
     expect(Math.min(...d.bend)).toBe(0);
     expect(Math.max(...d.bend)).toBe(1);
-    expect(d.colors).toHaveLength(n * 3);
   });
 
-  it('satu InstancedMesh per blok 16 m, warna kelopak per bunga, tanpa bayangan', () => {
+  it('sel kepala bunga mengikuti urutan warna palet', () => {
+    expect(flowerCell(0)).toEqual([0, 0]);
+    expect(flowerCell(FLOWERS.atlas.grid + 1)).toEqual([1 / FLOWERS.atlas.grid, 1 / FLOWERS.atlas.grid]);
+  });
+
+  it('satu InstancedMesh per blok 16 m, sel kepala per bunga sesuai warna, tanpa bayangan', () => {
     const g = flowerMeshes([
       { x: 1, y: 0, z: 1, turn: 0, height: 0.3, size: 1, color: 'ungu', phase: 0, rank: 0.5, manual: false },
       { x: 20, y: 0, z: 1, turn: 0, height: 0.3, size: 1, color: 'kuning', phase: 0, rank: 0.1, manual: false },
     ]);
     expect(g?.children).toHaveLength(2);
     expect(g?.children.every((c) => !c.castShadow)).toBe(true);
+    const first = g?.children[0] as InstancedMesh | undefined;
+    const cell = first?.geometry.getAttribute('aCell');
+    expect(cell?.count).toBe(1);
+    expect([cell?.getX(0), cell?.getY(0)]).toEqual(flowerCell(Object.keys(FLOWERS.colors).indexOf('ungu')));
     expect(flowerMeshes([])).toBeNull();
   });
 });

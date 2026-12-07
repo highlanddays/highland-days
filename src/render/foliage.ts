@@ -1,4 +1,7 @@
 import {
+  ClampToEdgeWrapping,
+  SRGBColorSpace,
+  type Texture,
   DoubleSide,
   MeshLambertMaterial,
   MeshStandardMaterial,
@@ -7,7 +10,8 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { GRASS, TREE_WIND } from '../config/world';
+import { FLOWERS, GRASS, TREE_WIND } from '../config/world';
+import { loadKtx2, sizedPath } from './ktx2';
 import type { Actor } from '../world/nature/grass';
 
 const { wind, part } = GRASS;
@@ -113,27 +117,53 @@ export function grassMaterial(): MeshStandardMaterial {
 }
 
 const PETAL_HEAD = `
-attribute vec3 aPetal;
+attribute vec2 aCell;
 attribute float aMask;
 `;
 
-const PETAL_COLOR = `
-#include <color_vertex>
-vColor.rgb = mix( vColor.rgb, aPetal, aMask );
+const PETAL_UV = `
+#include <uv_vertex>
+#ifdef USE_MAP
+vMapUv += aCell * aMask;
+#endif
 `;
 
 let flowerShared: MeshStandardMaterial | null = null;
+let flowerAtlas: Texture | null = null;
+
+export const flowerAtlasTexture = (): Texture | null => flowerAtlas;
+
+export async function loadFlowerAtlas(): Promise<Texture> {
+  if (flowerAtlas) return flowerAtlas;
+  const texture = await loadKtx2(sizedPath(FLOWERS.atlas.file));
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = ClampToEdgeWrapping;
+  texture.wrapT = ClampToEdgeWrapping;
+  flowerAtlas = texture;
+  if (flowerShared) {
+    flowerShared.map = texture;
+    flowerShared.needsUpdate = true;
+  }
+  return texture;
+}
 
 export function flowerMaterial(): MeshStandardMaterial {
   if (flowerShared) return flowerShared;
-  const m = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7, metalness: 0 });
+  const m = new MeshStandardMaterial({
+    vertexColors: true,
+    side: DoubleSide,
+    roughness: 0.75,
+    metalness: 0,
+    map: flowerAtlas,
+    alphaTest: FLOWERS.alphaTest,
+  });
   m.name = 'flower';
   m.userData.shared = true;
   m.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = `${VERTEX_HEAD}${PETAL_HEAD}${shader.vertexShader
       .replace('#include <begin_vertex>', SWAY)
-      .replace('#include <color_vertex>', PETAL_COLOR)}`;
+      .replace('#include <uv_vertex>', PETAL_UV)}`;
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', FRONT);
   };
   m.customProgramCacheKey = () => 'flower';

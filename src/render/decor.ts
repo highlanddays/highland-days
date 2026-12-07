@@ -12,90 +12,109 @@ import {
 } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FLOWERS, LILIES, REEDS, ROCKS } from '../config/world';
-import { decorBlocks, type Flower, type Lily, type Reed, type Rock } from '../world/nature/decor';
+import { flowerCell } from '../world/props/logic';
+import { decorBlocks, FLOWER_COLORS, type Flower, type Lily, type Reed, type Rock } from '../world/nature/decor';
 import { flowerMaterial, grassMaterial } from './foliage';
 
 export interface FlowerData {
   positions: number[];
   normals: number[];
   colors: number[];
+  uvs: number[];
   bend: number[];
   mask: number[];
 }
+
+type V3 = [number, number, number];
 
 const rgb = (hex: string): [number, number, number] => {
   const c = new Color(hex);
   return [c.r, c.g, c.b];
 };
 
-export function flowerData(petals: number = FLOWERS.petals): FlowerData {
-  const d: FlowerData = { positions: [], normals: [], colors: [], bend: [], mask: [] };
-  const stem = rgb(FLOWERS.stem);
-  const center = rgb(FLOWERS.center);
-  const white: [number, number, number] = [1, 1, 1];
-  const tri = (pts: [number, number, number][], color: [number, number, number], mask: number, up = true) => {
-    const [a, b, c] = pts;
-    if (!a || !b || !c) return;
-    const n = up
-      ? [0, 1, 0]
-      : (() => {
-          const ux = b[0] - a[0];
-          const uz = b[2] - a[2];
-          const l = Math.hypot(ux, uz) || 1;
-          return [-uz / l, 0.4, ux / l];
-        })();
-    for (const p of pts) {
-      d.positions.push(...p);
-      d.normals.push(n[0] ?? 0, n[1] ?? 1, n[2] ?? 0);
-      d.colors.push(...color);
-      d.bend.push(Math.min(1, Math.max(0, p[1])));
-      d.mask.push(mask);
-    }
+export function flowerData(): FlowerData {
+  const d: FlowerData = { positions: [], normals: [], colors: [], uvs: [], bend: [], mask: [] };
+  const { grid, leaf, stem } = FLOWERS.atlas;
+  const size = 1 / grid;
+  const vertex = (p: V3, n: V3, uv: [number, number], shade: number, mask: number) => {
+    d.positions.push(...p);
+    d.normals.push(...n);
+    d.uvs.push(...uv);
+    d.colors.push(shade, shade, shade);
+    d.bend.push(Math.min(1, Math.max(0, p[1])));
+    d.mask.push(mask);
   };
-  const r = 0.012;
-  for (let k = 0; k < 3; k++) {
-    const a0 = (k / 3) * Math.PI * 2;
-    const a1 = ((k + 1) / 3) * Math.PI * 2;
-    const p0: [number, number, number] = [Math.cos(a0) * r, 0, Math.sin(a0) * r];
-    const p1: [number, number, number] = [Math.cos(a1) * r, 0, Math.sin(a1) * r];
-    const q0: [number, number, number] = [p0[0] * 0.6, 1, p0[2] * 0.6];
-    const q1: [number, number, number] = [p1[0] * 0.6, 1, p1[2] * 0.6];
-    tri([p0, p1, q1], stem, 0, false);
-    tri([p0, q1, q0], stem, 0, false);
-  }
-  for (const [side, y] of [
-    [1, 0.3],
-    [-1, 0.5],
-  ] as const) {
-    const base: [number, number, number] = [0, y, 0];
-    tri([base, [side * 0.05, y + 0.1, 0.022], [side * 0.11, y + 0.16, 0]], stem, 0);
-    tri([base, [side * 0.11, y + 0.16, 0], [side * 0.05, y + 0.1, -0.022]], stem, 0);
-  }
-  const top = 1;
-  for (let k = 0; k < petals; k++) {
-    const a = (k / petals) * Math.PI * 2;
-    const dx = Math.cos(a);
-    const dz = Math.sin(a);
-    const c: [number, number, number] = [dx * 0.012, top, dz * 0.012];
-    const tip: [number, number, number] = [dx * 0.085, top + 0.03, dz * 0.085];
-    const s1: [number, number, number] = [dx * 0.045 - dz * 0.032, top + 0.02, dz * 0.045 + dx * 0.032];
-    const s2: [number, number, number] = [dx * 0.045 + dz * 0.032, top + 0.02, dz * 0.045 - dx * 0.032];
-    tri([c, s1, tip], white, 1);
-    tri([c, tip, s2], white, 1);
-  }
-  for (let k = 0; k < 6; k++) {
-    const a0 = (k / 6) * Math.PI * 2;
-    const a1 = ((k + 1) / 6) * Math.PI * 2;
-    tri(
+  const quad = (corners: [V3, V3, V3, V3], n: V3, cell: number, shade: [number, number], mask = 0) => {
+    const [u, v] = flowerCell(cell);
+    const uv: [number, number][] = [
+      [u, v + size],
+      [u + size, v + size],
+      [u + size, v],
+      [u, v],
+    ];
+    for (const k of [0, 1, 2, 0, 2, 3]) vertex(corners[k] ?? [0, 0, 0], n, uv[k] ?? [0, 0], k < 2 ? shade[0] : shade[1], mask);
+  };
+  const w = FLOWERS.stemWidth / 2;
+  for (const [ax, az] of [
+    [1, 0],
+    [0, 1],
+  ] as const)
+    quad(
       [
-        [0, top + 0.045, 0],
-        [Math.cos(a1) * 0.022, top + 0.025, Math.sin(a1) * 0.022],
-        [Math.cos(a0) * 0.022, top + 0.025, Math.sin(a0) * 0.022],
+        [-ax * w, 0, -az * w],
+        [ax * w, 0, az * w],
+        [ax * w * 0.7, 1, az * w * 0.7],
+        [-ax * w * 0.7, 1, -az * w * 0.7],
       ],
-      center,
-      0,
+      [az, 0, -ax],
+      stem,
+      [0.7, 1],
     );
-  }
+  FLOWERS.leaf.at.forEach((y, i) => {
+    const angle = i * Math.PI + 0.7;
+    const dx = Math.cos(angle);
+    const dz = Math.sin(angle);
+    const half = FLOWERS.leaf.width / 2;
+    const { length, rise } = FLOWERS.leaf;
+    quad(
+      [
+        [dz * half * 0.4, y, -dx * half * 0.4],
+        [-dz * half * 0.4, y, dx * half * 0.4],
+        [dx * length - dz * half, y + rise, dz * length + dx * half],
+        [dx * length + dz * half, y + rise, dz * length - dx * half],
+      ].map((p) => [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0] as V3) as [V3, V3, V3, V3],
+      [0, 1, 0],
+      leaf,
+      [0.8, 1],
+    );
+  });
+  const { radius, cup } = FLOWERS.head;
+  const [u, v] = flowerCell(0);
+  const center: V3 = [0, 1, 0];
+  const corners: [V3, [number, number]][] = [
+    [
+      [-radius, 1 + cup, -radius],
+      [u, v],
+    ],
+    [
+      [radius, 1 + cup, -radius],
+      [u + size, v],
+    ],
+    [
+      [radius, 1 + cup, radius],
+      [u + size, v + size],
+    ],
+    [
+      [-radius, 1 + cup, radius],
+      [u, v + size],
+    ],
+  ];
+  corners.forEach(([p, uv], k) => {
+    const [q, quv] = corners[(k + 1) % 4] ?? corners[0] ?? [p, uv];
+    vertex(center, [0, 1, 0], [u + size / 2, v + size / 2], 1, 1);
+    vertex(q, [0, 1, 0], quv, 1, 1);
+    vertex(p, [0, 1, 0], uv, 1, 1);
+  });
   return d;
 }
 
@@ -108,6 +127,7 @@ export function flowerGeometry(): BufferGeometry {
   g.setAttribute('position', new Float32BufferAttribute(d.positions, 3));
   g.setAttribute('normal', new Float32BufferAttribute(d.normals, 3));
   g.setAttribute('color', new Float32BufferAttribute(d.colors, 3));
+  g.setAttribute('uv', new Float32BufferAttribute(d.uvs, 2));
   g.setAttribute('aBend', new Float32BufferAttribute(d.bend, 1));
   g.setAttribute('aBlade', new Float32BufferAttribute(new Array<number>(d.bend.length).fill(0), 1));
   g.setAttribute('aMask', new Float32BufferAttribute(d.mask, 1));
@@ -120,8 +140,7 @@ function flowerBlock(key: string, flowers: readonly Flower[]): InstancedMesh {
   const mesh = new InstancedMesh(flowerGeometry().clone(), flowerMaterial(), flowers.length);
   const dummy = new Object3D();
   const grass = new Float32Array(flowers.length * 2);
-  const petal = new Float32Array(flowers.length * 3);
-  const color = new Color();
+  const cells = new Float32Array(flowers.length * 2);
   flowers.forEach((f, i) => {
     dummy.position.set(f.x, f.y, f.z);
     dummy.rotation.set(0, f.turn, 0);
@@ -130,11 +149,10 @@ function flowerBlock(key: string, flowers: readonly Flower[]): InstancedMesh {
     mesh.setMatrixAt(i, dummy.matrix);
     grass[i * 2] = 1;
     grass[i * 2 + 1] = f.phase;
-    color.set(FLOWERS.colors[f.color]);
-    petal.set([color.r, color.g, color.b], i * 3);
+    cells.set(flowerCell(FLOWER_COLORS.indexOf(f.color)), i * 2);
   });
   mesh.geometry.setAttribute('aGrass', new InstancedBufferAttribute(grass, 2));
-  mesh.geometry.setAttribute('aPetal', new InstancedBufferAttribute(petal, 3));
+  mesh.geometry.setAttribute('aCell', new InstancedBufferAttribute(cells, 2));
   mesh.name = `flowers:${key}`;
   mesh.userData.total = flowers.length;
   mesh.userData.items = flowers;

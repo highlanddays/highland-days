@@ -102,9 +102,12 @@ export const FLOWERS = {
   size: [1.1, 1.5],
   patch: { size: 3.5, seed: 83, mix: 0.25 },
   colors: { putih: '#fbf6ec', kuning: '#ffd24a', merah_muda: '#ff9cc2', ungu: '#b48cf0', jingga: '#ffad5c' },
-  stem: '#4f8a35',
-  center: '#f4b73a',
-  petals: 5,
+  atlas: { file: 'textures/flowers/atlas', size: 1024, grid: 4, leaf: 5, stem: 6, pad: 0.05 },
+  extra: { merah: { cell: 7, color: '#e04a5a' } },
+  head: { radius: 0.09, cup: 0.03 },
+  leaf: { at: [0.3, 0.55], length: 0.17, width: 0.075, rise: 0.12 },
+  stemWidth: 0.014,
+  alphaTest: 0.5,
 } as const;
 export const ROCKS = {
   step: 0.9,

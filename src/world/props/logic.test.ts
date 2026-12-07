@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ASSET_LOOK, FURNITURE, PROP_ASSETS, PROP_MODELS } from '../../config/world';
+import { ASSET_LOOK, FLOWERS, FURNITURE, PROP_ASSETS, PROP_MODELS } from '../../config/world';
 import {
+  flowerCell,
+  nearestFlowerCell,
   assetFile,
   assetNode,
   assetsFor,
@@ -151,5 +153,16 @@ describe('FURNITURE', () => {
   it('assetsFor ikut mengumpulkan bagian perabot', () => {
     expect(assetsFor(['dining_table'])).toEqual(['furniture/chair', 'furniture/table']);
     expect(assetsFor(['rug', 'pot'])).toContain('furniture/rugRectangle');
+  });
+});
+
+describe('nearestFlowerCell', () => {
+  it('bunga pot/semak memakai kepala foto dengan warna terdekat, merah ke kepala merah tambahan', () => {
+    const order = Object.keys(FLOWERS.colors);
+    expect(nearestFlowerCell(FLOWERS.colors.ungu)).toBe(order.indexOf('ungu'));
+    expect(nearestFlowerCell('#fffaf0')).toBe(order.indexOf('putih'));
+    expect(nearestFlowerCell('#f7d040')).toBe(order.indexOf('kuning'));
+    expect(nearestFlowerCell('#e04a5a')).toBe(FLOWERS.extra.merah.cell);
+    expect(flowerCell(FLOWERS.extra.merah.cell)).toEqual([3 / FLOWERS.atlas.grid, 1 / FLOWERS.atlas.grid]);
   });
 });

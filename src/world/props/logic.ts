@@ -1,4 +1,4 @@
-import { FURNITURE, PROP_ASSETS, type PropModel } from '../../config/world';
+import { FLOWERS, FURNITURE, PROP_ASSETS, type PropModel } from '../../config/world';
 
 export const pickIndex = (count: number, seed: number): number => (count <= 0 ? 0 : Math.min(count - 1, Math.floor(seed * count)));
 
@@ -59,4 +59,33 @@ export function wirePoints(length: number, height: number, sag: number, segments
     const t = i / n;
     return [-length / 2 + t * length, height - sag * 4 * t * (1 - t)];
   });
+}
+
+export const flowerCell = (index: number, grid: number = FLOWERS.atlas.grid): [number, number] => [
+  (index % grid) / grid,
+  Math.floor(index / grid) / grid,
+];
+
+const rgbOf = (hex: string): [number, number, number] => {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+export function nearestFlowerCell(hex: string): number {
+  const target = rgbOf(hex);
+  const heads: [string, number][] = [
+    ...Object.values(FLOWERS.colors).map((c, i): [string, number] => [c, i]),
+    ...Object.values(FLOWERS.extra).map((e): [string, number] => [e.color, e.cell]),
+  ];
+  let best = 0;
+  let gap = Infinity;
+  for (const [color, cell] of heads) {
+    const c = rgbOf(color);
+    const d = (c[0] - target[0]) ** 2 + (c[1] - target[1]) ** 2 + (c[2] - target[2]) ** 2;
+    if (d < gap) {
+      gap = d;
+      best = cell;
+    }
+  }
+  return best;
 }

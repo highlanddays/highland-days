@@ -3,7 +3,12 @@ import { dirname, join } from 'node:path';
 import { GRAPHICS, TIERS } from '../../src/config/graphics.ts';
 import { GROUND, GROUND_LAYERS } from '../../src/config/ground.ts';
 import { SURFACES, SURFACE_NAMES } from '../../src/config/surfaces.ts';
+import { FLOWERS } from '../../src/config/world.ts';
+import { polyHavenTexture } from '../models/sources.ts';
+import { FLOWER_ENTRIES } from './flower-entries.ts';
+import { flowerAtlas } from './flowers.ts';
 import { TEXTURE_MAPS, textureFile, type TextureSet } from '../../src/config/textures.ts';
+import { writePng } from '../lib/image.ts';
 import { encodeKtx2 } from '../lib/ktx.ts';
 import { levelsFrom, mipChain, packOrm, sizesFor, type MapKind } from './mips.ts';
 import { GROUND_PAINTERS, normalFromHeight, paintWith, type PainterSpec } from './paint.ts';
@@ -60,3 +65,25 @@ if (!only || only === 'all' || only === 'ground')
   await writeStrip({ files: GROUND.files, size: GROUND.size, specs: GROUND_LAYERS.map((l) => [l, GROUND_PAINTERS[l]]) }, kinds);
 if (!only || only === 'all' || only === 'surfaces')
   await writeStrip({ files: SURFACES.files, size: SURFACES.size, specs: SURFACE_NAMES.map((n) => [n, SURFACE_PAINTERS[n]]) }, kinds);
+
+async function writeFlowers(): Promise<void> {
+  const ids = [...new Set(FLOWER_ENTRIES.map((e) => e.source))];
+  const sources = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await polyHavenTexture(id)] as const)));
+  const { file, size } = FLOWERS.atlas;
+  const atlas = flowerAtlas(sources, FLOWER_ENTRIES, FLOWERS.atlas);
+  const chain = mipChain(atlas.data, size, 'albedo');
+  const dir = join(root, dirname(file));
+  mkdirSync(dir, { recursive: true });
+  for (const out of sizesFor(
+    size,
+    TIERS.map((t) => GRAPHICS.tiers[t].texture),
+  )) {
+    const levels = levelsFrom(chain, size, out).map((level) => [level]);
+    const bytes = await encodeKtx2({ size: out, levels, srgb: true, mode: 'etc1s' });
+    writeFileSync(join(root, textureFile(file, out)), bytes);
+    console.log(`${textureFile(file, out)} · ${(bytes.length / 1024).toFixed(0)} kB`);
+  }
+  if (process.env.BB_ATLAS_PNG) writePng(process.env.BB_ATLAS_PNG, atlas);
+}
+
+if (!only || only === 'all' || only === 'flowers') await writeFlowers();

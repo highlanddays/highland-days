@@ -15,9 +15,11 @@ import {
   type Object3D,
   type Texture,
 } from 'three';
-import { POT } from '../../config/world';
+import { FLOWERS, POT } from '../../config/world';
+import { flowerAtlasTexture } from '../../render/foliage';
 import { filterTexture } from '../../render/look';
 import { color } from './kit';
+import { flowerCell, nearestFlowerCell } from './logic';
 
 const textures = new Map<string, Texture>();
 const materials = new Map<string, MeshLambertMaterial>();
@@ -100,8 +102,18 @@ function clayTexture(): Texture {
 }
 
 export function flowerMaterial(hex: string): MeshLambertMaterial {
-  const cached = materials.get(hex);
+  const atlas = flowerAtlasTexture();
+  const key = atlas ? 'photo' : hex;
+  const cached = materials.get(key);
   if (cached) return cached;
+  if (atlas) {
+    const photo = new MeshLambertMaterial({ map: atlas, alphaTest: FLOWERS.alphaTest, side: DoubleSide });
+    photo.name = 'flower:photo';
+    materials.set(key, photo);
+    return photo;
+  }
+  const cachedHex = materials.get(hex);
+  if (cachedHex) return cachedHex;
   const created = new MeshLambertMaterial({ map: flowerTexture(hex), alphaTest: 0.5, side: DoubleSide });
   created.name = `flower:${hex}`;
   materials.set(hex, created);
@@ -110,7 +122,14 @@ export function flowerMaterial(hex: string): MeshLambertMaterial {
 
 export function flowerHead(hex: string, size: number, stem: number, tilt: number, turn: number, stalk = true): Group {
   const g = new Group();
-  const head = new Mesh(new PlaneGeometry(size, size), flowerMaterial(hex));
+  const plane = new PlaneGeometry(size, size);
+  if (flowerAtlasTexture()) {
+    const [u0, v0] = flowerCell(nearestFlowerCell(hex));
+    const uv = plane.getAttribute('uv');
+    const cell = 1 / FLOWERS.atlas.grid;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * cell, v0 + uv.getY(i) * cell);
+  }
+  const head = new Mesh(plane, flowerMaterial(hex));
   head.rotation.set(-Math.PI / 2 + tilt, 0, turn);
   head.position.y = stem;
   g.add(head);

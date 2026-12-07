@@ -13,6 +13,8 @@ test('hiasan darat sandbox: bunga 3D beraneka warna di zona bunga, batu di kaki 
   expect(auto.length).toBeGreaterThan(80);
   expect(new Set(auto.map((f) => f.color)).size).toBeGreaterThanOrEqual(4);
   expect(d?.flowerMaterial).toBe('flower');
+  expect(d?.flowerMap).toMatch(/^textures\/flowers\/atlas-\d+\.ktx2$/);
+  expect(d?.flowerCells).toBeGreaterThan(0);
   expect(d?.flowerShadow).toBe(false);
   expect(d?.blocks).toBeLessThanOrEqual(6);
   expect(auto.every((f) => !(f.x >= 22.7 && f.x <= 32.3 && f.z >= 4.7 && f.z <= 11.3))).toBe(true);

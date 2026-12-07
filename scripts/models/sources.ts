@@ -13,6 +13,36 @@ export const AMBIENTCG: Record<string, string> = {
   Bark014: '57b041e2b2494d7a044405317716db21accc9c876e0dfbc1480a6f0554a564ed',
 };
 
+export const POLYHAVEN_TEXTURES: Record<string, { url: string; sha256: string }> = {
+  periwinkle_plant_diff: {
+    url: 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/periwinkle_plant/periwinkle_plant_diff_1k.jpg',
+    sha256: '32d61084e6c07fa3ca8e03b35b347a12717f971efc90e8fe1185931ee2298c56',
+  },
+  flower_gazania_diff: {
+    url: 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/flower_gazania/flower_gazania_diff_1k.jpg',
+    sha256: '9d3022ebe7bfe0493a3e46aad87ea4746ea51df8c8b3e19294f1bb718a3147bb',
+  },
+  dandelion_01_diff: {
+    url: 'https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/dandelion_01/dandelion_01_diff_1k.jpg',
+    sha256: '17e49d535dfce890e539038a80eaa77d90dab5f1781350266dd8f736ee7370d6',
+  },
+};
+
+export async function polyHavenTexture(id: string): Promise<Rgba> {
+  const entry = POLYHAVEN_TEXTURES[id];
+  if (!entry) throw new Error(`${id} belum terdaftar di POLYHAVEN_TEXTURES`);
+  const dir = join(import.meta.dirname, '..', '..', '.cache', 'polyhaven');
+  const file = join(dir, `${id}.jpg`);
+  if (!existsSync(file)) {
+    const bytes = await download(entry.url);
+    const actual = createHash('sha256').update(bytes).digest('hex');
+    if (actual !== entry.sha256) throw new Error(`Checksum ${id} tidak cocok (${actual.slice(0, 12)}…)`);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(file, bytes);
+  }
+  return readImage(file);
+}
+
 export const ambientCgUrl = (id: string): string => `https://ambientcg.com/get?file=${id}_1K-PNG.zip`;
 
 const cacheDir = join(import.meta.dirname, '..', '..', '.cache', 'ambientcg');

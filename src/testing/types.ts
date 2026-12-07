@@ -79,6 +79,8 @@ export interface TestApi {
     blocks: number;
     drawn: number;
     flowerMaterial: string | null;
+    flowerMap: string | null;
+    flowerCells: number;
     flowerShadow: boolean;
     rocks: { x: number; y: number; z: number; size: number; foot: boolean; manual: boolean }[];
     rockMaterial: string | null;

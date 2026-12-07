@@ -1,4 +1,4 @@
-import { InstancedMesh, LOD, Mesh, RGBAFormat, Vector3, type BufferGeometry, type Material } from 'three';
+import { InstancedMesh, LOD, Mesh, RGBAFormat, Vector3, type BufferGeometry, type Material, type MeshStandardMaterial } from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -114,6 +114,8 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         blocks: blocks.length,
         drawn: blocks.reduce((n, b) => n + b.count, 0),
         flowerMaterial: (blocks[0]?.material as Material | undefined)?.name ?? null,
+        flowerMap: (blocks[0]?.material as MeshStandardMaterial | undefined)?.map?.name ?? null,
+        flowerCells: blocks[0]?.geometry.getAttribute('aCell').count ?? 0,
         flowerShadow: blocks.some((b) => b.castShadow),
         rocks: rockItems.map(({ x, y, z, size, foot, manual }) => ({ x, y, z, size, foot, manual })),
         rockMaterial: rocks instanceof InstancedMesh ? (rocks.material as Material).name : null,

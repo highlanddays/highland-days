@@ -15,6 +15,7 @@ import { preloadAssets } from '../world/props/assets';
 import { assetsFor } from '../world/props/logic';
 import { farmhouse, strawberryPlot } from '../world/props/models';
 import { loadSurfaces } from '../render/surfaces';
+import { loadFlowerAtlas } from '../render/foliage';
 import { fence } from '../world/props/fences';
 import { tree } from '../world/props/nature';
 import { SCENE } from './keys';
@@ -120,9 +121,11 @@ export class TitleScene implements GameScene {
     worldCurve.setFlat(false, true);
     this.update(0, 0);
     const visit = ++this.visits;
-    this.decorated ??= Promise.all([preloadAssets(assetsFor(['tree', 'fence'])), this.addCast(), loadSurfaces()]).then(() => {
-      this.decorate();
-    });
+    this.decorated ??= Promise.all([preloadAssets(assetsFor(['tree', 'fence'])), this.addCast(), loadSurfaces(), loadFlowerAtlas()]).then(
+      () => {
+        this.decorate();
+      },
+    );
     await this.decorated;
     if (visit !== this.visits) return;
     this.engine = engine;
