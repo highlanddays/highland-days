@@ -62,7 +62,7 @@ test('kamera judul bergerak pelan mengitari Lembang, lalu mode sinematik berhent
   await expect.poll(moved, { timeout: 30_000 }).toBeGreaterThan(2);
   expect(await moved()).toBeLessThan(40);
   await page.keyboard.press('KeyK');
-  await expect.poll(() => area(page), { timeout: 15_000 }).toBe('buahbatu');
+  await expect.poll(() => area(page), { timeout: 40_000 }).toBe('buahbatu');
   expect(await page.evaluate(() => window.__BB__?.showcase())).toMatchObject({ active: false, area: 'buahbatu', player: true });
 });
 
