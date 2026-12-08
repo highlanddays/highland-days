@@ -48,6 +48,7 @@ export const WORLD_VECTOR = {
   rail: 0.12,
   fall: { near: 1.5 },
   river: { width: 2.4, depth: 0.5, shore: 0.6, bank: 0.7, sample: 0.25, fade: 2, flowScale: 64 },
+  coast: { beach: 5, shelf: 16, depth: 2.6 },
   soft: 0.75,
   flowers: { size: 2.4, soft: 0.08, seed: 41 },
 } as const;
@@ -595,6 +596,7 @@ export const POT = {
 } as const;
 export const AREA_IDS = [
   'sandbox',
+  'bandung',
   'lembang',
   'dago',
   'buahbatu',

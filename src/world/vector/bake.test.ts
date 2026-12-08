@@ -422,3 +422,38 @@ describe('curug otomatis di sungai yang turun lewat tebing (P1B-05c2)', () => {
     expect(issues.join()).toContain('lewat lereng');
   });
 });
+
+describe('pantai & laut sebagai batas pulau (P1B-09a)', () => {
+  const land = { kind: 'coast' as const, points: rect(6, 4, 18, 12) };
+  const sea = parsed({ shapes: [land] });
+
+  it('di luar garis pantai jadi laut yang makin dalam, di dalamnya darat berpasir di tepi', () => {
+    const grid = logicGrid(sea);
+    const at = (x: number, z: number) => grid.terrain[z * sea.width + x];
+    expect(at(1, 1)).toBe('water');
+    expect(at(28, 18)).toBe('water');
+    expect(at(15, 10)).not.toBe('water');
+    expect(at(7, 10)).toBe('sand');
+    expect(baseHeight(sea, 0.5, 0.5)).toBeLessThan(baseHeight(sea, 5.5, 10));
+    expect(baseHeight(sea, 5.5, 10)).toBeLessThan(0);
+    expect(baseHeight(sea, 15, 10)).toBeCloseTo(0, 5);
+  });
+
+  it('laut dangkal melandai sepanjang shelf sebelum sedalam depth', () => {
+    const deep = parsed({ shapes: [{ ...land, shelf: 2, depth: 3 }] });
+    expect(baseHeight(deep, 1, 10)).toBeCloseTo(-3, 5);
+    expect(baseHeight(sea, 1, 10)).toBeGreaterThan(-WORLD_VECTOR.coast.depth);
+  });
+
+  it('sungai boleh bermuara ke laut', () => {
+    const toSea = {
+      kind: 'river' as const,
+      points: [
+        [14, 8],
+        [14, 18],
+      ] as [number, number][],
+    };
+    expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 12) }, toSea] }))).toEqual([]);
+    expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 17) }, toSea] })).join()).toContain('buntu');
+  });
+});

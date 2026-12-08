@@ -2,7 +2,8 @@ import { WORLD_VECTOR } from '../../config/world';
 import type { Heightfield } from '../map/height';
 import type { AreaData, MapObject } from '../map/logic';
 import { fromBase64 } from './codec';
-import { bakedAreaSchema } from './schema';
+import { bakedAreaSchema, streamChunkSchema, streamIndexSchema } from './schema';
+import { chunkFile, joinBaked } from './stream';
 
 export interface LoadedArea {
   area: AreaData;
@@ -66,4 +67,12 @@ export function readBaked(input: unknown): { area: AreaData | null; issues: stri
     area: loaded ? { ...loaded.area, field: loaded.field, splat: loaded.splat, ledges: loaded.ledges, flow: loaded.flow } : null,
     issues,
   };
+}
+
+export async function fetchBaked(input: unknown, chunk: (file: string) => Promise<unknown>): Promise<unknown> {
+  const index = streamIndexSchema.safeParse(input);
+  if (!index.success) return input;
+  const { id, chunks } = index.data;
+  const parts = await Promise.all(chunks.map(async (c) => streamChunkSchema.parse(await chunk(chunkFile(id, c.cx, c.cz)))));
+  return joinBaked(index.data, parts);
 }

@@ -1,0 +1,118 @@
+import { fromBase64, toBase64 } from './codec';
+import type { BakedArea, StreamChunk, StreamIndex } from './schema';
+
+export const GRID_KEYS = ['terrain', 'levels', 'farmable', 'ledges', 'flow'] as const;
+export type GridKey = (typeof GRID_KEYS)[number];
+type Grid = Record<GridKey, string>;
+type Bytes = Record<GridKey, Uint8Array>;
+
+interface Plane {
+  w: number;
+  h: number;
+  size: number;
+  bytes: number;
+}
+
+interface Span {
+  x0: number;
+  y0: number;
+  w: number;
+  h: number;
+}
+
+type Dims = Pick<BakedArea, 'width' | 'height' | 'cell' | 'chunk'>;
+
+export function planes(b: Dims): Record<GridKey, Plane> {
+  const tile = { w: b.width, h: b.height, size: 1, bytes: 1 };
+  return {
+    terrain: tile,
+    levels: tile,
+    farmable: tile,
+    flow: { ...tile, bytes: 2 },
+    ledges: { w: Math.round(b.width / b.cell), h: Math.round(b.height / b.cell), size: b.cell, bytes: 1 },
+  };
+}
+
+export function spanOf(plane: Plane, chunk: number, cx: number, cz: number): Span {
+  const per = Math.round(chunk / plane.size);
+  const x0 = cx * per;
+  const y0 = cz * per;
+  return { x0, y0, w: Math.max(0, Math.min(per, plane.w - x0)), h: Math.max(0, Math.min(per, plane.h - y0)) };
+}
+
+function cut(src: Uint8Array, p: Plane, s: Span): Uint8Array {
+  const row = s.w * p.bytes;
+  const out = new Uint8Array(row * s.h);
+  for (let j = 0; j < s.h; j++) {
+    const from = ((s.y0 + j) * p.w + s.x0) * p.bytes;
+    out.set(src.subarray(from, from + row), j * row);
+  }
+  return out;
+}
+
+export function paste(dst: Uint8Array, p: Plane, s: Span, part: Uint8Array): void {
+  const row = s.w * p.bytes;
+  for (let j = 0; j < s.h; j++) dst.set(part.subarray(j * row, (j + 1) * row), ((s.y0 + j) * p.w + s.x0) * p.bytes);
+}
+
+const mapGrid = <A, B>(g: Record<GridKey, A>, f: (v: A, k: GridKey) => B): Record<GridKey, B> => ({
+  terrain: f(g.terrain, 'terrain'),
+  levels: f(g.levels, 'levels'),
+  farmable: f(g.farmable, 'farmable'),
+  ledges: f(g.ledges, 'ledges'),
+  flow: f(g.flow, 'flow'),
+});
+
+export const chunkFile = (id: string, cx: number, cz: number): string => `${id}/${String(cx)}-${String(cz)}.json`;
+
+export function splitBaked(b: BakedArea): { index: StreamIndex; chunks: StreamChunk[] } {
+  const p = planes(b);
+  const full: Bytes = mapGrid(b.grid, (v) => fromBase64(v));
+  const chunks = b.chunks.map((c): StreamChunk => ({
+    ...c,
+    grid: mapGrid(full, (v, k) => toBase64(cut(v, p[k], spanOf(p[k], b.chunk, c.cx, c.cz)))),
+  }));
+  const index: StreamIndex = {
+    version: 2,
+    id: b.id,
+    width: b.width,
+    height: b.height,
+    cell: b.cell,
+    chunk: b.chunk,
+    layers: b.layers,
+    settings: b.settings,
+    chunks: b.chunks.map(({ cx, cz }) => ({ cx, cz })),
+    collisions: b.collisions,
+    objects: b.objects,
+  };
+  return { index, chunks };
+}
+
+export function emptyGrid(index: Dims, fill: Partial<Record<GridKey, number>> = {}): Bytes {
+  const p = planes(index);
+  return mapGrid(p, (q, k) => new Uint8Array(q.w * q.h * q.bytes).fill(fill[k] ?? 0));
+}
+
+export function pasteChunk(grid: Bytes, index: Dims, c: StreamChunk): void {
+  const p = planes(index);
+  for (const k of GRID_KEYS) paste(grid[k], p[k], spanOf(p[k], index.chunk, c.cx, c.cz), fromBase64(c.grid[k]));
+}
+
+export function joinBaked(index: StreamIndex, chunks: readonly StreamChunk[], fill: Partial<Record<GridKey, number>> = {}): BakedArea {
+  const grid = emptyGrid(index, fill);
+  for (const c of chunks) pasteChunk(grid, index, c);
+  return {
+    version: 1,
+    id: index.id,
+    width: index.width,
+    height: index.height,
+    cell: index.cell,
+    chunk: index.chunk,
+    layers: index.layers,
+    settings: index.settings,
+    grid: mapGrid(grid, (v): string => toBase64(v)) satisfies Grid,
+    chunks: chunks.map((c) => ({ cx: c.cx, cz: c.cz, cols: c.cols, rows: c.rows, heights: c.heights, splat: c.splat })),
+    collisions: index.collisions,
+    objects: index.objects,
+  };
+}

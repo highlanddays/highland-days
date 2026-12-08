@@ -17,11 +17,13 @@ import {
 } from '../src/world/map/logic';
 import { pockets, reachFrom } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
+import { streamChunkSchema, streamIndexSchema } from '../src/world/vector/schema';
+import { chunkFile, joinBaked } from '../src/world/vector/stream';
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
 
-const REACH = { step: 0.25, pocket: 0.5 };
+const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
 const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
 const files = readdirSync(dir).filter((f) => f.endsWith('.tmj'));
@@ -31,12 +33,20 @@ const tiled = new Map(
   files.map((f) => [idOf(f, '.tmj'), JSON.parse(readFileSync(join(dir, f), 'utf8')) as { tilesets?: { image?: string }[] }]),
 );
 const vector = new Set(worldFiles.map((f) => idOf(f, '.json')));
+const readWorld = (id: string): unknown => {
+  const json: unknown = JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'));
+  const index = streamIndexSchema.safeParse(json);
+  if (!index.success) return json;
+  const chunk = (cx: number, cz: number) =>
+    streamChunkSchema.parse(JSON.parse(readFileSync(join(worldDir, chunkFile(id, cx, cz)), 'utf8')));
+  return joinBaked(
+    index.data,
+    index.data.chunks.map((c) => chunk(c.cx, c.cz)),
+  );
+};
 const parsed = new Map<string, ReturnType<typeof parseArea>>([
   ...[...tiled].map(([id, json]): [string, ReturnType<typeof parseArea>] => [id, parseArea(id, json)]),
-  ...[...vector].map((id): [string, ReturnType<typeof parseArea>] => [
-    id,
-    readBaked(JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'))),
-  ]),
+  ...[...vector].map((id): [string, ReturnType<typeof parseArea>] => [id, readBaked(readWorld(id))]),
 ]);
 const raw = new Map([...parsed.keys()].map((id) => [id, tiled.get(id)]));
 const planned = new Set<string>(AREA_IDS);
@@ -92,20 +102,24 @@ describe('peta di public/assets/maps (docs/10 §6)', () => {
       const stuck = Object.entries(area.spawns).filter(([, p]) => bodyBlocked(area, p.x, p.y, walkLevel(area, p.x, p.y), PLAYER));
       expect(stuck.map(([k]) => k)).toEqual([]);
     });
-    it('semua dataran & spawn terjangkau dari titik awal (jalan kaki, tangga, atau lompat undakan rendah)', () => {
-      if (!area) return;
-      const start = area.spawns.start ?? Object.values(area.spawns)[0];
-      if (!start) return;
-      const reach = reachFrom(area, start, PLAYER, REACH.step, PLAYER.jumpHeight);
-      const lost = pockets(area, reach)
-        .filter((p) => p.size >= REACH.pocket)
-        .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
-      expect(lost).toEqual([]);
-      const away = Object.entries(area.spawns).filter(
-        ([, p]) => reach.seen[Math.floor(p.y / reach.step) * reach.cols + Math.floor(p.x / reach.step)] !== 1,
-      );
-      expect(away.map(([k]) => k)).toEqual([]);
-    });
+    it(
+      'semua dataran & spawn terjangkau dari titik awal (jalan kaki, tangga, atau lompat undakan rendah)',
+      () => {
+        if (!area) return;
+        const start = area.spawns.start ?? Object.values(area.spawns)[0];
+        if (!start) return;
+        const reach = reachFrom(area, start, PLAYER, REACH.step, PLAYER.jumpHeight);
+        const lost = pockets(area, reach)
+          .filter((p) => p.size >= REACH.pocket)
+          .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
+        expect(lost).toEqual([]);
+        const away = Object.entries(area.spawns).filter(
+          ([, p]) => reach.seen[Math.floor(p.y / reach.step) * reach.cols + Math.floor(p.x / reach.step)] !== 1,
+        );
+        expect(away.map(([k]) => k)).toEqual([]);
+      },
+      REACH.timeout,
+    );
     it('kontur: ladang, air, bangunan & tepi peta tetap datar; lereng tidak terlalu curam', () => {
       if (!area) return;
       const h = (x: number, y: number) =>

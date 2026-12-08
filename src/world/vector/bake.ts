@@ -76,7 +76,14 @@ export function watersOf(area: VectorArea): WaterBody[] {
     };
     return { river: true, shore: r.shore ?? 'sand', shoreWidth, hit };
   });
-  const out = [...ponds, ...rivers];
+  const { coast: C } = WORLD_VECTOR;
+  const seas = only(area, 'coast').map((c): WaterBody => ({
+    river: false,
+    shore: 'sand',
+    shoreWidth: c.beach ?? C.beach,
+    hit: (x, z) => ({ inside: -signedDistance(c.points, x, z), slope: c.shelf ?? C.shelf, depth: c.depth ?? C.depth, dx: 0, dz: 0 }),
+  }));
+  const out = [...ponds, ...rivers, ...seas];
   waterCache.set(area, out);
   return out;
 }
@@ -238,10 +245,11 @@ export function riverIssues(area: VectorArea): string[] {
     const edge = m.x - m.half <= 0 || m.z - m.half <= 0 || m.x + m.half >= area.width || m.z + m.half >= area.height;
     const pond = only(area, 'pond').some((p) => insidePolygon(p.points, m.x, m.z));
     const other = rivers.some((o, j) => j !== k && (riverHit(riverPath(o), m.x, m.z, 0)?.inside ?? -1) > 0);
-    return edge || pond || other
+    const sea = only(area, 'coast').some((c) => !insidePolygon(c.points, m.x, m.z));
+    return edge || pond || other || sea
       ? []
       : [
-          `sungai #${String(k + 1)} buntu di (${m.x.toFixed(1)}, ${m.z.toFixed(1)}): hilirnya harus sampai tepi peta, kolam/danau, atau sungai lain`,
+          `sungai #${String(k + 1)} buntu di (${m.x.toFixed(1)}, ${m.z.toFixed(1)}): hilirnya harus sampai tepi peta, kolam/danau, laut, atau sungai lain`,
         ];
   });
 }

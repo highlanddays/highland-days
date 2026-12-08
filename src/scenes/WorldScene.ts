@@ -1,4 +1,4 @@
-import { readBaked } from '../world/vector/load';
+import { fetchBaked, readBaked } from '../world/vector/load';
 import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
 import { DEBUG, DEFAULT_AREA, INTERACTION, SWIM, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
@@ -88,6 +88,11 @@ const SILENT: SoundCues = { step: () => undefined, water: () => undefined, silen
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
 const mapUrl = (id: string, vector: boolean) => new URL(assetUrl(vector ? `world/${id}.json` : `maps/${id}.tmj`), location.href);
+const worldJson = async (file: string): Promise<unknown> => {
+  const r = await fetch(new URL(assetUrl(`world/${file}`), location.href));
+  if (!r.ok) throw new Error(`chunk ${file} tidak ditemukan (${String(r.status)})`);
+  return r.json();
+};
 
 export class WorldScene implements GameScene {
   readonly key = SCENE.world;
@@ -400,7 +405,7 @@ export class WorldScene implements GameScene {
     const vector = (await this.catalog()).vector.has(id);
     const response = await fetch(mapUrl(id, vector));
     if (!response.ok) throw new Error(`peta ${id} tidak ditemukan (${String(response.status)})`);
-    const { area, issues } = vector ? readBaked(await response.json()) : parseArea(id, await response.json());
+    const { area, issues } = vector ? readBaked(await fetchBaked(await response.json(), worldJson)) : parseArea(id, await response.json());
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
     await Promise.all([groundTextures(), loadSurfaces(), loadFlowerAtlas(), preloadArea(area)]);
     return area;

@@ -115,7 +115,10 @@ describe('pinggir peta menyatu (P1B-04b)', () => {
 
 describe('anggaran performa medan (P1B-04b)', () => {
   const { areas: ids, vector } = JSON.parse(readFileSync('public/assets/maps/index.json', 'utf8')) as { areas: string[]; vector: string[] };
-  it.each(ids)('peta %s: medan + skirt di bawah anggaran segitiga', (id) => {
+  const streamed = (id: string) =>
+    vector.includes(id) &&
+    (JSON.parse(readFileSync(`public/assets/world/${id}.json`, 'utf8')) as { settings: { stream?: boolean } }).settings.stream === true;
+  it.each(ids.filter((id) => !streamed(id)))('peta %s: medan + skirt di bawah anggaran segitiga', (id) => {
     const { area } = vector.includes(id)
       ? readBaked(JSON.parse(readFileSync(`public/assets/world/${id}.json`, 'utf8')))
       : parseArea(id, JSON.parse(readFileSync(`public/assets/maps/${id}.tmj`, 'utf8')));

@@ -47,12 +47,19 @@ const river = z.object({
   shore: material.optional(),
   shoreWidth: z.number().positive().optional(),
 });
+const coast = z.object({
+  kind: z.literal('coast'),
+  points: polygon,
+  beach: z.number().positive().optional(),
+  shelf: z.number().positive().optional(),
+  depth: z.number().positive().optional(),
+});
 const path = z.object({ kind: z.literal('path'), points: line, width: z.number().positive(), material });
 const patch = z.object({ kind: z.literal('patch'), points: polygon, material });
 const field = z.object({ kind: z.literal('field'), ...rect.shape });
 const flowers = z.object({ kind: z.literal('flowers'), points: polygon.optional(), density: z.number().min(0).max(1) });
 
-export const shapeSchema = z.discriminatedUnion('kind', [plateau, hill, pond, river, path, patch, field, flowers]);
+export const shapeSchema = z.discriminatedUnion('kind', [plateau, hill, pond, river, coast, path, patch, field, flowers]);
 
 const objectKind = z.enum(Object.keys(OBJECT_RULES) as [keyof typeof OBJECT_RULES, ...(keyof typeof OBJECT_RULES)[]]);
 
@@ -108,3 +115,15 @@ export const bakedAreaSchema = z.object({
 });
 
 export type BakedArea = z.infer<typeof bakedAreaSchema>;
+
+const gridSchema = bakedAreaSchema.shape.grid;
+
+export const streamIndexSchema = bakedAreaSchema.omit({ version: true, grid: true, chunks: true }).extend({
+  version: z.literal(2),
+  chunks: z.array(z.object({ cx: z.number().int().nonnegative(), cz: z.number().int().nonnegative() })).min(1),
+});
+
+export const streamChunkSchema = chunkSchema.extend({ grid: gridSchema });
+
+export type StreamIndex = z.infer<typeof streamIndexSchema>;
+export type StreamChunk = z.infer<typeof streamChunkSchema>;

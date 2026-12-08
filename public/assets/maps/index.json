@@ -1,5 +1,6 @@
 {
  "areas": [
+  "bandung",
   "buahbatu",
   "kos_a",
   "lembang",
@@ -7,6 +8,7 @@
   "sandbox"
  ],
  "vector": [
+  "bandung",
   "sandbox"
  ]
 }
