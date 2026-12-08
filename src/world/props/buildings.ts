@@ -19,7 +19,8 @@ import { box, color, metal, signPanel, textured, texturedBox } from './kit';
 import { TEX, awning, repeated, signTexture } from './textures';
 
 export const WALLS = ['planks', 'plaster', 'brick', 'bamboo'] as const;
-export const ROOFS = ['gable', 'hip', 'flat'] as const;
+export const ROOFS = ['gable', 'hip', 'flat', 'julang'] as const;
+export const JULANG = { pitch: 0.58, wing: 1.05, flare: 0.42, scissors: 0.95, tilt: 0.55 } as const;
 
 export interface BuildingSpec {
   w: number;
@@ -129,7 +130,7 @@ export function glass(): MeshStandardMaterial {
   return glassShared;
 }
 
-const darker = (hex: string, k: number) => `#${new Color(hex).multiplyScalar(k).getHexString()}`;
+export const darker = (hex: string, k: number) => `#${new Color(hex).multiplyScalar(k).getHexString()}`;
 
 export function windowUnit(spec: Pick<BuildingSpec, 'trim' | 'bars' | 'shutters'>): Group {
   const g = new Group();
@@ -226,7 +227,8 @@ function roof(spec: BuildingSpec, top: number): Group {
     g.add(tank, box(1.1, 0.25, 1.1, color('#8a8f94'), spec.w / 2 - 1, top + 0.32, -spec.d / 2 + 1));
     return g;
   }
-  const rise = Math.min(2.2, spec.d * 0.42);
+  const julang = spec.roof === 'julang';
+  const rise = julang ? Math.min(3, spec.d * JULANG.pitch) : Math.min(2.2, spec.d * 0.42);
   if (spec.roof === 'hip') {
     const mesh = new Mesh(hipGeometry(W, D, rise), textured(tex, 0.6, 0.6, tint, DoubleSide));
     mesh.position.y = top - 0.05;
@@ -259,7 +261,36 @@ function roof(spec: BuildingSpec, top: number): Group {
         darker(spec.roofColor, 0.9),
       ),
     );
-  eaves(g, spec, W, D, top - 0.04, false);
+  if (julang) {
+    const flare = angle * JULANG.flare;
+    const { wing } = JULANG;
+    for (const sign of [1, -1]) {
+      const slab = texturedBox(
+        W,
+        0.12,
+        wing,
+        tex,
+        0.6,
+        0,
+        top - (wing / 2) * Math.sin(flare),
+        sign * (half + (wing / 2) * Math.cos(flare) - 0.05),
+        tint,
+      );
+      slab.rotation.x = sign * flare;
+      slab.name = 'julang-wing';
+      g.add(slab);
+    }
+    const reach = wing * Math.cos(flare);
+    eaves(g, spec, W, D + reach * 2 - 0.1, top - wing * Math.sin(flare) - 0.04, false);
+    const wood = color(spec.doorColor);
+    for (const x of [-W / 2 - 0.04, W / 2 + 0.04])
+      for (const lean of [-1, 1]) {
+        const blade = box(0.07, JULANG.scissors, 0.09, wood, x, top + rise + JULANG.scissors * 0.22, lean * 0.12);
+        blade.rotation.x = lean * JULANG.tilt;
+        blade.name = 'capit-gunting';
+        g.add(blade);
+      }
+  } else eaves(g, spec, W, D, top - 0.04, false);
   const endMat = textured(
     WALL_TEX[spec.wall](),
     spec.d * 0.8,

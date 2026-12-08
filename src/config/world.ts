@@ -255,6 +255,27 @@ export const DOOR_STEP = {
   farmhouse: { w: 1.8, d: 0.9, h: 0.2, gap: 0.11, depth: 4.6 },
 } as const;
 export const STAIRS = { footing: 0.4, perMeter: 4, nosing: 0.04, slab: 0.07, jitter: 0.012, density: 1.6 } as const;
+export const POS_RONDA = {
+  w: 2.6,
+  d: 2.2,
+  floor: 0.55,
+  post: 2.15,
+  plinth: 0.18,
+  rails: [0.3, 0.6],
+  roof: { over: 0.35, rise: 0.85, color: '#b5583d' },
+} as const;
+
+export const WARUNG = {
+  w: 3,
+  d: 2.2,
+  h: 2.2,
+  base: 0.15,
+  counter: 0.95,
+  roof: { over: 0.8, rise: 0.45 },
+  sachets: ['#e04a3a', '#f2c94c', '#3f8fd0', '#e07a2e', '#4caf50', '#d64a8a', '#f2c94c', '#3f6ec4'],
+  sign: { height: 0.4, background: '#2f6e4a', ink: '#fff7e6' },
+} as const;
+
 export const STREET_LAMP = {
   height: 4.8,
   base: 0.1,
@@ -368,6 +389,8 @@ export const PROP_MODELS = [
   'power_pole',
   'power_line',
   'food_cart',
+  'pos_ronda',
+  'warung',
   'sign',
   'room',
   'partition',

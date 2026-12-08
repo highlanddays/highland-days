@@ -29,3 +29,15 @@ test('prop jalan, pagar & tangga cukup ringan tanpa LOD (segitiga per prop)', as
   expect(await tris('fence', { length: 12, style: 'wall' })).toBeLessThan(800);
   expect(await tris('stairs', { w: 2, d: 3, dir: 'n', rise: 1.5 })).toBeLessThan(800);
 });
+
+test('model khas Bandung: warung bilik & rumah julang ngapak di Lembang, pos ronda di Buahbatu (P1B-07a5d)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  expect(await count(page, 'warung')).toBe(1);
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  expect(await count(page, 'pos_ronda')).toBe(1);
+  const tris = (model: 'warung' | 'pos_ronda' | 'building', props: Record<string, string | number> = {}) =>
+    page.evaluate(([m, p]) => window.__BB__?.propTriangles(m, p) ?? Infinity, [model, props] as const);
+  expect(await tris('warung', { label: 'sign.warung' })).toBeLessThan(600);
+  expect(await tris('pos_ronda')).toBeLessThan(700);
+  expect(await tris('building', { w: 6, d: 5, roof: 'julang' })).toBeLessThan(1600);
+});

@@ -3,6 +3,7 @@ import { PROP_MODELS, type PropModel } from '../../config/world';
 import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
+import { posRonda, warung } from './bandung';
 import { farmhouse, stairs, strawberryPlot } from './models';
 import { RAMP_DIRS } from '../map/logic';
 import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
@@ -64,6 +65,8 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   power_pole: () => powerPole(),
   power_line: (p) => powerLine(num(p.length, 6)),
   food_cart: (p) => foodCart(str(p.color, '#d9534a'), text(p.label)),
+  pos_ronda: () => posRonda(),
+  warung: (p) => warung(text(p.label)),
   sign: (p) => signBoard(text(p.text), str(p.color, '#2f5d50')),
   room: (p) =>
     room(num(p.w, 6), num(p.d, 5), str(p.wallColor, '#f1e3c4'), str(p.trim, '#8a5a36'), { x: num(p.doorX, 0), w: num(p.doorW, 1.2) }),

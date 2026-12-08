@@ -72,7 +72,7 @@ m.building(
     5,
     {
       wall: 'planks',
-      roof: 'gable',
+      roof: 'julang',
       roofColor: '#7a3b2e',
       porch: true,
       shutters: '#4f8a5a',
@@ -130,6 +130,7 @@ m.solid('haystack', 41, 17, 1.4)
   .solid('pot', 7, 15.8, 0.5, { flower: '#f2c94c' })
   .solid('pot', 12, 15.8, 0.5, { flower: '#e04a5a' })
   .solid('bench', 39.5, 16.6, 1)
+  .item('warung', 29.6, 15.4, 3, 3, { label: 'sign.warung' })
   .solid('rock', 19, 33, 1, { scale: 1.3 })
   .solid('rock', 27, 31.5, 0.8)
   .solid('rock', 2, 33, 1, { scale: 1.1 });
@@ -176,7 +177,7 @@ for (const [model, x, y, s] of [
 for (const [x, y, f] of [
   [5, 16, '#f6f0ff'],
   [14.5, 16, ''],
-  [31, 16, '#e04a5a'],
+  [33.2, 15.6, '#e04a5a'],
   [42.5, 13, ''],
   [28, 21.5, '#f2c94c'],
   [1.5, 21, ''],
