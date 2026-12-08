@@ -1,4 +1,4 @@
-import { Color, DataTexture, MeshStandardMaterial, NoColorSpace, SRGBColorSpace, Vector2, Vector4, type Texture } from 'three';
+import { Color, DataTexture, MeshStandardMaterial, NoColorSpace, SRGBColorSpace, Vector2, Vector3, Vector4, type Texture } from 'three';
 import { WATER } from '../config/world';
 import { surfaceSet } from './surfaces';
 
@@ -44,6 +44,9 @@ uniform vec3 waterDeep;
 uniform vec4 waterTone;
 uniform vec4 waterShore;
 uniform vec4 waterSparkle;
+uniform vec2 waterFresnel;
+uniform vec3 waterReflect;
+uniform vec2 waterFoamCut;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
 varying float vDepth;
@@ -70,7 +73,7 @@ float wFoam = 0.0;
     vec2 f0 = vec2( dot( u0, side ) * stretch.x, dot( u0, dir ) * stretch.y );
     vec2 f1 = vec2( dot( u1, side ) * stretch.x, dot( u1, dir ) * stretch.y );
     float f = mix( texture2D( map, f0 ).r, texture2D( map, f1 ).r, k );
-    wFoam = f * waterLook.z * clamp( wSpeed / waterLook.w, 0.0, 1.0 );
+    wFoam = smoothstep( waterFoamCut.x, waterFoamCut.y, f ) * waterLook.z * clamp( wSpeed / waterLook.w, 0.0, 1.0 );
   } else {
     vec2 drift = vec2( 1.0, 0.6 ) * waterTime * waterDrift;
     vec3 a = texture2D( normalMap, wUv + drift ).xyz * 2.0 - 1.0;
@@ -100,7 +103,15 @@ const GLOW = `
   vec2 slope = wNormal.xy * 2.0 - 1.0;
   float crest = smoothstep( waterGlow.x, waterGlow.x + 0.35, length( slope ) );
   float facing = 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 );
+  float fresnel = waterFresnel.x + ( 1.0 - waterFresnel.x ) * pow( facing, 5.0 );
+  diffuseColor.a = mix( diffuseColor.a, 1.0, clamp( fresnel * waterFresnel.y, 0.0, 1.0 ) );
   totalEmissiveRadiance += waterSky * ( crest * waterGlow.y + facing * facing * waterFacing ) * ( 1.0 - wFoam );
+  vec3 wSky = waterSky;
+  #ifdef USE_ENVMAP
+  wSky = getIBLRadiance( normalize( vViewPosition ), normal, waterReflect.y );
+  #endif
+  float wMirror = mix( waterReflect.x, 1.0, fresnel ) * waterReflect.z;
+  totalEmissiveRadiance += wSky * wMirror * ( 1.0 - wFoam ) / max( diffuseColor.a, 0.05 );
   vec2 sCell = vWaterUv * waterSparkle.x;
   vec2 sId = floor( sCell );
   float sHash = fract( sin( dot( sId, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
@@ -146,6 +157,9 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterTone = { value: tone };
     shader.uniforms.waterShore = { value: shore };
     shader.uniforms.waterSparkle = { value: sparkle };
+    shader.uniforms.waterFresnel = { value: new Vector2(L.fresnel.base, L.fresnel.strength) };
+    shader.uniforms.waterFoamCut = { value: new Vector2(WATER.foam.cut[0], WATER.foam.cut[1]) };
+    shader.uniforms.waterReflect = { value: new Vector3(L.reflect.min, L.reflect.roughness, L.reflect.strength) };
     shader.vertexShader =
       VERTEX_HEAD +
       shader.vertexShader.replace(
