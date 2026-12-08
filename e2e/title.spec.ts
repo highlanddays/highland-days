@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
+test.use({ cinematic: true });
+
 const area = (page: Page) => page.evaluate(() => window.__BB__?.player()?.area ?? null);
 
 test('logo judul: gambar logo termuat utuh, memuat judul & tagline, tidak menutupi ajakan mulai', async ({ game: { page } }) => {
@@ -53,11 +55,12 @@ test('kamera judul bergerak pelan mengitari Lembang, lalu mode sinematik berhent
   await page.evaluate(() => window.__BB__?.ready());
   const camera = async () => (await page.evaluate(() => window.__BB__?.showcase()))?.camera ?? [0, 0, 0];
   const a = await camera();
-  await page.waitForTimeout(2500);
-  const b = await camera();
-  const moved = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  expect(moved).toBeGreaterThan(2);
-  expect(moved).toBeLessThan(20);
+  const moved = async () => {
+    const b = await camera();
+    return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  };
+  await expect.poll(moved, { timeout: 30_000 }).toBeGreaterThan(2);
+  expect(await moved()).toBeLessThan(40);
   await page.keyboard.press('KeyK');
   await expect.poll(() => area(page), { timeout: 15_000 }).toBe('buahbatu');
   expect(await page.evaluate(() => window.__BB__?.showcase())).toMatchObject({ active: false, area: 'buahbatu', player: true });

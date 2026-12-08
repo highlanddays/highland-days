@@ -12,11 +12,12 @@ export const watchConsole = (page: Page, problems: string[]): void => {
   });
 };
 
-export const test = base.extend<{ game: GamePage }>({
-  game: async ({ page }, use) => {
+export const test = base.extend<{ cinematic: boolean; game: GamePage }>({
+  cinematic: [false, { option: true }],
+  game: async ({ page, cinematic }, use) => {
     const problems: string[] = [];
     watchConsole(page, problems);
-    await page.goto('/');
+    await page.goto(cinematic ? '/' : '/?cinematic=0');
     await page.waitForFunction(() => window.__BB__ !== undefined);
     await page.evaluate(() => window.__BB__?.ready());
     await use({ page, problems });

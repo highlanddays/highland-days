@@ -12,6 +12,7 @@ import type { WorldScene } from './WorldScene';
 export class TitleScene implements GameScene {
   readonly key = SCENE.title;
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private readonly cinematic = new URLSearchParams(location.search).get('cinematic') !== '0';
   private readonly flight: FlightData;
   private readonly path: Track;
   private engine: Engine | null = null;
@@ -32,7 +33,7 @@ export class TitleScene implements GameScene {
   async enter(engine: Engine): Promise<void> {
     const visit = ++this.visits;
     try {
-      await this.world3d.showcase(this.flight.area, this.path, this.flight.fog);
+      if (this.cinematic) await this.world3d.showcase(this.flight.area, this.path, this.flight.fog);
     } catch (error) {
       logger.warn(error);
     }

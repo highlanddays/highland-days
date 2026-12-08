@@ -99,10 +99,14 @@ test('musik: lagu judul di layar judul, lalu berganti mengikuti jam di dunia', a
   await expect.poll(async () => (await music())?.playing, { timeout: 15_000 }).toBe(true);
 });
 
-test('snapshot tab Suara', async ({ game: { page } }) => {
-  await page.locator('.settings-button').click();
-  await page.locator('.settings-tab[data-tab="audio"]').click();
-  await expect(page.locator('.settings-volume')).toHaveCount(4);
-  await page.evaluate(() => window.__BB__?.freeze(true));
-  await expect(page).toHaveScreenshot('menu-suara.png', { mask: [page.locator('.version-badge')] });
+test.describe('di atas layar judul sinematik', () => {
+  test.use({ cinematic: true });
+
+  test('snapshot tab Suara', async ({ game: { page } }) => {
+    await page.locator('.settings-button').click();
+    await page.locator('.settings-tab[data-tab="audio"]').click();
+    await expect(page.locator('.settings-volume')).toHaveCount(4);
+    await page.evaluate(() => window.__BB__?.freeze(true));
+    await expect(page).toHaveScreenshot('menu-suara.png', { mask: [page.locator('.version-badge')] });
+  });
 });

@@ -1,5 +1,7 @@
 import { expect, test } from './fixtures';
 
+test.use({ cinematic: true });
+
 test('layar judul', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('title.png');

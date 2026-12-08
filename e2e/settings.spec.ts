@@ -70,11 +70,15 @@ test('lengkung (dipilih Halus) otomatis datar di dalam rumah, kembali melengkung
   expect((await graphics(page))?.bend).toBeGreaterThan(0);
 });
 
-test('snapshot menu pengaturan grafis', async ({ game: { page } }) => {
-  await page.locator('.settings-button').click();
-  await expect(page.locator('.settings-panel')).toBeVisible();
-  await page.evaluate(() => window.__BB__?.freeze(true));
-  await expect(page).toHaveScreenshot('menu-grafis.png', { mask: [page.locator('.version-badge')] });
+test.describe('di atas layar judul sinematik', () => {
+  test.use({ cinematic: true });
+
+  test('snapshot menu pengaturan grafis', async ({ game: { page } }) => {
+    await page.locator('.settings-button').click();
+    await expect(page.locator('.settings-panel')).toBeVisible();
+    await page.evaluate(() => window.__BB__?.freeze(true));
+    await expect(page).toHaveScreenshot('menu-grafis.png', { mask: [page.locator('.version-badge')] });
+  });
 });
 
 for (const curve of ['strong', 'off'] as const)

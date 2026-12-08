@@ -249,12 +249,12 @@ export class WorldScene implements GameScene {
   }
 
   fly(dt: number, time: number, distance: number): void {
+    worldCurve.attach(this.world.scene);
+    worldCurve.update(dt);
     const { flight, area } = this;
     if (!flight?.ready || !area) return;
     const shot = shotAt(flight.track, distance);
     const focus = streamFocus(shot, CINEMATIC.lead);
-    worldCurve.attach(this.world.scene);
-    worldCurve.update(dt);
     setWaterTime(time);
     setGrassTime(time);
     this.updateStream(focus, dt);
