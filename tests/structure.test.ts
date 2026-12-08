@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -13,7 +13,7 @@ const DIRECTORIES = words(`maps api supabase/migrations scripts tests e2e docs
   public/assets/maps public/assets/tilesets public/assets/sprites public/assets/characters public/assets/portraits
   public/assets/ui public/assets/fonts public/assets/licenses public/assets/audio/music public/assets/audio/sfx
   public/assets/audio/ambience public/assets/audio/blips src/content/npcs src/content/dialogs src/content/quests
-  src/content/cutscenes src/content/i18n src/content/personal.example src/ui/hud src/ui/phone src/ui/menus
+  src/content/cutscenes src/content/i18n src/ui/hud src/ui/phone src/ui/menus
   src/ui/dialog src/ui/components src/ui/styles`);
 const FILES = words(`src/main.ts src/config/game.ts src/config/balance.ts
   src/core/state/index.ts src/core/commands/index.ts src/core/events/index.ts src/core/rng.ts src/core/clock.ts
@@ -36,7 +36,8 @@ describe('struktur proyek (docs/02 §2)', () => {
   it('tidak ada folder sistem di luar daftar', () => {
     expect(readdirSync(join(root, 'src/systems')).sort()).toEqual(SYSTEMS.map(([name]) => name).sort());
   });
-  it('konten personal di-commit atas keputusan user (ADR-033), bukan di-gitignore', () => {
-    expect(readFileSync(join(root, '.gitignore'), 'utf8')).not.toMatch(/^src\/content\/personal\/$/m);
+  it('tanpa konten pribadi di repo (ADR-043)', () => {
+    expect(existsSync(join(root, 'src/content/personal'))).toBe(false);
+    expect(existsSync(join(root, 'src/content/personal.example'))).toBe(false);
   });
 });

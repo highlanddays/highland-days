@@ -17,7 +17,7 @@ const watchCards = (page: Page) =>
 const cards = (page: Page) => page.evaluate(() => (window as unknown as { __cards: string[] }).__cards);
 const trips = async (page: Page) => (await page.evaluate(() => window.__BB__?.travel()))?.trips ?? 0;
 
-test('pintu rumah Pemain B: masuk dengan E (fade), keluar lagi ke depan rumah', async ({ game: { page } }) => {
+test('pintu rumah pemain: masuk dengan E (fade), keluar lagi ke depan rumah', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'depan_rumah_pemain'));
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.enter');
   await expect
@@ -34,7 +34,7 @@ test('pintu rumah Pemain B: masuk dengan E (fade), keluar lagi ke depan rumah', 
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await player(page))?.area, { timeout: 10_000 }).toBe('buahbatu');
   await expect.poll(() => trips(page)).toBe(2);
-  expect(await cards(page)).toEqual(['Rumah Pemain B:3', 'Buahbatu:3']);
+  expect(await cards(page)).toEqual(['Rumahku:3', 'Buahbatu:3']);
 });
 
 test('layar transisi: nama tempat + animasi loading', async ({ game: { page } }) => {
@@ -43,7 +43,7 @@ test('layar transisi: nama tempat + animasi loading', async ({ game: { page } })
     window.__BB__?.freeze(true);
     window.__BB__?.travelCard('rumah_pemain');
   });
-  await expect(page.locator('.fade-overlay.on .travel-place')).toHaveText('Rumah Pemain B');
+  await expect(page.locator('.fade-overlay.on .travel-place')).toHaveText('Rumahku');
   await expect(page).toHaveScreenshot('transisi-rumah-pemain.png', { animations: 'disabled' });
   await page.evaluate(() => window.__BB__?.travelCard(null));
   await expect(page.locator('.travel-card')).toHaveCount(0);

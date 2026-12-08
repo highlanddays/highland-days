@@ -3,7 +3,7 @@ import { formatIssues, validateContent } from './validate';
 
 const PREFIX = './';
 
-const modules = import.meta.glob<unknown>(['./**/*.json', '!./personal/**', '!./personal.example/**'], {
+const modules = import.meta.glob<unknown>('./**/*.json', {
   eager: true,
   import: 'default',
 });

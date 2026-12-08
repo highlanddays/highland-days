@@ -40,7 +40,7 @@ test('prompt mengikuti objek di layar & label tombol dari pengaturan tombol', as
 
 test('snapshot prompt interaksi di samping kasur', async ({ game: { page } }) => {
   await page.evaluate(async () => {
-    await window.__BB__?.enterArea('rumah_pemain', 'kamar_pemain');
+    await window.__BB__?.enterArea('rumah_pemain', 'kamar');
     window.__BB__?.placePlayer(2.7, 2.4, 'w');
     window.__BB__?.freeze(true);
   });

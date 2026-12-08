@@ -36,7 +36,7 @@ test('HP: ketuk layar → masuk Buahbatu', async ({ game: { page } }, info) => {
   await expect.poll(() => area(page), { timeout: 15_000 }).toBe('buahbatu');
 });
 
-test('karakter A & Pemain B berdiri di layar judul', async ({ game: { page } }) => {
+test('dua karakter berdiri di layar judul', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page.locator('.title-overlay')).toBeVisible();
   await expect(page).toHaveScreenshot('judul-logo.png', { mask: [page.locator('.version-badge')] });

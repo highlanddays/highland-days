@@ -60,7 +60,7 @@ describe('travel', () => {
 describe('nama tempat & tetangga', () => {
   it('setiap area punya nama tempat di i18n', () => {
     expect(AREA_IDS.filter((id) => placeKey(id) === null)).toEqual([]);
-    expect(placeKey('rumah_pemain')).toBe('place.rumahPemainB');
+    expect(placeKey('rumah_pemain')).toBe('place.rumahPemain');
     expect(placeKey('tidak_ada')).toBeNull();
   });
 

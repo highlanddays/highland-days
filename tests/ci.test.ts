@@ -79,7 +79,7 @@ describe('isInert', () => {
   it('kode, data, aset, konfigurasi, snapshot Linux & .md di dalam game/tes bukan dokumen biasa', () => {
     for (const path of [
       'src/main.ts',
-      'src/content/personal/surat.md',
+      'src/content/cutscenes/catatan.md',
       'public/assets/world/sandbox.json',
       'e2e/notes.md',
       '.github/workflows/ci.yml',
