@@ -3,21 +3,22 @@ import { expect, test } from './fixtures';
 
 const area = (page: Page) => page.evaluate(() => window.__BB__?.player()?.area ?? null);
 
-test('logo judul: huruf, papan STORY, hiasan & ajakan mulai tampil tanpa menutupi tagline', async ({ game: { page } }) => {
-  const logo = page.locator('.logo');
-  await expect(logo).toHaveAttribute('aria-label', 'Highland Days');
-  await expect(page.locator('.logo-glyph')).toHaveCount(8);
-  await expect(page.locator('.logo-plank')).toHaveText('Story');
-  await expect(page.locator('.logo-deco')).toHaveCount(9);
-  const box = await logo.boundingBox();
-  const tagline = await page.locator('.title-tagline').boundingBox();
+test('logo judul: gambar logo termuat utuh, memuat judul & tagline, tidak menutupi ajakan mulai', async ({ game: { page } }) => {
+  const img = page.locator('.logo-img');
+  await expect(img).toHaveAttribute('alt', 'Highland Days: Back to Bandung');
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth)).toBe(960);
+  await expect(page.locator('.title-tagline')).toHaveCount(0);
+  const box = await img.boundingBox();
   const start = await page.locator('.title-start').boundingBox();
   const view = page.viewportSize();
-  expect(box && tagline && start && view).toBeTruthy();
-  if (!box || !tagline || !start || !view) return;
-  expect(box.y + box.height).toBeLessThanOrEqual(tagline.y + 1);
+  expect(box && start && view).toBeTruthy();
+  if (!box || !start || !view) return;
+  expect(box.height).toBeGreaterThan(view.height * 0.45);
+  expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(start.y);
   expect(start.y + start.height).toBeLessThanOrEqual(view.height);
 });
 
@@ -58,19 +59,14 @@ test('logo tetap emas & terbaca saat animasi berjalan (bukan hanya saat gerak di
   await page.evaluate(() => window.__BB__?.ready());
   await page.evaluate(() => window.__BB__?.freeze(true));
   await page.waitForTimeout(1500);
-  expect(
-    await page
-      .locator('.logo-glyph')
+  const anim = (selector: string) =>
+    page
+      .locator(selector)
       .first()
-      .evaluate((el) => getComputedStyle(el).animationName),
-  ).toBe('none');
-  expect(
-    await page
-      .locator('.logo-bob')
-      .first()
-      .evaluate((el) => getComputedStyle(el).animationName),
-  ).toBe('logo-wave');
-  const clip = await page.locator('.logo-word').boundingBox();
+      .evaluate((el) => getComputedStyle(el).animationName);
+  expect(await anim('.logo')).toBe('logo-drop');
+  expect(await anim('.logo-img')).toBe('logo-bob');
+  const clip = await page.locator('.logo-img').boundingBox();
   expect(clip).not.toBeNull();
   const shot = (await page.screenshot({ animations: 'allow', ...(clip ? { clip } : {}) })).toString('base64');
   const gold = await page.evaluate(async (data) => {
@@ -88,10 +84,10 @@ test('logo tetap emas & terbaca saat animasi berjalan (bukan hanya saat gerak di
     }
     return hits / (px.length / 4);
   }, shot);
-  expect(gold).toBeGreaterThan(0.12);
+  expect(gold).toBeGreaterThan(0.1);
 });
 
-test('font UI bersih: teks Nunito, judul Fredoka, font pixel hanya untuk logo & aksen', async ({ game: { page } }) => {
+test('font UI bersih: teks Nunito, judul & tombol mulai Fredoka', async ({ game: { page } }) => {
   await page.evaluate(() => document.fonts.ready);
   const fonts = await page.evaluate(async () => {
     await Promise.all([document.fonts.load('400 16px Nunito'), document.fonts.load('600 16px Fredoka')]);
@@ -102,13 +98,13 @@ test('font UI bersih: teks Nunito, judul Fredoka, font pixel hanya untuk logo & 
     return {
       loaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')),
       ui: family('#ui'),
-      logo: family('.logo-word'),
+      start: family('.title-start'),
       smoothing: getComputedStyle(document.querySelector('#ui') ?? document.body).getPropertyValue('-webkit-font-smoothing'),
     };
   });
   expect(fonts.loaded).toEqual(expect.arrayContaining(['Nunito', 'Fredoka']));
   expect(fonts.ui).toMatch(/^"?Nunito/);
-  expect(fonts.logo).toMatch(/Pixelify Sans/);
+  expect(fonts.start).toMatch(/^"?Fredoka/);
   expect(fonts.smoothing).toBe('antialiased');
   await page.locator('.settings-button').click();
   const title = await page.locator('.settings-title').evaluate((el) => getComputedStyle(el).fontFamily);

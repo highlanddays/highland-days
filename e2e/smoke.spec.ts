@@ -4,16 +4,16 @@ test('boot → Preload → Title tanpa error', async ({ game: { page, problems }
   expect(await page.evaluate(() => window.__BB__?.scene())).toBe('Title');
   await expect(page.locator('#game canvas')).toBeVisible();
   await expect(page.locator('.version-badge')).toHaveText(/^Versi \d+\.\d+\.\d+$/);
-  await expect(page).toHaveTitle('Highland Days');
+  await expect(page).toHaveTitle('Highland Days: Back to Bandung');
   expect(problems).toEqual([]);
 });
 
-test('font pixel termuat (bukan font cadangan)', async ({ game: { page } }) => {
+test('font logo & aksen termuat (bukan font cadangan)', async ({ game: { page } }) => {
   const loaded = await page.evaluate(() => ({
-    body: document.fonts.check('16px "Pixelify Sans"'),
+    logo: document.fonts.check('700 16px "Fredoka"'),
     title: document.fonts.check('16px "Press Start 2P"'),
   }));
-  expect(loaded).toEqual({ body: true, title: true });
+  expect(loaded).toEqual({ logo: true, title: true });
 });
 
 test('Command lewat test hook mengubah state & bisa ditolak', async ({ game: { page } }) => {

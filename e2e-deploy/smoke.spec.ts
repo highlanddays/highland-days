@@ -6,7 +6,7 @@ test('URL deploy menampilkan layar judul tanpa error', async ({ page }) => {
   page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && errors.push(`${m.type()}: ${m.text()}`));
   const response = await page.goto('/');
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle('Highland Days');
+  await expect(page).toHaveTitle('Highland Days: Back to Bandung');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.version-badge')).toHaveText(/^Versi \d+\.\d+\.\d+$/, { timeout: 30_000 });
   expect(await page.evaluate(() => window.__BB__)).toBeUndefined();

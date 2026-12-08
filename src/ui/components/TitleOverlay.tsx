@@ -10,7 +10,6 @@ export function TitleOverlay() {
       <h1 class="title-name">
         <GameLogo />
       </h1>
-      <p class="title-tagline">{t('title.tagline')}</p>
       <p class="title-note title-start">{t(touch ? 'title.tap' : 'title.press')}</p>
     </div>
   );
