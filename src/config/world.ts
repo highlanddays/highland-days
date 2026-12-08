@@ -267,6 +267,20 @@ export const SIGNS = {
   styles: ['place', 'street'],
 } as const;
 
+export const SHOP_SIGN_STYLES = ['board', 'painted', 'hanging', 'neon', 'banner'] as const;
+export type ShopSignStyle = (typeof SHOP_SIGN_STYLES)[number];
+
+export const SHOP_SIGNS = {
+  height: 0.5,
+  lean: 0.5,
+  frame: '#3b2a20',
+  ink: '#fff7e6',
+  painted: { board: '#f1e3c2', tilt: 0.035, font: { family: '"Fredoka", sans-serif', weight: 700 } },
+  neon: { face: '#fbfbf6', body: '#2e3236', depth: 0.16, glow: 0.55, font: { family: '"Nunito", sans-serif', weight: 800 } },
+  banner: { height: 0.62, rope: '#e8e2d2', font: { family: '"Fredoka", sans-serif', weight: 700 } },
+  hanging: { drop: 0.22 },
+} as const;
+
 export const BULLETIN = {
   w: 1.3,
   h: 0.85,

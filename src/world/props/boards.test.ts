@@ -19,6 +19,7 @@ describe('papan buletin fisik', () => {
       textBaseline: '',
       fillRect: () => undefined,
       fillText: () => undefined,
+      strokeRect: () => undefined,
       measureText: () => ({ width: 60 }),
     };
     vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });

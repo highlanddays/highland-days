@@ -1,8 +1,9 @@
-import { Group, MeshBasicMaterial } from 'three';
+import { Group } from 'three';
 import { BULLETIN } from '../../config/world';
 import { colorCards } from './bandung';
 import { box, color, texturedBox } from './kit';
-import { TEX, signTexture } from './textures';
+import { TEX } from './textures';
+import { lettering } from './signs';
 
 export function bulletinBoard(label = ''): Group {
   const { w, h, post, frame, depth, notes, roof, header } = BULLETIN;
@@ -32,21 +33,10 @@ export function bulletinBoard(label = ''): Group {
   slab.rotation.x = roof.tilt;
   g.add(slab);
   if (label) {
-    const tex = signTexture(label, header.background, header.ink);
-    const canvas = tex.image as HTMLCanvasElement;
-    const aspect = canvas.width / canvas.height;
-    const height = Math.min(header.height, (w * 0.9) / aspect);
-    const title = box(
-      height * aspect,
-      height,
-      0.004,
-      new MeshBasicMaterial({ map: tex }),
-      0,
-      bottom + h + frame / 2 + 0.01,
-      depth / 2 + 0.03,
-    );
-    title.name = 'judul-papan';
-    g.add(title);
+    const title = lettering(label, { background: header.background, ink: header.ink }, header.height, w * 0.9);
+    title.mesh.name = 'judul-papan';
+    title.mesh.position.set(0, bottom + h + frame / 2 + 0.01, depth / 2 + 0.03);
+    g.add(title.mesh);
   }
   return g;
 }

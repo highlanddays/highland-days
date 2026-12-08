@@ -6700,6 +6700,11 @@
        "value": "sign.peternakan"
       },
       {
+       "name": "signStyle",
+       "type": "string",
+       "value": "painted"
+      },
+      {
        "name": "signColor",
        "type": "string",
        "value": "#a63a32"

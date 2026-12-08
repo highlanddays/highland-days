@@ -58,3 +58,15 @@ test('papan nama tempat kayu & plang nama jalan hijau di tiang menggantikan papa
   expect(await tris({ text: 'sign.kebunWarga' })).toBeLessThan(200);
   expect(await tris({ text: 'sign.buahbatu', style: 'street' })).toBeLessThan(200);
 });
+
+test('papan toko beda gaya per jenis toko & tetap ringan (P1B-07b3)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  for (const signStyle of ['board', 'painted', 'hanging', 'neon', 'banner']) {
+    const tris = await page.evaluate(
+      (s) => window.__BB__?.propTriangles('building', { w: 5, d: 4, sign: 'sign.kopi', signStyle: s, awning: '#3b2a20' }) ?? Infinity,
+      signStyle,
+    );
+    expect(tris).toBeLessThan(1600);
+  }
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+});

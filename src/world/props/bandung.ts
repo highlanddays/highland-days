@@ -1,19 +1,10 @@
-import {
-  BoxGeometry,
-  Color,
-  CylinderGeometry,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
-  type Material,
-} from 'three';
+import { BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, type Material } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { POS_RONDA, WARUNG } from '../../config/world';
 import { glass } from './buildings';
 import { box, color, textured, texturedBox } from './kit';
-import { TEX, signTexture } from './textures';
+import { TEX } from './textures';
+import { lettering } from './signs';
 
 const WOOD = '#6b4223';
 const IRON = '#3b3f45';
@@ -132,20 +123,13 @@ export function warung(label = ''): Group {
   g.add(texturedBox(w * 0.8, 0.06, 0.32, TEX.planks(), 1.4, 0, 0.45, d / 2 + 0.55));
   for (const x of [-w * 0.35, w * 0.35]) g.add(box(0.06, 0.42, 0.28, color(IRON), x, 0.21, d / 2 + 0.55));
   if (label) {
-    const tex = signTexture(label, sign.background, sign.ink);
-    const canvas = tex.image as HTMLCanvasElement;
-    const height = Math.min(sign.height, (w * 0.8) / (canvas.width / canvas.height));
-    const board = box(
-      height * (canvas.width / canvas.height),
-      height,
-      0.04,
-      new MeshBasicMaterial({ map: tex }),
-      0,
-      front - height / 2 - 0.03,
-      d / 2 + roof.over + 0.04,
-    );
+    const words = lettering(label, { background: sign.background, ink: sign.ink, border: sign.ink }, sign.height, w * 0.8);
+    const y = front - words.height / 2 - 0.03;
+    const z = d / 2 + roof.over + 0.04;
+    const board = box(words.width, words.height, 0.04, color(sign.background), 0, y, z);
     board.name = 'papan-warung';
-    g.add(board);
+    words.mesh.position.set(0, y, z + 0.022);
+    g.add(board, words.mesh);
   }
   return g;
 }

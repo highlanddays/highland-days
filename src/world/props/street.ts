@@ -1,6 +1,7 @@
-import { ConeGeometry, CylinderGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial } from 'three';
+import { ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
 import { box, color, textured, texturedBox } from './kit';
-import { TEX, awning, signTexture } from './textures';
+import { TEX, awning } from './textures';
+import { lettering } from './signs';
 
 export function haystack(): Group {
   const g = new Group();
@@ -36,11 +37,9 @@ export function foodCart(tint = '#d9534a', label = ''): Group {
   roof.rotation.x = 0.15;
   g.add(roof, box(0.35, 0.3, 0.35, color('#c9c9c9'), -0.45, 1.36, 0), box(0.5, 0.12, 0.35, color('#f2c94c'), 0.35, 1.28, 0));
   if (label) {
-    const tex = signTexture(label, tint, '#fff7e6');
-    const canvas = tex.image as HTMLCanvasElement;
-    const w = Math.min(1.55, (canvas.width / canvas.height) * 0.4);
-    g.add(box(w, w / (canvas.width / canvas.height), 0.04, new MeshBasicMaterial({ map: tex }), 0, 0.85, 0.42));
+    const words = lettering(label, { background: tint, ink: '#fff7e6', border: '#fff7e6' }, 0.4, 1.55);
+    words.mesh.position.set(0, 0.85, 0.403);
+    g.add(words.mesh);
   }
   return g;
 }
-

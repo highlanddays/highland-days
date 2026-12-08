@@ -1,7 +1,11 @@
-import { Box3, Mesh, type MeshStandardMaterial, type Object3D } from 'three';
+import { Box3, Mesh, PlaneGeometry, type MeshStandardMaterial, type Object3D } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { SIGNS } from '../../config/world';
-import { letteringTexture, placeSign, streetSign } from './signs';
+import { SHOP_SIGN_STYLES, SIGNS } from '../../config/world';
+import { warung } from './bandung';
+import { bulletinBoard } from './boards';
+import { building } from './buildings';
+import { foodCart } from './street';
+import { letteringTexture, placeSign, shopSign, streetSign } from './signs';
 
 const named = (root: Object3D, name: string): Mesh[] => {
   const out: Mesh[] = [];
@@ -64,5 +68,37 @@ describe('papan nama tempat & plang nama jalan', () => {
     expect(box.min.y).toBeCloseTo(0, 2);
     expect(box.max.y).toBeGreaterThan(SIGNS.street.pole.height);
     expect(box.max.x - box.min.x).toBeLessThanOrEqual(SIGNS.street.plate.maxWidth + 0.05);
+  });
+
+  it('papan toko punya gaya sesuai jenis: papan, cat tangan, gantung, neon box, spanduk', () => {
+    const names = SHOP_SIGN_STYLES.map((style) => shopSign('Ngopi', style, '#d9534a', 2).name);
+    expect(new Set(names).size).toBe(SHOP_SIGN_STYLES.length);
+    const neon = named(shopSign('Pulsa', 'neon', '#d9534a', 2), 'neon-box')[0];
+    expect((neon?.material as MeshStandardMaterial).emissiveIntensity).toBeGreaterThan(0);
+    expect(named(shopSign('Laundry', 'banner', '#3f7fc4', 2), 'spanduk')).toHaveLength(1);
+    const box = new Box3().setFromObject(shopSign('Nasi Sunda Mang Ujang', 'board', '#3f6e4a', 2));
+    expect(box.max.x - box.min.x).toBeLessThanOrEqual(2.05);
+  });
+
+  it('tulisan hanya di bidang depan, tidak pernah dicetak di semua sisi kotak (tanpa bayangan teks di sisi atas)', () => {
+    const props = [
+      ...SHOP_SIGN_STYLES.map((signStyle) => building({ sign: 'Ngopi', signStyle, awning: '#3b2a20' })),
+      warung('Warung'),
+      bulletinBoard('Kebun Warga'),
+      foodCart('#d9534a', 'Cilok'),
+      placeSign('Taman'),
+      streetSign('Jl. Buahbatu'),
+    ];
+    for (const prop of props) {
+      let printed = 0;
+      prop.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        const material = o.material as MeshStandardMaterial;
+        if (material.map?.name !== 'tulisan') return;
+        printed += 1;
+        expect(o.geometry).toBeInstanceOf(PlaneGeometry);
+      });
+      expect(printed).toBeGreaterThan(0);
+    }
   });
 });

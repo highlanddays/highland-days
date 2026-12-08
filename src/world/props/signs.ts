@@ -1,5 +1,5 @@
 import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
-import { SIGNS } from '../../config/world';
+import { SHOP_SIGNS, SIGNS, type ShopSignStyle } from '../../config/world';
 import { filterTexture } from '../../render/look';
 import { box, color, metal, textured, texturedBox } from './kit';
 import { TEX } from './textures';
@@ -8,10 +8,13 @@ export interface Lettering {
   background?: string;
   ink: string;
   border?: string;
+  font?: { family: string; weight: number };
+  glow?: number;
 }
 
 export function letteringTexture(text: string, style: Lettering): { texture: CanvasTexture; aspect: number } {
-  const { px, pad, font } = SIGNS.text;
+  const { px, pad } = SIGNS.text;
+  const font = style.font ?? SIGNS.text.font;
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d');
   if (!g) throw new Error('canvas 2d tidak tersedia');
@@ -37,12 +40,13 @@ export function letteringTexture(text: string, style: Lettering): { texture: Can
   g.textBaseline = 'middle';
   g.fillText(text, width / 2, height / 2 + px * 0.04);
   const texture = new CanvasTexture(canvas);
+  texture.name = 'tulisan';
   texture.colorSpace = SRGBColorSpace;
   filterTexture(texture);
   return { texture, aspect: width / height };
 }
 
-function lettering(text: string, style: Lettering, height: number, maxWidth: number): { mesh: Mesh; width: number; height: number } {
+export function lettering(text: string, style: Lettering, height: number, maxWidth: number): { mesh: Mesh; width: number; height: number } {
   const { texture, aspect } = letteringTexture(text, style);
   const h = Math.min(height, maxWidth / aspect);
   const material = new MeshStandardMaterial({
@@ -50,6 +54,7 @@ function lettering(text: string, style: Lettering, height: number, maxWidth: num
     roughness: SIGNS.text.roughness,
     metalness: 0,
     alphaTest: style.background ? 0 : 0.5,
+    ...(style.glow ? { emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: style.glow } : {}),
   });
   const plane = new Mesh(new PlaneGeometry(h * aspect, h), material);
   plane.name = 'tulisan';
@@ -94,5 +99,56 @@ export function streetSign(text: string): Group {
   rear.rotation.y = Math.PI;
   rear.position.z = -plate.depth / 2 - 0.002;
   g.add(words, rear);
+  return g;
+}
+
+export function shopSign(text: string, style: ShopSignStyle, accent: string, maxWidth: number): Group {
+  const { height, frame, ink, painted, neon, banner, hanging } = SHOP_SIGNS;
+  const g = new Group();
+  g.name = `papan-toko-${style}`;
+  if (style === 'banner') {
+    const {
+      mesh,
+      width,
+      height: h,
+    } = lettering(text, { background: accent, ink: '#ffffff', border: '#ffffff', font: banner.font }, banner.height, maxWidth);
+    mesh.name = 'spanduk';
+    g.add(mesh);
+    const rope = color(banner.rope);
+    for (const x of [-width / 2, width / 2]) for (const y of [-h / 2, h / 2]) g.add(box(0.05, 0.05, 0.03, rope, x, y, -0.01));
+    return g;
+  }
+  if (style === 'painted') {
+    const { mesh, width } = lettering(text, { ink: accent, font: painted.font }, height * 0.72, maxWidth - 0.2);
+    const plank = box(width + 0.24, height, 0.05, color(painted.board), 0, 0, 0);
+    plank.name = 'papan';
+    mesh.position.z = 0.028;
+    g.add(plank, mesh);
+    g.rotation.z = painted.tilt;
+    return g;
+  }
+  if (style === 'neon') {
+    const {
+      mesh,
+      width,
+      height: h,
+    } = lettering(text, { background: neon.face, ink: accent, font: neon.font, glow: neon.glow }, height, maxWidth - 0.1);
+    mesh.name = 'neon-box';
+    const body = box(width + 0.08, h + 0.08, neon.depth, color(neon.body), 0, 0, -neon.depth / 2);
+    mesh.position.z = 0.004;
+    g.add(body, mesh);
+    return g;
+  }
+  const words = lettering(text, { background: accent, ink, border: ink }, height, maxWidth - 0.1);
+  const back = box(words.width + 0.1, words.height + 0.1, 0.06, color(frame), 0, 0, -0.03);
+  words.mesh.position.z = 0.003;
+  if (style === 'hanging') {
+    const iron = color(frame);
+    const top = words.height / 2 + 0.05;
+    g.add(box(words.width + 0.4, 0.04, 0.04, iron, 0, top + hanging.drop, -0.03));
+    for (const x of [-words.width / 2 + 0.08, words.width / 2 - 0.08])
+      g.add(box(0.015, hanging.drop, 0.015, iron, x, top + hanging.drop / 2, -0.03));
+  }
+  g.add(back, words.mesh);
   return g;
 }

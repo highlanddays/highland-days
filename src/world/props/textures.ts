@@ -291,32 +291,6 @@ export const awning = (a: string, b: string): Texture =>
     px(0, 14, 16, 2, '#00000033');
   });
 
-export function signTexture(text: string, background: string, ink: string): Texture {
-  const key = `sign:${text}:${background}:${ink}`;
-  const cached = cache.get(key);
-  if (cached) return cached;
-  const canvas = document.createElement('canvas');
-  const g = canvas.getContext('2d');
-  if (!g) throw new Error('canvas 2d tidak tersedia');
-  const font = '8px "Press Start 2P"';
-  g.font = font;
-  canvas.width = Math.ceil(g.measureText(text).width) + 6;
-  canvas.height = 12;
-  g.fillStyle = background;
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  g.fillStyle = ink;
-  g.fillRect(0, 0, canvas.width, 1);
-  g.fillRect(0, canvas.height - 1, canvas.width, 1);
-  g.font = font;
-  g.textBaseline = 'top';
-  g.fillText(text, 3, 2);
-  const texture = new CanvasTexture(canvas);
-  filterTexture(texture, false);
-  texture.colorSpace = SRGBColorSpace;
-  cache.set(key, texture);
-  return texture;
-}
-
 export function repeated(texture: Texture, repeatX: number, repeatY: number): Texture {
   const t = texture.clone();
   t.repeat.set(repeatX, repeatY);

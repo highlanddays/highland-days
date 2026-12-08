@@ -21,6 +21,7 @@ describe('model khas Bandung rakitan sendiri', () => {
       font: '',
       fillRect: () => undefined,
       fillText: () => undefined,
+      strokeRect: () => undefined,
       measureText: () => ({ width: 40 }),
       textBaseline: '',
     };

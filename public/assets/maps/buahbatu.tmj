@@ -5615,6 +5615,11 @@
        "value": "sign.kopi"
       },
       {
+       "name": "signStyle",
+       "type": "string",
+       "value": "hanging"
+      },
+      {
        "name": "signColor",
        "type": "string",
        "value": "#3b2a20"
@@ -5687,6 +5692,11 @@
        "name": "sign",
        "type": "string",
        "value": "sign.warungSunda"
+      },
+      {
+       "name": "signStyle",
+       "type": "string",
+       "value": "painted"
       },
       {
        "name": "signColor",
@@ -5781,6 +5791,11 @@
        "value": "sign.laundry"
       },
       {
+       "name": "signStyle",
+       "type": "string",
+       "value": "banner"
+      },
+      {
        "name": "signColor",
        "type": "string",
        "value": "#3f7fc4"
@@ -5850,6 +5865,11 @@
        "value": "sign.konter"
       },
       {
+       "name": "signStyle",
+       "type": "string",
+       "value": "neon"
+      },
+      {
        "name": "signColor",
        "type": "string",
        "value": "#d9534a"
@@ -5917,6 +5937,11 @@
        "name": "sign",
        "type": "string",
        "value": "sign.seblak"
+      },
+      {
+       "name": "signStyle",
+       "type": "string",
+       "value": "banner"
       },
       {
        "name": "signColor",

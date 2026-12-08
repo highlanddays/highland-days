@@ -95,6 +95,7 @@ m.building(
       trim: '#a63a32',
       doorColor: '#a63a32',
       sign: 'sign.peternakan',
+      signStyle: 'painted',
       signColor: '#a63a32',
     },
     { targetArea: 'kandang_sapi', targetSpawn: 'pintu', doorX: -0.5 },

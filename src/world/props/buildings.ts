@@ -14,9 +14,10 @@ import {
   type Texture,
   Vector3,
 } from 'three';
-import { DOOR_STEP } from '../../config/world';
-import { box, color, metal, signPanel, textured, texturedBox } from './kit';
-import { TEX, awning, repeated, signTexture } from './textures';
+import { DOOR_STEP, SHOP_SIGNS, type ShopSignStyle } from '../../config/world';
+import { box, color, metal, textured, texturedBox } from './kit';
+import { shopSign } from './signs';
+import { TEX, awning, repeated } from './textures';
 
 export const WALLS = ['planks', 'plaster', 'brick', 'bamboo'] as const;
 export const ROOFS = ['gable', 'hip', 'flat', 'julang'] as const;
@@ -39,6 +40,7 @@ export interface BuildingSpec {
   awning: string;
   sign: string;
   signColor: string;
+  signStyle: ShopSignStyle;
   porch: boolean;
   bars: boolean;
   ac: boolean;
@@ -61,6 +63,7 @@ export const DEFAULT_BUILDING: BuildingSpec = {
   awning: '',
   sign: '',
   signColor: '#2f5d50',
+  signStyle: 'board',
   porch: false,
   bars: false,
   ac: false,
@@ -395,14 +398,12 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
     g.add(shade);
   }
   if (spec.sign) {
-    const tex = signTexture(spec.sign, spec.signColor, '#fff7e6');
-    const canvas = tex.image as HTMLCanvasElement;
-    const aspect = canvas.width / canvas.height;
-    const w = Math.min(spec.w - 0.4, aspect * 0.55);
-    const h = w / aspect;
+    const sign = shopSign(spec.sign, spec.signStyle, spec.signColor, spec.w - 0.4);
     const y = spec.awning ? BASE_H + 2.5 : spec.floors > 1 ? BASE_H + FLOOR_H + 0.35 : top + 0.35;
     const z = front + (spec.awning ? 1.22 : spec.floors > 1 ? 0.06 : 0.3);
-    g.add(signPanel(tex, w, h, spec.doorX, y, z + 0.12));
+    sign.position.set(spec.doorX, y, z + 0.12);
+    sign.rotation.x = -SHOP_SIGNS.lean;
+    g.add(sign);
   }
   return g;
 }
