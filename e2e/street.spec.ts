@@ -41,3 +41,10 @@ test('model khas Bandung: warung bilik & rumah julang ngapak di Lembang, pos ron
   expect(await tris('pos_ronda')).toBeLessThan(700);
   expect(await tris('building', { w: 6, d: 5, roof: 'julang' })).toBeLessThan(1600);
 });
+
+test('titik baca Kebun Warga punya papan buletin fisik yang ringan (P1B-07b1)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  expect(await count(page, 'bulletin_board')).toBe(1);
+  const tris = await page.evaluate(() => window.__BB__?.propTriangles('bulletin_board', { label: 'sign.kebunWarga' }) ?? Infinity);
+  expect(tris).toBeLessThan(400);
+});

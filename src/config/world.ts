@@ -255,6 +255,26 @@ export const DOOR_STEP = {
   farmhouse: { w: 1.8, d: 0.9, h: 0.2, gap: 0.11, depth: 4.6 },
 } as const;
 export const STAIRS = { footing: 0.4, perMeter: 4, nosing: 0.04, slab: 0.07, jitter: 0.012, density: 1.6 } as const;
+export const BULLETIN = {
+  w: 1.3,
+  h: 0.85,
+  post: 2.05,
+  frame: 0.08,
+  depth: 0.05,
+  panel: '#d8b07c',
+  trim: '#6b4223',
+  pin: '#d9443a',
+  roof: { over: 0.08, depth: 0.3, tilt: 0.3, gap: 0.24 },
+  header: { height: 0.17, background: '#6b4223', ink: '#fff7e6' },
+  notes: [
+    { hex: '#f7f3e8', x: -0.38, y: 0.12, w: 0.36, h: 0.46, tilt: 0.04 },
+    { hex: '#f6e27a', x: 0.06, y: 0.2, w: 0.3, h: 0.3, tilt: -0.06 },
+    { hex: '#f7f3e8', x: 0.42, y: 0.08, w: 0.32, h: 0.42, tilt: 0.02 },
+    { hex: '#f4b6c2', x: -0.1, y: -0.2, w: 0.28, h: 0.26, tilt: 0.08 },
+    { hex: '#b9d8f0', x: 0.3, y: -0.24, w: 0.3, h: 0.22, tilt: -0.03 },
+  ],
+} as const;
+
 export const POS_RONDA = {
   w: 2.6,
   d: 2.2,
@@ -389,6 +409,7 @@ export const PROP_MODELS = [
   'power_pole',
   'power_line',
   'food_cart',
+  'bulletin_board',
   'pos_ronda',
   'warung',
   'sign',

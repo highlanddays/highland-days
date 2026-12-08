@@ -17,12 +17,22 @@ import { TEX, signTexture } from './textures';
 
 const WOOD = '#6b4223';
 const IRON = '#3b3f45';
-let stripMaterial: MeshLambertMaterial | null = null;
+let cardMaterial: MeshLambertMaterial | null = null;
 
-function strips(colors: readonly string[], w: number, h: number, span: number): Mesh {
-  const parts = colors.map((hex, i) => {
-    const geometry = new BoxGeometry(w, h, 0.012).toNonIndexed();
-    geometry.translate(-span / 2 + (i * span) / Math.max(1, colors.length - 1), 0, 0);
+export interface Card {
+  hex: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  tilt?: number;
+}
+
+export function colorCards(list: readonly Card[], depth: number): Mesh {
+  const parts = list.map(({ hex, x, y, w, h, tilt = 0 }) => {
+    const geometry = new BoxGeometry(w, h, depth).toNonIndexed();
+    geometry.rotateZ(tilt);
+    geometry.translate(x, y, 0);
     const c = new Color(hex);
     const count = geometry.getAttribute('position').count;
     geometry.setAttribute('color', new Float32BufferAttribute(Array.from({ length: count }, () => [c.r, c.g, c.b]).flat(), 3));
@@ -30,10 +40,16 @@ function strips(colors: readonly string[], w: number, h: number, span: number): 
   });
   const merged = mergeGeometries(parts, false);
   for (const part of parts) part.dispose();
-  stripMaterial ??= new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  stripMaterial.name = 'renteng';
-  return new Mesh(merged, stripMaterial);
+  cardMaterial ??= new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  cardMaterial.name = 'color-cards';
+  return new Mesh(merged, cardMaterial);
 }
+
+const strips = (colors: readonly string[], w: number, h: number, span: number): Mesh =>
+  colorCards(
+    colors.map((hex, i) => ({ hex, x: -span / 2 + (i * span) / Math.max(1, colors.length - 1), y: 0, w, h })),
+    0.012,
+  );
 
 function pole(radius: number, length: number, material: Material, x: number, y: number, z: number, axis: 'x' | 'y' | 'z' = 'y'): Mesh {
   const mesh = new Mesh(new CylinderGeometry(radius, radius * 1.08, length, 8), material);

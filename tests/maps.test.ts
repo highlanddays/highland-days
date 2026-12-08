@@ -77,6 +77,16 @@ describe('peta di public/assets/maps (docs/10 §6)', () => {
       const texts = props.flatMap((o) => TEXT_PROPS.map((k) => o.props[k]).filter((v) => v !== undefined));
       expect(texts.filter((v) => !isI18nKey(v))).toEqual([]);
     });
+    it('setiap titik baca (interact board:*) punya papan buletin fisik dalam 1,5 m', () => {
+      const center = (o: (typeof objects)[number]) => [o.x + o.w / 2, o.y + o.h / 2] as const;
+      const boards = objects.filter((o) => o.kind === 'prop' && o.props.model === 'bulletin_board').map(center);
+      const reads = objects.filter((o) => o.kind === 'interact' && String(o.props.action).startsWith('board:'));
+      const bare = reads.filter((o) => {
+        const [x, y] = center(o);
+        return !boards.some(([bx, by]) => Math.hypot(bx - x, by - y) <= 1.5);
+      });
+      expect(bare.map((o) => String(o.props.action))).toEqual([]);
+    });
     it('setiap spawn berada di tempat bebas (pemain tidak muncul terjebak)', () => {
       if (!area) return;
       const stuck = Object.entries(area.spawns).filter(([, p]) => bodyBlocked(area, p.x, p.y, walkLevel(area, p.x, p.y), PLAYER));
