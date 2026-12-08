@@ -5447,9 +5447,9 @@
     {
      "id": 59,
      "name": "",
-     "x": 100.8,
+     "x": 105.6,
      "y": 343.20000000000005,
-     "width": 38.4,
+     "width": 28.8,
      "height": 4.8,
      "rotation": 0,
      "visible": true,
@@ -5458,9 +5458,9 @@
     {
      "id": 61,
      "name": "",
-     "x": 692.8,
+     "x": 700.8,
      "y": 272.8,
-     "width": 38.4,
+     "width": 22.4,
      "height": 4.8,
      "rotation": 0,
      "visible": true,
@@ -5469,9 +5469,9 @@
     {
      "id": 63,
      "name": "",
-     "x": 460.8,
+     "x": 467.2,
      "y": 400.8,
-     "width": 38.4,
+     "width": 25.6,
      "height": 4.8,
      "rotation": 0,
      "visible": true,
@@ -7277,11 +7277,6 @@
        "name": "text",
        "type": "string",
        "value": "sign.kebunWarga"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#6b4223"
       }
      ]
     },
@@ -7306,11 +7301,6 @@
        "name": "text",
        "type": "string",
        "value": "sign.lembang"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#2f5d50"
       }
      ]
     },
@@ -7335,11 +7325,6 @@
        "name": "text",
        "type": "string",
        "value": "sign.susuMurni"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#3f6e9a"
       }
      ]
     },

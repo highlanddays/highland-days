@@ -115,9 +115,9 @@ m.fence(3, 22.5, 10.5, 22.5)
   .fence(29, 27.5, 29, 35)
   .fence(45, 27.5, 45, 35)
   .prop('strawberry_plot', 6, 26, { cols: 3, rows: 5 })
-  .item('sign', 7.5, 21.6, 2.4, 0.3, { text: 'sign.kebunWarga', color: '#6b4223' })
-  .item('sign', 44.5, 17.2, 2.4, 0.3, { text: 'sign.lembang', color: '#2f5d50' })
-  .item('sign', 30, 25.2, 2.4, 0.3, { text: 'sign.susuMurni', color: '#3f6e9a' })
+  .item('sign', 7.5, 21.6, 1.8, 0.3, { text: 'sign.kebunWarga' })
+  .item('sign', 44.5, 17.2, 1.4, 0.3, { text: 'sign.lembang' })
+  .item('sign', 30, 25.2, 1.6, 0.3, { text: 'sign.susuMurni' })
   .object('interact', 13, 21, { action: 'board:kebun_warga' }, 1, 1)
   .item('bulletin_board', 13.5, 21.7, 1.5, 0.4, { label: 'sign.kebunWarga' });
 for (const [x, y] of [

@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { PROP_MODELS, type PropModel } from '../../config/world';
+import { PROP_MODELS, SIGNS, type PropModel } from '../../config/world';
 import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
@@ -11,7 +11,8 @@ import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
 import { FENCE_STYLES, fence } from './fences';
 import { powerLine, powerPole, streetLamp } from './utility';
 import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './furniture';
-import { bench, foodCart, haystack, signBoard } from './street';
+import { bench, foodCart, haystack } from './street';
+import { placeSign, streetSign } from './signs';
 
 type Value = Props[string] | undefined;
 
@@ -69,7 +70,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   bulletin_board: (p) => bulletinBoard(text(p.label)),
   pos_ronda: () => posRonda(),
   warung: (p) => warung(text(p.label)),
-  sign: (p) => signBoard(text(p.text), str(p.color, '#2f5d50')),
+  sign: (p) => (oneOf(SIGNS.styles, p.style, 'place') === 'street' ? streetSign(text(p.text)) : placeSign(text(p.text))),
   room: (p) =>
     room(num(p.w, 6), num(p.d, 5), str(p.wallColor, '#f1e3c4'), str(p.trim, '#8a5a36'), { x: num(p.doorX, 0), w: num(p.doorW, 1.2) }),
   exit_door: () => exitDoor(),

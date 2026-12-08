@@ -255,6 +255,18 @@ export const DOOR_STEP = {
   farmhouse: { w: 1.8, d: 0.9, h: 0.2, gap: 0.11, depth: 4.6 },
 } as const;
 export const STAIRS = { footing: 0.4, perMeter: 4, nosing: 0.04, slab: 0.07, jitter: 0.012, density: 1.6 } as const;
+export const SIGNS = {
+  text: { px: 96, pad: 40, roughness: 0.7, font: { family: '"Nunito", sans-serif', weight: 800 } },
+  place: { height: 0.36, depth: 0.07, post: 0.55, margin: 0.14, maxWidth: 1.9, stain: '#8a5a36', trim: '#5a3a22', ink: '#f6ecd2' },
+  street: {
+    pole: { radius: 0.045, height: 2.55, color: '#7d878c' },
+    plate: { height: 0.36, depth: 0.03, maxWidth: 1.7 },
+    green: '#1f6b45',
+    ink: '#ffffff',
+  },
+  styles: ['place', 'street'],
+} as const;
+
 export const BULLETIN = {
   w: 1.3,
   h: 0.85,

@@ -4894,10 +4894,10 @@
     {
      "id": 72,
      "name": "",
-     "x": 0,
-     "y": 276,
-     "width": 38.4,
-     "height": 4.8,
+     "x": 16,
+     "y": 275.2,
+     "width": 6.4,
+     "height": 6.4,
      "rotation": 0,
      "visible": true,
      "properties": []
@@ -4905,9 +4905,9 @@
     {
      "id": 74,
      "name": "",
-     "x": 524.8,
+     "x": 531.2,
      "y": 407.20000000000005,
-     "width": 38.4,
+     "width": 25.6,
      "height": 4.8,
      "rotation": 0,
      "visible": true,
@@ -7062,9 +7062,9 @@
        "value": "sign.buahbatu"
       },
       {
-       "name": "color",
+       "name": "style",
        "type": "string",
-       "value": "#3f6e9a"
+       "value": "street"
       }
      ]
     },
@@ -7089,11 +7089,6 @@
        "name": "text",
        "type": "string",
        "value": "sign.tamanKompleks"
-      },
-      {
-       "name": "color",
-       "type": "string",
-       "value": "#3f8f4a"
       }
      ]
     },

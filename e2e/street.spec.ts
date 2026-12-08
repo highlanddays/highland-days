@@ -48,3 +48,13 @@ test('titik baca Kebun Warga punya papan buletin fisik yang ringan (P1B-07b1)', 
   const tris = await page.evaluate(() => window.__BB__?.propTriangles('bulletin_board', { label: 'sign.kebunWarga' }) ?? Infinity);
   expect(tris).toBeLessThan(400);
 });
+
+test('papan nama tempat kayu & plang nama jalan hijau di tiang menggantikan papan datar (P1B-07b2)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  expect(await count(page, 'sign')).toBe(2);
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  expect(await count(page, 'sign')).toBe(3);
+  const tris = (props: Record<string, string>) => page.evaluate((p) => window.__BB__?.propTriangles('sign', p) ?? Infinity, props);
+  expect(await tris({ text: 'sign.kebunWarga' })).toBeLessThan(200);
+  expect(await tris({ text: 'sign.buahbatu', style: 'street' })).toBeLessThan(200);
+});
