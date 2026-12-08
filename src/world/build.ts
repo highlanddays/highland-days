@@ -8,7 +8,7 @@ import {
   type MeshStandardMaterial,
   type Material,
 } from 'three';
-import { GRASS, OCCLUSION, WORLD_SKIRT } from '../config/world';
+import { GRASS, OCCLUSION, WATER, WORLD_SKIRT } from '../config/world';
 import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
 import { obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from './nature/decor';
 import { distanceKeep, visibleCount, type Actor } from './nature/grass';
@@ -75,6 +75,7 @@ export function waterMesh(area: AreaData): Mesh | null {
   mesh.name = 'water';
   mesh.receiveShadow = true;
   mesh.renderOrder = 1;
+  mesh.layers.set(WATER.view.layer);
   return mesh;
 }
 

@@ -133,6 +133,7 @@ export interface TestApi {
     env: 'sky' | 'room' | null;
     envIntensity: number;
     daylight: number;
+    waterView: number;
   };
   debug(): {
     overlay: { grid: number; boxes: number; cliffs: number; deep: number; gridVisible: boolean; collisionVisible: boolean } | null;

@@ -13,7 +13,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { LIGHTING, SKY } from '../config/lighting';
-import { SHADOW } from '../config/world';
+import { SHADOW, WATER } from '../config/world';
 import { agx, beforeAgx, type Rgb } from '../render/lighting/agx';
 import { horizonRadiance, smoothstep, solarElevation, sunDirection } from '../render/lighting/atmosphere';
 import { lightingAt, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
@@ -113,6 +113,8 @@ export class Environment {
     this.ambient = new HemisphereLight(0xffffff, 0x000000, 1);
     this.fog = new Fog(0xffffff, atmosphere.near, atmosphere.far);
     scene.fog = this.fog;
+    this.sun.layers.enable(WATER.view.layer);
+    this.ambient.layers.enable(WATER.view.layer);
     scene.add(this.ambient, this.sun, this.sun.target, this.sky.mesh);
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.position.y = -0.5;

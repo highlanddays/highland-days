@@ -26,6 +26,7 @@ export const WATER = {
     shore: { width: 0.07, bands: 2.2, speed: 0.9, noise: 0.45, amount: 0.45 },
     sparkle: { cells: 1.3, rate: 0.1, speed: 2.2, strength: 0.6 },
   },
+  view: { layer: 3, refract: 0.03, ssr: { steps: 24, step: 0.25, thickness: 0.8, strength: 2.2, edge: 0.08 } },
 } as const;
 export const TERRAIN_SHAPE = {
   cell: 0.5,

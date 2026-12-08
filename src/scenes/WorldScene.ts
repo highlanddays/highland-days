@@ -57,7 +57,7 @@ import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
-import { setWaterTime } from '../render/water';
+import { setWaterTime, withWaterLayer } from '../render/water';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
 import { profile } from '../render/look';
 
@@ -134,7 +134,7 @@ export class WorldScene implements GameScene {
     this.environment = new Environment(scene, WORLD_FOG, true);
     this.world = {
       scene,
-      camera: new PerspectiveCamera(WORLD_CAMERA.fov, 16 / 9, WORLD_CAMERA.near, WORLD_CAMERA.far),
+      camera: withWaterLayer(new PerspectiveCamera(WORLD_CAMERA.fov, 16 / 9, WORLD_CAMERA.near, WORLD_CAMERA.far)),
       grade: this.environment.grade,
       prepare: (renderer, time) => {
         this.environment.prepare(renderer, time);

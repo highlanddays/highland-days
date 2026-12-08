@@ -1,8 +1,60 @@
-import { Color, DataTexture, MeshStandardMaterial, NoColorSpace, SRGBColorSpace, Vector2, Vector3, Vector4, type Texture } from 'three';
+import {
+  Color,
+  DataTexture,
+  Matrix4,
+  type Camera,
+  MeshStandardMaterial,
+  NoColorSpace,
+  SRGBColorSpace,
+  Vector2,
+  Vector3,
+  Vector4,
+  type Texture,
+} from 'three';
 import { WATER } from '../config/world';
 import { surfaceSet } from './surfaces';
 
 const clock = { value: 0 };
+const view = {
+  scene: { value: null as Texture | null },
+  depth: { value: null as Texture | null },
+  mode: { value: 0 },
+  pixel: { value: new Vector2(1, 1) },
+  range: { value: new Vector2(0.1, 100) },
+  projection: { value: new Matrix4() },
+  refract: { value: new Vector4(WATER.view.refract, WATER.view.ssr.steps, WATER.view.ssr.step, WATER.view.ssr.thickness) },
+  mirror: { value: new Vector2(WATER.view.ssr.strength, WATER.view.ssr.edge) },
+};
+
+export const WATER_VIEW_MODES = { sky: 0, refract: 1, mirror: 2 } as const;
+export type WaterViewMode = keyof typeof WATER_VIEW_MODES;
+
+export interface WaterView {
+  mode: WaterViewMode;
+  scene: Texture | null;
+  depth: Texture | null;
+  width: number;
+  height: number;
+  near: number;
+  far: number;
+  projection: Matrix4 | null;
+}
+
+export const setWaterView = (next: WaterView): void => {
+  view.mode.value = next.scene && next.depth ? WATER_VIEW_MODES[next.mode] : 0;
+  view.scene.value = next.scene;
+  view.depth.value = next.depth;
+  view.pixel.value.set(1 / Math.max(1, next.width), 1 / Math.max(1, next.height));
+  view.range.value.set(next.near, next.far);
+  if (next.projection) view.projection.value.copy(next.projection);
+};
+
+export const waterViewMode = (): number => view.mode.value;
+
+export const withWaterLayer = <T extends Camera>(camera: T): T => {
+  camera.layers.enable(WATER.view.layer);
+  return camera;
+};
 const sky = { value: new Color(WATER.glow.fallback) };
 
 export const setWaterSky = (color: Color): void => {
@@ -47,6 +99,14 @@ uniform vec4 waterSparkle;
 uniform vec2 waterFresnel;
 uniform vec3 waterReflect;
 uniform vec2 waterFoamCut;
+uniform sampler2D waterScene;
+uniform sampler2D waterSceneDepth;
+uniform float waterMode;
+uniform vec2 waterPixel;
+uniform vec2 waterRange;
+uniform vec4 waterRefract;
+uniform vec2 waterMirror;
+uniform mat4 waterProjection;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
 varying float vDepth;
@@ -99,6 +159,8 @@ diffuseColor.a = mix( diffuseColor.a, 1.0, wFoam * 0.8 );
 
 const GLOW = `
 #include <emissivemap_fragment>
+vec3 wReflSky = vec3( 0.0 );
+float wReflK = 0.0;
 {
   vec2 slope = wNormal.xy * 2.0 - 1.0;
   float crest = smoothstep( waterGlow.x, waterGlow.x + 0.35, length( slope ) );
@@ -111,7 +173,9 @@ const GLOW = `
   wSky = getIBLRadiance( normalize( vViewPosition ), normal, waterReflect.y );
   #endif
   float wMirror = mix( waterReflect.x, 1.0, fresnel ) * waterReflect.z;
-  totalEmissiveRadiance += wSky * wMirror * ( 1.0 - wFoam ) / max( diffuseColor.a, 0.05 );
+  wReflK = wMirror * ( 1.0 - wFoam );
+  wReflSky = wSky * wReflK;
+  totalEmissiveRadiance += wReflSky / max( diffuseColor.a, 0.05 );
   vec2 sCell = vWaterUv * waterSparkle.x;
   vec2 sId = floor( sCell );
   float sHash = fract( sin( dot( sId, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
@@ -121,6 +185,43 @@ const GLOW = `
   float sDay = clamp( dot( waterSky, vec3( 0.333 ) ) * 1.4, 0.0, 1.0 );
   totalEmissiveRadiance += vec3( sOn * sBlink * sDot * mix( 0.35, 1.0, crest ) * waterSparkle.w * sDay * ( 1.0 - wFoam ) );
 }
+`;
+
+const VIEW = `
+if ( waterMode > 0.5 ) {
+  vec2 sUv = gl_FragCoord.xy * waterPixel;
+  if ( texture2D( waterSceneDepth, sUv ).x < gl_FragCoord.z - 0.00002 ) discard;
+  vec2 bend = ( wNormal.xy * 2.0 - 1.0 ) * waterRefract.x * clamp( vDepth / waterTone.x, 0.25, 1.0 );
+  vec2 rUv = clamp( sUv + bend, vec2( 0.0 ), vec2( 1.0 ) );
+  if ( texture2D( waterSceneDepth, rUv ).x < gl_FragCoord.z ) rUv = sUv;
+  vec3 below = texture2D( waterScene, rUv ).rgb;
+  outgoingLight = mix( below, outgoingLight, diffuseColor.a );
+  if ( waterMode > 1.5 ) {
+    vec3 origin = -vViewPosition;
+    vec3 ray = reflect( normalize( origin ), normal );
+    float hit = 0.0;
+    vec2 hitUv = sUv;
+    for ( int i = 1; i <= 32; i++ ) {
+      if ( float( i ) > waterRefract.y ) break;
+      vec3 p = origin + ray * waterRefract.z * float( i ) * ( 1.0 + float( i ) * 0.15 );
+      vec4 clip = waterProjection * vec4( p, 1.0 );
+      vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+      if ( uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 ) break;
+      float sceneZ = waterRange.x * waterRange.y / ( ( waterRange.y - waterRange.x ) * texture2D( waterSceneDepth, uv ).x - waterRange.y );
+      float gap = sceneZ - p.z;
+      if ( gap > 0.0 && gap < waterRefract.w ) {
+        vec2 fade = smoothstep( vec2( 0.0 ), vec2( waterMirror.y ), uv ) * smoothstep( vec2( 0.0 ), vec2( waterMirror.y ), 1.0 - uv );
+        hit = fade.x * fade.y * ( 1.0 - float( i ) / ( waterRefract.y + 1.0 ) );
+        hitUv = uv;
+        break;
+      }
+    }
+    vec3 seen = texture2D( waterScene, hitUv ).rgb;
+    outgoingLight += ( seen * wReflK - wReflSky ) * hit * waterMirror.x;
+  }
+  diffuseColor.a = 1.0;
+}
+#include <opaque_fragment>
 `;
 
 export function waterMaterial(): MeshStandardMaterial {
@@ -159,6 +260,14 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterSparkle = { value: sparkle };
     shader.uniforms.waterFresnel = { value: new Vector2(L.fresnel.base, L.fresnel.strength) };
     shader.uniforms.waterFoamCut = { value: new Vector2(WATER.foam.cut[0], WATER.foam.cut[1]) };
+    shader.uniforms.waterScene = view.scene;
+    shader.uniforms.waterSceneDepth = view.depth;
+    shader.uniforms.waterMode = view.mode;
+    shader.uniforms.waterPixel = view.pixel;
+    shader.uniforms.waterRange = view.range;
+    shader.uniforms.waterRefract = view.refract;
+    shader.uniforms.waterMirror = view.mirror;
+    shader.uniforms.waterProjection = view.projection;
     shader.uniforms.waterReflect = { value: new Vector3(L.reflect.min, L.reflect.roughness, L.reflect.strength) };
     shader.vertexShader =
       VERTEX_HEAD +
@@ -171,6 +280,7 @@ export function waterMaterial(): MeshStandardMaterial {
       shader.fragmentShader
         .replace('#include <map_fragment>', SAMPLE)
         .replace('#include <emissivemap_fragment>', GLOW)
+        .replace('#include <opaque_fragment>', VIEW)
         .replace(
           '#include <normal_fragment_maps>',
           'vec3 mapN = wNormal * 2.0 - 1.0;\nmapN.xy *= normalScale;\nnormal = normalize( tbn * mapN );',

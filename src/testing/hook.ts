@@ -15,7 +15,7 @@ import { surfaceSet, surfacesReady } from '../render/surfaces';
 import { groundTextures } from '../render/ground';
 import { loadGltf } from '../render/gltf';
 import { downloadStats } from '../systems/download';
-import { waterTime } from '../render/water';
+import { waterTime, waterViewMode } from '../render/water';
 import { grassUniforms, isLeafMaterial, SWAY_ATTRIBUTE } from '../render/foliage';
 import { profile } from '../render/look';
 import { uiClock } from '../ui/clock';
@@ -294,6 +294,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
         phase: phaseOf(world.environment.hour),
         fx: engine.fx,
         passes: engine.passes(),
+        waterView: waterViewMode(),
         sunIntensity: light.sunIntensity,
         sun: light.sun,
         fog: light.fog,

@@ -28,7 +28,7 @@ test('tone mapping AgX: kabut atmosfer tampil konsisten dengan & tanpa efek (kab
   });
   await expect.poll(async () => (await lighting(page))?.fogShown).toBe((await lighting(page))?.fogRaw);
   await page.evaluate(() => window.__BB__?.setFx(true));
-  await expect.poll(async () => (await lighting(page))?.passes.length, { timeout: 20_000 }).toBe(3);
+  await expect.poll(async () => (await lighting(page))?.passes.length, { timeout: 20_000 }).toBe(4);
   await expect.poll(async () => (await lighting(page))?.fogShown).not.toBe((await lighting(page))?.fogRaw);
   await page.evaluate(() => window.__BB__?.setFx(false));
   await expect.poll(async () => (await lighting(page))?.fogShown).toBe((await lighting(page))?.fogRaw);
@@ -73,7 +73,7 @@ test('efek pasca-proses aktif: SSAO, bloom, grading (tanpa tilt-shift); draw cal
   test.skip(info.project.name !== 'desktop', 'tingkat Tinggi cukup sekali');
   await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
   await page.evaluate(() => window.__BB__?.setFx(true));
-  await expect.poll(async () => (await lighting(page))?.passes, { timeout: 20_000 }).toEqual(['scene', 'ssao', 'bloom+grade+agx']);
+  await expect.poll(async () => (await lighting(page))?.passes, { timeout: 20_000 }).toEqual(['scene', 'water', 'ssao', 'bloom+grade+agx']);
   await expect
     .poll(async () => (await page.evaluate(() => window.__BB__?.renderStats()))?.calls ?? 0, { timeout: 20_000 })
     .toBeGreaterThan(0);
@@ -97,8 +97,30 @@ for (const [name, hour] of [
       await window.__BB__?.setHour(h);
       await window.__BB__?.setFx(true);
     }, hour);
-    await expect.poll(async () => (await lighting(page))?.passes.length, { timeout: 20_000 }).toBe(3);
+    await expect.poll(async () => (await lighting(page))?.passes.length, { timeout: 20_000 }).toBe(4);
     await page.waitForTimeout(500);
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`lembang-${name}.png`, { maxDiffPixelRatio: 0.01, timeout: 60_000 });
   });
+
+test('air memantulkan & membiaskan sekitar sesuai tingkat: Tinggi pantulan ruang layar, Seimbang pembiasan, Rendah langit saja (P1B-07d2)', async ({
+  game: { page },
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  test.setTimeout(120_000);
+  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  const view = async () => (await page.evaluate(() => window.__BB__?.lighting()))?.waterView;
+  for (const [tier, mode, passes] of [
+    ['high', 2, ['scene', 'water', 'ssao', 'bloom+grade+agx']],
+    ['balanced', 1, ['scene', 'water', 'ssao', 'bloom+grade+agx']],
+    ['low', 0, ['scene', 'bloom+grade+agx']],
+  ] as const) {
+    await page.evaluate((t) => window.__BB__?.setGraphics({ tier: t, fx: true }), tier);
+    await expect.poll(async () => (await page.evaluate(() => window.__BB__?.lighting()))?.passes, { timeout: 20_000 }).toEqual(passes);
+    await expect.poll(view, { timeout: 10_000 }).toBe(mode);
+    const stats = await page.evaluate(() => window.__BB__?.renderStats());
+    expect(stats?.calls).toBeLessThanOrEqual(300);
+  }
+  await page.evaluate(() => window.__BB__?.setGraphics({ fx: false }));
+  await expect.poll(view).toBe(0);
+});
