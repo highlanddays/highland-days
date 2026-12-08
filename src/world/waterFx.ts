@@ -1,23 +1,12 @@
-import {
-  DoubleSide,
-  Group,
-  IcosahedronGeometry,
-  InstancedMesh,
-  Mesh,
-  MeshBasicMaterial,
-  MeshStandardMaterial,
-  Object3D,
-  RingGeometry,
-} from 'three';
+import { Group, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
 import { WATER_FX } from '../config/world';
 import { dropScale, stepParticles, type Particle } from '../entities/player/wet';
-
-const ring = new RingGeometry(0.2, 0.38, 16);
+import { setWaterRipples } from '../render/water';
 
 export class WaterFx {
   readonly object = new Group();
   private particles: Particle[] = [];
-  private ripples: { mesh: Mesh; material: MeshBasicMaterial; age: number }[] = [];
+  private ripples: { x: number; z: number; age: number }[] = [];
   private readonly drops: InstancedMesh<IcosahedronGeometry, MeshStandardMaterial>;
   private readonly dummy = new Object3D();
 
@@ -28,7 +17,7 @@ export class WaterFx {
       new MeshStandardMaterial({
         color: WATER_FX.drop,
         emissive: WATER_FX.ripple,
-        emissiveIntensity: 0.35,
+        emissiveIntensity: WATER_FX.dropGlow,
         roughness: WATER_FX.dropRoughness,
         metalness: 0,
         transparent: true,
@@ -47,14 +36,9 @@ export class WaterFx {
     this.particles = [...this.particles, ...list].slice(-WATER_FX.maxParticles);
   }
 
-  ripple(x: number, y: number, z: number): void {
-    const material = new MeshBasicMaterial({ color: WATER_FX.ripple, transparent: true, depthWrite: false, side: DoubleSide });
-    const mesh = new Mesh(ring, material);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, y, z);
-    mesh.renderOrder = 2;
-    this.object.add(mesh);
-    this.ripples.push({ mesh, material, age: 0 });
+  ripple(x: number, z: number): void {
+    this.ripples = [...this.ripples, { x, z, age: 0 }].slice(-WATER_FX.ripples.max);
+    setWaterRipples(this.ripples);
   }
 
   update(dt: number): void {
@@ -68,27 +52,14 @@ export class WaterFx {
     });
     this.drops.count = this.particles.length;
     this.drops.instanceMatrix.needsUpdate = true;
-    this.ripples = this.ripples.filter((r) => {
-      r.age += dt;
-      if (r.age >= WATER_FX.rippleLife) {
-        r.mesh.removeFromParent();
-        r.material.dispose();
-        return false;
-      }
-      r.mesh.scale.setScalar(1 + r.age * WATER_FX.rippleGrow);
-      r.material.opacity = 0.8 * (1 - r.age / WATER_FX.rippleLife);
-      return true;
-    });
+    this.ripples = this.ripples.map((r) => ({ ...r, age: r.age + dt })).filter((r) => r.age < WATER_FX.ripples.life);
+    setWaterRipples(this.ripples);
   }
 
   clear(): void {
     this.particles = [];
-    this.update(0);
-    for (const r of this.ripples) {
-      r.mesh.removeFromParent();
-      r.material.dispose();
-    }
     this.ripples = [];
+    this.update(0);
   }
 
   counts(): { particles: number; ripples: number } {

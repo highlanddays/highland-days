@@ -368,11 +368,11 @@ export class WorldScene implements GameScene {
     if (step.splash) {
       this.splashes++;
       this.fx.add(splashBurst(p.x, waterSurface(area, p.x, p.y), p.y, WATER_FX.splashCount, rnd));
-      this.fx.ripple(p.x, waterSurface(area, p.x, p.y) + 0.01, p.y);
+      this.fx.ripple(p.x, p.y);
     }
     this.rippleIn -= dt;
     if (inWater && p.anim !== 'idle' && this.rippleIn <= 0) {
-      this.fx.ripple(p.x, waterSurface(area, p.x, p.y) + 0.01, p.y);
+      this.fx.ripple(p.x, p.y);
       this.rippleIn = WATER_FX.rippleEvery;
     }
     const ground = standHeight(area, p.x, p.y);

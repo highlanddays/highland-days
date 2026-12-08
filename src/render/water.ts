@@ -11,7 +11,7 @@ import {
   Vector4,
   type Texture,
 } from 'three';
-import { WATER } from '../config/world';
+import { WATER, WATER_FX } from '../config/world';
 import { surfaceSet } from './surfaces';
 
 const clock = { value: 0 };
@@ -51,6 +51,20 @@ export const setWaterView = (next: WaterView): void => {
 
 export const waterViewMode = (): number => view.mode.value;
 
+const RIPPLE_SLOTS = WATER_FX.ripples.max;
+const ripples = { value: Array.from({ length: RIPPLE_SLOTS }, () => new Vector4()) };
+
+export const setWaterRipples = (list: readonly { x: number; z: number; age: number }[]): void => {
+  const recent = list.slice(-RIPPLE_SLOTS);
+  ripples.value.forEach((slot, i) => {
+    const r = recent[i];
+    if (r) slot.set(r.x, r.z, r.age, Math.max(0, 1 - r.age / WATER_FX.ripples.life));
+    else slot.set(0, 0, 0, 0);
+  });
+};
+
+export const waterRipples = (): number => ripples.value.filter((r) => r.w > 0).length;
+
 export const withWaterLayer = <T extends Camera>(camera: T): T => {
   camera.layers.enable(WATER.view.layer);
   return camera;
@@ -80,6 +94,7 @@ attribute float aDepth;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
 varying float vDepth;
+varying vec2 vWaterXz;
 `;
 
 const FRAGMENT_HEAD = `
@@ -107,6 +122,9 @@ uniform vec2 waterRange;
 uniform vec4 waterRefract;
 uniform vec2 waterMirror;
 uniform mat4 waterProjection;
+uniform vec4 waterRipples[ ${RIPPLE_SLOTS} ];
+uniform vec4 waterRippleShape;
+varying vec2 vWaterXz;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
 varying float vDepth;
@@ -140,6 +158,19 @@ float wFoam = 0.0;
     vec3 b = texture2D( normalMap, wUv * 0.73 - drift.yx * 1.3 + 0.5 ).xyz * 2.0 - 1.0;
     wNormal = normalize( vec3( ( a.xy + b.xy ) * waterCalm, a.z * b.z ) ) * 0.5 + 0.5;
   }
+}
+{
+  vec2 bump = vec2( 0.0 );
+  for ( int i = 0; i < ${RIPPLE_SLOTS}; i++ ) {
+    vec4 r = waterRipples[ i ];
+    if ( r.w <= 0.0 ) continue;
+    vec2 d = vWaterXz - r.xy;
+    float dist = length( d );
+    float band = ( dist - r.z * waterRippleShape.x ) / waterRippleShape.y;
+    float envelope = exp( -band * band ) * r.w;
+    bump += d / max( dist, 0.001 ) * cos( band * waterRippleShape.z ) * envelope;
+  }
+  wNormal = normalize( wNormal * 2.0 - 1.0 + vec3( bump * waterRippleShape.w, 0.0 ) ) * 0.5 + 0.5;
 }
 float wDeep = smoothstep( 0.0, waterTone.x, vDepth );
 diffuseColor.rgb = mix( waterShallow, waterDeep, wDeep );
@@ -268,12 +299,16 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterRefract = view.refract;
     shader.uniforms.waterMirror = view.mirror;
     shader.uniforms.waterProjection = view.projection;
+    shader.uniforms.waterRipples = ripples;
+    shader.uniforms.waterRippleShape = {
+      value: new Vector4(WATER_FX.ripples.speed, WATER_FX.ripples.width, WATER_FX.ripples.waves, WATER_FX.ripples.strength),
+    };
     shader.uniforms.waterReflect = { value: new Vector3(L.reflect.min, L.reflect.roughness, L.reflect.strength) };
     shader.vertexShader =
       VERTEX_HEAD +
       shader.vertexShader.replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\nvFlow = vec2( aFlow.x, -aFlow.y );\nvWaterUv = uv;\nvDepth = aDepth;',
+        '#include <uv_vertex>\nvFlow = vec2( aFlow.x, -aFlow.y );\nvWaterUv = uv;\nvDepth = aDepth;\nvWaterXz = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
       );
     shader.fragmentShader =
       FRAGMENT_HEAD +
