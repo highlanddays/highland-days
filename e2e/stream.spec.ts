@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { RENDER_BUDGET, TIERS } from '../src/config/graphics';
 import { manual, step } from './clock';
 import { expect, test } from './fixtures';
 
@@ -62,18 +63,33 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     expect(s?.dropped).toBeGreaterThan(0);
   });
 
-  test('anggaran segitiga ≤ 400 rb di Seimbang saat kamera terjauh di pulau (ADR-039)', async ({ game: { page } }, info) => {
+  test('anggaran draw call & segitiga di tiap tingkat kualitas, kamera terjauh, di beberapa desa (ADR-030, ADR-039)', async ({
+    game: { page },
+  }, info) => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
     test.setTimeout(240_000);
     await manual(page);
-    await page.evaluate(async () => {
-      await window.__BB__?.setGraphics({ tier: 'balanced' });
-      await window.__BB__?.enterArea('bandung', 'start');
-      window.__BB__?.setCamera({ yaw: 0, zoom: 1.7 });
-    });
-    await step(page, 0.3);
-    const stats = await page.evaluate(() => window.__BB__?.renderStats());
-    expect(stats?.triangles).toBeGreaterThan(0);
-    expect(stats?.triangles).toBeLessThanOrEqual(400_000);
+    await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
+    for (const tier of TIERS)
+      for (const [x, y] of [
+        [168, 176],
+        [150, 120],
+        [120, 230],
+        [200, 280],
+      ] as const) {
+        await page.evaluate(
+          async ([t, px, py]) => {
+            await window.__BB__?.setGraphics({ tier: t });
+            window.__BB__?.placePlayer(px, py, 's');
+            window.__BB__?.setCamera({ yaw: 0.6, zoom: 1.7 });
+          },
+          [tier, x, y] as const,
+        );
+        for (let i = 0; i < 12; i++) await step(page, 0.1);
+        const stats = await page.evaluate(() => window.__BB__?.renderStats());
+        expect(stats?.triangles, `${tier} di ${String(x)},${String(y)}`).toBeGreaterThan(0);
+        expect(stats?.triangles, `${tier} di ${String(x)},${String(y)}`).toBeLessThanOrEqual(RENDER_BUDGET.triangles);
+        expect(stats?.calls, `${tier} di ${String(x)},${String(y)}`).toBeLessThanOrEqual(RENDER_BUDGET.calls);
+      }
   });
 });

@@ -184,7 +184,7 @@ export const WORLD_CAMERA = {
   panPerPixel: 0.0018,
   edgeInset: 3,
 } as const;
-export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1 } as const;
+export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, drop: 10 } as const;
 export const DEFAULT_AREA = 'sandbox';
 export const TITLE_START = { area: 'buahbatu', spawn: 'start' } as const;
 export const AREA_ID_PATTERN = /^[a-z0-9_]+$/;

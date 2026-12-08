@@ -77,3 +77,24 @@ export function cameraOffset(rig: Pick<CameraRig, 'yaw' | 'zoom'>, distance: num
   const horizontal = Math.cos(pitch) * d;
   return { x: Math.sin(rig.yaw) * horizontal, y: Math.sin(pitch) * d, z: Math.cos(rig.yaw) * horizontal };
 }
+
+export interface ViewRules {
+  fov: number;
+  pitchDeg: number;
+  distance: number;
+  maxZoom: number;
+  maxPan: number;
+}
+
+export function viewReach(rules: ViewRules, aspect: number, drop = 0): number {
+  const pitch = (rules.pitchDeg * Math.PI) / 180;
+  const t = Math.tan((rules.fov * Math.PI) / 360);
+  const d = rules.distance * rules.maxZoom;
+  const height = Math.sin(pitch) * d + drop;
+  const back = Math.cos(pitch) * d;
+  const down = Math.sin(pitch) - Math.cos(pitch) * t;
+  if (down <= 0) return Infinity;
+  const s = height / down;
+  const ahead = (Math.cos(pitch) + Math.sin(pitch) * t) * s - back;
+  return Math.hypot(ahead, t * aspect * s) + rules.maxPan;
+}
