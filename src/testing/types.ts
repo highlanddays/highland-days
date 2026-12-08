@@ -31,6 +31,7 @@ export interface TestApi {
   advance(seconds: number): number;
   occluding(): string[];
   travel(): { travelling: boolean; trips: number; preloaded: string[] };
+  stream(): { meshes: string[]; data: number; pending: number; built: number; dropped: number } | null;
   travelCard(area: string | null): void;
   ground(x: number, y: number): number | null;
   props(model: string): { x: number; y: number; z: number }[];

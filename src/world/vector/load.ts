@@ -1,9 +1,9 @@
 import { WORLD_VECTOR } from '../../config/world';
 import type { Heightfield } from '../map/height';
-import type { AreaData, MapObject } from '../map/logic';
+import { forgetGround, type AreaData, type MapObject } from '../map/logic';
 import { fromBase64 } from './codec';
-import { bakedAreaSchema, streamChunkSchema, streamIndexSchema } from './schema';
-import { chunkFile, joinBaked } from './stream';
+import { bakedAreaSchema, streamChunkSchema, streamIndexSchema, type StreamIndex } from './schema';
+import { joinBaked, paste, planes, spanOf } from './stream';
 
 export interface LoadedArea {
   area: AreaData;
@@ -69,10 +69,59 @@ export function readBaked(input: unknown): { area: AreaData | null; issues: stri
   };
 }
 
-export async function fetchBaked(input: unknown, chunk: (file: string) => Promise<unknown>): Promise<unknown> {
-  const index = streamIndexSchema.safeParse(input);
-  if (!index.success) return input;
-  const { id, chunks } = index.data;
-  const parts = await Promise.all(chunks.map(async (c) => streamChunkSchema.parse(await chunk(chunkFile(id, c.cx, c.cz)))));
-  return joinBaked(index.data, parts);
+export interface StreamedArea {
+  area: AreaData;
+  index: StreamIndex;
+  loaded: Set<string>;
+}
+
+export function openStream(input: unknown): { stream: StreamedArea | null; issues: string[] } {
+  const parsed = streamIndexSchema.safeParse(input);
+  if (!parsed.success) return { stream: null, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) };
+  const index = parsed.data;
+  const grass = Math.max(0, index.layers.indexOf('grass'));
+  const { area, issues } = readBaked(joinBaked(index, [], { terrain: grass }));
+  return { stream: area ? { area, index, loaded: new Set() } : null, issues };
+}
+
+export function applyChunk(stream: StreamedArea, input: unknown): string {
+  const c = streamChunkSchema.parse(input);
+  const { area, index } = stream;
+  const p = planes(index);
+  const span = (k: keyof typeof p) => spanOf(p[k], index.chunk, c.cx, c.cz);
+  const t = span('terrain');
+  const terrain = fromBase64(c.grid.terrain);
+  const levels = new Int8Array(fromBase64(c.grid.levels).buffer);
+  const farm = fromBase64(c.grid.farmable);
+  const flow = new Int8Array(fromBase64(c.grid.flow).buffer);
+  for (let j = 0; j < t.h; j++)
+    for (let i = 0; i < t.w; i++) {
+      const src = j * t.w + i;
+      const dst = (t.y0 + j) * index.width + t.x0 + i;
+      area.terrain[dst] = index.layers[terrain[src] ?? 0] ?? 'grass';
+      area.heights[dst] = levels[src] ?? 0;
+      area.farmable[dst] = farm[src] === 1;
+      if (area.flow) {
+        area.flow[dst * 2] = (flow[src * 2] ?? 0) / WORLD_VECTOR.river.flowScale;
+        area.flow[dst * 2 + 1] = (flow[src * 2 + 1] ?? 0) / WORLD_VECTOR.river.flowScale;
+      }
+    }
+  if (area.ledges) paste(area.ledges, p.ledges, span('ledges'), fromBase64(c.grid.ledges));
+  const field = area.field;
+  if (field && area.splat) {
+    const per = Math.round(index.chunk / index.cell);
+    const h = new Float32Array(fromBase64(c.heights).slice().buffer);
+    const s = fromBase64(c.splat);
+    for (let j = 0; j <= c.rows; j++)
+      for (let i = 0; i <= c.cols; i++) {
+        const dst = (c.cz * per + j) * (field.cols + 1) + c.cx * per + i;
+        const src = j * (c.cols + 1) + i;
+        field.data[dst] = h[src] ?? 0;
+        area.splat.set(s.subarray(src * 3, src * 3 + 3), dst * 3);
+      }
+  }
+  forgetGround(area);
+  const key = `${String(c.cx)}:${String(c.cz)}`;
+  stream.loaded.add(key);
+  return key;
 }

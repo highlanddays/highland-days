@@ -1,0 +1,134 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { TERRAIN_SHAPE } from '../../config/world';
+import { buildBeds } from '../map/bed';
+import { isBlocked, type AreaData } from '../map/logic';
+import { buildTerrain, buildWater, type TileRegion } from '../map/terrain';
+import { scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from '../nature/decor';
+import { bakeVector } from '../vector/bake';
+import { applyChunk, openStream, readBaked } from '../vector/load';
+import { chunkFile, splitBaked } from '../vector/stream';
+
+const source = {
+  id: 'uji_region',
+  width: 128,
+  height: 96,
+  settings: { stream: true },
+  shapes: [
+    {
+      kind: 'coast',
+      points: [
+        [6, 6],
+        [122, 8],
+        [120, 90],
+        [8, 88],
+      ],
+    },
+    { kind: 'flowers', density: 0.4 },
+    {
+      kind: 'river',
+      points: [
+        [20, 20],
+        [70, 50],
+        [100, 95],
+      ],
+    },
+    {
+      kind: 'pond',
+      points: [
+        [30, 60],
+        [44, 58],
+        [46, 72],
+        [32, 74],
+      ],
+    },
+    { kind: 'field', x: 66, y: 20, w: 8, h: 6 },
+  ],
+  objects: [{ kind: 'spawn', x: 60, y: 40, props: { id: 'start' } }],
+};
+
+const baked = () => {
+  const { baked: b, issues } = bakeVector(source);
+  expect(issues).toEqual([]);
+  if (!b) throw new Error('gagal panggang');
+  return b;
+};
+
+const full = (): AreaData => {
+  const area = readBaked(baked()).area;
+  if (!area) throw new Error('area kosong');
+  return area;
+};
+
+const quarters: TileRegion[] = [
+  { x0: 0, y0: 0, x1: 64, y1: 64 },
+  { x0: 64, y0: 0, x1: 128, y1: 64 },
+  { x0: 0, y0: 64, x1: 64, y1: 128 },
+  { x0: 64, y0: 64, x1: 128, y1: 128 },
+];
+const meters = (r: TileRegion) => ({ x0: r.x0, z0: r.y0, x1: r.x1, z1: r.y1 });
+
+describe('bangun per chunk = bagian dari bangun seluruh area (P1B-09b)', { timeout: 60_000 }, () => {
+  const area = full();
+
+  it('medan, bedengan & air per chunk menjumlah tepat sama dengan seluruh area', () => {
+    const sum = (f: (r?: TileRegion) => { indices: number[] }) => quarters.reduce((s, r) => s + f(r).indices.length, 0);
+    expect(sum((r) => buildTerrain(area, r))).toBe(buildTerrain(area).indices.length);
+    expect(sum((r) => buildBeds(area, undefined, r))).toBe(buildBeds(area).indices.length);
+    expect(sum((r) => buildWater(area, 0, undefined, r))).toBe(buildWater(area, 0).indices.length);
+  });
+
+  it('hiasan tersebar per chunk sama persis dengan sebaran seluruh area (tanpa dobel di batas)', () => {
+    const blocked = (x: number, z: number) => isBlocked(area, x, z);
+    const key = (p: { x: number; z: number }) => `${p.x.toFixed(3)}:${p.z.toFixed(3)}`;
+    const parts = <T extends { x: number; z: number }>(f: (r?: ReturnType<typeof meters>) => T[]) =>
+      quarters
+        .flatMap((r) => f(meters(r)))
+        .map(key)
+        .sort();
+    const whole = <T extends { x: number; z: number }>(f: () => T[]) => f().map(key).sort();
+    expect(parts((r) => scatterFlowers(area, blocked, undefined, r))).toEqual(whole(() => scatterFlowers(area, blocked)));
+    expect(parts((r) => scatterRocks(area, blocked, undefined, r))).toEqual(whole(() => scatterRocks(area, blocked)));
+    expect(parts((r) => scatterReeds(area, blocked, undefined, r))).toEqual(whole(() => scatterReeds(area, blocked)));
+    expect(parts((r) => scatterLilies(area, blocked, undefined, undefined, r))).toEqual(whole(() => scatterLilies(area, blocked)));
+    expect(scatterFlowers(area, blocked).length).toBeGreaterThan(0);
+  });
+});
+
+describe('data chunk ditulis langsung ke area yang sedang dimainkan (P1B-09b)', { timeout: 60_000 }, () => {
+  it('setelah semua chunk masuk, isinya sama dengan memuat sekaligus', () => {
+    const { index, chunks } = splitBaked(baked());
+    const { stream } = openStream(index);
+    if (!stream) throw new Error('indeks tidak terbaca');
+    expect(stream.area.terrain.every((t) => t === 'grass')).toBe(true);
+    for (const c of chunks) expect(applyChunk(stream, c)).toBe(`${String(c.cx)}:${String(c.cz)}`);
+    const all = full();
+    expect(stream.area.terrain).toEqual(all.terrain);
+    expect(stream.area.heights).toEqual(all.heights);
+    expect(stream.area.farmable).toEqual(all.farmable);
+    expect(stream.area.ledges).toEqual(all.ledges);
+    expect(stream.area.flow).toEqual(all.flow);
+    expect(stream.area.field?.data).toEqual(all.field?.data);
+    expect(stream.area.splat).toEqual(all.splat);
+    expect([...stream.loaded].sort()).toEqual(['0:0', '0:1', '1:0', '1:1']);
+  });
+});
+
+describe('anggaran segitiga medan per chunk di pulau (P1B-09b)', { timeout: 60_000 }, () => {
+  it('setiap chunk 64 m pulau Bandung di bawah anggaran medan', () => {
+    const dir = join(import.meta.dirname, '..', '..', '..', 'public', 'assets', 'world');
+    const read = (f: string): unknown => JSON.parse(readFileSync(join(dir, f), 'utf8'));
+    const { stream } = openStream(read('bandung.json'));
+    if (!stream) throw new Error('indeks pulau tidak terbaca');
+    for (const c of stream.index.chunks) applyChunk(stream, read(chunkFile('bandung', c.cx, c.cz)));
+    const size = stream.index.chunk;
+    const worst = Math.max(
+      ...stream.index.chunks.map(
+        ({ cx, cz }) =>
+          buildTerrain(stream.area, { x0: cx * size, y0: cz * size, x1: (cx + 1) * size, y1: (cz + 1) * size }).indices.length / 3,
+      ),
+    );
+    expect(worst).toBeLessThanOrEqual(TERRAIN_SHAPE.budget.triangles);
+  }, 60_000);
+});

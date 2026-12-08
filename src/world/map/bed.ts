@@ -2,7 +2,7 @@ import { FIELD_BED } from '../../config/world';
 import { GROUND_LAYERS } from '../../config/ground';
 import { heightAt } from './height';
 import { heightfieldOf, type AreaData } from './logic';
-import type { TerrainMesh } from './terrain';
+import { clampRegion, type TerrainMesh, type TileRegion } from './terrain';
 
 type BedArea = Pick<AreaData, 'width' | 'height' | 'farmable' | 'heights' | 'terrain' | 'objects' | 'tileset'> &
   Partial<Pick<AreaData, 'field'>>;
@@ -31,7 +31,7 @@ export const bedTop = (
   rules: typeof FIELD_BED = FIELD_BED,
 ): number => (raisedAt(area, x, z, rules.bevel) ? rules.raise + rules.lift : 0);
 
-export function buildBeds(area: BedArea, rules: typeof FIELD_BED = FIELD_BED): TerrainMesh {
+export function buildBeds(area: BedArea, rules: typeof FIELD_BED = FIELD_BED, region?: TileRegion): TerrainMesh {
   const mesh: TerrainMesh = {
     positions: [],
     normals: [],
@@ -44,8 +44,9 @@ export function buildBeds(area: BedArea, rules: typeof FIELD_BED = FIELD_BED): T
   };
   const hf = heightfieldOf(area);
   const stops = [0, rules.bevel, 1 - rules.bevel, 1];
-  for (let ty = 0; ty < area.height; ty++)
-    for (let tx = 0; tx < area.width; tx++) {
+  const r = clampRegion(area, region);
+  for (let ty = r.y0; ty < r.y1; ty++)
+    for (let tx = r.x0; tx < r.x1; tx++) {
       if (!farmableAt(area, tx, ty)) continue;
       const base = mesh.positions.length / 3;
       for (const sz of stops)

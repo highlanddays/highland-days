@@ -524,3 +524,8 @@ export function bodyBlocked(area: AreaData, x: number, y: number, from: number, 
   }
   return area.collisions.some((c) => x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h);
 }
+
+export function forgetGround(area: AreaData): void {
+  shoreCache.delete(area);
+  deepCache.delete(area);
+}

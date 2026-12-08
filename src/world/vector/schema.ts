@@ -109,7 +109,7 @@ export const bakedAreaSchema = z.object({
   layers: z.array(z.string()),
   settings: z.record(z.string(), value),
   grid: z.object({ terrain: z.string(), levels: z.string(), farmable: z.string(), ledges: z.string(), flow: z.string() }),
-  chunks: z.array(chunkSchema).min(1),
+  chunks: z.array(chunkSchema),
   collisions: z.array(rect),
   objects: z.array(vectorObjectSchema.required({ id: true })),
 });

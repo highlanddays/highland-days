@@ -19,6 +19,20 @@ export interface TerrainMesh {
 
 type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'tileset' | 'objects'> & Partial<Pick<AreaData, 'field' | 'splat'>>;
 
+export interface TileRegion {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export const clampRegion = (area: { width: number; height: number }, r?: TileRegion): TileRegion => ({
+  x0: Math.max(0, r?.x0 ?? 0),
+  y0: Math.max(0, r?.y0 ?? 0),
+  x1: Math.min(area.width, r?.x1 ?? area.width),
+  y1: Math.min(area.height, r?.y1 ?? area.height),
+});
+
 export function tileHash(x: number, y: number, salt = 0): number {
   let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -202,7 +216,7 @@ export function shoreSurface(area: Pick<AreaData, 'width' | 'height' | 'terrain'
   return best;
 }
 
-export function buildTerrain(area: Area): TerrainMesh {
+export function buildTerrain(area: Area, region?: TileRegion): TerrainMesh {
   const mesh: TerrainMesh = {
     positions: [],
     normals: [],
@@ -225,8 +239,9 @@ export function buildTerrain(area: Area): TerrainMesh {
   const steep = steepQuads(hf);
   const rockAt = (i: number, j: number) => rockAmount(hf, steep, i, j);
   const sub = TERRAIN_SHAPE.rock.subdiv;
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) {
+  const r = clampRegion(area, region);
+  for (let y = r.y0; y < r.y1; y++)
+    for (let x = r.x0; x < r.x1; x++) {
       const terrain = area.terrain[tileIndex(area, x, y)] ?? 'grass';
       const tile = quadBlend(
         (
@@ -300,6 +315,7 @@ export function buildWater(
   area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects'> & Partial<Pick<AreaData, 'field' | 'flow'>>,
   margin = 0,
   field: FlowField = flowField(area),
+  region?: TileRegion,
 ): WaterMesh {
   const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], indices: [] };
   const push = (x: number, y: number, z: number, flow: { x: number; z: number }, depth: number = WATER.look.range) => {
@@ -336,8 +352,9 @@ export function buildWater(
   const surfaceOf = (x: number, y: number) => (area.heights[tileIndex(area, x, y)] ?? 0) * HEIGHT_STEP + WATER.surface;
   const isWater = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < area.width && y < area.height && area.terrain[tileIndex(area, x, y)] === 'water';
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) {
+  const r = clampRegion(area, region);
+  for (let y = r.y0; y < r.y1; y++)
+    for (let x = r.x0; x < r.x1; x++) {
       let surface: number | null = isWater(x, y) ? surfaceOf(x, y) : null;
       if (surface === null && area.field)
         for (let dy = -1; dy <= 1; dy++)

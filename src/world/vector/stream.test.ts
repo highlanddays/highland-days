@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bakeVector } from './bake';
 import { fromBase64 } from './codec';
-import { fetchBaked, readBaked } from './load';
+import { readBaked } from './load';
 import { streamChunkSchema, streamIndexSchema, type BakedArea } from './schema';
 import { chunkFile, emptyGrid, joinBaked, pasteChunk, planes, spanOf, splitBaked } from './stream';
 
@@ -74,18 +74,5 @@ describe('dunia per chunk untuk streaming (P1B-09a)', () => {
     const full = fromBase64(b.grid.terrain);
     expect(grid.terrain[10 * 150 + 10]).toBe(full[10 * 150 + 10]);
     expect(grid.terrain[70 * 150 + 100]).toBe(7);
-  });
-
-  it('pemuat game mengambil semua file chunk dari indeks; format lama diteruskan apa adanya', async () => {
-    const b = baked();
-    const { index, chunks } = splitBaked(b);
-    const asked: string[] = [];
-    const joined = await fetchBaked(index, (file) => {
-      asked.push(file);
-      return Promise.resolve(chunks.find((c) => chunkFile('uji_pulau', c.cx, c.cz) === file));
-    });
-    expect(asked).toHaveLength(6);
-    expect(readBaked(joined).issues).toEqual([]);
-    expect(await fetchBaked(b, () => Promise.reject(new Error('tidak boleh dipanggil')))).toBe(b);
   });
 });

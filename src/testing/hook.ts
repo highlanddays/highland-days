@@ -348,6 +348,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     prompt: () => uiStore.get().prompt,
     dialog: () => world.dialog.snapshot(),
     travel: () => world.travelState(),
+    stream: () => world.streamState(),
     travelCard(area) {
       uiStore.set({ fade: area !== null, place: area === null ? null : placeKey(area) });
     },

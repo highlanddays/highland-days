@@ -7,6 +7,20 @@ import { flowField, type FlowField } from '../water/flow';
 import { isWaterTile, waterSurface } from '../water/logic';
 import { clamp01, clearings, inRect, layerWeight, nearField, slopeAt, smoothstep, type GrassArea } from './grass';
 
+export interface Region {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
+export const inRegion = (r: Region | undefined, x: number, z: number): boolean => !r || (x >= r.x0 && x < r.x1 && z >= r.z0 && z < r.z1);
+
+const cells = (n: number, step: number, lo?: number, hi?: number): [number, number] => [
+  lo === undefined ? 0 : Math.max(0, Math.floor(lo / step) - 1),
+  hi === undefined ? n : Math.min(n, Math.ceil(hi / step) + 1),
+];
+
 export type FlowerColor = keyof typeof FLOWERS.colors;
 
 export const FLOWER_COLORS = Object.keys(FLOWERS.colors) as FlowerColor[];
@@ -99,15 +113,20 @@ const manual = (area: DecorArea, type: string) =>
 
 const scaleOf = (v: unknown) => (typeof v === 'number' && v > 0 ? v : 1);
 
-export function scatterFlowers(area: DecorArea, blocked: (x: number, z: number) => boolean, rules: FlowerRules = FLOWERS): Flower[] {
+export function scatterFlowers(
+  area: DecorArea,
+  blocked: (x: number, z: number) => boolean,
+  rules: FlowerRules = FLOWERS,
+  region?: Region,
+): Flower[] {
   if (area.settings.interior === true) return [];
   const hf = heightfieldOf(area);
   const clear = clearings(area, GRASS.clear);
   const out: Flower[] = [];
-  const cols = Math.floor(area.width / rules.step);
-  const rows = Math.floor(area.height / rules.step);
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
+  const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);
+  const [j0, j1] = cells(Math.floor(area.height / rules.step), rules.step, region?.z0, region?.z1);
+  for (let j = j0; j < j1; j++)
+    for (let i = i0; i < i1; i++) {
       const roll = tileHash(i, j, 71);
       if (roll >= rules.density) continue;
       const x = (i + 0.15 + tileHash(i, j, 72) * 0.7) * rules.step;
@@ -143,7 +162,7 @@ export function scatterFlowers(area: DecorArea, blocked: (x: number, z: number) 
       manual: true,
     });
   }
-  return out;
+  return out.filter((p) => inRegion(region, p.x, p.z));
 }
 
 export function cliffFoot(hf: Heightfield, x: number, z: number, rules: RockRules = ROCKS): boolean {
@@ -158,15 +177,20 @@ export function cliffFoot(hf: Heightfield, x: number, z: number, rules: RockRule
 const terrainAt = (area: DecorArea, x: number, z: number) =>
   area.terrain[Math.min(area.height - 1, Math.max(0, Math.floor(z))) * area.width + Math.min(area.width - 1, Math.max(0, Math.floor(x)))];
 
-export function scatterRocks(area: DecorArea, blocked: (x: number, z: number) => boolean, rules: RockRules = ROCKS): Rock[] {
+export function scatterRocks(
+  area: DecorArea,
+  blocked: (x: number, z: number) => boolean,
+  rules: RockRules = ROCKS,
+  region?: Region,
+): Rock[] {
   if (area.settings.interior === true) return [];
   const hf = heightfieldOf(area);
   const clear = clearings(area, GRASS.clear);
   const out: Rock[] = [];
-  const cols = Math.floor(area.width / rules.step);
-  const rows = Math.floor(area.height / rules.step);
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
+  const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);
+  const [j0, j1] = cells(Math.floor(area.height / rules.step), rules.step, region?.z0, region?.z1);
+  for (let j = j0; j < j1; j++)
+    for (let i = i0; i < i1; i++) {
       const roll = tileHash(i, j, 91);
       if (roll >= Math.max(rules.foot, rules.meadow)) continue;
       const x = (i + 0.2 + tileHash(i, j, 92) * 0.6) * rules.step;
@@ -199,7 +223,7 @@ export function scatterRocks(area: DecorArea, blocked: (x: number, z: number) =>
       foot: false,
       manual: true,
     });
-  return out;
+  return out.filter((p) => inRegion(region, p.x, p.z));
 }
 
 export function decorBlocks<T extends { x: number; z: number }>(
@@ -252,15 +276,20 @@ export function nearShore(
   return !wetAt(area, x, z) && RING8.some(([cx, cz]) => wetAt(area, x + cx * rules.band, z + cz * rules.band));
 }
 
-export function scatterReeds(area: DecorArea, blocked: (x: number, z: number) => boolean, rules: ReedRules = REEDS): Reed[] {
+export function scatterReeds(
+  area: DecorArea,
+  blocked: (x: number, z: number) => boolean,
+  rules: ReedRules = REEDS,
+  region?: Region,
+): Reed[] {
   if (area.settings.interior === true) return [];
   const hf = heightfieldOf(area);
   const clear = clearings(area, GRASS.clear);
   const out: Reed[] = [];
-  const cols = Math.floor(area.width / rules.step);
-  const rows = Math.floor(area.height / rules.step);
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
+  const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);
+  const [j0, j1] = cells(Math.floor(area.height / rules.step), rules.step, region?.z0, region?.z1);
+  for (let j = j0; j < j1; j++)
+    for (let i = i0; i < i1; i++) {
       if (tileHash(i, j, 101) >= rules.density) continue;
       const x = (i + 0.15 + tileHash(i, j, 102) * 0.7) * rules.step;
       const z = (j + 0.15 + tileHash(i, j, 103) * 0.7) * rules.step;
@@ -292,7 +321,7 @@ export function scatterReeds(area: DecorArea, blocked: (x: number, z: number) =>
       manual: true,
     });
   }
-  return out;
+  return out.filter((p) => inRegion(region, p.x, p.z));
 }
 
 export function scatterLilies(
@@ -300,6 +329,7 @@ export function scatterLilies(
   blocked: (x: number, z: number) => boolean,
   rules: LilyRules = LILIES,
   field: FlowField = flowField(area),
+  region?: Region,
 ): Lily[] {
   if (area.settings.interior === true) return [];
   const clear = clearings(area, GRASS.clear);
@@ -308,10 +338,10 @@ export function scatterLilies(
     return Math.hypot(field.x[i] ?? 0, field.z[i] ?? 0) < rules.calm;
   };
   const out: Lily[] = [];
-  const cols = Math.floor(area.width / rules.step);
-  const rows = Math.floor(area.height / rules.step);
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < cols; i++) {
+  const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);
+  const [j0, j1] = cells(Math.floor(area.height / rules.step), rules.step, region?.z0, region?.z1);
+  for (let j = j0; j < j1; j++)
+    for (let i = i0; i < i1; i++) {
       if (tileHash(i, j, 111) >= rules.density) continue;
       const x = (i + 0.2 + tileHash(i, j, 112) * 0.6) * rules.step;
       const z = (j + 0.2 + tileHash(i, j, 113) * 0.6) * rules.step;
@@ -338,5 +368,5 @@ export function scatterLilies(
       bloom: o.props.bloom === true,
       manual: true,
     });
-  return out;
+  return out.filter((p) => inRegion(region, p.x, p.z));
 }

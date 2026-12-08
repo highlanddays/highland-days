@@ -1,7 +1,8 @@
-import { fetchBaked, readBaked } from '../world/vector/load';
-import { PerspectiveCamera, Scene, Vector3, type Group, type Object3D, type WebGLRenderer } from 'three';
+import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
+import { ChunkStreamer } from '../world/stream/streamer';
+import { Group, PerspectiveCamera, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
-import { DEBUG, DEFAULT_AREA, INTERACTION, SWIM, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
+import { DEBUG, DEFAULT_AREA, INTERACTION, STREAM, SWIM, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
 import { WaterFx } from '../world/waterFx';
 import { WaterfallView } from '../world/water/mesh';
@@ -32,7 +33,7 @@ import {
 } from '../entities';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
-import { buildArea, disposeTree, preloadArea, setGrassDensity } from '../world/build';
+import { buildArea, buildChunk, disposeTree, preloadArea, setGrassDensity } from '../world/build';
 import { Environment, type Grade } from '../world/environment';
 import {
   bodyBlocked,
@@ -101,9 +102,14 @@ export class WorldScene implements GameScene {
   area: AreaData | null = null;
   private target: { area: string; spawn?: string } = { area: DEFAULT_AREA };
   private root: Group | null = null;
-  private flowers: Object3D | null = null;
-  private reeds: Object3D | null = null;
+  private flowers: Object3D[] = [];
+  private reeds: Object3D[] = [];
   private readonly maps = new Map<string, Promise<AreaData>>();
+  private readonly streams = new Map<string, StreamedArea>();
+  private streamer: ChunkStreamer | null = null;
+  private chunksDirty = false;
+  private dataDirty = false;
+  private lastFocus: { x: number; z: number } | null = null;
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
   private engine: Engine | null = null;
@@ -173,7 +179,7 @@ export class WorldScene implements GameScene {
     try {
       if (!known) throw new Error('closed');
       await Promise.all([this.fetchArea(area), shown]);
-      if (this.area?.id !== area) await this.load(area);
+      if (this.area?.id !== area) await this.load(area, spawn);
       this.spawn(spawn);
       this.insideEdge = this.area && this.player ? (edgeAt(this.area, this.player.x, this.player.y)?.objectId ?? null) : null;
       this.trips++;
@@ -207,7 +213,7 @@ export class WorldScene implements GameScene {
   async enter(engine: Engine): Promise<void> {
     this.engine = engine;
     try {
-      if (this.area?.id !== this.target.area) await this.load(this.target.area);
+      if (this.area?.id !== this.target.area) await this.load(this.target.area, this.target.spawn);
       await (this.lookReady ??= this.playerView.setLook(this.look));
       this.spawn(this.target.spawn);
     } catch (error) {
@@ -223,8 +229,9 @@ export class WorldScene implements GameScene {
     setWaterTime(time);
     setGrassTime(time);
     const focus = this.player ? { x: this.player.x, z: this.player.y } : null;
-    setGrassDensity(this.flowers, profile().grass, focus);
-    setGrassDensity(this.reeds, profile().grass, focus);
+    this.updateStream(focus, dt);
+    for (const f of this.flowers) setGrassDensity(f, profile().grass, focus);
+    for (const r of this.reeds) setGrassDensity(r, profile().grass, focus);
     if (focus) setGrassActors([focus]);
     this.falls.update(time);
     for (const m of this.exitMarks) {
@@ -405,7 +412,10 @@ export class WorldScene implements GameScene {
     const vector = (await this.catalog()).vector.has(id);
     const response = await fetch(mapUrl(id, vector));
     if (!response.ok) throw new Error(`peta ${id} tidak ditemukan (${String(response.status)})`);
-    const { area, issues } = vector ? readBaked(await fetchBaked(await response.json(), worldJson)) : parseArea(id, await response.json());
+    const json: unknown = await response.json();
+    const opened = vector ? openStream(json) : null;
+    if (opened?.stream) this.streams.set(id, opened.stream);
+    const { area, issues } = opened?.stream ? { area: opened.stream.area, issues: [] } : vector ? readBaked(json) : parseArea(id, json);
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
     await Promise.all([groundTextures(), loadSurfaces(), loadFlowerAtlas(), preloadArea(area)]);
     return area;
@@ -447,8 +457,9 @@ export class WorldScene implements GameScene {
     this.sound.silence();
   }
 
-  private async load(id: string): Promise<void> {
+  private async load(id: string, spawnId?: string): Promise<void> {
     const area = await this.fetchArea(id);
+    const stream = this.streams.get(id);
     this.sound.silence();
     const falls = area.objects.filter((o) => o.kind === 'waterfall');
     const bodies = waterBodies(area, falls);
@@ -458,18 +469,37 @@ export class WorldScene implements GameScene {
     this.fx.clear();
     this.wet = DRY;
     this.playerView.setWet(0);
+    this.streamer?.dispose();
+    this.streamer = null;
     if (this.root) disposeTree(this.root);
-    this.root = buildArea(area, ground);
+    if (stream) {
+      const at = (spawnId ? area.spawns[spawnId] : undefined) ?? area.spawns.start ?? { x: 0, y: 0 };
+      this.streamer = new ChunkStreamer(
+        stream,
+        {
+          fetchJson: worldJson,
+          build: (a, cx, cz, size) => {
+            this.chunksDirty = true;
+            return buildChunk(a, ground, cx, cz, size);
+          },
+          dispose: (g) => {
+            this.chunksDirty = true;
+            disposeTree(g);
+          },
+          onData: () => {
+            this.dataDirty = true;
+          },
+        },
+        STREAM,
+      );
+      await this.streamer.prime(at.x, at.y);
+      this.root = new Group();
+      this.root.name = `area:${area.id}`;
+      this.root.add(this.streamer.root);
+      this.lastFocus = { x: at.x, z: at.y };
+    } else this.root = buildArea(area, ground);
     this.root.updateMatrixWorld(true);
-    this.flowers = this.root.getObjectByName('flowers') ?? null;
-    this.reeds = this.root.getObjectByName('reeds') ?? null;
-    this.occlusion.setCandidates(this.root.children.filter((n) => n.name.startsWith('prop:')));
-    this.exitMarks = [];
-    this.root.traverse((n) => {
-      if (n.name !== EXIT_MARK) return;
-      const at = n.getWorldPosition(new Vector3());
-      this.exitMarks.push({ node: n, x: at.x, z: at.z });
-    });
+    this.refreshNodes();
     this.falls.build(area);
     this.grid.reset();
     this.world.scene.add(this.root, this.falls.object, this.grid.mesh);
@@ -477,6 +507,54 @@ export class WorldScene implements GameScene {
     this.debug?.overlay.build(area);
     this.applySettings(area);
     void this.preloadNeighbours(area);
+  }
+
+  private refreshNodes(): void {
+    const root = this.root;
+    const props: Object3D[] = [];
+    this.flowers = [];
+    this.reeds = [];
+    this.exitMarks = [];
+    root?.traverse((n) => {
+      if (n.name === 'flowers') this.flowers.push(n);
+      else if (n.name === 'reeds') this.reeds.push(n);
+      else if (n.name.startsWith('prop:') && (n.parent === root || n.parent?.name.startsWith('chunk:'))) props.push(n);
+      if (n.name !== EXIT_MARK) return;
+      const at = n.getWorldPosition(new Vector3());
+      this.exitMarks.push({ node: n, x: at.x, z: at.z });
+    });
+    this.occlusion.setCandidates(props);
+  }
+
+  private updateStream(focus: { x: number; z: number } | null, dt: number): void {
+    const s = this.streamer;
+    if (!s || !focus) return;
+    const last = this.lastFocus ?? focus;
+    this.lastFocus = focus;
+    const vx = dt > 0 ? (focus.x - last.x) / dt : 0;
+    const vz = dt > 0 ? (focus.z - last.z) / dt : 0;
+    s.update(focus.x, focus.z, vx, vz, STREAM.perFrame);
+    const area = this.area;
+    if (this.dataDirty && area) {
+      this.dataDirty = false;
+      const falls = area.objects.filter((o) => o.kind === 'waterfall');
+      const bodies = waterBodies(area, falls);
+      this.waterZones = { stream: bodies.flowing, still: bodies.still, falls };
+      this.falls.build(area);
+      this.debug?.overlay.build(area);
+    }
+    if (this.chunksDirty && this.root) {
+      this.chunksDirty = false;
+      this.root.updateMatrixWorld(true);
+      this.refreshNodes();
+    }
+  }
+
+  streamState(): { meshes: string[]; data: number; pending: number; built: number; dropped: number } | null {
+    const s = this.streamer;
+    if (!s) return null;
+    const { data, pending, built, dropped } = s.stats();
+    return { meshes: s.loadedMeshes(), data, pending, built, dropped };
   }
 
   private applySettings({ settings }: AreaData): void {
