@@ -1,5 +1,6 @@
 import {
   BufferGeometry,
+  Color,
   CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
@@ -8,10 +9,13 @@ import {
   MeshLambertMaterial,
   Shape,
   ShapeGeometry,
+  MeshStandardMaterial,
+  Quaternion,
   type Texture,
+  Vector3,
 } from 'three';
 import { DOOR_STEP } from '../../config/world';
-import { box, color, signPanel, textured, texturedBox } from './kit';
+import { box, color, metal, signPanel, textured, texturedBox } from './kit';
 import { TEX, awning, repeated, signTexture } from './textures';
 
 export const WALLS = ['planks', 'plaster', 'brick', 'bamboo'] as const;
@@ -111,26 +115,94 @@ function gableEnd(d: number, rise: number): ShapeGeometry {
   return new ShapeGeometry(s);
 }
 
-function windowUnit(spec: BuildingSpec): Group {
+export const WINDOW = { w: 1, h: 1.05, frame: 0.07, depth: 0.16, transom: 0.28, glass: 0.02, bar: 0.05, nako: 3, tilt: 0.45 } as const;
+export const DOOR = { w: 0.92, h: 1.95, frame: 0.08, depth: 0.16, panels: [2, 3], handle: '#c9a54a' } as const;
+export const ROOF_CAP = { radius: 0.13, segments: 10 } as const;
+const GUTTER = '#9aa0a6';
+
+let glassShared: MeshStandardMaterial | null = null;
+
+export function glass(): MeshStandardMaterial {
+  if (glassShared) return glassShared;
+  glassShared = new MeshStandardMaterial({ color: new Color('#5d7784'), roughness: 0.08, metalness: 0.45 });
+  glassShared.name = 'glass';
+  return glassShared;
+}
+
+const darker = (hex: string, k: number) => `#${new Color(hex).multiplyScalar(k).getHexString()}`;
+
+export function windowUnit(spec: Pick<BuildingSpec, 'trim' | 'bars' | 'shutters'>): Group {
   const g = new Group();
-  g.add(box(1, 1, 0.1, textured(TEX.window())), box(1.2, 0.12, 0.18, color(spec.trim), 0, -0.56, 0.04));
-  g.add(box(1.2, 0.1, 0.14, color(spec.trim), 0, 0.55, 0.02));
-  if (spec.bars) {
-    for (const x of [-0.3, -0.1, 0.1, 0.3]) g.add(box(0.04, 0.96, 0.04, color('#2f2a28'), x, 0, 0.09));
-    g.add(box(0.96, 0.04, 0.04, color('#2f2a28'), 0, 0, 0.1));
+  g.name = 'window';
+  const { w, h, frame: f, depth, transom, bar } = WINDOW;
+  const trim = color(spec.trim);
+  const ty = h / 2 - transom;
+  g.add(box(w, h, 0.02, glass(), 0, 0, WINDOW.glass));
+  g.add(box(w + f * 2, f, depth, trim, 0, h / 2 + f / 2, 0));
+  for (const side of [-1, 1]) g.add(box(f, h, depth, trim, (side * (w + f)) / 2, 0, 0));
+  g.add(box(w + f * 2 + 0.12, 0.06, 0.24, trim, 0, -h / 2 - 0.03, 0.04));
+  g.add(box(w, bar, 0.06, trim, 0, ty, 0.03));
+  g.add(box(bar, ty + h / 2, 0.06, trim, 0, (ty - h / 2) / 2, 0.03));
+  for (const x of [-w / 6, w / 6]) g.add(box(0.03, transom, 0.04, trim, x, h / 2 - transom / 2, 0.03));
+  const slat = (transom - bar / 2) / WINDOW.nako;
+  for (let i = 0; i < WINDOW.nako; i++) {
+    const louvre = box(w - 0.02, slat + 0.02, 0.008, glass(), 0, ty + bar / 2 + slat * (i + 0.5), 0.055);
+    louvre.rotation.x = -WINDOW.tilt;
+    louvre.name = 'nako';
+    g.add(louvre);
   }
-  if (spec.shutters) for (const x of [-0.78, 0.78]) g.add(box(0.45, 1, 0.08, textured(TEX.shutter(), 1, 1, spec.shutters), x, 0, 0.04));
+  if (spec.bars) {
+    for (const x of [-0.3, -0.1, 0.1, 0.3]) g.add(box(0.03, h - 0.04, 0.03, color('#2f2a28'), x, 0, 0.1));
+    g.add(box(w - 0.04, 0.03, 0.03, color('#2f2a28'), 0, -0.1, 0.11));
+  }
+  if (spec.shutters) for (const x of [-0.8, 0.8]) g.add(box(0.45, h, 0.06, textured(TEX.shutter(), 1, 1, spec.shutters), x, 0, 0.02));
   return g;
 }
 
-const GUTTER = '#9aa0a6';
+export function doorUnit(doorColor: string, trimColor: string): Group {
+  const g = new Group();
+  g.name = 'door';
+  const { w, h, frame: f, depth } = DOOR;
+  const trim = color(trimColor);
+  const [cols, rows] = DOOR.panels;
+  g.add(box(w, h, 0.05, color(doorColor), 0, h / 2 + 0.02, 0.03));
+  const pw = (w - 0.12 * (cols + 1) + 0.12) / cols - 0.06;
+  const ph = (h - 0.14 * (rows + 1)) / rows;
+  for (let c = 0; c < cols; c++)
+    for (let r = 0; r < rows; r++)
+      g.add(box(pw, ph, 0.025, color(doorColor), (c - (cols - 1) / 2) * (pw + 0.12), 0.02 + 0.14 + ph / 2 + r * (ph + 0.14), 0.065));
+  const handle = metal(DOOR.handle, 0.3, 0.9);
+  g.add(box(0.045, 0.18, 0.012, handle, w / 2 - 0.1, 1.0, 0.06), box(0.12, 0.028, 0.045, handle, w / 2 - 0.13, 1.03, 0.085));
+  for (const side of [-1, 1]) g.add(box(f, h + 0.06, depth, trim, (side * (w + f)) / 2, (h + 0.06) / 2, 0.02));
+  g.add(box(w + f * 2, f, depth, trim, 0, h + 0.06 + f / 2, 0.02));
+  return g;
+}
+
+const AXIS = new Vector3(0, 1, 0);
+
+export function roofCap(from: Vector3, to: Vector3, hex: string): Mesh {
+  const dir = to.clone().sub(from);
+  const length = dir.length();
+  const cap = new Mesh(new CylinderGeometry(ROOF_CAP.radius, ROOF_CAP.radius, length, ROOF_CAP.segments, 1, false), metal(hex, 0.75, 0));
+  cap.quaternion.copy(new Quaternion().setFromUnitVectors(AXIS, dir.normalize()));
+  cap.position.copy(from).add(to).multiplyScalar(0.5);
+  cap.name = 'roof-cap';
+  return cap;
+}
+
+function pipe(length: number, radius: number, x: number, y: number, z: number, along: 'x' | 'y'): Mesh {
+  const mesh = new Mesh(new CylinderGeometry(radius, radius, length, 8), metal(GUTTER, 0.5, 0.3));
+  if (along === 'x') mesh.rotation.z = Math.PI / 2;
+  mesh.position.set(x, y, z);
+  return mesh;
+}
 
 function eaves(g: Group, spec: BuildingSpec, w: number, d: number, y: number, sides: boolean): void {
   for (const z of [-d / 2, d / 2]) g.add(box(w, 0.2, 0.06, color(spec.trim), 0, y, z));
   if (sides) for (const x of [-w / 2, w / 2]) g.add(box(0.06, 0.2, d, color(spec.trim), x, y, 0));
   if (spec.zinc) return;
-  g.add(box(w, 0.12, 0.14, color(GUTTER), 0, y - 0.12, d / 2 + 0.08));
-  g.add(box(0.1, y - 0.12, 0.1, color(GUTTER), w / 2 - 0.2, (y - 0.12) / 2, d / 2 + 0.08));
+  g.add(pipe(w, 0.07, 0, y - 0.13, d / 2 + 0.09, 'x'));
+  g.add(pipe(y - 0.12, 0.045, w / 2 - 0.2, (y - 0.12) / 2, d / 2 + 0.09, 'y'));
 }
 
 function roof(spec: BuildingSpec, top: number): Group {
@@ -161,7 +233,13 @@ function roof(spec: BuildingSpec, top: number): Group {
     g.add(mesh);
     eaves(g, spec, W, D, top - 0.08, true);
     const ridge = Math.max(0, W / 2 - D / 2);
-    g.add(box(ridge * 2 + 0.25, 0.14, 0.22, color(spec.roofColor), 0, top - 0.02 + rise, 0));
+    const y0 = top - 0.05;
+    const peak = y0 + rise + 0.02;
+    const capColor = darker(spec.roofColor, 0.9);
+    if (ridge > 0.05) g.add(roofCap(new Vector3(-ridge - 0.05, peak, 0), new Vector3(ridge + 0.05, peak, 0), capColor));
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        g.add(roofCap(new Vector3((sx * W) / 2, y0 + 0.02, (sz * D) / 2), new Vector3(sx * ridge, peak, 0), capColor));
     return g;
   }
   const half = D / 2;
@@ -172,7 +250,15 @@ function roof(spec: BuildingSpec, top: number): Group {
     slab.rotation.x = sign * angle;
     g.add(slab);
   }
-  g.add(box(W + 0.05, 0.18, 0.26, color(spec.zinc ? '#858c91' : spec.roofColor), 0, top + rise + 0.02, 0));
+  if (spec.zinc) g.add(box(W + 0.05, 0.18, 0.26, color('#858c91'), 0, top + rise + 0.02, 0));
+  else
+    g.add(
+      roofCap(
+        new Vector3(-W / 2 - 0.03, top + rise + 0.04, 0),
+        new Vector3(W / 2 + 0.03, top + rise + 0.04, 0),
+        darker(spec.roofColor, 0.9),
+      ),
+    );
   eaves(g, spec, W, D, top - 0.04, false);
   const endMat = textured(
     WALL_TEX[spec.wall](),
@@ -201,18 +287,9 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
   g.add(texturedBox(spec.w, wallH, spec.d, WALL_TEX[spec.wall](), 0.9, 0, BASE_H + wallH / 2, 0, wallTint));
   if (spec.floors > 1) g.add(box(spec.w + 0.08, 0.16, spec.d + 0.08, color(spec.trim), 0, BASE_H + FLOOR_H, 0));
   g.add(roof(spec, top));
-  g.add(box(1.2, 2.05, 0.12, color(spec.trim), spec.doorX, BASE_H + 1.02, front + 0.02));
-  g.add(
-    box(
-      0.95,
-      1.9,
-      0.1,
-      textured(TEX.door(), 1, 1, spec.doorColor === DEFAULT_BUILDING.doorColor ? undefined : spec.doorColor),
-      spec.doorX,
-      BASE_H + 0.95,
-      front + 0.06,
-    ),
-  );
+  const door = doorUnit(spec.doorColor, spec.trim);
+  door.position.set(spec.doorX, BASE_H, front);
+  g.add(door);
   const step = DOOR_STEP.building;
   g.add(texturedBox(step.w, step.h, step.d, TEX.stone(), 1.5, spec.doorX, step.h / 2, front + step.gap + step.d / 2));
   const slots = Math.max(0, Math.floor(spec.windows));

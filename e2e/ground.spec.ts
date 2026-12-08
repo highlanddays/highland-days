@@ -26,3 +26,15 @@ test('bangunan, jalan & pinggiran peta memakai material permukaan PBR (normal & 
   expect(info?.ready).toBe(true);
   expect(info?.pbr).toBeGreaterThan(5);
 });
+
+test('rumah memakai kaca reflektif, pintu berpanel bergagang & bubungan bulat dengan segitiga terbatas (P1B-07a5b)', async ({
+  game: { page },
+}) => {
+  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
+  const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
+  for (const name of ['glass', 'metal:#c9a54a']) expect(materials).toContain(name);
+  const tris = (props: Record<string, string | number>) =>
+    page.evaluate((p) => window.__BB__?.propTriangles('building', p) ?? Infinity, props);
+  expect(await tris({ w: 6, d: 5, roof: 'hip' })).toBeLessThan(1500);
+  expect(await tris({ w: 6, d: 5, roof: 'gable' })).toBeLessThan(1400);
+});
