@@ -1,7 +1,7 @@
 import { GROUND_LAYERS } from '../../config/ground';
 import { FLOWERS, GRASS, LILIES, REEDS, ROCKS } from '../../config/world';
 import { heightAt, valueNoise, type Heightfield } from '../map/height';
-import { heightfieldOf, type AreaData } from '../map/logic';
+import { heightfieldOf, seaAt, type AreaData } from '../map/logic';
 import { tileHash } from '../map/terrain';
 import { flowField, type FlowField } from '../water/flow';
 import { isWaterTile, waterSurface } from '../water/logic';
@@ -50,7 +50,7 @@ export interface Rock {
   manual: boolean;
 }
 
-type DecorArea = GrassArea & Pick<AreaData, 'settings'>;
+type DecorArea = GrassArea & Pick<AreaData, 'settings'> & Partial<Pick<AreaData, 'sea'>>;
 
 type Widen<T> = {
   [K in keyof T]: T[K] extends number
@@ -244,6 +244,9 @@ const RING8 = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4), 
 
 const wetAt = (area: DecorArea, x: number, z: number) => isWaterTile(area, Math.floor(x), Math.floor(z));
 
+export const nearSea = (area: DecorArea, x: number, z: number, reach: number): boolean =>
+  seaAt(area, x, z) > 0 || RING8.some(([cx, cz]) => seaAt(area, x + cx * reach, z + cz * reach) > 0);
+
 export function waterLevelNear(area: DecorArea, x: number, z: number, search: number = REEDS.search): number | null {
   if (wetAt(area, x, z)) return waterSurface(area, x, z);
   for (const r of [search / 3, (search * 2) / 3, search])
@@ -293,7 +296,7 @@ export function scatterReeds(
       if (tileHash(i, j, 101) >= rules.density) continue;
       const x = (i + 0.15 + tileHash(i, j, 102) * 0.7) * rules.step;
       const z = (j + 0.15 + tileHash(i, j, 103) * 0.7) * rules.step;
-      if (!patchOn(x, z, rules.patch) || !nearShore(area, x, z, rules)) continue;
+      if (!patchOn(x, z, rules.patch) || !nearShore(area, x, z, rules) || nearSea(area, x, z, rules.search)) continue;
       if (nearField(area, x, z, 0.3) || clear.some((r) => inRect(r, x, z)) || blocked(x, z)) continue;
       out.push({
         x,
@@ -345,7 +348,7 @@ export function scatterLilies(
       if (tileHash(i, j, 111) >= rules.density) continue;
       const x = (i + 0.2 + tileHash(i, j, 112) * 0.6) * rules.step;
       const z = (j + 0.2 + tileHash(i, j, 113) * 0.6) * rules.step;
-      if (!wetAt(area, x, z) || !still(x, z) || !patchOn(x, z, rules.patch)) continue;
+      if (!wetAt(area, x, z) || seaAt(area, x, z) > 0 || !still(x, z) || !patchOn(x, z, rules.patch)) continue;
       if (RING8.some(([cx, cz]) => !wetAt(area, x + cx * rules.margin, z + cz * rules.margin))) continue;
       if ((waterDepth(area, x, z) ?? 0) < rules.depth || clear.some((r) => inRect(r, x, z)) || blocked(x, z)) continue;
       out.push({

@@ -2,7 +2,19 @@ import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { ChunkStreamer } from '../world/stream/streamer';
 import { Group, PerspectiveCamera, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
-import { DEBUG, DEFAULT_AREA, INTERACTION, STREAM, SWIM, TRAVEL, INTERIOR, WATER_FX, WORLD_CAMERA, WORLD_FOG } from '../config/world';
+import {
+  DEBUG,
+  DEFAULT_AREA,
+  INTERACTION,
+  STREAM,
+  SWIM,
+  TRAVEL,
+  INTERIOR,
+  WATER_FX,
+  WORLD_CAMERA,
+  WORLD_FOG,
+  WORLD_VECTOR,
+} from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
 import { WaterFx } from '../world/waterFx';
 import { WaterfallView } from '../world/water/mesh';
@@ -33,13 +45,15 @@ import {
 } from '../entities';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
-import { buildArea, buildChunk, disposeTree, preloadArea, setGrassDensity } from '../world/build';
+import { buildArea, buildChunk, disposeTree, horizonMesh, preloadArea, setGrassDensity } from '../world/build';
 import { Environment, type Grade } from '../world/environment';
 import {
+  beyondSea,
   bodyBlocked,
   bridgeAt,
   heightfieldOf,
   parseArea,
+  seaAt,
   standHeight,
   tileIndex,
   walkLevel,
@@ -110,6 +124,7 @@ export class WorldScene implements GameScene {
   private chunksDirty = false;
   private dataDirty = false;
   private lastFocus: { x: number; z: number } | null = null;
+  private seaWarned = false;
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
   private engine: Engine | null = null;
@@ -264,6 +279,7 @@ export class WorldScene implements GameScene {
     const jumped = stepJump(moved, !talking && medium !== 'deep' && engine.input.justPressed('jump'), dt, PLAYER);
     this.player = swimPose(player, jumped, this.medium(area, jumped.x, jumped.y) === 'deep', dt);
     this.cueSound(area, player, this.player, dt, engine.input.isDown('run'));
+    this.warnSea(area, raw);
     if (this.travelling) return;
     const crossed = enteredEdge(area, this.player.x, this.player.y, this.insideEdge);
     this.insideEdge = crossed.inside;
@@ -288,6 +304,16 @@ export class WorldScene implements GameScene {
       pan: { x: g.panX, y: g.panY },
       twist: g.twist,
     });
+  }
+
+  private warnSea(area: AreaData, dir: { x: number; y: number }): void {
+    const p = this.player;
+    if (!p || !area.sea) return;
+    const { limit, probe, rearm } = WORLD_VECTOR.coast;
+    if (seaAt(area, p.x, p.y) < limit - rearm) this.seaWarned = false;
+    if (this.seaWarned || (dir.x === 0 && dir.y === 0) || !beyondSea(area, p.x + dir.x * probe, p.y + dir.y * probe)) return;
+    this.seaWarned = true;
+    this.notify('sea.far');
   }
 
   enableDebug(): void {
@@ -496,6 +522,8 @@ export class WorldScene implements GameScene {
       this.root = new Group();
       this.root.name = `area:${area.id}`;
       this.root.add(this.streamer.root);
+      const horizon = horizonMesh(area);
+      if (horizon) this.root.add(horizon);
       this.lastFocus = { x: at.x, z: at.y };
     } else this.root = buildArea(area, ground);
     this.root.updateMatrixWorld(true);

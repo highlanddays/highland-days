@@ -11,6 +11,7 @@ export interface LoadedArea {
   flow: Float32Array;
   field: Heightfield;
   splat: Uint8Array;
+  sea: Uint8Array;
 }
 
 export function loadBaked(input: unknown): { loaded: LoadedArea | null; issues: string[] } {
@@ -38,9 +39,11 @@ export function loadBaked(input: unknown): { loaded: LoadedArea | null; issues: 
   const farmable = Array.from(fromBase64(b.grid.farmable), (v) => v === 1);
   const ledges = fromBase64(b.grid.ledges);
   const flow = Float32Array.from(new Int8Array(fromBase64(b.grid.flow).buffer), (v) => v / WORLD_VECTOR.river.flowScale);
+  const sea = fromBase64(b.grid.sea);
   const issues: string[] = [];
   if (terrain.length !== b.width * b.height) issues.push(`grid logika harus ${String(b.width * b.height)} petak`);
   if (ledges.length !== cols * rows) issues.push(`pita tebing harus ${String(cols * rows)} sel`);
+  if (sea.length !== b.width * b.height) issues.push(`laut harus ${String(b.width * b.height)} petak`);
   if (flow.length !== b.width * b.height * 2) issues.push(`arus air harus ${String(b.width * b.height)} petak × 2`);
   const objects = b.objects as MapObject[];
   const spawns: AreaData['spawns'] = {};
@@ -58,13 +61,15 @@ export function loadBaked(input: unknown): { loaded: LoadedArea | null; issues: 
     settings: b.settings,
     tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
   };
-  return { loaded: issues.length === 0 ? { area, ledges, flow, field: { cols, rows, cell: b.cell, data }, splat } : null, issues };
+  return { loaded: issues.length === 0 ? { area, ledges, flow, sea, field: { cols, rows, cell: b.cell, data }, splat } : null, issues };
 }
 
 export function readBaked(input: unknown): { area: AreaData | null; issues: string[] } {
   const { loaded, issues } = loadBaked(input);
   return {
-    area: loaded ? { ...loaded.area, field: loaded.field, splat: loaded.splat, ledges: loaded.ledges, flow: loaded.flow } : null,
+    area: loaded
+      ? { ...loaded.area, field: loaded.field, splat: loaded.splat, ledges: loaded.ledges, flow: loaded.flow, sea: loaded.sea }
+      : null,
     issues,
   };
 }
@@ -107,6 +112,7 @@ export function applyChunk(stream: StreamedArea, input: unknown): string {
       }
     }
   if (area.ledges) paste(area.ledges, p.ledges, span('ledges'), fromBase64(c.grid.ledges));
+  if (area.sea) paste(area.sea, p.sea, t, fromBase64(c.grid.sea));
   const field = area.field;
   if (field && area.splat) {
     const per = Math.round(index.chunk / index.cell);

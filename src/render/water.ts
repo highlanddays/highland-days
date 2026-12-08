@@ -91,6 +91,8 @@ const pixel = (rgba: [number, number, number, number], srgb: boolean): Texture =
 const VERTEX_HEAD = `
 attribute vec2 aFlow;
 attribute float aDepth;
+attribute float aSea;
+varying float vSea;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
 varying float vDepth;
@@ -110,6 +112,9 @@ uniform vec3 waterShallow;
 uniform vec3 waterDeep;
 uniform vec4 waterTone;
 uniform vec4 waterShore;
+uniform vec4 waterSea;
+uniform vec2 waterAbyss;
+uniform float waterFlowBlend;
 uniform vec4 waterSparkle;
 uniform vec2 waterFresnel;
 uniform vec3 waterReflect;
@@ -128,6 +133,7 @@ varying vec2 vWaterXz;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
 varying float vDepth;
+varying float vSea;
 `;
 
 const SAMPLE = `
@@ -136,6 +142,10 @@ float wFoam = 0.0;
 {
   vec2 wUv = vWaterUv * waterLook.y;
   float wSpeed = length( vFlow );
+  vec2 drift = vec2( 1.0, 0.6 ) * waterTime * waterDrift;
+  vec3 ca = texture2D( normalMap, wUv + drift ).xyz * 2.0 - 1.0;
+  vec3 cb = texture2D( normalMap, wUv * 0.73 - drift.yx * 1.3 + 0.5 ).xyz * 2.0 - 1.0;
+  wNormal = normalize( vec3( ( ca.xy + cb.xy ) * waterCalm, ca.z * cb.z ) ) * 0.5 + 0.5;
   if ( wSpeed > 0.001 ) {
     float c = waterLook.x;
     float p0 = fract( waterTime / c );
@@ -144,7 +154,8 @@ float wFoam = 0.0;
     vec2 d = vFlow * c * waterLook.y;
     vec2 u0 = wUv - d * p0;
     vec2 u1 = wUv - d * p1 + vec2( 0.37, 0.61 );
-    wNormal = mix( texture2D( normalMap, u0 ).xyz, texture2D( normalMap, u1 ).xyz, k );
+    vec3 flowing = mix( texture2D( normalMap, u0 ).xyz, texture2D( normalMap, u1 ).xyz, k );
+    wNormal = mix( wNormal, flowing, smoothstep( 0.0, waterFlowBlend, wSpeed ) );
     vec2 dir = vFlow / wSpeed;
     vec2 side = vec2( -dir.y, dir.x );
     vec2 stretch = waterGlow.zw;
@@ -152,11 +163,6 @@ float wFoam = 0.0;
     vec2 f1 = vec2( dot( u1, side ) * stretch.x, dot( u1, dir ) * stretch.y );
     float f = mix( texture2D( map, f0 ).r, texture2D( map, f1 ).r, k );
     wFoam = smoothstep( waterFoamCut.x, waterFoamCut.y, f ) * waterLook.z * clamp( wSpeed / waterLook.w, 0.0, 1.0 );
-  } else {
-    vec2 drift = vec2( 1.0, 0.6 ) * waterTime * waterDrift;
-    vec3 a = texture2D( normalMap, wUv + drift ).xyz * 2.0 - 1.0;
-    vec3 b = texture2D( normalMap, wUv * 0.73 - drift.yx * 1.3 + 0.5 ).xyz * 2.0 - 1.0;
-    wNormal = normalize( vec3( ( a.xy + b.xy ) * waterCalm, a.z * b.z ) ) * 0.5 + 0.5;
   }
 }
 {
@@ -175,6 +181,7 @@ float wFoam = 0.0;
 float wDeep = smoothstep( 0.0, waterTone.x, vDepth );
 diffuseColor.rgb = mix( waterShallow, waterDeep, wDeep );
 diffuseColor.a *= mix( waterTone.y, 1.0, wDeep );
+diffuseColor.a = mix( diffuseColor.a, 1.0, smoothstep( waterAbyss.x, waterAbyss.y, vDepth ) );
 {
   float edge = 1.0 - smoothstep( 0.0, waterShore.x, vDepth );
   float grain = texture2D( map, vWaterUv * 0.35 + vec2( waterTime * 0.02, waterTime * 0.013 ) ).r;
@@ -183,6 +190,9 @@ diffuseColor.a *= mix( waterTone.y, 1.0, wDeep );
   float lip = smoothstep( 0.45, 0.75, edge + ( grain - 0.5 ) * waterTone.z );
   float ring = smoothstep( 0.7, 0.9, wave + ( grain - 0.5 ) * waterTone.z ) * band * 0.7;
   wFoam = max( wFoam, max( lip, ring ) * waterTone.w );
+  float surf = 0.5 + 0.5 * sin( vDepth / waterSea.x * waterSea.y + waterTime * waterSea.z * 6.2832 );
+  float swash = smoothstep( 0.72, 0.92, surf + ( grain - 0.5 ) * waterTone.z ) * ( 1.0 - smoothstep( 0.0, waterSea.x, vDepth ) );
+  wFoam = max( wFoam, swash * waterSea.w * vSea );
 }
 diffuseColor.rgb = mix( diffuseColor.rgb, waterFoam, wFoam );
 diffuseColor.a = mix( diffuseColor.a, 1.0, wFoam * 0.8 );
@@ -274,6 +284,7 @@ export function waterMaterial(): MeshStandardMaterial {
   const { look: L } = WATER;
   const tone = new Vector4(L.range, L.clear, L.shore.noise, L.shore.amount);
   const shore = new Vector4(L.shore.width, L.shore.bands, L.shore.speed, 0);
+  const sea = new Vector4(L.sea.reach, L.sea.bands, L.sea.speed, L.sea.amount);
   const sparkle = new Vector4(L.sparkle.cells, L.sparkle.rate, L.sparkle.speed, L.sparkle.strength);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.waterTime = clock;
@@ -288,6 +299,9 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterDeep = { value: new Color(WATER.look.deep) };
     shader.uniforms.waterTone = { value: tone };
     shader.uniforms.waterShore = { value: shore };
+    shader.uniforms.waterSea = { value: sea };
+    shader.uniforms.waterFlowBlend = { value: WATER.flow.blend };
+    shader.uniforms.waterAbyss = { value: new Vector2(L.sea.abyss[0], L.sea.abyss[1]) };
     shader.uniforms.waterSparkle = { value: sparkle };
     shader.uniforms.waterFresnel = { value: new Vector2(L.fresnel.base, L.fresnel.strength) };
     shader.uniforms.waterFoamCut = { value: new Vector2(WATER.foam.cut[0], WATER.foam.cut[1]) };
@@ -308,7 +322,7 @@ export function waterMaterial(): MeshStandardMaterial {
       VERTEX_HEAD +
       shader.vertexShader.replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\nvFlow = vec2( aFlow.x, -aFlow.y );\nvWaterUv = uv;\nvDepth = aDepth;\nvWaterXz = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
+        '#include <uv_vertex>\nvFlow = vec2( aFlow.x, -aFlow.y );\nvWaterUv = uv;\nvDepth = aDepth;\nvSea = aSea;\nvWaterXz = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
       );
     shader.fragmentShader =
       FRAGMENT_HEAD +

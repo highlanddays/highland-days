@@ -3,7 +3,19 @@ import { GROUND_LAYERS } from '../../config/ground';
 import { BRIDGE, HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
 import { buildWater, steepQuads } from '../map/terrain';
-import { bakeFlow, baseHeight, bakeVector, cliffness, hillLift, logicGrid, paintAt, plateauLevel, riverIssues, topTwo } from './bake';
+import {
+  bakeFlow,
+  baseHeight,
+  bakeVector,
+  cliffness,
+  hillLift,
+  logicGrid,
+  paintAt,
+  plateauLevel,
+  riverIssues,
+  seaGrid,
+  topTwo,
+} from './bake';
 import { waterfallOf } from '../water/logic';
 import { loadBaked, readBaked } from './load';
 import { vectorAreaSchema, type VectorArea, type VectorAreaInput, type VectorShape } from './schema';
@@ -455,5 +467,49 @@ describe('pantai & laut sebagai batas pulau (P1B-09a)', () => {
     };
     expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 12) }, toSea] }))).toEqual([]);
     expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 17) }, toSea] })).join()).toContain('buntu');
+  });
+});
+
+describe('petak laut, muara & tanda area berlaut (P1B-09c1)', () => {
+  const land = { kind: 'coast' as const, points: rect(6, 4, 18, 12) };
+  const pond = { kind: 'pond' as const, points: rect(12, 7, 5, 5) };
+  const a = parsed({ shapes: [land, pond] });
+  const grid = logicGrid(a);
+  const sea = seaGrid(a, grid.terrain);
+  const at = (x: number, z: number) => sea[z * a.width + x] ?? -1;
+
+  it('petak laut menyimpan jarak dari garis pantai (m), darat & kolam di darat 0', () => {
+    expect(at(5, 10)).toBe(1);
+    expect(at(1, 10)).toBeGreaterThan(at(4, 10));
+    expect(at(1, 10)).toBeGreaterThanOrEqual(4);
+    expect(grid.terrain[9 * a.width + 14]).toBe('water');
+    expect(at(14, 9)).toBe(0);
+    expect(at(20, 10)).toBe(0);
+    expect(seaGrid(parsed(), logicGrid(parsed()).terrain).every((v) => v === 0)).toBe(true);
+  });
+
+  it('area berpantai ditandai settings.sea & grid laut ikut terpanggang dan terbaca', () => {
+    const { baked } = bakeVector(a);
+    expect(baked?.settings.sea).toBe(true);
+    expect(bakeVector(parsed()).baked?.settings.sea).toBeUndefined();
+    const read = readBaked(baked).area;
+    expect(read?.sea?.length).toBe(a.width * a.height);
+    expect(read?.sea?.[10 * a.width + 5]).toBe(1);
+  });
+
+  it('arus sungai memudar setelah masuk laut, tidak jadi kanal lurus sampai tepi peta', () => {
+    const river = {
+      kind: 'river' as const,
+      points: [
+        [14, 6],
+        [14, 20],
+      ] as [number, number][],
+    };
+    const b = parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 10) }, river] });
+    const flow = bakeFlow(b, logicGrid(b).terrain);
+    const speed = (x: number, z: number) => Math.hypot(flow[(z * b.width + x) * 2] ?? 0, flow[(z * b.width + x) * 2 + 1] ?? 0);
+    expect(speed(14, 8)).toBeGreaterThan(0);
+    expect(speed(14, 13)).toBeLessThan(speed(14, 8));
+    expect(speed(14, 18)).toBe(0);
   });
 });

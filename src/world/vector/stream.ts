@@ -1,7 +1,7 @@
 import { fromBase64, toBase64 } from './codec';
 import type { BakedArea, StreamChunk, StreamIndex } from './schema';
 
-export const GRID_KEYS = ['terrain', 'levels', 'farmable', 'ledges', 'flow'] as const;
+export const GRID_KEYS = ['terrain', 'levels', 'farmable', 'ledges', 'flow', 'sea'] as const;
 export type GridKey = (typeof GRID_KEYS)[number];
 type Grid = Record<GridKey, string>;
 type Bytes = Record<GridKey, Uint8Array>;
@@ -28,6 +28,7 @@ export function planes(b: Dims): Record<GridKey, Plane> {
     terrain: tile,
     levels: tile,
     farmable: tile,
+    sea: tile,
     flow: { ...tile, bytes: 2 },
     ledges: { w: Math.round(b.width / b.cell), h: Math.round(b.height / b.cell), size: b.cell, bytes: 1 },
   };
@@ -61,6 +62,7 @@ const mapGrid = <A, B>(g: Record<GridKey, A>, f: (v: A, k: GridKey) => B): Recor
   farmable: f(g.farmable, 'farmable'),
   ledges: f(g.ledges, 'ledges'),
   flow: f(g.flow, 'flow'),
+  sea: f(g.sea, 'sea'),
 });
 
 export const chunkFile = (id: string, cx: number, cz: number): string => `${id}/${String(cx)}-${String(cz)}.json`;

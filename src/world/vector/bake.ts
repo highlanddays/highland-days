@@ -191,14 +191,18 @@ export function bakeFlow(area: VectorArea, terrain: readonly string[]): Int8Arra
   const fx = new Float32Array(W * H);
   const fz = new Float32Array(W * H);
   const done = new Uint8Array(W * H);
+  const coasts = only(area, 'coast');
+  const calm = (x: number, z: number) =>
+    coasts.length === 0 ? 1 : 1 - smoothstep(0, WORLD_VECTOR.coast.mouth, Math.min(...coasts.map((c) => -signedDistance(c.points, x, z))));
   for (let ty = 0; ty < H; ty++)
     for (let tx = 0; tx < W; tx++) {
       const i = ty * W + tx;
       if (terrain[i] !== 'water') continue;
       const f = riverFlow(area, tx + 0.5, ty + 0.5);
       if (!f) continue;
-      fx[i] = f.x;
-      fz[i] = f.z;
+      const k = calm(tx + 0.5, ty + 0.5);
+      fx[i] = f.x * k;
+      fz[i] = f.z * k;
       done[i] = 1;
     }
   for (let pass = 1; pass <= WORLD_VECTOR.river.fade; pass++) {
@@ -375,6 +379,20 @@ export interface BakeResult {
   issues: string[];
 }
 
+export function seaGrid(area: VectorArea, terrain: readonly string[]): Uint8Array {
+  const coasts = only(area, 'coast');
+  const out = new Uint8Array(area.width * area.height);
+  if (coasts.length === 0) return out;
+  terrain.forEach((t, i) => {
+    if (t !== 'water') return;
+    const x = (i % area.width) + 0.5;
+    const z = Math.floor(i / area.width) + 0.5;
+    const d = Math.min(...coasts.map((c) => -signedDistance(c.points, x, z)));
+    if (d > 0) out[i] = Math.min(255, Math.max(1, Math.round(d)));
+  });
+  return out;
+}
+
 export function logicGrid(area: VectorArea): Pick<AreaData, 'terrain' | 'heights' | 'farmable'> {
   const terrain: string[] = [];
   const heights: number[] = [];
@@ -504,13 +522,14 @@ export function bakeVector(input: unknown): BakeResult {
     cell,
     chunk: WORLD_VECTOR.chunk,
     layers: palette,
-    settings: area.settings,
+    settings: only(area, 'coast').length > 0 ? { ...area.settings, sea: true } : area.settings,
     grid: {
       terrain: toBase64(Uint8Array.from(grid.terrain, (t) => palette.indexOf(t))),
       levels: toBase64(bytesOf(Int8Array.from(grid.heights))),
       farmable: toBase64(Uint8Array.from(grid.farmable, Number)),
       ledges: toBase64(ledgeBand(area, field, ramps)),
       flow: toBase64(bytesOf(bakeFlow(area, grid.terrain))),
+      sea: toBase64(seaGrid(area, grid.terrain)),
     },
     chunks,
     collisions,

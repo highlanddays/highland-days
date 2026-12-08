@@ -16,7 +16,7 @@ import { mergeStatic } from '../render/merge';
 
 const MERGED = ['prop:', 'road', 'bridge:'] as const;
 import { bridgesOf, elevation, isBlocked, onStructure, rampAt, type AreaData } from './map/logic';
-import { buildTerrain, buildWater, tileHash, type TerrainMesh, type TileRegion } from './map/terrain';
+import { buildHorizon, buildTerrain, buildWater, tileHash, type TerrainMesh, type TileRegion, type WaterMesh } from './map/terrain';
 import { buildSkirt } from './map/skirt';
 import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
@@ -64,18 +64,27 @@ export function bedMesh(area: AreaData, ground: GroundTextures, region?: TileReg
 
 export const skirtMesh = (area: AreaData, ground: GroundTextures): Mesh => groundMesh(buildSkirt(area), ground, 'terrain-skirt');
 
-export function waterMesh(area: AreaData, region?: TileRegion): Mesh | null {
-  const data = buildWater(area, area.settings.interior === true || region ? 0 : WORLD_SKIRT, undefined, region);
+export const waterMesh = (area: AreaData, region?: TileRegion): Mesh | null =>
+  waterOf(
+    buildWater(area, area.settings.interior === true || region || area.settings.sea === true ? 0 : WORLD_SKIRT, undefined, region),
+    'water',
+  );
+
+export const horizonMesh = (area: AreaData): Mesh | null =>
+  area.settings.sea === true ? waterOf(buildHorizon(area), 'sea-horizon') : null;
+
+function waterOf(data: WaterMesh, name: string): Mesh | null {
   if (data.indices.length === 0) return null;
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2));
   geometry.setAttribute('aFlow', new Float32BufferAttribute(data.flows, 2));
   geometry.setAttribute('aDepth', new Float32BufferAttribute(data.depths, 1));
+  geometry.setAttribute('aSea', new Float32BufferAttribute(data.seas, 1));
   geometry.setIndex(data.indices);
   geometry.computeVertexNormals();
   const mesh = new Mesh(geometry, waterMaterial());
-  mesh.name = 'water';
+  mesh.name = name;
   mesh.receiveShadow = true;
   mesh.renderOrder = 1;
   mesh.layers.set(WATER.view.layer);
@@ -126,7 +135,9 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region?
   if (beds) root.add(beds);
   const outdoor = area.settings.interior !== true;
   if (outdoor) {
-    if (!region) root.add(skirtMesh(area, ground));
+    const horizon = region ? null : horizonMesh(area);
+    if (horizon) root.add(horizon);
+    else if (!region) root.add(skirtMesh(area, ground));
     const decor = decorMesh(area, meters);
     if (decor) root.add(decor);
   }

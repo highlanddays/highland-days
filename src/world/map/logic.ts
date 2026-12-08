@@ -9,6 +9,7 @@ import {
   TILE_PX,
   WATER,
   WATER_DEPTH,
+  WORLD_VECTOR,
 } from '../../config/world';
 import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
 import { tiledMapSchema, type PropertyValue, type TiledMap, type TiledObject } from './schema';
@@ -46,6 +47,7 @@ export interface AreaData {
   splat?: Uint8Array;
   ledges?: Uint8Array;
   flow?: Float32Array;
+  sea?: Uint8Array;
 }
 
 export interface ParseResult {
@@ -509,9 +511,18 @@ export function ledgeAt(area: AreaData, x: number, y: number): number {
   return (area.ledges[j * f.cols + i] ?? 0) / LEDGE_SCALE;
 }
 
+export function seaAt(area: Pick<AreaData, 'width' | 'height' | 'sea'>, x: number, y: number): number {
+  if (!area.sea || x < 0 || y < 0 || x >= area.width || y >= area.height) return 0;
+  return area.sea[tileIndex(area, Math.floor(x), Math.floor(y))] ?? 0;
+}
+
+export const beyondSea = (area: Pick<AreaData, 'width' | 'height' | 'sea'>, x: number, y: number): boolean =>
+  seaAt(area, x, y) > WORLD_VECTOR.coast.limit;
+
 export function bodyBlocked(area: AreaData, x: number, y: number, from: number, body: Body, lift = 0): boolean {
   const r = body.radius;
   if (x - r < 0 || y - r < 0 || x + r > area.width || y + r > area.height) return true;
+  if (beyondSea(area, x, y)) return true;
   const here = walkLevel(area, x, y);
   let worst = Math.abs(here - from);
   for (const [dx, dy] of CORNERS) worst = Math.max(worst, Math.abs(walkLevel(area, x + dx * r, y + dy * r) - here));

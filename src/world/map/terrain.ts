@@ -1,7 +1,7 @@
 import { GRAPHICS } from '../../config/graphics';
 import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerMix, layerIndex, quadBlend } from './blend';
-import { elevation, heightfieldOf, tileIndex, tileLevel, type AreaData } from './logic';
+import { elevation, heightfieldOf, seaAt, tileIndex, tileLevel, type AreaData } from './logic';
 import { heightAt, normalAt, sampleAt, valueNoise, type Heightfield } from './height';
 import { exitRect, riverExits } from '../water/logic';
 import { flowAt, flowField, smoothFlow, type FlowField } from '../water/flow';
@@ -308,21 +308,23 @@ export interface WaterMesh {
   uvs: number[];
   flows: number[];
   depths: number[];
+  seas: number[];
   indices: number[];
 }
 
 export function buildWater(
-  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects'> & Partial<Pick<AreaData, 'field' | 'flow'>>,
+  area: Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects'> & Partial<Pick<AreaData, 'field' | 'flow' | 'sea'>>,
   margin = 0,
   field: FlowField = flowField(area),
   region?: TileRegion,
 ): WaterMesh {
-  const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], indices: [] };
+  const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], seas: [], indices: [] };
   const push = (x: number, y: number, z: number, flow: { x: number; z: number }, depth: number = WATER.look.range) => {
     mesh.positions.push(x, y, z);
     mesh.uvs.push(x, -z);
     mesh.flows.push(flow.x, flow.z);
     mesh.depths.push(depth);
+    mesh.seas.push(seaAt(area, x, z) > 0 ? 1 : 0);
   };
   if (margin > 0)
     for (const e of riverExits(area)) {
@@ -376,6 +378,41 @@ export function buildWater(
           const b = a + n + 1;
           mesh.indices.push(a, b, b + 1, a, b + 1, a + 1);
         }
+    }
+  return mesh;
+}
+
+export function buildHorizon(
+  area: Pick<AreaData, 'width' | 'height'>,
+  rules: { horizon: number; cell: number; depth: number } = WATER.look.sea,
+): WaterMesh {
+  const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], seas: [], indices: [] };
+  const axis = (size: number) => {
+    const out = new Set<number>([0, size]);
+    for (let v = -rules.horizon; v <= size + rules.horizon; v += rules.cell) out.add(v);
+    out.add(size + rules.horizon);
+    return [...out].sort((a, b) => a - b);
+  };
+  const xs = axis(area.width);
+  const zs = axis(area.height);
+  const y = WATER.surface;
+  for (const z of zs)
+    for (const x of xs) {
+      mesh.positions.push(x, y, z);
+      mesh.uvs.push(x, -z);
+      mesh.flows.push(0, 0);
+      mesh.depths.push(rules.depth);
+      mesh.seas.push(0);
+    }
+  const n = xs.length;
+  for (let j = 0; j + 1 < zs.length; j++)
+    for (let i = 0; i + 1 < n; i++) {
+      const cx = ((xs[i] ?? 0) + (xs[i + 1] ?? 0)) / 2;
+      const cz = ((zs[j] ?? 0) + (zs[j + 1] ?? 0)) / 2;
+      if (cx > 0 && cx < area.width && cz > 0 && cz < area.height) continue;
+      const a = j * n + i;
+      const b = a + n;
+      mesh.indices.push(a, b, b + 1, a, b + 1, a + 1);
     }
   return mesh;
 }
