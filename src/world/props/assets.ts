@@ -17,11 +17,13 @@ import { isLeafMaterial, leafMaterial, SWAY_ATTRIBUTE, treeMaterial } from '../.
 import { loadGltf } from '../../render/gltf';
 import { filterTexture } from '../../render/look';
 import { assetFile, assetNode, fitScale, lodNodes, projectUVs } from './logic';
+import { metal, textured } from './kit';
+import { surfaceOf } from '../../render/surfaces';
 import { TEX } from './textures';
 
 const pending = new Map<string, Promise<void>>();
 const loaded = new Map<string, Object3D>();
-const materials = new Map<string, MeshLambertMaterial>();
+const materials = new Map<string, Material>();
 const leaves = new Map<string, MeshLambertMaterial>();
 export type Tint = Readonly<Record<string, string>>;
 
@@ -47,8 +49,9 @@ function prepare(scene: Object3D): Object3D {
     const name = (node.material as Material).name;
     const geometry = node.geometry as BufferGeometry;
     const { position, normal } = geometry.attributes as Record<string, BufferAttribute | undefined>;
-    if (!ASSET_LOOK.textures[name] || !position || !normal) return;
-    geometry.setAttribute('uv', new BufferAttribute(projectUVs(position.array, normal.array, ASSET_LOOK.uvDensity), 2));
+    const look = ASSET_LOOK.textures[name];
+    if (!look || !position || !normal) return;
+    geometry.setAttribute('uv', new BufferAttribute(projectUVs(position.array, normal.array, look.density ?? ASSET_LOOK.uvDensity), 2));
   });
   return scene;
 }
@@ -74,17 +77,32 @@ function leaf(source: MeshStandardMaterial, sway: boolean): MeshLambertMaterial 
   return created;
 }
 
-function lambert(source: Material, tint: Tint): MeshLambertMaterial {
+function lambert(source: Material, tint: Tint): Material {
   const override = tint[source.name];
-  const look = override ? undefined : ASSET_LOOK.textures[source.name];
-  const hex = override ?? look?.tint ?? ASSET_LOOK.colors[source.name];
+  const look = ASSET_LOOK.textures[source.name];
+  const keep = look?.texture === 'fabric';
+  const surface = keep || !override ? look : undefined;
+  const base = source instanceof MeshStandardMaterial ? source : null;
+  const hex = override ?? surface?.tint ?? ASSET_LOOK.colors[source.name] ?? (base ? `#${base.color.getHexString()}` : undefined);
   const key = `${source.uuid}|${hex ?? ''}`;
   const cached = materials.get(key);
   if (cached) return cached;
-  const base = source instanceof MeshStandardMaterial ? source : null;
-  const map = look ? TEX[look.texture]() : (base?.map ?? null);
+  if (ASSET_LOOK.metals.includes(source.name) && hex) {
+    const shiny = metal(hex, 0.4, 0.75);
+    materials.set(key, shiny);
+    return shiny;
+  }
+  const map = surface ? TEX[surface.texture]() : (base?.map ?? null);
   if (map) {
-    filterTexture(map, look !== undefined);
+    filterTexture(map, surface !== undefined);
+  }
+  if (map && surface && surfaceOf(map)) {
+    const real = textured(map, 1, 1, hex);
+    real.flatShading = true;
+    real.name = `look:${source.name}`;
+    real.userData.shared = true;
+    materials.set(key, real);
+    return real;
   }
   const created = new MeshLambertMaterial({
     color: hex ? new Color(hex) : (base?.color.clone() ?? new Color('#ffffff')),

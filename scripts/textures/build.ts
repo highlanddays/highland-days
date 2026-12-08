@@ -13,7 +13,7 @@ import { writePng } from '../lib/image.ts';
 import { encodeKtx2 } from '../lib/ktx.ts';
 import { levelsFrom, mipChain, packOrm, sizesFor, type MapKind } from './mips.ts';
 import { GROUND_PAINTERS, normalFromHeight, paintWith, type PainterSpec } from './paint.ts';
-import { SURFACE_PAINTERS, SURFACE_PHOTOS } from './surfaces.ts';
+import { GROUND_PHOTOS, SURFACE_PAINTERS, SURFACE_PHOTOS } from './surfaces.ts';
 
 const root = join(import.meta.dirname, '..', '..', 'public', 'assets');
 const NORMAL_REFERENCE = 512;
@@ -82,7 +82,10 @@ async function writeStrip({ files, size, specs }: Strip, kinds: readonly MapKind
 const only = process.argv[2];
 const kinds = TEXTURE_MAPS.filter((k) => !process.argv[3] || k === process.argv[3]);
 if (!only || only === 'all' || only === 'ground')
-  await writeStrip({ files: GROUND.files, size: GROUND.size, specs: GROUND_LAYERS.map((l) => [l, GROUND_PAINTERS[l]]) }, kinds);
+  await writeStrip(
+    { files: GROUND.files, size: GROUND.size, specs: GROUND_LAYERS.map((l) => [l, GROUND_PHOTOS[l] ?? GROUND_PAINTERS[l]]) },
+    kinds,
+  );
 if (!only || only === 'all' || only === 'surfaces')
   await writeStrip(
     { files: SURFACES.files, size: SURFACES.size, specs: SURFACE_NAMES.map((n) => [n, SURFACE_PHOTOS[n] ?? SURFACE_PAINTERS[n]]) },

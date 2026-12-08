@@ -17,6 +17,8 @@ export const SURFACE_NAMES = [
   'water',
   'andesite',
   'bambooCulm',
+  'woodFine',
+  'fabric',
 ] as const;
 
 export type SurfaceName = (typeof SURFACE_NAMES)[number];

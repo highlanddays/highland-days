@@ -12,6 +12,11 @@ Aset yang dipakai (paket 1K PNG):
 - Bricks085 (bata ekspos)                  https://ambientcg.com/view?id=Bricks085
 - RoofingTiles014A (genteng tanah liat & genteng abu)  https://ambientcg.com/view?id=RoofingTiles014A
 - CorrugatedSteel005 (seng gelombang)      https://ambientcg.com/view?id=CorrugatedSteel005
+- WoodFloor051 (lantai parket)             https://ambientcg.com/view?id=WoodFloor051
+- Tiles105 (keramik lantai putih)          https://ambientcg.com/view?id=Tiles105
+- Carpet016 (karpet)                       https://ambientcg.com/view?id=Carpet016
+- Wood049 (kayu halus perabot)             https://ambientcg.com/view?id=Wood049
+- Fabric030 (kain pelapis perabot)         https://ambientcg.com/view?id=Fabric030
 
 Lisensi: Creative Commons CC0 1.0 Universal (Public Domain Dedication)
 https://docs.ambientcg.com/license/

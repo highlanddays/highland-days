@@ -8,6 +8,8 @@ export interface PhotoSpec {
   gain?: number;
   ao?: number;
   rough?: [number, number];
+  tint?: string;
+  normal?: number;
 }
 
 export interface PhotoLayer {
@@ -76,18 +78,23 @@ export function photoLayer(maps: PhotoMaps, spec: PhotoSpec, size: number): Phot
   const albedo = new Uint8Array(pixels * 4);
   const orm = new Uint8Array(pixels * 4);
   const [lo, hi] = spec.rough ?? [0, 1];
+  const tint = spec.tint ? [1, 3, 5].map((at) => parseInt(spec.tint?.slice(at, at + 2) ?? 'ff', 16) / 255) : [1, 1, 1];
   const byte = (v: number) => Math.round(Math.min(255, Math.max(0, v)));
   for (let i = 0; i < pixels; i++) {
     const k = i * 4;
     const occlusion = ao ? (ao[k] ?? 255) / 255 : 1;
     const shade = (1 - (spec.ao ?? 0.5) * (1 - occlusion)) * (spec.gain ?? 1);
     if (spec.gray === undefined) for (let c = 0; c < 3; c++) albedo[k + c] = byte((color[k + c] ?? 0) * shade);
-    else albedo.fill(byte((luminance(color, k) / mean) * spec.gray * 255 * shade), k, k + 3);
+    else for (let c = 0; c < 3; c++) albedo[k + c] = byte((luminance(color, k) / mean) * spec.gray * 255 * shade * (tint[c] ?? 1));
     albedo[k + 3] = 255;
     orm[k] = byte(occlusion * 255);
     orm[k + 1] = byte((lo + (hi - lo) * ((rough?.[k] ?? 230) / 255)) * 255);
     orm[k + 2] = 0;
     orm[k + 3] = 255;
   }
+  const strength = spec.normal ?? 1;
+  if (strength !== 1)
+    for (let i = 0; i < pixels * 4; i += 4)
+      for (let c = 0; c < 2; c++) normal[i + c] = byte(128 + ((normal[i + c] ?? 128) - 128) * strength);
   return { albedo, normal: renormalize(normal), orm };
 }

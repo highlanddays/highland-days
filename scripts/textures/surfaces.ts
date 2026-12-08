@@ -1,4 +1,5 @@
 import type { SurfaceName } from '../../src/config/surfaces.ts';
+import type { GroundLayer } from '../../src/config/ground.ts';
 import { clamp01, fbm, hash2, smoothstep } from './noise.ts';
 import { bambooCulm } from '../models/trees/procedural.ts';
 import type { PhotoSpec } from './photo.ts';
@@ -152,6 +153,8 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   water: { paint: ripples(39), normal: 6 },
   andesite: { paint: andesite(40), normal: 2.4 },
   bambooCulm: { paint: bambooCulm(41), normal: 2.4 },
+  woodFine: GROUND_PAINTERS.wood_floor,
+  fabric: GROUND_PAINTERS.carpet,
 };
 
 export const SURFACE_PHOTOS: Partial<Record<SurfaceName, PhotoSpec>> = {
@@ -162,4 +165,12 @@ export const SURFACE_PHOTOS: Partial<Record<SurfaceName, PhotoSpec>> = {
   roofTiles: { id: 'RoofingTiles014A', tiles: 1 },
   roofGray: { id: 'RoofingTiles014A', tiles: 1, gray: 0.62 },
   zinc: { id: 'CorrugatedSteel005', tiles: 1, rough: [0.25, 0.85] },
+  woodFine: { id: 'Wood049', tiles: 1, normal: 0.5 },
+  fabric: { id: 'Fabric030', tiles: 1, gray: 0.8, normal: 0 },
+};
+
+export const GROUND_PHOTOS: Partial<Record<GroundLayer, PhotoSpec>> = {
+  wood_floor: { id: 'WoodFloor051', tiles: 2 },
+  ceramic: { id: 'Tiles105', tiles: 1 },
+  carpet: { id: 'Carpet016', tiles: 2, gray: 0.55, tint: '#a2475a', normal: 0 },
 };

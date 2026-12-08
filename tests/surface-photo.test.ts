@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { blank, type Rgba } from '../scripts/lib/image';
 import { AMBIENTCG } from '../scripts/models/sources';
 import { isPhoto, photoLayer, shrink, tileFlip } from '../scripts/textures/photo';
-import { SURFACE_PAINTERS, SURFACE_PHOTOS } from '../scripts/textures/surfaces';
+import { GROUND_PHOTOS, SURFACE_PAINTERS, SURFACE_PHOTOS } from '../scripts/textures/surfaces';
 
 const fill = (w: number, h: number, at: (x: number, y: number) => [number, number, number]): Rgba => {
   const image = blank(w, h, [0, 0, 0, 255]);
@@ -60,14 +60,37 @@ describe('foto tekstur PBR ambientCG', () => {
     expect(mean).toBeCloseTo(0.6 * 255, -1);
     expect(px(gray.orm, 4, 0, 0)[1]).toBe(Math.round(0.6 * 255));
     expect(() => photoLayer(() => null, { id: 'x', tiles: 1 }, 4)).toThrow();
+    const tinted = photoLayer(read, { id: 'x', tiles: 1, gray: 0.6, ao: 0, tint: '#ff8000' }, 4);
+    const t = px(tinted.albedo, 4, 2, 0);
+    expect(t[0]).toBe(g[0]);
+    expect(t[1]).toBe(Math.round((g[1] ?? 0) * (0x80 / 255)));
+    expect(t[2]).toBe(0);
+    const bumpy: Record<string, Rgba> = { ...maps, NormalGL: fill(4, 4, () => [228, 128, 200]) };
+    const flat = photoLayer((name) => bumpy[name] ?? null, { id: 'x', tiles: 1, normal: 0 }, 4);
+    expect(px(flat.normal, 4, 1, 1).slice(0, 3)).toEqual([128, 128, 255]);
+    const soft = photoLayer((name) => bumpy[name] ?? null, { id: 'x', tiles: 1, normal: 0.5 }, 4);
+    const full = photoLayer((name) => bumpy[name] ?? null, { id: 'x', tiles: 1 }, 4);
+    expect(px(soft.normal, 4, 1, 1)[0]).toBeLessThan(px(full.normal, 4, 1, 1)[0] ?? 0);
+    expect(px(soft.normal, 4, 1, 1)[0]).toBeGreaterThan(128);
   });
 
   it('permukaan foto terdaftar & dipatok SHA-256; yang lain tetap dilukis kode', () => {
-    for (const spec of Object.values(SURFACE_PHOTOS)) {
+    for (const spec of [...Object.values(SURFACE_PHOTOS), ...Object.values(GROUND_PHOTOS)]) {
       expect(isPhoto(spec)).toBe(true);
       expect(AMBIENTCG[spec.id]).toMatch(/^[0-9a-f]{64}$/);
     }
-    expect(Object.keys(SURFACE_PHOTOS).sort()).toEqual(['brick', 'planks', 'plaster', 'plasterWhite', 'roofGray', 'roofTiles', 'zinc']);
+    expect(Object.keys(SURFACE_PHOTOS).sort()).toEqual([
+      'brick',
+      'fabric',
+      'planks',
+      'plaster',
+      'plasterWhite',
+      'roofGray',
+      'roofTiles',
+      'woodFine',
+      'zinc',
+    ]);
+    expect(Object.keys(GROUND_PHOTOS).sort()).toEqual(['carpet', 'ceramic', 'wood_floor']);
     expect(isPhoto(SURFACE_PAINTERS.bamboo)).toBe(false);
   });
 });

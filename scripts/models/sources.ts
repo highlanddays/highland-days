@@ -6,6 +6,11 @@ import { readImage, type Rgba } from '../lib/image.ts';
 import { download, extract } from '../tools.ts';
 
 export const AMBIENTCG: Record<string, string> = {
+  WoodFloor051: 'bf974d78d8cc9aaf225236b459e301b71e05b85c55fe184e5fa91119802d67a9',
+  Tiles105: '8564ac10035808cde2fd571245355c2f9d4d8328df4d2137b8166e25625f1da0',
+  Carpet016: 'aa80ddd641605afcb7e6616b7d4682c189b15ee5cc7522ea7cbeea5963a424c5',
+  Wood049: '5859189c2be4588287aa84e77adbd38ba4a7d219122a31ee65674de72cb3e74b',
+  Fabric030: '1f213d70f235716ba3034aec5b0ae0a2fcfa1e2e915532e08a06a3f171fbbcf3',
   LeafSet022: '5a137508f47324e754b5700797991a3295b3169e96b047b67ae4baa7b7c739ee',
   LeafSet024: 'd5cc56cede89f9ed4f6c115b41cf04a724956a2de4190f7c54f5df36d757db74',
   LeafSet019: 'f98aadf62c982965ae1b6c26919448e3c98b7ed06cf91c349c83f18a7a9fb054',

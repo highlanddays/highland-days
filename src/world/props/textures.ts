@@ -263,6 +263,18 @@ export const TEX = {
       px(0, 0, 16, 16, '#6a6c69');
       for (let i = 0; i < 24; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1, rnd() > 0.5 ? '#585a58' : '#7c7e7a');
     }),
+  woodFine: () =>
+    surfaceTexture('woodFine') ??
+    make('woodFine', 16, (px, rnd) => {
+      px(0, 0, 16, 16, '#9a6a3e');
+      for (let y = 0; y < 16; y += 3) px(0, y, 16, 1, rnd() > 0.5 ? '#8a5c34' : '#a87648');
+    }),
+  fabric: () =>
+    surfaceTexture('fabric') ??
+    make('fabric', 8, (px) => {
+      px(0, 0, 8, 8, '#d6d6d6');
+      for (let x = 0; x < 8; x += 2) px(x, 0, 1, 8, '#c4c4c4');
+    }),
   bambooCulm: () =>
     surfaceTexture('bambooCulm') ??
     make('bambooCulm', 16, (px) => {

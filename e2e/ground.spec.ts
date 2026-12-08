@@ -38,3 +38,12 @@ test('rumah memakai kaca reflektif, pintu berpanel bergagang & bubungan bulat de
   expect(await tris({ w: 6, d: 5, roof: 'hip' })).toBeLessThan(1500);
   expect(await tris({ w: 6, d: 5, roof: 'gable' })).toBeLessThan(1400);
 });
+
+test('interior memakai lantai foto & perabot berbahan kayu, kain & logam PBR (P1B-07a5c)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain'));
+  const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
+  for (const name of ['look:wood', 'look:carpet', 'ground']) expect(materials).toContain(name);
+  expect(materials.some((m) => m.startsWith('metal:'))).toBe(true);
+  const info = await page.evaluate(() => window.__BB__?.surfaces());
+  expect(info?.pbr).toBeGreaterThan(10);
+});
