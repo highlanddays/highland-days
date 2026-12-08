@@ -37,10 +37,30 @@ test('HP: ketuk layar → masuk Buahbatu', async ({ game: { page } }, info) => {
   await expect.poll(() => area(page), { timeout: 15_000 }).toBe('buahbatu');
 });
 
-test('dua karakter berdiri di layar judul', async ({ game: { page } }) => {
+test('layar judul: kamera sinematik terbang di dunia asli (Lembang), tanpa karakter', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page.locator('.title-overlay')).toBeVisible();
+  const state = await page.evaluate(() => window.__BB__?.showcase());
+  expect(state).toMatchObject({ active: true, area: 'lembang', player: false });
   await expect(page).toHaveScreenshot('judul-logo.png', { mask: [page.locator('.version-badge')] });
+});
+
+test('kamera judul bergerak pelan mengitari Lembang, lalu mode sinematik berhenti saat masuk game', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await page.waitForFunction(() => window.__BB__ !== undefined);
+  await page.evaluate(() => window.__BB__?.ready());
+  const camera = async () => (await page.evaluate(() => window.__BB__?.showcase()))?.camera ?? [0, 0, 0];
+  const a = await camera();
+  await page.waitForTimeout(2500);
+  const b = await camera();
+  const moved = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  expect(moved).toBeGreaterThan(2);
+  expect(moved).toBeLessThan(20);
+  await page.keyboard.press('KeyK');
+  await expect.poll(() => area(page), { timeout: 15_000 }).toBe('buahbatu');
+  expect(await page.evaluate(() => window.__BB__?.showcase())).toMatchObject({ active: false, area: 'buahbatu', player: true });
 });
 
 test('setelah masuk dunia, tombol & ketukan tidak memicu "mulai" lagi (tidak kembali ke Buahbatu)', async ({ game: { page } }) => {

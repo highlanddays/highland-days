@@ -3,6 +3,7 @@ import { ChunkStreamer } from '../world/stream/streamer';
 import { Group, PerspectiveCamera, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
 import {
+  CINEMATIC,
   DEBUG,
   DEFAULT_AREA,
   INTERACTION,
@@ -75,6 +76,8 @@ import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
 import { profile } from '../render/look';
+import { LIGHTING } from '../config/lighting';
+import { shotAt, streamFocus, type Track, type Vec3 } from '../systems/cutscene/logic';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
 const wait = (ms: number) =>
@@ -154,6 +157,8 @@ export class WorldScene implements GameScene {
   sound: SoundCues = SILENT;
   private steps: StepClock = { left: 0 };
   private waterZones: { stream: Box[]; still: Box[]; falls: Box[] } = { stream: [], still: [], falls: [] };
+  private flight: { track: Track; hour: number; ready: boolean } | null = null;
+  private queue: Promise<void> = Promise.resolve();
 
   constructor() {
     const scene = new Scene();
@@ -225,9 +230,74 @@ export class WorldScene implements GameScene {
     this.target = { area, spawn };
   }
 
+  async showcase(area: string, path: Track, fog?: { near: number; far: number }): Promise<void> {
+    const flight = { track: path, hour: this.environment.hour, ready: false };
+    this.flight = flight;
+    const focus = streamFocus(shotAt(path, 0), CINEMATIC.lead);
+    await this.queue;
+    if (this.flight !== flight) return;
+    if (this.area?.id !== area) await this.load(area, undefined, { x: focus.x, y: focus.z });
+    if (this.flight !== flight || !this.area) return;
+    this.player = null;
+    this.world.scene.remove(this.playerView.object, this.fx.object);
+    uiStore.set({ prompt: null });
+    this.environment.setHour(LIGHTING.titleHour);
+    this.applySettings(this.area, fog);
+    this.setFov(CINEMATIC.fov);
+    flight.ready = true;
+    this.fly(0, 0, 0);
+  }
+
+  fly(dt: number, time: number, distance: number): void {
+    const { flight, area } = this;
+    if (!flight?.ready || !area) return;
+    const shot = shotAt(flight.track, distance);
+    const focus = streamFocus(shot, CINEMATIC.lead);
+    worldCurve.attach(this.world.scene);
+    worldCurve.update(dt);
+    setWaterTime(time);
+    setGrassTime(time);
+    this.updateStream(focus, dt);
+    for (const f of this.flowers) setGrassDensity(f, profile().grass, focus);
+    for (const r of this.reeds) setGrassDensity(r, profile().grass, focus);
+    this.falls.update(time);
+    const { camera } = this.world;
+    camera.position.set(...shot.at);
+    camera.lookAt(...shot.look);
+    this.environment.aim(focus.x, standHeight(area, focus.x, focus.z), focus.z);
+    worldCurve.focus(shot.look[0], shot.look[2], shot.look[0] - shot.at[0], shot.look[2] - shot.at[2]);
+  }
+
+  showcaseState(): { active: boolean; area: string | null; camera: Vec3; player: boolean } {
+    const p = this.world.camera.position;
+    return {
+      active: this.flight?.ready === true,
+      area: this.area?.id ?? null,
+      camera: [p.x, p.y, p.z],
+      player: this.playerView.object.parent !== null,
+    };
+  }
+
+  private endShowcase(): void {
+    const flight = this.flight;
+    if (!flight) return;
+    this.flight = null;
+    if (!flight.ready) return;
+    this.environment.setHour(flight.hour);
+    this.setFov(WORLD_CAMERA.fov);
+    if (this.area) this.applySettings(this.area);
+  }
+
+  private setFov(fov: number): void {
+    this.world.camera.fov = fov;
+    this.world.camera.updateProjectionMatrix();
+  }
+
   async enter(engine: Engine): Promise<void> {
     this.engine = engine;
+    this.endShowcase();
     try {
+      await this.queue;
       if (this.area?.id !== this.target.area) await this.load(this.target.area, this.target.spawn);
       await (this.lookReady ??= this.playerView.setLook(this.look));
       this.spawn(this.target.spawn);
@@ -483,7 +553,13 @@ export class WorldScene implements GameScene {
     this.sound.silence();
   }
 
-  private async load(id: string, spawnId?: string): Promise<void> {
+  private load(id: string, spawnId?: string, primeAt?: { x: number; y: number }): Promise<void> {
+    const run = this.queue.then(() => this.loadNow(id, spawnId, primeAt));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async loadNow(id: string, spawnId?: string, primeAt?: { x: number; y: number }): Promise<void> {
     const area = await this.fetchArea(id);
     const stream = this.streams.get(id);
     this.sound.silence();
@@ -499,7 +575,7 @@ export class WorldScene implements GameScene {
     this.streamer = null;
     if (this.root) disposeTree(this.root);
     if (stream) {
-      const at = (spawnId ? area.spawns[spawnId] : undefined) ?? area.spawns.start ?? { x: 0, y: 0 };
+      const at = primeAt ?? (spawnId ? area.spawns[spawnId] : undefined) ?? area.spawns.start ?? { x: 0, y: 0 };
       this.streamer = new ChunkStreamer(
         stream,
         {
@@ -585,7 +661,7 @@ export class WorldScene implements GameScene {
     return { meshes: s.loadedMeshes(), data, pending, built, dropped };
   }
 
-  private applySettings({ settings }: AreaData): void {
+  private applySettings({ settings }: AreaData, fogOverride?: { near: number; far: number }): void {
     const num = (v: unknown, d: number) => (typeof v === 'number' ? v : d);
     const indoor = settings.interior === true;
     const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -595,8 +671,8 @@ export class WorldScene implements GameScene {
     this.environment.setAtmosphere({
       sky: text(settings.sky),
       fog,
-      near: num(settings.fogNear, indoor ? INTERIOR.fogNear : WORLD_FOG.near),
-      far: num(settings.fogFar, indoor ? INTERIOR.fogFar : WORLD_FOG.far),
+      near: fogOverride?.near ?? num(settings.fogNear, indoor ? INTERIOR.fogNear : WORLD_FOG.near),
+      far: fogOverride?.far ?? num(settings.fogFar, indoor ? INTERIOR.fogFar : WORLD_FOG.far),
       indoor: indoor ? { background: text(settings.sky) ?? INTERIOR.background, fog: fog ?? INTERIOR.background } : undefined,
     });
   }

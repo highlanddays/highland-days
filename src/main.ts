@@ -38,7 +38,7 @@ const engine = new Engine(gameRoot, scenes, currentView(), input);
 setupKtx2(engine.renderer);
 if (graphics.hour !== null) world.setHour(graphics.hour);
 installViewScaling(engine);
-graphics.attach(engine, [world.environment, title.environment]);
+graphics.attach(engine, [world.environment]);
 connectGraphics(graphics);
 const audio = new AudioRuntime();
 audio.install();

@@ -187,6 +187,15 @@ export const WORLD_CAMERA = {
 export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, drop: 10 } as const;
 export const DEFAULT_AREA = 'sandbox';
 export const TITLE_START = { area: 'buahbatu', spawn: 'start' } as const;
+export const CINEMATIC = {
+  lead: 18,
+  fov: 34,
+  samples: 32,
+  maxAspect: 2.4,
+  clearance: 7,
+  minLoopSeconds: 60,
+  pitch: { min: 10, max: 35 },
+} as const;
 export const AREA_ID_PATTERN = /^[a-z0-9_]+$/;
 export const WORLD_SKIRT = 40;
 export const INTERIOR = {
