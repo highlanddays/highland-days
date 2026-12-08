@@ -17,7 +17,7 @@ Alur kerja singkat:
 3. Jalankan AI agent, lalu tempel **Prompt #1 Kickoff** dari `PROMPT.md`.
 4. Agent mengerjakan task di `TODO.md` **satu per satu**: nulis kode, nulis & menjalankan tes, push, dan deploy **sendiri** memakai akun proyek ini.
 5. **Setiap task selesai → `TODO.md` dan `CHANGELOG.md` wajib di-update.**
-6. Kamu cukup baca laporan, sesekali playtest berdua, lalu kasih feedback.
+6. Kamu cukup baca laporan, sesekali playtest, lalu kasih feedback.
 
 ### 👤 Yang dikerjakan manusia (cuma ini)
 | Kapan | Tugas |
@@ -25,9 +25,8 @@ Alur kerja singkat:
 | Sekali | Install VS Code, Node.js LTS, Git, AI agent; bikin akun GitHub/Vercel/Supabase |
 | Sekali | Bikin token & isi `.env.local` (daftar di `docs/51` §4) |
 | P0-00 | Konfirmasi akun yang dipakai (AI mendeteksi pola dari proyek lain) |
-| P8 | Isi kuesioner kenangan (`docs/43`) + foto |
-| P11 | Bikin akun TURN & isi token-nya |
-| Kapan saja | Playtest berdua, kasih feedback |
+| P5 / P11 | Bikin akun Fly.io & LiveKit kalau AI belum bisa membuatnya lewat CLI (ADR-044) |
+| Kapan saja | Playtest, kasih feedback |
 
 ---
 
