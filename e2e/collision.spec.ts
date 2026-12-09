@@ -77,6 +77,16 @@ test('tebing batu 1 m tetap menghalangi walau melompat', async ({ game: { page }
   expect(p?.x).toBeGreaterThan(12);
 });
 
+test('bangunan gabungan di antara kamera & pemain memudar lalu utuh lagi (P1B-11b1)', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung', 'depan_kos_a');
+    window.__BB__?.placePlayer(196, 142.6, 's');
+  });
+  await expect.poll(() => page.evaluate(() => window.__BB__?.occluding())).toContain('prop:building');
+  await page.evaluate(() => window.__BB__?.placePlayer(196, 149.6, 'n'));
+  await expect.poll(() => page.evaluate(() => window.__BB__?.occluding())).toEqual([]);
+});
+
 test('dataran berlereng rumput bisa didaki tanpa tangga', async ({ game: { page } }) => {
   await manual(page);
   await page.evaluate(async () => {

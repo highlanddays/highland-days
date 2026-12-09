@@ -38,6 +38,7 @@ type Mapped = Material & {
 const texKey = (t: Texture | null | undefined) =>
   t ? `${t.source.uuid}:${String(t.wrapS)}:${String(t.wrapT)}:${String(t.magFilter)}:${String(t.minFilter)}` : '-';
 
+const MERGE_SOURCES = 256;
 const canonical = new Map<string, Material>();
 const plainMaps = new Map<string, Texture>();
 
@@ -94,8 +95,14 @@ function shared(m: Mapped): Material {
       cm.vertexColors = true;
     }
     c.userData.shared = true;
+    c.userData.sources = [];
+    c.userData.from = [];
     canonical.set(key, c);
   }
+  const sources = c.userData.sources as string[];
+  const from = c.userData.from as string[];
+  if (m.name && !sources.includes(m.name)) sources.push(m.name);
+  if (from.length < MERGE_SOURCES && !from.includes(m.uuid)) from.push(m.uuid);
   return c;
 }
 

@@ -201,13 +201,15 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     },
     downloads: () => ({ ...downloadStats }),
     surfaces: () => {
-      let pbr = 0;
+      const pbr = new Set<string>();
       world.world.scene.traverse((n) => {
-        const material = 'material' in n ? (n.material as { normalMap?: unknown } | { normalMap?: unknown }[]) : null;
-        const list = Array.isArray(material) ? material : material ? [material] : [];
-        if (list.some((m) => m.normalMap)) pbr++;
+        if (!(n instanceof Mesh)) return;
+        for (const m of [n.material as MeshStandardMaterial | MeshStandardMaterial[]].flat()) {
+          if (!m.normalMap) continue;
+          for (const id of (m.userData.from as string[] | undefined) ?? [m.uuid]) pbr.add(id);
+        }
       });
-      return { ready: surfacesReady(), pbr };
+      return { ready: surfacesReady(), pbr: pbr.size };
     },
     textures: async () => {
       const ground = await groundTextures();
@@ -409,7 +411,10 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       const names = new Set<string>();
       world.world.scene.traverse((node) => {
         if (!(node instanceof Mesh)) return;
-        for (const m of [node.material as Material | Material[]].flat()) if (m.name) names.add(m.name);
+        for (const m of [node.material as Material | Material[]].flat()) {
+          if (m.name) names.add(m.name);
+          for (const n of (m.userData.sources as string[] | undefined) ?? []) names.add(n);
+        }
       });
       return [...names].sort();
     },
