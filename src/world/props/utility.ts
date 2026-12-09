@@ -11,7 +11,9 @@ import {
   Group,
   LatheGeometry,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
+  AdditiveBlending,
   PlaneGeometry,
   QuadraticBezierCurve3,
   SphereGeometry,
@@ -20,13 +22,43 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { NIGHT_GLOW } from '../../config/lighting';
 import { POWER_LINE, POWER_POLE, STREET_LAMP } from '../../config/world';
+import { markGlow, poolTexture } from '../../render/glow';
 import { noShadow } from './flora';
 import { box, color, metal, textured } from './kit';
 import { wirePoints } from './logic';
 import { TEX } from './textures';
 
 let lampMaterial: MeshStandardMaterial | null = null;
+let lensMaterial: MeshStandardMaterial | null = null;
+
+let poolMaterial: MeshBasicMaterial | null = null;
+
+function lampPool(): MeshBasicMaterial {
+  if (poolMaterial) return poolMaterial;
+  poolMaterial = markGlow(
+    new MeshBasicMaterial({
+      color: NIGHT_GLOW.pool.color,
+      map: poolTexture(NIGHT_GLOW.pool.size),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: AdditiveBlending,
+      visible: false,
+    }),
+    NIGHT_GLOW.pool,
+  );
+  poolMaterial.name = 'lamp:pool';
+  return poolMaterial;
+}
+
+function lampLens(): MeshStandardMaterial {
+  if (lensMaterial) return lensMaterial;
+  lensMaterial = markGlow(new MeshStandardMaterial({ color: STREET_LAMP.lens, roughness: 0.3, metalness: 0 }), NIGHT_GLOW.lamp);
+  lensMaterial.name = 'lamp:lens';
+  return lensMaterial;
+}
 
 function lampSteel(): MeshStandardMaterial {
   if (lampMaterial) return lampMaterial;
@@ -70,15 +102,24 @@ export function streetLamp(): Group {
   const curve = new QuadraticBezierCurve3(new Vector3(0, height - 0.35, 0), new Vector3(0, height + arm.rise * 1.1, 0), end);
   parts.push([new TubeGeometry(curve, arm.segments, arm.radius, 6), place(), STREET_LAMP.metal]);
   const z = end.z - head.length * 0.42;
-  parts.push(
-    [
-      new SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
-      place(0, end.y, z, 0.08, new Vector3(head.width, head.height * 2, head.length)),
-      STREET_LAMP.housing,
-    ],
-    [new PlaneGeometry(head.width * 0.7, head.length * 0.75), place(0, end.y - 0.004, z, Math.PI / 2 + 0.08), STREET_LAMP.lens],
+  parts.push([
+    new SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+    place(0, end.y, z, 0.08, new Vector3(head.width, head.height * 2, head.length)),
+    STREET_LAMP.housing,
+  ]);
+  const lens = new Mesh(
+    new PlaneGeometry(head.width * 0.7, head.length * 0.75).applyMatrix4(place(0, end.y - 0.004, z, Math.PI / 2 + 0.08)),
+    lampLens(),
   );
-  return new Group().add(painted(parts));
+  lens.name = 'lamp-lens';
+  lens.castShadow = false;
+  const r = NIGHT_GLOW.pool.radius;
+  const pool = new Mesh(new PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2).translate(0, NIGHT_GLOW.pool.lift, z), lampPool());
+  pool.name = 'lamp-pool';
+  pool.castShadow = false;
+  pool.receiveShadow = false;
+  pool.renderOrder = 1;
+  return new Group().add(painted(parts), lens, pool);
 }
 
 function insulator(): Mesh {

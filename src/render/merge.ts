@@ -64,6 +64,7 @@ function keyOf(m: Mapped): string {
     String(m.depthWrite),
     String(m.blending),
     Object.hasOwn(m, 'customProgramCacheKey') ? m.customProgramCacheKey() : '',
+    JSON.stringify(m.userData.glow ?? null),
   ].join('|');
 }
 

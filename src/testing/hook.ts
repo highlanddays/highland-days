@@ -95,9 +95,11 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     },
     setWorldTime: (nowMs) => {
       worldClock.freeze(nowMs);
+      world.followClock();
       return { ...runtime.getState().world.clock };
     },
     worldTimeAt: (day, hour, minute = 0) => TIME.epochMs + ((day - 1) * TIME.minutesPerDay + hour * 60 + minute) * TIME.msPerGameMinute,
+    glow: () => ({ ...world.glowState(), hour: world.environment.hour }),
     textureMemory: () => textureMegabytes(world.world.scene),
     frameTime: (frames) => {
       engine.renderNow();
@@ -488,6 +490,7 @@ const QUERIES = new Set<keyof TestApi>([
   'renderStats',
   'renderBreakdown',
   'textureMemory',
+  'glow',
   'setWorldTime',
   'worldTimeAt',
   'frameTime',

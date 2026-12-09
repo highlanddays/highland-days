@@ -205,3 +205,10 @@ export const SKY = {
   fog: { physical: 0.65, samples: 8 },
   env: { step: 0.25, size: 128, intensity: 0.12, hemisphere: 0.8, ground: 0.45, indoor: 0.15, roomBlur: 0.04 },
 } as const;
+
+export const NIGHT_GLOW = {
+  window: { color: '#ffc677', intensity: 0.85 },
+  lamp: { color: '#fff1d2', intensity: 2.6 },
+  pool: { color: '#ffb35c', intensity: 0.75, radius: 3.4, size: 64, lift: 0.06 },
+  step: 0.01,
+} as const;

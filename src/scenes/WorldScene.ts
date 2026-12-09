@@ -1,6 +1,6 @@
 import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { ChunkStreamer } from '../world/stream/streamer';
-import { Group, Mesh, PerspectiveCamera, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
+import { Group, Mesh, PerspectiveCamera, Scene, Vector3, type Material, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
 import {
   CINEMATIC,
@@ -17,6 +17,7 @@ import {
   WORLD_VECTOR,
 } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
+import { applyGlow, glowMaterials } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
 import { WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
@@ -75,7 +76,7 @@ import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
 import { profile } from '../render/look';
-import { LIGHTING } from '../config/lighting';
+import { LIGHTING, NIGHT_GLOW } from '../config/lighting';
 import { shotAt, streamFocus, type Track, type Vec3 } from '../systems/cutscene/logic';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
@@ -158,6 +159,10 @@ export class WorldScene implements GameScene {
   private waterZones: { stream: Box[]; still: Box[]; falls: Box[] } = { stream: [], still: [], falls: [] };
   private flight: { track: Track; hour: number; ready: boolean } | null = null;
   private queue: Promise<void> = Promise.resolve();
+  private hourSource: (() => number) | null = null;
+  private hourFixed: number | null = null;
+  private glowing = new Set<Material>();
+  private glowLevel = -1;
 
   constructor() {
     const scene = new Scene();
@@ -175,7 +180,35 @@ export class WorldScene implements GameScene {
   notify: (key: I18nKey) => void = () => undefined;
 
   setHour(hour: number): void {
+    this.hourFixed = hour;
     this.environment.setHour(hour);
+    this.applyGlow(true);
+  }
+
+  useClock(source: () => number): void {
+    this.hourSource = source;
+  }
+
+  followClock(): void {
+    this.hourFixed = null;
+    this.syncHour();
+  }
+
+  private syncHour(): void {
+    const hour = this.hourFixed ?? this.hourSource?.();
+    if (hour !== undefined && Math.abs(hour - this.environment.hour) > NIGHT_GLOW.step) this.environment.setHour(hour);
+    this.applyGlow();
+  }
+
+  private applyGlow(force = false): void {
+    const level = this.environment.nightGlow;
+    if (!force && Math.abs(level - this.glowLevel) < 0.001) return;
+    this.glowLevel = level;
+    applyGlow(this.glowing, level);
+  }
+
+  glowState(): { level: number; materials: number } {
+    return { level: this.glowLevel, materials: this.glowing.size };
   }
 
   get travelling(): boolean {
@@ -302,6 +335,7 @@ export class WorldScene implements GameScene {
   }
 
   update(dt: number, time: number): void {
+    this.syncHour();
     this.sound.music(moodAt(this.environment.hour));
     worldCurve.attach(this.world.scene);
     worldCurve.update(dt);
@@ -623,6 +657,8 @@ export class WorldScene implements GameScene {
       this.exitMarks.push({ node: n, x: at.x, z: at.z });
     });
     this.occlusion.setCandidates(props, owned);
+    this.glowing = root ? glowMaterials(root) : new Set<Material>();
+    this.applyGlow(true);
   }
 
   private updateStream(focus: { x: number; z: number } | null, dt: number): void {

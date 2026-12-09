@@ -1,3 +1,5 @@
+import { NIGHT_GLOW } from '../../config/lighting';
+import { markGlow } from '../../render/glow';
 import {
   BufferGeometry,
   Color,
@@ -128,7 +130,7 @@ let glassShared: MeshStandardMaterial | null = null;
 
 export function glass(): MeshStandardMaterial {
   if (glassShared) return glassShared;
-  glassShared = new MeshStandardMaterial({ color: new Color('#5d7784'), roughness: 0.08, metalness: 0.45 });
+  glassShared = markGlow(new MeshStandardMaterial({ color: new Color('#5d7784'), roughness: 0.08, metalness: 0.45 }), NIGHT_GLOW.window);
   glassShared.name = 'glass';
   return glassShared;
 }

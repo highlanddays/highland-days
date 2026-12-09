@@ -95,6 +95,7 @@ export class Environment {
   private offset = sunOffset({ elevation: 60, azimuth: 150 }, LIGHTING.sunDistance);
   private atmosphere: Atmosphere;
   private hourValue: number = LIGHTING.defaultHour;
+  private glowValue = 0;
   private state: LightState;
 
   constructor(scene: Scene, atmosphere: Atmosphere, shadows = false) {
@@ -152,6 +153,10 @@ export class Environment {
 
   get daylight(): number {
     return this.look.day;
+  }
+
+  get nightGlow(): number {
+    return this.glowValue;
   }
 
   get envKind(): EnvKind {
@@ -225,6 +230,7 @@ export class Environment {
     const look = this.look;
     look.sun = sun;
     look.day = indoor ? 0 : smoothstep(SKY.blend.from, SKY.blend.to, elevation);
+    this.glowValue = indoor ? 0 : 1 - smoothstep(SKY.blend.from, SKY.blend.to, elevation);
     toned(look.nightTop, light.skyTop, exposure);
     toned(look.nightHorizon, light.skyHorizon, exposure);
     this.sky.apply(look);
