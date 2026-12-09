@@ -1,20 +1,25 @@
 import type { Page } from '@playwright/test';
+import { KAWASAN } from '../src/config/world';
 import { expect, test } from './fixtures';
 
-const count = (page: Page, model: string) => page.evaluate((m) => window.__BB__?.props(m).length ?? 0, model);
+const count = (page: Page, model: string, at?: keyof typeof KAWASAN) =>
+  page.evaluate(
+    ([m, k]) => window.__BB__?.props(m).filter((p) => !k || (p.x >= k.x && p.x <= k.x + k.w && p.z >= k.z && p.z <= k.z + k.h)).length ?? 0,
+    [model, at ? KAWASAN[at] : null] as const,
+  );
 
 test('lampu PJU, tiang PLN berkabel & pagar rakitan sendiri tampil di Buahbatu dan Lembang (P1B-07a3c)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
-  expect(await count(page, 'street_lamp')).toBe(5);
-  expect(await count(page, 'power_pole')).toBe(5);
-  expect(await count(page, 'power_line')).toBe(4);
-  expect(await count(page, 'fence')).toBe(16);
+  await expect.poll(() => count(page, 'street_lamp', 'buahbatu')).toBe(5);
+  expect(await count(page, 'power_pole', 'buahbatu')).toBe(5);
+  expect(await count(page, 'power_line', 'buahbatu')).toBe(4);
+  expect(await count(page, 'fence', 'buahbatu')).toBe(16);
   const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
   for (const name of ['lamp:steel', 'metal:#a8acaf', 'pole:insulator']) expect(materials).toContain(name);
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
-  expect(await count(page, 'power_pole')).toBe(5);
-  expect(await count(page, 'power_line')).toBe(4);
-  expect(await count(page, 'stairs')).toBe(4);
+  await expect.poll(() => count(page, 'power_pole', 'lembang')).toBe(5);
+  expect(await count(page, 'power_line', 'lembang')).toBe(4);
+  expect(await count(page, 'stairs', 'lembang')).toBe(4);
   expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
 });
 
@@ -32,9 +37,9 @@ test('prop jalan, pagar & tangga cukup ringan tanpa LOD (segitiga per prop)', as
 
 test('model khas Bandung: warung bilik & rumah julang ngapak di Lembang, pos ronda di Buahbatu (P1B-07a5d)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
-  expect(await count(page, 'warung')).toBe(1);
+  await expect.poll(() => count(page, 'warung', 'lembang')).toBe(1);
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
-  await expect.poll(() => count(page, 'pos_ronda')).toBe(1);
+  await expect.poll(() => count(page, 'pos_ronda', 'buahbatu')).toBe(1);
   const tris = (model: 'warung' | 'pos_ronda' | 'building', props: Record<string, string | number> = {}) =>
     page.evaluate(([m, p]) => window.__BB__?.propTriangles(m, p) ?? Infinity, [model, props] as const);
   expect(await tris('warung', { label: 'sign.warung' })).toBeLessThan(600);
@@ -44,16 +49,16 @@ test('model khas Bandung: warung bilik & rumah julang ngapak di Lembang, pos ron
 
 test('titik baca Kebun Warga punya papan buletin fisik yang ringan (P1B-07b1)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
-  expect(await count(page, 'bulletin_board')).toBe(1);
+  await expect.poll(() => count(page, 'bulletin_board', 'lembang')).toBe(1);
   const tris = await page.evaluate(() => window.__BB__?.propTriangles('bulletin_board', { label: 'sign.kebunWarga' }) ?? Infinity);
   expect(tris).toBeLessThan(400);
 });
 
 test('papan nama tempat kayu & plang nama jalan hijau di tiang menggantikan papan datar (P1B-07b2)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
-  expect(await count(page, 'sign')).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => count(page, 'sign', 'buahbatu')).toBe(2);
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
-  expect(await count(page, 'sign')).toBeGreaterThanOrEqual(3);
+  await expect.poll(() => count(page, 'sign', 'lembang')).toBe(3);
   const tris = (props: Record<string, string>) => page.evaluate((p) => window.__BB__?.propTriangles('sign', p) ?? Infinity, props);
   expect(await tris({ text: 'sign.kebunWarga' })).toBeLessThan(200);
   expect(await tris({ text: 'sign.buahbatu', style: 'street' })).toBeLessThan(200);

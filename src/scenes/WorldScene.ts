@@ -124,6 +124,7 @@ export class WorldScene implements GameScene {
   private readonly maps = new Map<string, Promise<AreaData>>();
   private readonly streams = new Map<string, StreamedArea>();
   private streamer: ChunkStreamer | null = null;
+  private readonly streamers = new Map<string, ChunkStreamer>();
   private chunksDirty = false;
   private dataDirty = false;
   private lastFocus: { x: number; z: number } | null = null;
@@ -571,29 +572,32 @@ export class WorldScene implements GameScene {
     this.fx.clear();
     this.wet = DRY;
     this.playerView.setWet(0);
-    this.streamer?.dispose();
+    this.streamer?.root.removeFromParent();
     this.streamer = null;
     if (this.root) disposeTree(this.root);
     if (stream) {
       const at = primeAt ?? (spawnId ? area.spawns[spawnId] : undefined) ?? area.spawns.start ?? { x: 0, y: 0 };
-      this.streamer = new ChunkStreamer(
-        stream,
-        {
-          fetchJson: worldJson,
-          build: (a, cx, cz, size) => {
-            this.chunksDirty = true;
-            return buildChunk(a, ground, cx, cz, size);
+      this.streamer =
+        this.streamers.get(area.id) ??
+        new ChunkStreamer(
+          stream,
+          {
+            fetchJson: worldJson,
+            build: (a, cx, cz, size) => {
+              this.chunksDirty = true;
+              return buildChunk(a, ground, cx, cz, size);
+            },
+            dispose: (g) => {
+              this.chunksDirty = true;
+              disposeTree(g);
+            },
+            onData: () => {
+              this.dataDirty = true;
+            },
           },
-          dispose: (g) => {
-            this.chunksDirty = true;
-            disposeTree(g);
-          },
-          onData: () => {
-            this.dataDirty = true;
-          },
-        },
-        STREAM,
-      );
+          STREAM,
+        );
+      this.streamers.set(area.id, this.streamer);
       await this.streamer.prime(at.x, at.y);
       this.root = new Group();
       this.root.name = `area:${area.id}`;

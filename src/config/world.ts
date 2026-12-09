@@ -187,8 +187,8 @@ export const WORLD_CAMERA = {
 export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, drop: 10 } as const;
 export const DEFAULT_AREA = 'sandbox';
 export const KAWASAN = {
-  lembang: { area: 'bandung', x: 140, z: 72, lift: 2 },
-  buahbatu: { area: 'bandung', x: 206, z: 196, lift: 0 },
+  lembang: { area: 'bandung', x: 140, z: 72, w: 48, h: 36, lift: 2 },
+  buahbatu: { area: 'bandung', x: 206, z: 196, w: 44, h: 34, lift: 0 },
 } as const;
 export const TITLE_START = { area: 'bandung', spawn: 'buahbatu' } as const;
 export const CINEMATIC = {
