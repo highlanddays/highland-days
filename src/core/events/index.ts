@@ -1,6 +1,6 @@
 import type { I18nKey, I18nParams } from '../../content/i18n';
 import { logger as rootLogger, type Logger } from '../logger';
-import type { FlagValue, PlayerId } from '../state';
+import type { FlagValue, PlayerId, Season } from '../state';
 
 export type GameEvent =
   | {
@@ -10,6 +10,7 @@ export type GameEvent =
       value: FlagValue;
       previous: FlagValue | undefined;
     }
+  | { type: 'world/dayStarted'; day: number; season: Season; year: number }
   | { type: 'ui/toast'; key: I18nKey; params?: I18nParams };
 
 export type GameEventType = GameEvent['type'];

@@ -1,6 +1,13 @@
 export const TIME = {
+  epochMs: Date.UTC(2026, 0, 5, 0, 0, 0),
+  msPerGameMinute: 2500,
+  minutesPerDay: 24 * 60,
   dayStartMinute: 6 * 60,
+  daysPerWeek: 7,
   daysPerSeason: 28,
+  seasonsPerYear: 4,
+  uiTickMinutes: 10,
+  clockSamples: 5,
 } as const;
 
 export const ECONOMY = {

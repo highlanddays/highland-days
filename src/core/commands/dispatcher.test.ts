@@ -1,5 +1,6 @@
 import { applyPatches } from 'immer';
 import { describe, expect, it, vi } from 'vitest';
+import { TIME } from '../../config/balance';
 import { EventBus, type GameEvent } from '../events';
 import { createLogger, type LogLevel } from '../logger';
 import { createRng } from '../rng';
@@ -101,6 +102,7 @@ describe('CommandDispatcher — atomik saat gagal', () => {
         draft.players.A.wallet = 999;
         return reject('error.invalidCommand');
       },
+      'world/syncClock': HANDLERS['world/syncClock'],
     };
     const { dispatcher, initial } = setup(handlers);
     const before = dispatcher.getState();
@@ -114,6 +116,7 @@ describe('CommandDispatcher — atomik saat gagal', () => {
         draft.players.A.wallet = 1;
         throw new Error('bug');
       },
+      'world/syncClock': HANDLERS['world/syncClock'],
     };
     const { dispatcher, initial, logs } = setup(handlers);
     expect(dispatcher.dispatch(setFlag('a'))).toMatchObject({ ok: false, reason: 'error.internal' });
@@ -135,6 +138,7 @@ describe('CommandDispatcher — RNG deterministik lewat Command', () => {
       draft.world.flags[cmd.key] = roll;
       return succeed();
     },
+    'world/syncClock': HANDLERS['world/syncClock'],
   });
   it('host & klien dengan seed sama mendapat hasil acak yang sama', () => {
     const run = () => {
@@ -153,5 +157,35 @@ describe('CommandDispatcher — RNG deterministik lewat Command', () => {
     const { dispatcher, initial } = setup(rollHandlers(false));
     dispatcher.dispatch(setFlag('x'));
     expect(dispatcher.getState().world.rngState).not.toBe(initial.world.rngState);
+  });
+});
+
+describe('Command world/syncClock (P2-01)', () => {
+  const at = (minutes: number) => TIME.epochMs + minutes * TIME.msPerGameMinute;
+  it('menulis jam bersama ke state & memancarkan world/dayStarted hanya saat hari berganti (06:00)', () => {
+    const { dispatcher, events } = setup();
+    const day = TIME.minutesPerDay;
+    expect(dispatcher.dispatch({ type: 'world/syncClock', nowMs: at(day * 30 + 7 * 60) }).ok).toBe(true);
+    expect(dispatcher.getState().world.clock).toEqual({ day: 3, season: 'summer', year: 1, minute: 7 * 60 });
+    expect(events.map((e) => e.type)).toEqual(['world/dayStarted']);
+    dispatcher.dispatch({ type: 'world/syncClock', nowMs: at(day * 30 + 9 * 60) });
+    expect(dispatcher.getState().world.clock.minute).toBe(9 * 60);
+    expect(events).toHaveLength(1);
+    dispatcher.dispatch({ type: 'world/syncClock', nowMs: at(day * 31 + 6 * 60) });
+    expect(events.at(-1)).toEqual({ type: 'world/dayStarted', day: 4, season: 'summer', year: 1 });
+  });
+  it('sinkron awal (quiet) menulis jam tanpa memicu pergantian hari', () => {
+    const { dispatcher, events } = setup();
+    dispatcher.dispatch({ type: 'world/syncClock', nowMs: at(TIME.minutesPerDay * 5 + 8 * 60), quiet: true });
+    expect(dispatcher.getState().world.clock.day).toBe(6);
+    expect(events).toEqual([]);
+  });
+  it('waktu tidak sah ditolak, state utuh', () => {
+    const { dispatcher, initial } = setup();
+    expect(dispatcher.dispatch({ type: 'world/syncClock', nowMs: Number.NaN })).toMatchObject({
+      ok: false,
+      reason: 'error.invalidCommand',
+    });
+    expect(dispatcher.getState()).toEqual(initial);
   });
 });

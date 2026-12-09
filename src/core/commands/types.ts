@@ -10,7 +10,13 @@ export interface SetFlagCommand {
   value: FlagValue;
 }
 
-export type Command = SetFlagCommand;
+export interface SyncClockCommand {
+  type: 'world/syncClock';
+  nowMs: number;
+  quiet?: boolean;
+}
+
+export type Command = SetFlagCommand | SyncClockCommand;
 
 export type CommandType = Command['type'];
 export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;
