@@ -14,7 +14,7 @@ import { GRASS, OCCLUSION, WATER, WORLD_SKIRT } from '../config/world';
 import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
 import { inRegion, obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks, type Region } from './nature/decor';
 import { distanceKeep, visibleCount, type Actor } from './nature/grass';
-import { mergeStatic } from '../render/merge';
+import { mergeStatic, shadowProxy } from '../render/merge';
 
 const MERGED = ['prop:', 'road', 'bridge:'] as const;
 import { bridgesOf, elevation, isBlocked, onStructure, rampAt, type AreaData } from './map/logic';
@@ -191,6 +191,7 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region?
     }
   }
   for (const g of cells.values()) mergeStatic(g);
+  shadowProxy(root);
   return root;
 }
 

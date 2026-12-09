@@ -1,6 +1,18 @@
-import { BoxGeometry, Group, LOD, Mesh, MeshLambertMaterial, MeshStandardMaterial, SkinnedMesh, Texture } from 'three';
+import {
+  BoxGeometry,
+  DoubleSide,
+  FrontSide,
+  Group,
+  LOD,
+  Mesh,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  SkinnedMesh,
+  Texture,
+  type Material,
+} from 'three';
 import { describe, expect, it } from 'vitest';
-import { mergeStatic } from './merge';
+import { mergeStatic, SHADOW_LAYER, shadowProxy } from './merge';
 
 const meshes = (g: Group): Mesh[] => {
   const out: Mesh[] = [];
@@ -134,5 +146,55 @@ describe('penggabungan geometri statis (ADR-030: kurangi draw call)', () => {
     expect(mergeStatic(g)).toBe(2);
     expect(meshes(g)).toContain(moving);
     expect(meshes(g)).toContain(skinned);
+  });
+});
+
+describe('proksi bayangan per sel (P1B-11a)', () => {
+  const merged = (material: MeshStandardMaterial, x: number, cast = true) => {
+    const m = new Mesh(new BoxGeometry(1, 1, 1), material);
+    m.name = 'merged';
+    m.position.set(x, 0, 16);
+    m.castShadow = cast;
+    return m;
+  };
+  const proxies = (g: Group) => meshes(g).filter((m) => m.name === 'shadow-proxy');
+
+  it('semua mesh gabungan buram jadi satu proksi per sel di layer bayangan; aslinya berhenti membuat bayangan', () => {
+    const g = new Group();
+    const a = merged(new MeshStandardMaterial({ color: '#ff0000' }), 1);
+    const b = merged(new MeshStandardMaterial({ color: '#00ff00' }), 5);
+    g.add(a, b);
+    expect(shadowProxy(g, 32)).toBe(1);
+    const [p] = proxies(g);
+    expect(p?.layers.mask).toBe(1 << SHADOW_LAYER);
+    expect(p?.castShadow).toBe(true);
+    expect(p?.geometry.getAttribute('position').count).toBe(72);
+    expect([a.castShadow, b.castShadow]).toEqual([false, false]);
+  });
+
+  it('dipecah per sel supaya culling bayangan tetap tepat', () => {
+    const g = new Group();
+    const mat = new MeshStandardMaterial();
+    g.add(merged(mat, 1), merged(mat, 40), merged(mat, -5));
+    expect(shadowProxy(g, 32)).toBe(3);
+  });
+
+  it('sisi material dipisah; daun ber-alphaTest, transparan, bukan pembuat bayangan & isi LOD tidak disentuh', () => {
+    const g = new Group();
+    const double = merged(new MeshStandardMaterial({ side: DoubleSide }), 2);
+    const leaf = merged(new MeshStandardMaterial({ alphaTest: 0.5 }), 3);
+    const glass = merged(new MeshStandardMaterial({ transparent: true, opacity: 0.5 }), 4);
+    const off = merged(new MeshStandardMaterial(), 5, false);
+    const lod = new LOD();
+    const inLod = merged(new MeshStandardMaterial(), 6);
+    lod.addLevel(inLod, 0);
+    g.add(merged(new MeshStandardMaterial(), 1), double, leaf, glass, off, lod);
+    expect(shadowProxy(g, 32)).toBe(2);
+    expect(
+      proxies(g)
+        .map((p) => (p.material as Material).side)
+        .sort(),
+    ).toEqual([FrontSide, DoubleSide].sort());
+    expect([leaf.castShadow, glass.castShadow, inLod.castShadow, off.castShadow]).toEqual([true, true, true, false]);
   });
 });

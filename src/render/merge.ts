@@ -5,12 +5,15 @@ import {
   LOD,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   SkinnedMesh,
+  Vector3,
   type Material,
   type Object3D,
   type Texture,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { SHADOW_PROXY } from '../config/graphics';
 import { cloneMaterial } from './material';
 
 interface Piece {
@@ -184,4 +187,82 @@ export function mergeStatic(root: Object3D): number {
     count++;
   }
   return levels + count;
+}
+
+export const SHADOW_LAYER = 1;
+
+const proxyMaterials = new Map<string, Material>();
+
+function proxyMaterial(source: Material): Material {
+  const key = `${String(source.side)}|${String(source.shadowSide)}`;
+  let m = proxyMaterials.get(key);
+  if (!m) {
+    m = new MeshBasicMaterial({ side: source.side, colorWrite: false, depthWrite: false });
+    m.shadowSide = source.shadowSide;
+    m.userData.shared = true;
+    proxyMaterials.set(key, m);
+  }
+  return m;
+}
+
+const underLod = (node: Object3D, root: Object3D): boolean => {
+  for (let p = node.parent; p && p !== root; p = p.parent) if (isLod(p) || !p.visible) return true;
+  return false;
+};
+
+const castsPlainShadow = (mesh: Mesh): boolean => {
+  if (Array.isArray(mesh.material) || mesh.customDepthMaterial || mesh.customDistanceMaterial) return false;
+  return !mesh.material.transparent && mesh.material.alphaTest === 0;
+};
+
+function triangles(mesh: Mesh, relative: Matrix4, cell: number, add: (key: string, xyz: number[]) => void): void {
+  const pos = mesh.geometry.getAttribute('position') as BufferAttribute;
+  const index = mesh.geometry.index;
+  const total = index ? index.count : pos.count;
+  const at = (i: number, v: Vector3) => v.fromBufferAttribute(pos, index ? index.getX(i) : i).applyMatrix4(relative);
+  const a = new Vector3();
+  const b = new Vector3();
+  const c = new Vector3();
+  for (let t = 0; t + 2 < total; t += 3) {
+    at(t, a);
+    at(t + 1, b);
+    at(t + 2, c);
+    const cx = Math.floor((a.x + b.x + c.x) / 3 / cell);
+    const cz = Math.floor((a.z + b.z + c.z) / 3 / cell);
+    add(`${String(cx)}:${String(cz)}`, [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z]);
+  }
+}
+
+export function shadowProxy(root: Object3D, cell: number = SHADOW_PROXY.cell): number {
+  root.updateMatrixWorld(true);
+  const inverse = new Matrix4().copy(root.matrixWorld).invert();
+  const buckets = new Map<string, { material: Material; xyz: number[] }>();
+  root.traverse((child) => {
+    if (child.name !== 'merged' || !(child instanceof Mesh)) return;
+    const node = child as Mesh;
+    if (!node.castShadow || !node.visible || !castsPlainShadow(node) || underLod(node, root)) return;
+    const material = proxyMaterial(node.material as Material);
+    triangles(node, new Matrix4().multiplyMatrices(inverse, node.matrixWorld), cell, (key, xyz) => {
+      const id = `${material.uuid}|${key}`;
+      let b = buckets.get(id);
+      if (!b) {
+        b = { material, xyz: [] };
+        buckets.set(id, b);
+      }
+      for (const n of xyz) b.xyz.push(n);
+    });
+    node.castShadow = false;
+  });
+  for (const b of buckets.values()) {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(b.xyz), 3));
+    geometry.computeBoundingSphere();
+    const proxy = new Mesh(geometry, b.material);
+    proxy.name = 'shadow-proxy';
+    proxy.castShadow = true;
+    proxy.receiveShadow = false;
+    proxy.layers.set(SHADOW_LAYER);
+    root.add(proxy);
+  }
+  return buckets.size;
 }

@@ -1,4 +1,17 @@
-import { InstancedMesh, LOD, Mesh, RGBAFormat, Vector3, type BufferGeometry, type Material, type MeshStandardMaterial } from 'three';
+import {
+  DirectionalLight,
+  Frustum,
+  InstancedMesh,
+  LOD,
+  Matrix4,
+  Mesh,
+  RGBAFormat,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+  type MeshStandardMaterial,
+  type Object3D,
+} from 'three';
 import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
@@ -74,6 +87,48 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     renderStats: () => {
       engine.renderNow();
       return { ...engine.stats };
+    },
+    renderBreakdown: () => {
+      const { scene, camera } = world.world;
+      camera.updateMatrixWorld();
+      const frustum = new Frustum().setFromProjectionMatrix(
+        new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      const out: Record<string, { calls: number; triangles: number }> = {};
+      scene.traverseVisible((node) => {
+        if (!(node instanceof Mesh) || !node.layers.test(camera.layers) || (node.frustumCulled && !frustum.intersectsObject(node))) return;
+        let named: Object3D | null = node;
+        while (named && !named.name) named = named.parent;
+        const key = (named?.name ?? '?').replace(/:-?[0-9]+:-?[0-9]+$/, ':cell');
+        const geometry = node.geometry as BufferGeometry;
+        const groups = Array.isArray(node.material) ? Math.max(1, geometry.groups.length) : 1;
+        const count = (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+        const entry = (out[key] ??= { calls: 0, triangles: 0 });
+        entry.calls += groups;
+        entry.triangles += count * (node instanceof InstancedMesh ? node.count : 1);
+      });
+      scene.traverseVisible((light) => {
+        if (!(light instanceof DirectionalLight) || !light.castShadow) return;
+        const cam = light.shadow.camera;
+        cam.updateMatrixWorld();
+        const sf = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+        scene.traverseVisible((node) => {
+          if (
+            !(node instanceof Mesh) ||
+            !node.castShadow ||
+            !node.layers.test(cam.layers) ||
+            (node.frustumCulled && !sf.intersectsObject(node))
+          )
+            return;
+          let named: Object3D | null = node;
+          while (named && !named.name) named = named.parent;
+          const key = 'shadow:' + (named?.name ?? '?').replace(/:-?[0-9]+:-?[0-9]+$/, ':cell');
+          const geometry = node.geometry as BufferGeometry;
+          const entry = (out[key] ??= { calls: 0, triangles: 0 });
+          entry.calls += Array.isArray(node.material) ? Math.max(1, geometry.groups.length) : 1;
+        });
+      });
+      return out;
     },
     grass() {
       let blocks = 0;
@@ -412,6 +467,7 @@ const QUERIES = new Set<keyof TestApi>([
   'travel',
   'ground',
   'renderStats',
+  'renderBreakdown',
   'frames',
   'grass',
   'graphics',

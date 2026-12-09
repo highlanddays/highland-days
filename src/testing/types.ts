@@ -39,6 +39,7 @@ export interface TestApi {
   materials(): string[];
   propTriangles(model: PropModel, props?: Props): number;
   renderStats(): { calls: number; triangles: number };
+  renderBreakdown(): Record<string, { calls: number; triangles: number }>;
   frames(): number;
   shutdown(): void;
   grass(): {

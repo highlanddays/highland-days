@@ -46,6 +46,7 @@ export const GRAPHICS = {
 } as const;
 
 export const RENDER_BUDGET = { calls: 200, triangles: 400_000 } as const;
+export const SHADOW_PROXY = { cell: 32 } as const;
 export const STATIC_CELL = { size: 32, models: ['bush', 'rock', 'tea_row'] } as const;
 
 export const FX = {

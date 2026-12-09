@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { RENDER_BUDGET } from '../src/config/graphics';
 import { expect, test } from './fixtures';
 
 const lighting = (page: Page) => page.evaluate(() => window.__BB__?.lighting() ?? null);
@@ -78,7 +79,7 @@ test('efek pasca-proses aktif: SSAO, bloom, grading (tanpa tilt-shift); draw cal
     .poll(async () => (await page.evaluate(() => window.__BB__?.renderStats()))?.calls ?? 0, { timeout: 20_000 })
     .toBeGreaterThan(0);
   const stats = await page.evaluate(() => window.__BB__?.renderStats());
-  expect(stats?.calls).toBeLessThanOrEqual(350);
+  expect(stats?.calls).toBeLessThanOrEqual(RENDER_BUDGET.calls);
   await page.evaluate(() => window.__BB__?.setFx(false));
   expect((await lighting(page))?.passes).toEqual([]);
 });

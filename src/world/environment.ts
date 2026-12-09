@@ -20,6 +20,7 @@ import { lightingAt, sunOffset, withAtmosphere, type LightState } from '../rende
 import { profile } from '../render/look';
 import { PhysicalSky } from '../render/sky';
 import { setWaterSky } from '../render/water';
+import { SHADOW_LAYER } from '../render/merge';
 
 export interface Grade {
   exposure: number;
@@ -109,6 +110,7 @@ export class Environment {
       cam.right = cam.top = SHADOW.extent;
       cam.near = 1;
       cam.far = 60;
+      cam.layers.enable(SHADOW_LAYER);
     }
     this.ambient = new HemisphereLight(0xffffff, 0x000000, 1);
     this.fog = new Fog(0xffffff, atmosphere.near, atmosphere.far);
