@@ -135,7 +135,7 @@ export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
     const cut = 1 - f.density;
     paint(layerOf('grass_flowers'), smoothstep(cut - flowers.soft, cut + flowers.soft, n) * (f.points ? inside(f.points) : 1));
   }
-  for (const p of only(area, 'patch')) paint(layerOf(p.material), inside(p.points));
+  for (const p of only(area, 'patch')) paint(layerOf(p.material), inside(p.points, p.soft));
   for (const p of only(area, 'path')) paint(layerOf(p.material), smoothstep(-soft, soft, p.width / 2 - lineDistance(p.points, x, z)));
   for (const w of watersOf(area)) {
     const d = w.hit(x, z)?.inside;

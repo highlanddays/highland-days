@@ -1,8 +1,8 @@
-import { MapBuilder } from './lib.ts';
+import { VectorBuilder } from '../lib.ts';
 
-const m = new MapBuilder(15, 9, 9, { interior: true, cameraDistance: 18.5 });
-m.paint('wood_floor', 0, 0, 5, 9)
-  .paint('ceramic', 5, 0, 10, 9)
+const m = new VectorBuilder('rumah_pemain', 15, 9, { interior: true, cameraDistance: 18.5 });
+m.floor('ceramic')
+  .patchRect('wood_floor', -1, -1, 6, 11, 0.05)
   .prop('room', 7.5, 4.5, { w: 15, d: 9, wallColor: '#fbe3c8', trim: '#8a5a36' })
   .prop('partition', 5, 3, { length: 6, rotation: 90, wallColor: '#f6d3df' })
   .block(4.9, 0, 0.2, 6)
@@ -31,4 +31,5 @@ m.paint('wood_floor', 0, 0, 5, 9)
   .item('dining_table', 12.5, 3.6, 1.6, 2.2)
   .prop('wall_window', 14.95, 3.5, { curtain: '#f2c94c', rotation: 90 })
   .solid('pot', 14.5, 8.4, 0.5, { flower: '#f6f0ff' });
-m.write('rumah_pemain');
+
+export default m;

@@ -35,6 +35,7 @@ export class VectorBuilder {
   private readonly objects: object[] = [];
   private readonly collisions: { x: number; y: number; w: number; h: number }[] = [];
   private nextId = 1;
+  private base = 'grass';
   readonly id: string;
   readonly width: number;
   readonly height: number;
@@ -45,6 +46,25 @@ export class VectorBuilder {
     this.width = width;
     this.height = height;
     this.settings = settings;
+  }
+
+  floor(material: string): this {
+    this.base = material;
+    return this;
+  }
+
+  patchRect(material: string, x: number, y: number, w: number, h: number, soft?: number): this {
+    return this.shape({
+      kind: 'patch',
+      material,
+      soft,
+      points: [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
+      ],
+    });
   }
 
   shape(shape: object): this {
@@ -76,6 +96,35 @@ export class VectorBuilder {
     return w >= h ? this.block(x, y, w, t).block(x, y + h - t, w, t) : this.block(x, y, t, h).block(x + w - t, y, t, h);
   }
 
+  exit(cx: number, wallY: number, targetArea: string, targetSpawn: string): this {
+    return this.object('door', cx - 0.5, wallY - 0.5, { targetArea, targetSpawn }, 1, 0.5).prop('exit_door', cx, wallY);
+  }
+
+  building(
+    x: number,
+    y: number,
+    w: number,
+    d: number,
+    props: Props,
+    door?: { targetArea: string; targetSpawn: string; doorX?: number },
+  ): this {
+    this.prop('building', x, y, { w, d, ...props });
+    this.block(x - w / 2, y - d / 2, w, d);
+    if (door)
+      this.object('door', x - 0.5 + (door.doorX ?? 0), y + d / 2, { targetArea: door.targetArea, targetSpawn: door.targetSpawn }, 1, 0.5);
+    return this;
+  }
+
+  item(model: string, x: number, y: number, w: number, d: number, props: Props = {}): this {
+    this.prop(model, x, y, props);
+    return this.block(x - w / 2, y - d / 2, w, d);
+  }
+
+  solid(model: string, x: number, y: number, size: number, props: Props = {}): this {
+    this.prop(model, x, y, props);
+    return this.block(x - size / 2, y - size / 2, size, size);
+  }
+
   tree(model: 'tree' | 'pine' | 'bamboo' | 'banana', x: number, y: number, scale = 1): this {
     this.prop(model, x, y, { scale });
     return this.block(x - 0.3, y - 0.3, 0.6, 0.6);
@@ -93,6 +142,7 @@ export class VectorBuilder {
       id: this.id,
       width: this.width,
       height: this.height,
+      base: this.base,
       settings: this.settings,
       shapes: this.shapes,
       collisions: this.collisions,

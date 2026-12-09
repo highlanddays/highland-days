@@ -55,7 +55,7 @@ const coast = z.object({
   depth: z.number().positive().optional(),
 });
 const path = z.object({ kind: z.literal('path'), points: line, width: z.number().positive(), material });
-const patch = z.object({ kind: z.literal('patch'), points: polygon, material });
+const patch = z.object({ kind: z.literal('patch'), points: polygon, material, soft: z.number().positive().optional() });
 const field = z.object({ kind: z.literal('field'), ...rect.shape });
 const flowers = z.object({ kind: z.literal('flowers'), points: polygon.optional(), density: z.number().min(0).max(1) });
 

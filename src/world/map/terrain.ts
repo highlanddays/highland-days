@@ -17,7 +17,8 @@ export interface TerrainMesh {
   quads: { top: number; rock: number };
 }
 
-type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'tileset' | 'objects'> & Partial<Pick<AreaData, 'field' | 'splat'>>;
+type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'tileset' | 'objects'> &
+  Partial<Pick<AreaData, 'field' | 'splat' | 'settings'>>;
 
 export interface TileRegion {
   x0: number;
@@ -87,7 +88,13 @@ export function withLayer(layers: Layers, weights: Weights[], amounts: number[],
   };
 }
 
-export function splatBlend(splat: Uint8Array, hf: Heightfield, i0: number, j0: number): { layers: Layers; weights: Weights[] } {
+export function splatBlend(
+  splat: Uint8Array,
+  hf: Heightfield,
+  i0: number,
+  j0: number,
+  hard = false,
+): { layers: Layers; weights: Weights[] } {
   const corners = [
     [i0, j0],
     [i0, j0 + 1],
@@ -96,10 +103,9 @@ export function splatBlend(splat: Uint8Array, hf: Heightfield, i0: number, j0: n
   ].map(([i, j]) => {
     const k = ((j ?? 0) * (hf.cols + 1) + (i ?? 0)) * 3;
     const w = (splat[k + 2] ?? 0) / 255;
-    return new Map<number, number>([
-      [splat[k] ?? 0, 1 - w],
-      [splat[k + 1] ?? 0, w],
-    ]);
+    const mix = new Map<number, number>([[splat[k] ?? 0, 1 - w]]);
+    const second = splat[k + 1] ?? 0;
+    return mix.set(second, (mix.get(second) ?? 0) + w);
   });
   const totals = new Map<number, number>();
   for (const c of corners) for (const [l, w] of c) totals.set(l, (totals.get(l) ?? 0) + w);
@@ -107,6 +113,8 @@ export function splatBlend(splat: Uint8Array, hf: Heightfield, i0: number, j0: n
     .sort((a, b) => b[1] - a[1] || a[0] - b[0])
     .slice(0, 4)
     .map(([l]) => l);
+  if (hard)
+    return { layers: [picked[0] ?? 0, picked[0] ?? 0, picked[0] ?? 0, picked[0] ?? 0], weights: corners.map((): Weights => [1, 0, 0, 0]) };
   while (picked.length < 4) picked.push(picked[0] ?? 0);
   const layers = picked as Layers;
   const unique = layers.map((l, i) => layers.indexOf(l) === i);
@@ -236,6 +244,7 @@ export function buildTerrain(area: Area, region?: TileRegion): TerrainMesh {
   const hf = heightfieldOf(area);
   const per = Math.round(1 / hf.cell);
   const cliff = layerIndex('cliff');
+  const hardFloor = area.settings?.interior === true;
   const steep = steepQuads(hf);
   const rockAt = (i: number, j: number) => rockAmount(hf, steep, i, j);
   const sub = TERRAIN_SHAPE.rock.subdiv;
@@ -264,7 +273,7 @@ export function buildTerrain(area: Area, region?: TileRegion): TerrainMesh {
           const corners = [rockAt(i0, j0), rockAt(i0, j0 + 1), rockAt(i0 + 1, j0 + 1), rockAt(i0 + 1, j0)];
           const points: { u: number; v: number }[] = [];
           for (let b = 0; b <= k; b++) for (let a = 0; a <= k; a++) points.push({ u: a / k, v: b / k });
-          const painted = area.splat ? splatBlend(area.splat, hf, i0, j0) : null;
+          const painted = area.splat ? splatBlend(area.splat, hf, i0, j0, hardFloor) : null;
           const blend = withLayer(
             painted?.layers ?? tile.layers,
             points.map(({ u, v }) =>

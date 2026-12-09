@@ -1,7 +1,7 @@
-import { MapBuilder } from './lib.ts';
+import { VectorBuilder } from '../lib.ts';
 
-const m = new MapBuilder(7, 6, 5, { interior: true, cameraDistance: 11.5 });
-m.paint('wood_floor', 0, 0, 7, 6)
+const m = new VectorBuilder('kos_a', 7, 6, { interior: true, cameraDistance: 11.5 });
+m.floor('wood_floor')
   .prop('room', 3.5, 3, { w: 7, d: 6, wallColor: '#e9efe0', trim: '#6b4223' })
   .object('spawn', 3.5, 4.9, { id: 'pintu' })
   .object('spawn', 2.3, 2.4, { id: 'kasur' })
@@ -16,4 +16,5 @@ m.paint('wood_floor', 0, 0, 7, 6)
   .prop('wall_window', 2.2, 0, { curtain: '#9cc8e8' })
   .prop('wall_frame', 4.9, 0, { color: '#f2c94c' })
   .solid('pot', 0.45, 5.4, 0.5, { flower: '#f2c94c' });
-m.write('kos_a');
+
+export default m;

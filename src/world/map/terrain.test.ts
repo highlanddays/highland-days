@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerHill, elevation, heightfieldOf, hillAt, hillShape, type MapObject } from './logic';
 import { heightAt } from './height';
-import { atlasRect, buildTerrain, buildWater, rockPoint, shoreShade, shoreSurface, tileHash, withLayer } from './terrain';
+import { atlasRect, buildTerrain, buildWater, rockPoint, shoreShade, splatBlend, shoreSurface, tileHash, withLayer } from './terrain';
 import { layerIndex } from './blend';
 
 const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: { grass: 0, water: 1, sand: 2, cliff: 5 } };
@@ -302,5 +302,34 @@ describe('tepi air menyatu (P1B-04b)', () => {
     expect(tone(4.5)).toBeLessThan(1 - TERRAIN_SHAPE.shore.deep + TERRAIN_LOOK.jitter + 1e-6);
     expect(shoreSurface(area(['grass', 'water'], [0, 0]), 1, 0.5)).toBeCloseTo(WATER.surface);
     expect(shoreSurface(area(['grass', 'grass', 'grass', 'water'], [0, 0, 0, 0]), 0.5, 0.5)).toBeNull();
+  });
+});
+
+describe('lantai interior bertepi tegas (P1B-10a)', () => {
+  const hf = { cols: 2, rows: 1, cell: 0.5, data: new Float32Array(6) };
+  const wood = layerIndex('wood_floor');
+  const tile = layerIndex('ceramic');
+  const splat = new Uint8Array([wood, wood, 0, wood, tile, 128, tile, tile, 0, wood, wood, 0, wood, tile, 128, tile, tile, 0]);
+  it('luar ruangan tetap membaur di titik sudut bersama', () => {
+    const soft = splatBlend(splat, hf, 0, 0);
+    expect(soft.weights.some((w) => w[0] > 0 && w[0] < 1)).toBe(true);
+  });
+  it('interior memakai satu lantai dominan per sel sehingga sambungan jatuh tepat di garis sel', () => {
+    const left = splatBlend(splat, hf, 0, 0, true);
+    const right = splatBlend(splat, hf, 1, 0, true);
+    expect(left.layers[0]).toBe(wood);
+    expect(right.layers[0]).toBe(tile);
+    for (const w of [...left.weights, ...right.weights]) expect(w).toEqual([1, 0, 0, 0]);
+  });
+});
+
+describe('splatBlend titik sudut murni (P1B-10a)', () => {
+  it('titik bersplat [a, a, 0] tetap berbobot penuh untuk layer itu', () => {
+    const hf = { cols: 1, rows: 1, cell: 0.5, data: new Float32Array(4) };
+    const grass = layerIndex('grass');
+    const dirt = layerIndex('dirt');
+    const blend = splatBlend(new Uint8Array([dirt, dirt, 0, grass, grass, 0, grass, grass, 0, grass, grass, 0]), hf, 0, 0);
+    const slot = blend.layers.indexOf(dirt);
+    expect(blend.weights[0]?.[slot]).toBe(1);
   });
 });
