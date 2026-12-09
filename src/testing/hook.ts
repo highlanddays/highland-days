@@ -36,12 +36,16 @@ import { uiStore } from '../ui/uiState';
 import type { Flower, Lily, Reed, Rock } from '../world/nature/decor';
 import { PROP_FACTORIES } from '../world/props/registry';
 import { textureMegabytes } from '../render/memory';
+import type { WorldClock } from '../systems/time/runtime';
+import { TIME } from '../config/balance';
+import { LIGHTING } from '../config/lighting';
 import type { TestApi } from './types';
 
 interface TestHookContext {
   engine: Engine;
   runtime: GameRuntime;
   world: WorldScene;
+  worldClock: WorldClock;
   graphics: GraphicsRuntime;
   audio: AudioRuntime;
 }
@@ -67,7 +71,7 @@ function waitForTitle(): Promise<void> {
   });
 }
 
-function createTestApi({ engine, runtime, world, graphics, audio }: TestHookContext): TestApi {
+function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: TestHookContext): TestApi {
   return {
     async ready() {
       await waitForTitle();
@@ -89,6 +93,11 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       engine.renderNow();
       return { ...engine.stats };
     },
+    setWorldTime: (nowMs) => {
+      worldClock.freeze(nowMs);
+      return { ...runtime.getState().world.clock };
+    },
+    worldTimeAt: (day, hour, minute = 0) => TIME.epochMs + ((day - 1) * TIME.minutesPerDay + hour * 60 + minute) * TIME.msPerGameMinute,
     textureMemory: () => textureMegabytes(world.world.scene),
     frameTime: (frames) => {
       engine.renderNow();
@@ -479,6 +488,8 @@ const QUERIES = new Set<keyof TestApi>([
   'renderStats',
   'renderBreakdown',
   'textureMemory',
+  'setWorldTime',
+  'worldTimeAt',
   'frameTime',
   'frames',
   'grass',
@@ -533,6 +544,7 @@ const sourceOf = (node: Object3D): string => {
 };
 
 export function installTestHook(context: TestHookContext): void {
+  context.worldClock.freeze(TIME.epochMs + LIGHTING.defaultHour * 60 * TIME.msPerGameMinute);
   window.__BB__ = redrawing(createTestApi(context), () => {
     context.engine.invalidate();
   });

@@ -4,6 +4,7 @@ import type { GraphicsSettings } from '../render/settings';
 import type { AudioSettings } from '../config/audio';
 import { createStore } from './store';
 import type { Toast } from './toasts';
+import type { Clock } from '../core/state';
 
 export interface UiState {
   scene: SceneKey | null;
@@ -25,6 +26,7 @@ export interface UiState {
   settingsTab: 'graphics' | 'audio';
   help: 'auto' | 'open' | null;
   indoor: boolean;
+  clock: Clock | null;
 }
 
 export interface DownloadView {
@@ -80,6 +82,7 @@ export const uiStore = createStore<UiState>({
   settingsTab: 'graphics',
   help: null,
   indoor: false,
+  clock: null,
 });
 
 export function setActiveScene(scene: SceneKey): void {

@@ -40,6 +40,8 @@ export interface TestApi {
   propTriangles(model: PropModel, props?: Props): number;
   renderStats(): { calls: number; triangles: number };
   textureMemory(): number;
+  setWorldTime(nowMs: number | null): { day: number; season: string; year: number; minute: number };
+  worldTimeAt(day: number, hour: number, minute?: number): number;
   frameTime(frames: number): number;
   renderBreakdown(): Record<string, { calls: number; triangles: number }>;
   frames(): number;

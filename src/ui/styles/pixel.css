@@ -1072,3 +1072,74 @@
   background: #3a5fbf;
   border-color: #9db6ff;
 }
+
+.clock-hud {
+  position: absolute;
+  top: calc(var(--px) * 8);
+  right: calc(var(--px) * 8);
+  display: grid;
+  justify-items: end;
+  gap: calc(var(--px) * 1);
+  min-width: calc(var(--px) * 76);
+  padding: calc(var(--px) * 4) calc(var(--px) * 7) calc(var(--px) * 5);
+  border: calc(var(--px) * 2) solid var(--color-wood);
+  border-radius: calc(var(--px) * 6);
+  background: rgb(244 233 209 / 88%);
+  box-shadow: var(--px) var(--px) 0 0 var(--color-wood-dark);
+  color: var(--color-ink);
+  line-height: 1.1;
+}
+
+.clock-time {
+  font-family: var(--font-title);
+  font-size: calc(var(--px) * 16);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-wood-dark);
+}
+
+.clock-date {
+  font-size: var(--text-m);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.clock-year {
+  font-size: var(--text-s);
+  color: var(--color-wood);
+}
+
+.clock-hud::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--px) * 6);
+  left: calc(var(--px) * 6);
+  width: calc(var(--px) * 8);
+  height: calc(var(--px) * 8);
+  border-radius: 50%;
+  background: var(--season-color, var(--color-leaf));
+  box-shadow: 0 0 0 calc(var(--px) * 1) rgb(92 58 34 / 35%);
+}
+
+.season-spring {
+  --season-color: #f2a3b8;
+}
+
+.season-summer {
+  --season-color: #f2c94c;
+}
+
+.season-autumn {
+  --season-color: #d9783a;
+}
+
+.season-winter {
+  --season-color: #9cc8e8;
+}
+
+@media (pointer: coarse) {
+  .clock-hud {
+    top: calc(var(--px) * 6);
+    right: calc(var(--px) * 6);
+  }
+}

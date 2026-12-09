@@ -14,10 +14,16 @@ import { connectAudio, connectGraphics } from './ui/graphicsBridge';
 import { AudioRuntime } from './systems/audio/runtime';
 import { uiStore } from './ui/uiState';
 import { setupKtx2 } from './render/ktx2';
+import { WorldClock, sameClock } from './systems/time/runtime';
 
 const graphics = new GraphicsRuntime();
 const createdAt = new Date().toISOString();
 const runtime = GameRuntime.create({ householdId: 'local', seed: hashSeed(createdAt), createdAt });
+const worldClock = new WorldClock(runtime);
+runtime.subscribe((state) => {
+  if (!sameClock(uiStore.get().clock, state.world.clock)) uiStore.set({ clock: { ...state.world.clock } });
+});
+worldClock.start();
 const uiRoot = document.getElementById('ui');
 if (uiRoot) mountUi(uiRoot, runtime.bus);
 const gameRoot = document.getElementById('game');
@@ -50,6 +56,6 @@ void engine.start(SCENE.boot);
 
 if (import.meta.env.MODE === 'test' || (import.meta.env.DEV && new URLSearchParams(location.search).has('test'))) {
   void import('./testing/hook').then(({ installTestHook }) => {
-    installTestHook({ engine, runtime, world, graphics, audio });
+    installTestHook({ engine, runtime, world, graphics, audio, worldClock });
   });
 }

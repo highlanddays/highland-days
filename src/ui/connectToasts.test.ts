@@ -38,6 +38,7 @@ function setup() {
     settingsTab: 'graphics',
     help: null,
     indoor: false,
+    clock: null,
   });
   connectToasts(bus, store, clock);
   return { bus, store, advance };

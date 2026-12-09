@@ -129,5 +129,19 @@
   "place.rumahKangAsep": "Rumah Kang Asep",
   "place.tokoBibit": "Toko Bibit",
   "place.kandangSapi": "Kandang Sapi",
-  "place.warungBuahbatu": "Warung Buahbatu"
+  "place.warungBuahbatu": "Warung Buahbatu",
+  "weekday.monday": "Senin",
+  "weekday.tuesday": "Selasa",
+  "weekday.wednesday": "Rabu",
+  "weekday.thursday": "Kamis",
+  "weekday.friday": "Jumat",
+  "weekday.saturday": "Sabtu",
+  "weekday.sunday": "Minggu",
+  "season.spring": "Semi",
+  "season.summer": "Panas",
+  "season.autumn": "Gugur",
+  "season.winter": "Dingin",
+  "hud.date": "{weekday}, {day} {season}",
+  "hud.year": "Tahun {year}",
+  "hud.clockLabel": "Jam game: {time}, {date}, {year}"
 }

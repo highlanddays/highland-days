@@ -11,6 +11,7 @@ import { DebugPanel } from './debug/DebugPanel';
 import { VersionBadge } from './components/VersionBadge';
 import { GraphicsMenu, SettingsButton } from './menus/GraphicsMenu';
 import { ControlsHint, HelpButton } from './hud/ControlsHint';
+import { ClockHud } from './hud/ClockHud';
 import { uiStore } from './uiState';
 import { useStore } from './useStore';
 
@@ -19,6 +20,7 @@ export function App() {
   const download = useStore(uiStore, (s) => s.download);
   const fatal = useStore(uiStore, (s) => s.fatal);
   const dialog = useStore(uiStore, (s) => s.dialog !== null);
+  const debug = useStore(uiStore, (s) => s.debug !== null);
   return (
     <div class="ui-root">
       {fatal && <FatalError message={fatal} />}
@@ -26,6 +28,7 @@ export function App() {
       {scene === SCENE.title && <TitleOverlay />}
       {scene === SCENE.title && <VersionBadge />}
       {scene === SCENE.world && <InteractPrompt />}
+      {scene === SCENE.world && !debug && <ClockHud />}
       {scene === SCENE.world && !dialog && <TouchControls />}
       {scene === SCENE.world && <DialogBox />}
       {scene === SCENE.world && <DialogLog />}
