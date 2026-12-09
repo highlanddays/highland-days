@@ -28,14 +28,16 @@ function fakeTimers() {
   return { timers, advance, pending: () => queue.length, clock: () => now };
 }
 
-describe('penggerak jam dunia (P2-02)', () => {
-  it('menyinkronkan state saat mulai lalu tiap 10 menit game, hari berganti memancarkan event', () => {
+describe('penggerak jam dunia (P2-02, P2-04a)', () => {
+  it('menyinkronkan state saat mulai lalu tiap 10 menit game, hari berganti memancarkan event & menjalankan Day Tick', () => {
     const runtime = GameRuntime.create({ householdId: 'h', seed: 1, createdAt: '2026-01-01T00:00:00.000Z' });
     const fake = fakeTimers();
     const start = at(TIME.minutesPerDay * 2 + 5 * 60 + 41);
     const clock = new WorldClock(runtime, fake.timers, () => start + fake.clock());
     const days: number[] = [];
     runtime.bus.on('world/dayStarted', (e) => days.push(e.day));
+    const ticked: number[][] = [];
+    runtime.bus.on('world/dayTicked', (e) => ticked.push(e.days));
     clock.start();
     expect(runtime.getState().world.clock).toMatchObject({ day: 2, minute: 5 * 60 + 41 });
     fake.advance(9 * TIME.msPerGameMinute + 1);
@@ -43,6 +45,8 @@ describe('penggerak jam dunia (P2-02)', () => {
     fake.advance(10 * TIME.msPerGameMinute);
     expect(runtime.getState().world.clock).toMatchObject({ day: 3, minute: 6 * 60 });
     expect(days).toEqual([3]);
+    expect(ticked).toEqual([[2]]);
+    expect(runtime.getState().world.lastTickDay).toBe(2);
     expect(fake.pending()).toBe(1);
     clock.stop();
     expect(fake.pending()).toBe(0);

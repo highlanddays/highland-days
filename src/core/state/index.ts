@@ -29,6 +29,7 @@ export interface GameState {
   meta: { schemaVersion: number; householdId: string; createdAt: string };
   world: {
     clock: Clock;
+    lastTickDay: number | null;
     rngState: number;
     flags: Record<string, FlagValue>;
   };
@@ -56,6 +57,7 @@ export function createInitialState(options: InitialStateOptions): GameState {
     meta: { schemaVersion: SCHEMA_VERSION, householdId: options.householdId, createdAt: options.createdAt },
     world: {
       clock: { day: 1, season: 'spring', year: 1, minute: TIME.dayStartMinute },
+      lastTickDay: null,
       rngState: normalizeSeed(options.seed),
       flags: {},
     },

@@ -103,6 +103,7 @@ describe('CommandDispatcher — atomik saat gagal', () => {
         return reject('error.invalidCommand');
       },
       'world/syncClock': HANDLERS['world/syncClock'],
+      'world/dayTick': HANDLERS['world/dayTick'],
     };
     const { dispatcher, initial } = setup(handlers);
     const before = dispatcher.getState();
@@ -117,6 +118,7 @@ describe('CommandDispatcher — atomik saat gagal', () => {
         throw new Error('bug');
       },
       'world/syncClock': HANDLERS['world/syncClock'],
+      'world/dayTick': HANDLERS['world/dayTick'],
     };
     const { dispatcher, initial, logs } = setup(handlers);
     expect(dispatcher.dispatch(setFlag('a'))).toMatchObject({ ok: false, reason: 'error.internal' });
@@ -139,6 +141,7 @@ describe('CommandDispatcher — RNG deterministik lewat Command', () => {
       return succeed();
     },
     'world/syncClock': HANDLERS['world/syncClock'],
+    'world/dayTick': HANDLERS['world/dayTick'],
   });
   it('host & klien dengan seed sama mendapat hasil acak yang sama', () => {
     const run = () => {
@@ -187,5 +190,43 @@ describe('Command world/syncClock (P2-01)', () => {
       reason: 'error.invalidCommand',
     });
     expect(dispatcher.getState()).toEqual(initial);
+  });
+});
+
+describe('Command world/dayTick (P2-04a)', () => {
+  const dayAt = (dayIndex: number, hour = 10) => TIME.epochMs + (dayIndex * TIME.minutesPerDay + hour * 60) * TIME.msPerGameMinute;
+  it('dunia baru: mencatat hari ini tanpa menjalankan hari lama', () => {
+    const { dispatcher, events } = setup();
+    expect(dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(40) }).ok).toBe(true);
+    expect(dispatcher.getState().world.lastTickDay).toBe(40);
+    expect(events).toEqual([]);
+  });
+  it('pergantian hari menjalankan Day Tick sekali, memancarkan world/dayTicked', () => {
+    const { dispatcher, events } = setup();
+    dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(40) });
+    dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(40, 23) });
+    dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(41, 5) });
+    expect(events).toEqual([]);
+    dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(41, 6) });
+    dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(41, 7) });
+    expect(events).toEqual([{ type: 'world/dayTicked', days: [41], skipped: 0 }]);
+    expect(dispatcher.getState().world.lastTickDay).toBe(41);
+  });
+  it('kembali setelah lama: maks. 7 hari dijalankan, sisanya diringkas; waktu mundur diabaikan', () => {
+    const { dispatcher, events } = setup();
+    dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(40) });
+    dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(60) });
+    expect(events).toEqual([{ type: 'world/dayTicked', days: [54, 55, 56, 57, 58, 59, 60], skipped: 13 }]);
+    const before = dispatcher.getState();
+    expect(dispatcher.dispatch({ type: 'world/dayTick', nowMs: dayAt(45) }).patches).toEqual([]);
+    expect(dispatcher.getState()).toBe(before);
+  });
+  it('waktu tidak sah ditolak', () => {
+    const { dispatcher } = setup();
+    expect(dispatcher.dispatch({ type: 'world/dayTick', nowMs: Number.POSITIVE_INFINITY })).toMatchObject({
+      ok: false,
+      reason: 'error.invalidCommand',
+    });
+    expect(dispatcher.getState().world.lastTickDay).toBeNull();
   });
 });

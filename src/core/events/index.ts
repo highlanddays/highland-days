@@ -11,6 +11,7 @@ export type GameEvent =
       previous: FlagValue | undefined;
     }
   | { type: 'world/dayStarted'; day: number; season: Season; year: number }
+  | { type: 'world/dayTicked'; days: number[]; skipped: number }
   | { type: 'ui/toast'; key: I18nKey; params?: I18nParams };
 
 export type GameEventType = GameEvent['type'];

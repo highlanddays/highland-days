@@ -10,6 +10,10 @@ export const TIME = {
   clockSamples: 5,
 } as const;
 
+export const DAY_TICK = {
+  maxCatchUpDays: 7,
+} as const;
+
 export const ECONOMY = {
   startWallet: 0,
 } as const;

@@ -1,3 +1,4 @@
+import { planDayTicks, runDayTicks } from '../../systems/time/dayTick';
 import { gameTimeAt, toClock } from '../../systems/time/logic';
 import { reject, succeed, type CommandOf, type Handler } from './types';
 
@@ -23,4 +24,15 @@ export const syncClock: Handler<CommandOf<'world/syncClock'>> = (draft, cmd) => 
   if (!newDay && prev.minute === next.minute) return succeed();
   draft.world.clock = next;
   return succeed(newDay && cmd.quiet !== true ? [{ type: 'world/dayStarted', day: next.day, season: next.season, year: next.year }] : []);
+};
+
+export const dayTick: Handler<CommandOf<'world/dayTick'>> = (draft, cmd) => {
+  if (!Number.isFinite(cmd.nowMs)) return reject('error.invalidCommand');
+  const today = gameTimeAt(cmd.nowMs).dayIndex;
+  const last = draft.world.lastTickDay;
+  if (last !== null && today <= last) return succeed();
+  const plan = planDayTicks(last, today);
+  const events = runDayTicks(draft, plan.days);
+  draft.world.lastTickDay = today;
+  return succeed(plan.days.length > 0 ? [...events, { type: 'world/dayTicked', days: plan.days, skipped: plan.skipped }] : []);
 };

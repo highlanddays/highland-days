@@ -16,7 +16,12 @@ export interface SyncClockCommand {
   quiet?: boolean;
 }
 
-export type Command = SetFlagCommand | SyncClockCommand;
+export interface DayTickCommand {
+  type: 'world/dayTick';
+  nowMs: number;
+}
+
+export type Command = SetFlagCommand | SyncClockCommand | DayTickCommand;
 
 export type CommandType = Command['type'];
 export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;

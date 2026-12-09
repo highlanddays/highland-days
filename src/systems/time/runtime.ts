@@ -41,7 +41,9 @@ export class WorldClock {
   }
 
   sync(quiet = false): void {
-    this.runtime.dispatch({ type: 'world/syncClock', nowMs: this.shared.nowMs(), quiet });
+    const nowMs = this.shared.nowMs();
+    this.runtime.dispatch({ type: 'world/syncClock', nowMs, quiet });
+    this.runtime.dispatch({ type: 'world/dayTick', nowMs });
   }
 
   freeze(nowMs: number | null): void {

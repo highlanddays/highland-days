@@ -9,6 +9,7 @@ describe('createInitialState', () => {
     const state = createInitialState(options);
     expect(state.world.clock).toEqual({ day: 1, season: 'spring', year: 1, minute: TIME.dayStartMinute });
     expect(state.world.clock.minute).toBe(360);
+    expect(state.world.lastTickDay).toBeNull();
     expect(state.household.stage).toBe('stranger');
     expect(state.household.sharedWallet).toBeNull();
     expect(state.meta.schemaVersion).toBe(SCHEMA_VERSION);
