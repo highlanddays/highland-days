@@ -6,24 +6,26 @@ import { readEnvFile, type Env } from './lib/env.ts';
 import { ROOT, isMain } from './lib/proc.ts';
 
 export { ROOT };
-export const GITHUB_ACCOUNT = 'buahbatu';
-export const GIT_HELPER = `!f() { test "$1" = get && echo username=${GITHUB_ACCOUNT} && echo "password=$(gh auth token -u ${GITHUB_ACCOUNT})"; }; f`;
+export const GITHUB_ACCOUNT = 'highlanddays';
+export const GH_LOGIN_NAMES = [GITHUB_ACCOUNT, 'buahbatu'] as const;
+export const GIT_HELPER = `!f() { test "$1" = get && echo username=${GITHUB_ACCOUNT} && echo "password=$(gh auth token -u ${GITHUB_ACCOUNT} 2>/dev/null || gh auth token -u ${GH_LOGIN_NAMES[1]})"; }; f`;
 export const VERCEL_CONFIG_DIR = join(ROOT, '.vercel-cli');
 export type Cli = [command: string, prefix: string[]];
 
 export const projectEnv = (): Env => readEnvFile(join(ROOT, '.env.local'));
 
 export function tryGithubToken(): string | null {
-  try {
-    return (
-      execFileSync('gh', ['auth', 'token', '-u', GITHUB_ACCOUNT], {
+  for (const name of GH_LOGIN_NAMES)
+    try {
+      const token = execFileSync('gh', ['auth', 'token', '-u', name], {
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim() || null
-    );
-  } catch {
-    return null;
-  }
+      }).trim();
+      if (token) return token;
+    } catch {
+      continue;
+    }
+  return null;
 }
 
 export function githubScopes(token: string): string[] | null {
