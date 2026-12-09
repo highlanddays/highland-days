@@ -102,14 +102,14 @@ jobs:
           name: snapshots-linux-${{ matrix.shard }}
           path: snapshots-linux/
           if-no-files-found: ignore
-          retention-days: 14
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: e2e-timing-${{ matrix.shard }}
           path: e2e-timing/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
@@ -117,7 +117,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          retention-days: 3
 
   recheck:
     name: Cek ulang snapshot Linux baru (mesin lain) ${{ matrix.shard }}/${{ strategy.job-total }}
@@ -164,7 +164,7 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          retention-days: 3
 
   verify:
     name: Verify (gitleaks · lint · typecheck · unit · build · E2E)
@@ -246,4 +246,4 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          retention-days: 3
