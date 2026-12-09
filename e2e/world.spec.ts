@@ -48,7 +48,7 @@ test('aset peta, tekstur & model diminta dengan versi (?v=) supaya cache tidak b
   const urls = (await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))).filter(
     (u) => u.includes('/assets/') && !u.includes('/assets/fonts/') && !u.includes('/assets/ui/'),
   );
-  const kinds = ['.tmj', '.ktx2', '.glb', '.wasm'].map((ext) => urls.filter((u) => new URL(u).pathname.endsWith(ext)));
+  const kinds = ['/world/lembang.json', '.ktx2', '.glb', '.wasm'].map((ext) => urls.filter((u) => new URL(u).pathname.endsWith(ext)));
   for (const list of kinds) expect(list.length).toBeGreaterThan(0);
   expect(urls.filter((u) => !/^[0-9a-f]{10}$/.test(new URL(u).searchParams.get('v') ?? ''))).toEqual([]);
 });

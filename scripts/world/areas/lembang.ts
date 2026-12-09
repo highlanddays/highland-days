@@ -1,35 +1,92 @@
-import { MapBuilder } from './lib.ts';
+import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 
-const m = new MapBuilder(48, 36, 7, { sky: '#b9d3e3', fog: '#dfe9ee', fogNear: 16, fogFar: 46 });
-m.sprinkle('grass_flowers', 0.05)
-  .raise(1, 0, 0, 21, 8)
-  .raise(2, 0, 0, 16, 4)
-  .raise(1, 27, 0, 21, 8)
-  .raise(2, 34, 0, 14, 4)
-  .paint('dirt', 21, 0, 6, 8)
-  .paint('path', 23, 0, 2, 20)
-  .paint('path', 0, 18, 48, 2)
-  .paint('path', 9, 16, 1, 2)
-  .paint('path', 36, 15, 1, 3)
-  .paint('dirt', 3, 21, 19, 1)
-  .paint('path', 11, 20, 1, 2)
-  .farmland(4, 23, 4, 6)
-  .farmland(10, 23, 4, 6)
-  .farmland(16, 23, 4, 6)
-  .paint('dirt', 29, 28, 16, 7)
-  .paint('path', 31, 20, 1, 7)
-  .paint('path', 31, 26, 6, 1)
-  .ellipse('water', 25, 30, 3, 2.3, 'sand')
-  .ellipse('water', 15.8, 9.9, 3, 1.9, 'sand')
-  .paint('water', 14, 0, 2, 8)
-  .paint('water', 0, 8, 14, 2)
-  .hill(38, 4.5, 7, 3.8, 1.4, 0.2)
-  .hill(3.3, 13.2, 2.6, 2.2, 0.9)
-  .hill(21.5, 14, 2.8, 3, 1.2, 0.2)
-  .hill(43.7, 12, 3.6, 3.5, 1.2, 0.2)
-  .paint('water', 25, 0, 2, 36)
-  .paint('sand', 24, 32, 1, 4)
-  .paint('sand', 27, 32, 1, 4);
+const m = new VectorBuilder('lembang', 48, 36, { sky: '#b9d3e3', fog: '#dfe9ee', fogNear: 16, fogFar: 46 });
+const line = (material: string, width: number, ...points: Point[]) => m.shape({ kind: 'path', points, width, material });
+m.shape({ kind: 'flowers', density: 0.1 })
+  .shape({
+    kind: 'plateau',
+    points: [
+      [-3, -3],
+      [20.5, -3],
+      [20.5, 7.2],
+      [20.2, 8],
+      [19.5, 8.45],
+      [18.6, 8.5],
+      [14.6, 8.5],
+      [14, 8.3],
+      [13.5, 7.85],
+      [12.8, 7.55],
+      [11.8, 7.5],
+      [-3, 7.5],
+    ],
+    height: 1,
+    edge: 'cliff',
+  })
+  .shape({ kind: 'plateau', points: roundedRect(-3, -3, 19.5, 6.5, 1.2), height: 2, edge: 'cliff' })
+  .shape({ kind: 'plateau', points: roundedRect(27, -3, 24, 10.5, 1.5), height: 1, edge: 'cliff' })
+  .shape({ kind: 'plateau', points: roundedRect(34, -3, 17, 6.5, 1.2), height: 2, edge: 'cliff' })
+  .patchRect('dirt', 21, -1, 6, 9)
+  .patchRect('dirt', 3, 21, 19, 1)
+  .patchRect('dirt', 29, 28, 16, 7)
+  .shape({ kind: 'field', x: 4, y: 23, w: 4, h: 6 })
+  .shape({ kind: 'field', x: 10, y: 23, w: 4, h: 6 })
+  .shape({ kind: 'field', x: 16, y: 23, w: 4, h: 6 })
+  .shape({ kind: 'hill', x: 38, z: 4.5, rx: 7, rz: 3.8, height: 1.4, flat: 0.2 })
+  .shape({ kind: 'hill', x: 3.3, z: 13.2, rx: 2.6, rz: 2.2, height: 0.9 })
+  .shape({ kind: 'hill', x: 21.5, z: 14, rx: 2.8, rz: 3, height: 1.2, flat: 0.2 })
+  .shape({ kind: 'hill', x: 43.7, z: 12, rx: 3.6, rz: 3.5, height: 1.2, flat: 0.2 })
+  .shape({
+    kind: 'river',
+    shore: 'grass',
+    shoreWidth: 0.2,
+    points: [
+      [15, -1, 2, 0.35],
+      [15, 3, 2, 0.35],
+      [15, 6, 2, 0.35],
+      [16, 9.9, 2.2, 0.4],
+    ],
+  })
+  .shape({ kind: 'pond', points: ellipse(16.7, 10.4, 2.3, 1.5, 0.08, 4), shore: 'sand', shoreWidth: 0.7 })
+  .shape({
+    kind: 'river',
+    shore: 'grass',
+    shoreWidth: 0.2,
+    points: [
+      [14.9, 9.5, 1, 0.4],
+      [13.9, 8.8, 0.8, 0.35],
+      [8, 8.35, 0.9, 0.35],
+      [3, 8.5, 1.1, 0.35],
+      [-1, 8.45, 1.1, 0.35],
+    ],
+  })
+  .shape({
+    kind: 'river',
+    shore: 'grass',
+    shoreWidth: 0.2,
+    points: [
+      [26, -1, 2, 0.4],
+      [26, 10, 2, 0.45],
+      [26, 19, 2.2, 0.5],
+      [25.6, 27.8, 2.2, 0.5],
+    ],
+  })
+  .shape({ kind: 'pond', points: ellipse(25, 30, 3, 2.3, 0.08, 9), shore: 'sand' })
+  .shape({
+    kind: 'river',
+    shore: 'grass',
+    shoreWidth: 0.2,
+    points: [
+      [25.6, 32.2, 2.2, 0.5],
+      [26, 37, 2.2, 0.5],
+    ],
+  });
+line('path', 2, [24, -1], [24, 20]);
+line('path', 2, [-1, 19], [49, 19]);
+line('path', 1, [9.5, 16], [9.5, 18]);
+line('path', 1, [36.5, 15], [36.5, 18]);
+line('path', 1, [11.5, 20], [11.5, 22]);
+line('path', 1, [31.5, 20], [31.5, 27]);
+line('path', 1, [31, 26.5], [37, 26.5]);
 
 m.object('spawn', 23.5, 21.5, { id: 'start' })
   .object('spawn', 46, 19, { id: 'dari_dago' })
@@ -40,8 +97,6 @@ m.object('spawn', 23.5, 21.5, { id: 'start' })
   .object('spawn', 11.5, 21.5, { id: 'kebun' })
   .object('edge', 47.5, 18, { targetArea: 'dago', targetSpawn: 'dari_lembang' }, 0.5, 2)
   .object('edge', 22, 0, { targetArea: 'tangkuban', targetSpawn: 'dari_lembang' }, 3, 0.5)
-  .object('waterfall', 14, 3.5, { dir: 's' }, 2, 0.5)
-  .object('waterfall', 14, 7.5, { dir: 's' }, 2, 0.5)
   .object('zone', 0, 7.9, { name: 'fishing:curug' }, 18.8, 3.8)
   .object('zone', 4, 23, { name: 'farm:kebun_warga' }, 16, 6)
   .object('npc_anchor', 33.5, 16.5, { id: 'kang_asep_rumah' })
@@ -102,10 +157,10 @@ m.building(
   );
 
 m.bridge(24.6, 18, 2.8, 2, 'wood').bridge(13.4, 5, 3.2, 1.4, 'wood');
-m.prop('stairs', 22, 4, { w: 2, d: 2, dir: 'w', rise: 1 })
-  .prop('stairs', 10.5, 5, { w: 2, d: 2, dir: 'n', rise: 1 })
-  .prop('stairs', 30, 9, { w: 2, d: 2, dir: 'n', rise: 1 })
-  .prop('stairs', 46.5, 5, { w: 2, d: 2, dir: 'n', rise: 1 });
+m.prop('stairs', 21.5, 4, { w: 2, d: 2, dir: 'w', rise: 1 })
+  .prop('stairs', 10.5, 4.5, { w: 2, d: 2, dir: 'n', rise: 1 })
+  .prop('stairs', 30, 8.5, { w: 2, d: 2, dir: 'n', rise: 1 })
+  .prop('stairs', 46.5, 4.5, { w: 2, d: 2, dir: 'n', rise: 1 });
 m.fence(3, 22.5, 10.5, 22.5)
   .fence(12.5, 22.5, 21, 22.5)
   .fence(3, 22.5, 3, 30)
@@ -185,4 +240,4 @@ for (const [x, y, f] of [
   [1.5, 21, ''],
 ] as const)
   m.solid('bush', x, y, 0.9, { flowers: f });
-m.write('lembang');
+export default m;

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { CINEMATIC, WORLD_FOG, WORLD_SKIRT } from '../../config/world';
 import flightJson from '../../content/title-flight.json';
 import { parseArea, standHeight, type AreaData } from '../../world/map/logic';
-import { applyChunk, openStream } from '../../world/vector/load';
+import { applyChunk, openStream, readBaked } from '../../world/vector/load';
 import { chunkFile } from '../../world/vector/stream';
 import { pitchDeg, shotAt, streamFocus, track, viewCorners, viewReach, type Shot } from './logic';
 import { flightSchema } from './schema';
@@ -72,8 +72,13 @@ function loadArea(id: string): { area: AreaData; chunk: number | null } {
     if (!area) throw new Error(issues.join('; '));
     return { area, chunk: null };
   }
-  const { stream } = openStream(read(`world/${id}.json`));
-  if (!stream) throw new Error('indeks area streaming tidak terbaca');
+  const json = read(`world/${id}.json`);
+  const { stream } = openStream(json);
+  if (!stream) {
+    const { area, issues } = readBaked(json);
+    if (!area) throw new Error(issues.join('; '));
+    return { area, chunk: null };
+  }
   for (const c of stream.index.chunks) applyChunk(stream, read(`world/${chunkFile(id, c.cx, c.cz)}`));
   return { area: stream.area, chunk: stream.index.chunk };
 }

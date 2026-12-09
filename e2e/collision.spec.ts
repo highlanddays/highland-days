@@ -108,7 +108,7 @@ test('tangga batu Lembang menapak: kaki tangga setinggi tanah bawah, puncaknya s
   await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
   const stairs = await page.evaluate(() => window.__BB__?.props('stairs') ?? []);
   expect(stairs).toHaveLength(4);
-  const ups: Record<string, [number, number]> = { '22,4': [-1, 0], '10.5,5': [0, -1], '30,9': [0, -1], '46.5,5': [0, -1] };
+  const ups: Record<string, [number, number]> = { '21.5,4': [-1, 0], '10.5,4.5': [0, -1], '30,8.5': [0, -1], '46.5,4.5': [0, -1] };
   for (const s of stairs) {
     const [ux, uy] = ups[`${String(s.x)},${String(s.z)}`] ?? [0, 0];
     expect(ux + uy, `tangga ${String(s.x)},${String(s.z)}`).not.toBe(0);

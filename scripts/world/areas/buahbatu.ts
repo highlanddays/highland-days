@@ -1,18 +1,43 @@
-import { MapBuilder } from './lib.ts';
+import { VectorBuilder, ellipse } from '../lib.ts';
 
-const m = new MapBuilder(44, 34, 11, { sky: '#a8d0ee', fog: '#e8dcc8', fogNear: 32, fogFar: 72 });
-m.sprinkle('grass_flowers', 0.04)
-  .paint('paving', 0, 10, 44, 2)
-  .paint('asphalt', 0, 12, 44, 4)
-  .paint('paving', 0, 16, 44, 2)
-  .paint('paving', 20, 18, 2, 16)
-  .paint('paving', 0, 24, 44, 1)
-  .paint('paving', 0, 32, 31, 1)
-  .paint('grass_flowers', 31, 26, 12, 7)
-  .paint('path', 31, 28, 12, 1)
-  .paint('path', 36, 26, 1, 7)
-  .ellipse('water', 40, 30.5, 2, 1.4, 'sand');
-
+const URBAN = 0.25;
+const m = new VectorBuilder('buahbatu', 44, 34, { sky: '#a8d0ee', fog: '#e8dcc8', fogNear: 32, fogFar: 72 });
+m.shape({ kind: 'flowers', density: 0.08 })
+  .patchRect('paving', -1, 10, 46, 2, URBAN)
+  .patchRect('asphalt', -1, 12, 46, 4, URBAN)
+  .patchRect('paving', -1, 16, 46, 2, URBAN)
+  .patchRect('paving', 20, 18, 2, 17, URBAN)
+  .patchRect('paving', -1, 24, 46, 1, URBAN)
+  .patchRect('paving', -1, 32, 32, 1, URBAN)
+  .shape({
+    kind: 'flowers',
+    points: [
+      [31, 26],
+      [43, 26],
+      [43, 33],
+      [31, 33],
+    ],
+    density: 0.55,
+  })
+  .shape({
+    kind: 'path',
+    points: [
+      [31.4, 28.5],
+      [42.6, 28.5],
+    ],
+    width: 1,
+    material: 'path',
+  })
+  .shape({
+    kind: 'path',
+    points: [
+      [36.5, 26],
+      [36.5, 33],
+    ],
+    width: 1,
+    material: 'path',
+  })
+  .shape({ kind: 'pond', points: ellipse(40, 30.6, 2.3, 1.5, 0.1, 3), shore: 'grass', shoreWidth: 0.2 });
 m.object('spawn', 21, 19.5, { id: 'start' })
   .object('spawn', 1.5, 14, { id: 'dari_gedung_sate' })
   .object('spawn', 6, 30.9, { id: 'depan_rumah_pemain' })
@@ -222,4 +247,4 @@ for (const [model, x, y, s] of [
   ['banana', 32.8, 20.2, 1],
 ] as const)
   m.tree(model, x, y, s);
-m.write('buahbatu');
+export default m;
