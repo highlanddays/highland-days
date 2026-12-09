@@ -17,3 +17,13 @@ for (const [name, x, y, yaw, zoom] of [
     );
     await expect(page).toHaveScreenshot(`${name}.png`);
   });
+
+test('snapshot setapak tanah berhenti di tepi jalan aspal (P1B-12)', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung');
+    window.__BB__?.placePlayer(123, 173, 'n');
+    window.__BB__?.setCamera({ zoom: 1.4, yaw: 0.5 });
+    window.__BB__?.freeze(true);
+  });
+  await expect(page).toHaveScreenshot('setapak-ke-aspal.png');
+});

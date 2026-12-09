@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUND_LAYERS } from '../../config/ground';
+import { GROUND_LAYERS, type GroundLayer } from '../../config/ground';
 import { BRIDGE, HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
 import { buildWater, steepQuads } from '../map/terrain';
@@ -11,6 +11,7 @@ import {
   hillLift,
   logicGrid,
   paintAt,
+  surfaceOrder,
   plateauLevel,
   riverIssues,
   seaGrid,
@@ -179,6 +180,67 @@ describe('material (splat) mengikuti bentuk, bukan petak', () => {
     expect(g.farmable[at(10, 3)]).toBe(false);
     expect(g.heights[at(6, 14)]).toBe(2);
     expect(g.heights[at(12, 14)]).toBe(0);
+  });
+});
+
+describe('jalan tanah tidak memotong aspal (P1B-12)', () => {
+  const road = (material: GroundLayer, points: [number, number][], width: number) => ({ kind: 'path' as const, points, width, material });
+  const junction = parsed({
+    shapes: [
+      road(
+        'asphalt',
+        [
+          [0, 10],
+          [30, 10],
+        ],
+        4,
+      ),
+      road(
+        'path',
+        [
+          [15, 10],
+          [15, 20],
+        ],
+        2,
+      ),
+      { kind: 'patch', points: rect(22, 0, 6, 6), material: 'paving' },
+      road(
+        'dirt',
+        [
+          [25, 3],
+          [25, 9],
+        ],
+        1.5,
+      ),
+    ],
+  });
+  it('setapak yang berawal di tengah aspal berhenti di tepi aspal', () => {
+    expect(topTwo(paintAt(junction, 15, 10))[0]).toBe(layer('asphalt'));
+    expect(topTwo(paintAt(junction, 15, 11.5))[0]).toBe(layer('asphalt'));
+    expect(topTwo(paintAt(junction, 15, 14))[0]).toBe(layer('path'));
+    expect(logicGrid(junction).terrain[10 * junction.width + 15]).toBe('asphalt');
+  });
+  it('permukaan keras (paving, batu, lantai kayu) selalu di atas tanah, apa pun urutan datanya', () => {
+    expect(topTwo(paintAt(junction, 25, 3))[0]).toBe(layer('paving'));
+    expect(topTwo(paintAt(junction, 25, 7.5))[0]).toBe(layer('dirt'));
+    expect(surfaceOrder(junction).map((s) => s.material)).toEqual(['path', 'dirt', 'paving', 'asphalt']);
+  });
+  it('tanah di atas tanah tetap mengikuti urutan data', () => {
+    const soft = parsed({
+      shapes: [
+        { kind: 'patch', points: rect(2, 2, 10, 10), material: 'dirt' },
+        road(
+          'path',
+          [
+            [0, 7],
+            [14, 7],
+          ],
+          2,
+        ),
+      ],
+    });
+    expect(topTwo(paintAt(soft, 7, 7))[0]).toBe(layer('path'));
+    expect(surfaceOrder(soft)).toBe(surfaceOrder(soft));
   });
 });
 

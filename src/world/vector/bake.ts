@@ -1,4 +1,4 @@
-import { GROUND_LAYERS } from '../../config/ground';
+import { GROUND, GROUND_LAYERS, type GroundLayer } from '../../config/ground';
 import { BRIDGE, DECOR_TYPES, HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { bakeHeights, sampleAt, valueNoise, type Heightfield } from '../map/height';
 import { LEDGE_SCALE, flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData, type Rect } from '../map/logic';
@@ -120,6 +120,21 @@ export const hillLift = (area: VectorArea, x: number, z: number): number =>
     0,
   );
 
+type Surface = Shape<'patch'> | Shape<'path'>;
+
+const isHard = (s: Surface) => !(GROUND.organic as readonly GroundLayer[]).includes(s.material);
+
+const layered = new WeakMap<VectorArea, Surface[]>();
+
+export function surfaceOrder(area: VectorArea): Surface[] {
+  const cached = layered.get(area);
+  if (cached) return cached;
+  const all: Surface[] = [...only(area, 'patch'), ...only(area, 'path')];
+  const order = [...all.filter((s) => !isHard(s)), ...all.filter(isHard)];
+  layered.set(area, order);
+  return order;
+}
+
 export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
   const w = new Float32Array(LAYER_COUNT);
   w[layerOf(area.base)] = 1;
@@ -135,8 +150,11 @@ export function paintAt(area: VectorArea, x: number, z: number): Float32Array {
     const cut = 1 - f.density;
     paint(layerOf('grass_flowers'), smoothstep(cut - flowers.soft, cut + flowers.soft, n) * (f.points ? inside(f.points) : 1));
   }
-  for (const p of only(area, 'patch')) paint(layerOf(p.material), inside(p.points, p.soft));
-  for (const p of only(area, 'path')) paint(layerOf(p.material), smoothstep(-soft, soft, p.width / 2 - lineDistance(p.points, x, z)));
+  for (const s of surfaceOrder(area))
+    paint(
+      layerOf(s.material),
+      s.kind === 'patch' ? inside(s.points, s.soft) : smoothstep(-soft, soft, s.width / 2 - lineDistance(s.points, x, z)),
+    );
   for (const w of watersOf(area)) {
     const d = w.hit(x, z)?.inside;
     if (d === undefined) continue;
