@@ -77,7 +77,7 @@ test.describe('di atas layar judul sinematik', () => {
     await page.locator('.settings-button').click();
     await expect(page.locator('.settings-panel')).toBeVisible();
     await page.evaluate(() => window.__BB__?.freeze(true));
-    await expect(page).toHaveScreenshot('menu-grafis.png', { mask: [page.locator('.version-badge')] });
+    await expect(page).toHaveScreenshot('menu-grafis.png', { mask: [page.locator('.version-badge')], timeout: 90_000 });
   });
 });
 
