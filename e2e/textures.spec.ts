@@ -1,7 +1,7 @@
 import { expect, test, watchConsole } from './fixtures';
 
 test('tekstur tanah & permukaan dimuat dari KTX2 bermipmap (terkompresi GPU bila didukung)', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   const info = await page.evaluate(() => window.__BB__?.textures());
   expect(info?.ground).toMatchObject({ size: 1024, layers: 14, levels: 11 });
   expect(info?.ground.compressed).toBe(info?.gpu);

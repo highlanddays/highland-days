@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step } from './clock';
-import { expect, test } from './fixtures';
+import { expect, spot, test } from './fixtures';
 
 const trees = (page: Page) => page.evaluate(() => window.__BB__?.trees() ?? null);
 
@@ -59,9 +59,13 @@ test('bambu & pisang khas Bandung tampil di Lembang dan Buahbatu, ikut angin sep
     ['lembang', 2, 3],
     ['buahbatu', 2, 3],
   ] as const) {
-    await page.evaluate(async (a) => {
-      await window.__BB__?.enterArea(a);
-    }, area);
+    const p = spot(area, 0, 0);
+    await page.evaluate(
+      async ([a, s]) => {
+        await window.__BB__?.enterArea(a, s);
+      },
+      [p.area, p.spawn] as const,
+    );
     await step(page, 0.2);
     const t = await trees(page);
     expect(t?.kinds.bamboo, area).toBe(bamboo);
@@ -74,7 +78,7 @@ test('bambu & pisang khas Bandung tampil di Lembang dan Buahbatu, ikut angin sep
 test('batu berlumut Poly Haven, pot tanah liat berisi tanaman & bunga semak (kepala foto, P1B-07a4b) tampil di Lembang (P1B-07a3b)', async ({
   game: { page },
 }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
   expect(materials).toContain('pot:clay');
   expect(materials).toContain('flower:photo');

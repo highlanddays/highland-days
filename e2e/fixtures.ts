@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { KAWASAN } from '../src/config/world';
 
 export interface GamePage {
   page: Page;
@@ -26,5 +27,13 @@ export const test = base.extend<{ cinematic: boolean; game: GamePage }>({
     expect(seen, 'console browser wajib bersih dari error & warning').toEqual([]);
   },
 });
+
+export const LEMBANG_LIFT = KAWASAN.lembang.lift;
+export const lembang = (x: number, y: number): [number, number] => [KAWASAN.lembang.x + x, KAWASAN.lembang.z + y];
+export const spot = (area: string, x: number, y: number): { area: string; spawn?: string; x: number; y: number } => {
+  if (area !== 'lembang') return { area, x, y };
+  const [lx, ly] = lembang(x, y);
+  return { area: KAWASAN.lembang.area, spawn: 'lembang', x: lx, y: ly };
+};
 
 export { expect };

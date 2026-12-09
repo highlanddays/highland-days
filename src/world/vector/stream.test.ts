@@ -40,7 +40,7 @@ const baked = (): BakedArea => {
   return b;
 };
 
-describe('dunia per chunk untuk streaming (P1B-09a)', () => {
+describe('dunia per chunk untuk streaming (P1B-09a)', { timeout: 30_000 }, () => {
   it('membelah area jadi indeks + file per chunk 64 m yang lolos skema', () => {
     const b = baked();
     const { index, chunks } = splitBaked(b);

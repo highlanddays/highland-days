@@ -1,5 +1,5 @@
 import type { CDPSession, Locator, Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, lembang, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
@@ -89,10 +89,13 @@ test.describe('kontrol sentuh di HP/tablet', () => {
   });
 
   test('kontrol sentuh disembunyikan selama dialog', async ({ game: { page } }) => {
-    await page.evaluate(async () => {
-      await window.__BB__?.enterArea('lembang');
-      window.__BB__?.placePlayer(13.5, 22.3, 'n');
-    });
+    await page.evaluate(
+      async ([x, y]) => {
+        await window.__BB__?.enterArea('bandung', 'lembang');
+        window.__BB__?.placePlayer(x, y, 'n');
+      },
+      lembang(13.5, 22.3),
+    );
     await expect(page.locator('.touch-controls')).toBeVisible();
     await page.locator('.touch-interact').tap();
     await expect(page.locator('.dialog-box')).toBeVisible();

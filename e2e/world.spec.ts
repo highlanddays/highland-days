@@ -16,8 +16,8 @@ test('pindah spawn di area yang sama tidak membangun ulang & tetap bersih', asyn
 for (const [area, spawn] of [
   ['sandbox', 'depan_rumah'],
   ['sandbox', 'bukit'],
-  ['lembang', 'depan_toko_bibit'],
-  ['lembang', 'depan_kandang'],
+  ['bandung', 'depan_toko_bibit'],
+  ['bandung', 'depan_kandang'],
   ['buahbatu', 'depan_warung'],
   ['buahbatu', 'depan_rumah_pemain'],
   ['kos_a', 'pintu'],
@@ -44,11 +44,11 @@ base('area yang tidak ada menampilkan pesan ramah, bukan layar kosong', async ({
 });
 
 test('aset peta, tekstur & model diminta dengan versi (?v=) supaya cache tidak basi', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   const urls = (await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))).filter(
     (u) => u.includes('/assets/') && !u.includes('/assets/fonts/') && !u.includes('/assets/ui/'),
   );
-  const kinds = ['/world/lembang.json', '.ktx2', '.glb', '.wasm'].map((ext) => urls.filter((u) => new URL(u).pathname.endsWith(ext)));
+  const kinds = ['/world/bandung.json', '.ktx2', '.glb', '.wasm'].map((ext) => urls.filter((u) => new URL(u).pathname.endsWith(ext)));
   for (const list of kinds) expect(list.length).toBeGreaterThan(0);
   expect(urls.filter((u) => !/^[0-9a-f]{10}$/.test(new URL(u).searchParams.get('v') ?? ''))).toEqual([]);
 });

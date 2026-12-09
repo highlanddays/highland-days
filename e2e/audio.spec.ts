@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
-import { expect, test } from './fixtures';
+import { expect, lembang, test } from './fixtures';
 
 const audio = (page: Page) => page.evaluate(() => window.__BB__?.audio() ?? null);
 const played = async (page: Page, prefix: string) =>
@@ -59,11 +59,11 @@ test('langkah kaki berbunyi mengikuti permukaan: langkah darat, cipratan di air 
 });
 
 test('gemericik sungai makin keras saat mendekat, curug terdengar di dekat air terjun', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   await page.keyboard.press('KeyQ');
   await expect.poll(async () => (await audio(page))?.unlocked, { timeout: 10_000 }).toBe(true);
   const level = async (id: string) => (await audio(page))?.loops[id] ?? 0;
-  const place = (x: number, y: number) => page.evaluate(([px, py]) => window.__BB__?.placePlayer(px, py, 's'), [x, y] as const);
+  const place = (x: number, y: number) => page.evaluate(([px, py]) => window.__BB__?.placePlayer(px, py, 's'), lembang(x, y));
   await place(40.5, 30.5);
   await expect.poll(() => level('amb_stream'), { timeout: 10_000 }).toBeLessThan(0.1);
   expect(await level('amb_waterfall')).toBeLessThan(0.1);
@@ -89,7 +89,7 @@ test('musik: lagu judul di layar judul, lalu berganti mengikuti jam di dunia', a
   await expect.poll(async () => (await music())?.mood, { timeout: 10_000 }).toBe('title');
   await expect.poll(async () => (await music())?.playing, { timeout: 15_000 }).toBe(true);
   expect((await music())?.track).toBe('title');
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   await expect.poll(async () => (await music())?.mood, { timeout: 10_000 }).toBe('day');
   expect(['day_fields', 'day_shepherd']).toContain((await music())?.track);
   await page.evaluate(() => window.__BB__?.setHour(17.5));

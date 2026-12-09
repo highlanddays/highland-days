@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
 import { SWIM } from '../src/config/world';
-import { expect, test } from './fixtures';
+import { expect, lembang, spot, test } from './fixtures';
 
 const water = (page: Page) => page.evaluate(() => window.__BB__?.water() ?? null);
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -173,15 +173,15 @@ const surface = (page: Page, x?: number, z?: number) =>
   page.evaluate(([px, pz]) => window.__BB__?.waterSurface(px, pz) ?? null, [x, z] as const);
 
 test('air sungai mengalir searah arus (hulu → hilir), kolam taman tetap tenang', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang'));
-  const river = await surface(page, 25.5, 15.5);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
+  const river = await surface(page, ...lembang(25.5, 15.5));
   expect(river).toMatchObject({ material: 'water', normalMap: true });
   expect(river?.roughness).toBeLessThan(0.3);
   expect(river?.flowing).toBeGreaterThan(0);
   expect(river?.flow.z).toBeGreaterThan(0.5);
   expect(Math.abs(river?.flow.x ?? 1)).toBeLessThan(0.2);
-  expect((await surface(page, 14.5, 2))?.flow.z).toBeGreaterThan(0.5);
-  expect((await surface(page, 0.5, 8.5))?.flow.x).toBeLessThan(-0.3);
+  expect((await surface(page, ...lembang(14.5, 2)))?.flow.z).toBeGreaterThan(0.5);
+  expect((await surface(page, ...lembang(0.5, 8.5)))?.flow.x).toBeLessThan(-0.3);
   const t0 = river?.time ?? 0;
   await expect.poll(async () => ((await surface(page))?.time ?? 0) - t0, { timeout: 30_000 }).toBeGreaterThan(0.5);
 
@@ -196,14 +196,15 @@ for (const [name, area, x, y, zoom] of [
   ['air-kolam-tenang', 'buahbatu', 39, 28, 1.4],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
+    const p = spot(area, x, y);
     await page.evaluate(
-      async ([a, px, py, cz]) => {
-        await window.__BB__?.enterArea(a);
+      async ([a, s, px, py, cz]) => {
+        await window.__BB__?.enterArea(a, s);
         window.__BB__?.placePlayer(px, py, 'n');
         window.__BB__?.setCamera({ yaw: 0, zoom: cz });
         window.__BB__?.freeze(true);
       },
-      [area, x, y, zoom] as const,
+      [p.area, p.spawn, p.x, p.y, zoom] as const,
     );
     await expect(page).toHaveScreenshot(`${name}.png`);
   });

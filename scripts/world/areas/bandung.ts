@@ -1,3 +1,5 @@
+import { KAWASAN } from '../../../src/config/world.ts';
+import lembang from '../kawasan/lembang.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 
 const SIZE = 320;
@@ -31,9 +33,8 @@ m.shape({ kind: 'coast', points: coast })
   .shape({
     kind: 'river',
     points: [
-      [140, 74, 3, 0.5],
-      [152, 92, 3.4, 0.55],
-      [160, 112, 3.8, 0.6],
+      [166, 107.5, 2.6, 0.5],
+      [164, 118, 3.4, 0.55],
       [161, 132, 4.2, 0.7],
       [156, 152, 4.6, 0.8],
       [146, 176, 5, 0.85],
@@ -54,10 +55,22 @@ m.shape({ kind: 'coast', points: coast })
     ],
   })
   .shape({ kind: 'pond', points: ellipse(112, 252, 12, 8, 0.08, 5), shore: 'sand' })
+  .shape({ kind: 'pond', points: ellipse(132.5, 84.5, 4.5, 3, 0.1, 8), shore: 'grass', shoreWidth: 0.3 })
+  .shape({
+    kind: 'river',
+    shore: 'grass',
+    shoreWidth: 0.2,
+    points: [
+      [139.6, 80.45, 1, 0.35],
+      [137.2, 82.2, 1, 0.35],
+      [134.5, 84, 1.1, 0.35],
+    ],
+  })
   .shape({
     kind: 'path',
     points: [
-      [176, 92],
+      [189, 91],
+      [190, 110],
       [186, 128],
       [182, 150],
       [166, 170],
@@ -106,7 +119,6 @@ m.shape({ kind: 'coast', points: coast })
 
 const places: [string, string, number, number][] = [
   ['tangkuban', 'place.tangkuban', 160, 66],
-  ['lembang', 'place.lembang', 178, 96],
   ['dago', 'place.dago', 190, 140],
   ['braga', 'place.braga', 170, 174],
   ['cihampelas', 'place.cihampelas', 102, 172],
@@ -114,6 +126,7 @@ const places: [string, string, number, number][] = [
   ['ciwidey', 'place.ciwidey', 96, 240],
   ['pantai', 'place.pantai', 208, 282],
 ];
+m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.object('spawn', 168, 176, { id: 'start' });
 for (const [id, text, x, z] of places) m.object('spawn', x, z, { id }).prop('sign', x + 2.5, z - 1.5, { text });
 

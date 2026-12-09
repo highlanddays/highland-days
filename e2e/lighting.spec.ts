@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 const lighting = (page: Page) => page.evaluate(() => window.__BB__?.lighting() ?? null);
 
 test('cahaya mengikuti jam: siang terang, malam biru redup, langit gradasi tampil di luar ruangan', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   expect(await lighting(page)).toMatchObject({ hour: 10, phase: 'morning', sky: true, fx: false });
   await page.evaluate(() => window.__BB__?.setHour(12.5));
   const noon = await lighting(page);
@@ -23,7 +23,7 @@ test('tone mapping AgX: kabut atmosfer tampil konsisten dengan & tanpa efek (kab
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'cukup sekali');
   await page.evaluate(async () => {
-    await window.__BB__?.enterArea('lembang', 'start');
+    await window.__BB__?.enterArea('bandung', 'lembang');
     await window.__BB__?.setHour(16.25);
   });
   await expect.poll(async () => (await lighting(page))?.fogShown).toBe((await lighting(page))?.fogRaw);
@@ -38,7 +38,7 @@ test('langit atmosfer fisik + peta lingkungan: siang memakai langit, malam palet
   game: { page },
 }) => {
   await page.evaluate(async () => {
-    await window.__BB__?.enterArea('lembang', 'start');
+    await window.__BB__?.enterArea('bandung', 'lembang');
     await window.__BB__?.setHour(12.5);
   });
   await expect.poll(async () => (await lighting(page))?.env).toBe('sky');
@@ -53,7 +53,7 @@ test('langit atmosfer fisik + peta lingkungan: siang memakai langit, malam palet
   expect(channel(night?.fogRaw ?? 0, 0)).toBeGreaterThan(channel(night?.fogRaw ?? 0, 16));
   await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain', 'pintu'));
   await expect.poll(async () => (await lighting(page))?.env).toBe('room');
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   await expect.poll(async () => (await lighting(page))?.env).toBe('sky');
 });
 
@@ -93,7 +93,7 @@ for (const [name, hour] of [
     test.skip(info.project.name !== 'desktop', 'snapshot efek cukup di desktop');
     test.setTimeout(120_000);
     await page.evaluate(async (h) => {
-      await window.__BB__?.enterArea('lembang', 'start');
+      await window.__BB__?.enterArea('bandung', 'lembang');
       await window.__BB__?.setHour(h);
       await window.__BB__?.setFx(true);
     }, hour);
@@ -108,7 +108,7 @@ test('air memantulkan & membiaskan sekitar sesuai tingkat: Tinggi pantulan ruang
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'cukup sekali');
   test.setTimeout(120_000);
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   const view = async () => (await page.evaluate(() => window.__BB__?.lighting()))?.waterView;
   for (const [tier, mode, passes] of [
     ['high', 2, ['scene', 'water', 'ssao', 'bloom+grade+agx']],

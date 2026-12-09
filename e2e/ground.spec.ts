@@ -1,8 +1,8 @@
 import { expect, test } from './fixtures';
 
 test('tanah memakai material PBR baru dengan semua lapisan tekstur (UV dunia, perpaduan halus)', async ({ game: { page } }) => {
-  for (const area of ['lembang', 'buahbatu', 'rumah_pemain'] as const) {
-    await page.evaluate((a) => window.__BB__?.enterArea(a), area);
+  for (const area of ['bandung', 'buahbatu', 'rumah_pemain'] as const) {
+    await page.evaluate((a) => window.__BB__?.enterArea(a, a === 'bandung' ? 'lembang' : undefined), area);
     expect(await page.evaluate(() => window.__BB__?.terrain())).toMatchObject({ material: 'ground', layers: 14 });
   }
 });

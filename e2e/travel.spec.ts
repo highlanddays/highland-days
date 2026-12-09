@@ -61,18 +61,18 @@ test('di dalam rumah: penanda pintu keluar & dinding depan rendah', async ({ gam
 
 test('tepi peta ke area yang belum dibuat: pesan ramah sekali, tetap di area', async ({ game: { page } }) => {
   await page.evaluate(async () => {
-    await window.__BB__?.enterArea('lembang');
-    window.__BB__?.placePlayer(46.5, 19, 'e');
+    await window.__BB__?.enterArea('buahbatu');
+    window.__BB__?.placePlayer(1.5, 14, 'w');
   });
   await manual(page);
-  await page.keyboard.down('KeyD');
+  await page.keyboard.down('KeyA');
   expect(await until(page, async () => (await page.locator('.toast').count()) > 0, 3)).toBe(true);
   await expect(page.locator('.toast')).toHaveText('Tempat ini belum dibuka. Sabar ya, lagi dibangun!');
   await expect(page.locator('.toast')).toHaveCount(1);
   await step(page, 0.8);
-  await page.keyboard.up('KeyD');
+  await page.keyboard.up('KeyA');
   expect(await page.locator('.toast').count()).toBeLessThanOrEqual(1);
-  expect((await player(page))?.area).toBe('lembang');
+  expect((await player(page))?.area).toBe('buahbatu');
   expect(await trips(page)).toBe(0);
 });
 

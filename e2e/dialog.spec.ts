@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { hold, manual, until } from './clock';
-import { expect, test } from './fixtures';
+import { expect, lembang, test } from './fixtures';
 
 const dialog = (page: Page) => page.evaluate(() => window.__BB__?.dialog() ?? null);
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -23,10 +23,13 @@ async function untilChoices(page: Page, advance: () => Promise<void>) {
 }
 
 async function openBoard(page: Page) {
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('lembang');
-    window.__BB__?.placePlayer(13.5, 22.3, 'n');
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung', 'lembang');
+      window.__BB__?.placePlayer(x, y, 'n');
+    },
+    lembang(13.5, 22.3),
+  );
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.read');
   await page.keyboard.press('KeyE');
   await expect(box(page)).toBeVisible();

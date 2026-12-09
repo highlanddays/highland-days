@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
-import { expect, test } from './fixtures';
+import { expect, spot, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 const groundAtPlayer = (page: Page) =>
@@ -69,14 +69,15 @@ for (const [area, x, y, facing] of [
   ['lembang', 17.5, 16.6, 'n'],
 ] as const)
   test(`snapshot kontur ${area}`, async ({ game: { page } }) => {
+    const p = spot(area, x, y);
     await page.evaluate(
-      async ([a, px, py, f]) => {
-        await window.__BB__?.enterArea(a);
+      async ([a, s, px, py, f]) => {
+        await window.__BB__?.enterArea(a, s);
         window.__BB__?.placePlayer(px, py, f);
         window.__BB__?.setCamera({ zoom: 1.5, yaw: -0.5 });
         window.__BB__?.freeze(true);
       },
-      [area, x, y, facing] as const,
+      [p.area, p.spawn, p.x, p.y, facing] as const,
     );
     await expect(page).toHaveScreenshot(`kontur-${area}.png`);
   });

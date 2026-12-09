@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step } from './clock';
-import { expect, test } from './fixtures';
+import { expect, spot, test } from './fixtures';
 
 const grass = (page: Page) => page.evaluate(() => window.__BB__?.grass() ?? null);
 
@@ -35,14 +35,15 @@ for (const [area, x, y] of [
   test(`anggaran segitiga ${area} ≤ 400 rb di Seimbang saat kamera terjauh (ADR-030)`, async ({ game: { page } }, info) => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali per area');
     await manual(page);
+    const p = spot(area, x, y);
     await page.evaluate(
-      async ([a, px, py]) => {
+      async ([a, s, px, py]) => {
         await window.__BB__?.setGraphics({ tier: 'balanced' });
-        await window.__BB__?.enterArea(a);
+        await window.__BB__?.enterArea(a, s);
         window.__BB__?.placePlayer(px, py, 's');
         window.__BB__?.setCamera({ yaw: 0, zoom: 1.7 });
       },
-      [area, x, y] as const,
+      [p.area, p.spawn, p.x, p.y] as const,
     );
     await step(page, 0.3);
     const stats = await page.evaluate(() => window.__BB__?.renderStats());

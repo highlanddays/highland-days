@@ -1,8 +1,9 @@
+import { RENDER_BUDGET } from '../src/config/graphics';
 import { expect, test } from './fixtures';
 
 for (const [area, spawn, maxCalls] of [
   ['sandbox', 'start', 100],
-  ['lembang', 'start', 160],
+  ['bandung', 'lembang', RENDER_BUDGET.calls],
   ['buahbatu', 'start', 300],
   ['rumah_pemain', 'pintu', 150],
 ] as const)

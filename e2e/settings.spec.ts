@@ -66,7 +66,7 @@ test('lengkung (dipilih Halus) otomatis datar di dalam rumah, kembali melengkung
     await window.__BB__?.enterArea('rumah_pemain', 'pintu');
   });
   expect((await graphics(page))?.bend).toBe(0);
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   expect((await graphics(page))?.bend).toBeGreaterThan(0);
 });
 
@@ -86,7 +86,7 @@ for (const curve of ['strong', 'off'] as const)
     test.skip(info.project.name !== 'desktop', 'pembanding cukup di desktop');
     await page.evaluate(async (c) => {
       await window.__BB__?.setGraphics({ curve: c });
-      await window.__BB__?.enterArea('lembang', 'start');
+      await window.__BB__?.enterArea('bandung', 'lembang');
       window.__BB__?.setCamera({ zoom: 1.6 });
       window.__BB__?.freeze(true);
     }, curve);

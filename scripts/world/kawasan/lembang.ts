@@ -1,6 +1,17 @@
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 
-const m = new VectorBuilder('lembang', 48, 36, { sky: '#b9d3e3', fog: '#dfe9ee', fogNear: 16, fogFar: 46 });
+const m = new VectorBuilder('lembang', 48, 36);
+const INSIDE = [
+  {
+    edge: 'cliff' as const,
+    points: [
+      [-4, 0],
+      [48, 0],
+      [48, 36],
+      [-4, 36],
+    ] as Point[],
+  },
+];
 const line = (material: string, width: number, ...points: Point[]) => m.shape({ kind: 'path', points, width, material });
 m.shape({ kind: 'flowers', density: 0.1 })
   .shape({
@@ -20,11 +31,13 @@ m.shape({ kind: 'flowers', density: 0.1 })
       [-3, 7.5],
     ],
     height: 1,
-    edge: 'cliff',
+    edge: 'slope',
+    width: 4,
+    edges: INSIDE,
   })
-  .shape({ kind: 'plateau', points: roundedRect(-3, -3, 19.5, 6.5, 1.2), height: 2, edge: 'cliff' })
-  .shape({ kind: 'plateau', points: roundedRect(27, -3, 24, 10.5, 1.5), height: 1, edge: 'cliff' })
-  .shape({ kind: 'plateau', points: roundedRect(34, -3, 17, 6.5, 1.2), height: 2, edge: 'cliff' })
+  .shape({ kind: 'plateau', points: roundedRect(-3, -3, 19.5, 6.5, 1.2), height: 2, edge: 'slope', width: 4, edges: INSIDE })
+  .shape({ kind: 'plateau', points: roundedRect(27, -3, 24, 10.5, 1.5), height: 1, edge: 'slope', width: 4, edges: INSIDE })
+  .shape({ kind: 'plateau', points: roundedRect(34, -3, 17, 6.5, 1.2), height: 2, edge: 'slope', width: 4, edges: INSIDE })
   .patchRect('dirt', 21, -1, 6, 9)
   .patchRect('dirt', 3, 21, 19, 1)
   .patchRect('dirt', 29, 28, 16, 7)
@@ -35,12 +48,13 @@ m.shape({ kind: 'flowers', density: 0.1 })
   .shape({ kind: 'hill', x: 3.3, z: 13.2, rx: 2.6, rz: 2.2, height: 0.9 })
   .shape({ kind: 'hill', x: 21.5, z: 14, rx: 2.8, rz: 3, height: 1.2, flat: 0.2 })
   .shape({ kind: 'hill', x: 43.7, z: 12, rx: 3.6, rz: 3.5, height: 1.2, flat: 0.2 })
+  .shape({ kind: 'pond', points: ellipse(15, -0.7, 1.3, 1, 0.1, 21), shore: 'grass', shoreWidth: 0.2 })
   .shape({
     kind: 'river',
     shore: 'grass',
     shoreWidth: 0.2,
     points: [
-      [15, -1, 2, 0.35],
+      [15, -0.7, 2, 0.35],
       [15, 3, 2, 0.35],
       [15, 6, 2, 0.35],
       [16, 9.9, 2.2, 0.4],
@@ -59,12 +73,13 @@ m.shape({ kind: 'flowers', density: 0.1 })
       [-1, 8.45, 1.1, 0.35],
     ],
   })
+  .shape({ kind: 'pond', points: ellipse(25.9, 1.4, 1.1, 0.9, 0.1, 22), shore: 'grass', shoreWidth: 0.2 })
   .shape({
     kind: 'river',
     shore: 'grass',
     shoreWidth: 0.2,
     points: [
-      [26, -1, 2, 0.4],
+      [26, 1.4, 2, 0.4],
       [26, 10, 2, 0.45],
       [26, 19, 2.2, 0.5],
       [25.6, 27.8, 2.2, 0.5],
@@ -88,15 +103,11 @@ line('path', 1, [11.5, 20], [11.5, 22]);
 line('path', 1, [31.5, 20], [31.5, 27]);
 line('path', 1, [31, 26.5], [37, 26.5]);
 
-m.object('spawn', 23.5, 21.5, { id: 'start' })
-  .object('spawn', 46, 19, { id: 'dari_dago' })
-  .object('spawn', 24, 1.5, { id: 'dari_tangkuban' })
+m.object('spawn', 23.5, 21.5, { id: 'lembang' })
   .object('spawn', 9.5, 17, { id: 'depan_toko_bibit' })
   .object('spawn', 36.5, 16.8, { id: 'depan_rumah_asep' })
   .object('spawn', 36.5, 26.6, { id: 'depan_kandang' })
   .object('spawn', 11.5, 21.5, { id: 'kebun' })
-  .object('edge', 47.5, 18, { targetArea: 'dago', targetSpawn: 'dari_lembang' }, 0.5, 2)
-  .object('edge', 22, 0, { targetArea: 'tangkuban', targetSpawn: 'dari_lembang' }, 3, 0.5)
   .object('zone', 0, 7.9, { name: 'fishing:curug' }, 18.8, 3.8)
   .object('zone', 4, 23, { name: 'farm:kebun_warga' }, 16, 6)
   .object('npc_anchor', 33.5, 16.5, { id: 'kang_asep_rumah' })

@@ -43,7 +43,7 @@ test('layar judul: kamera sinematik terbang di dunia asli (Lembang), tanpa karak
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page.locator('.title-overlay')).toBeVisible();
   const state = await page.evaluate(() => window.__BB__?.showcase());
-  expect(state).toMatchObject({ active: true, area: 'lembang', player: false });
+  expect(state).toMatchObject({ active: true, area: 'bandung', player: false });
   await expect(page).toHaveScreenshot('judul-logo.png', { mask: [page.locator('.version-badge')] });
 });
 
@@ -67,11 +67,11 @@ test('kamera judul bergerak pelan mengitari Lembang, lalu mode sinematik berhent
 });
 
 test('setelah masuk dunia, tombol & ketukan tidak memicu "mulai" lagi (tidak kembali ke Buahbatu)', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   await page.keyboard.press('KeyK');
   await page.mouse.click(300, 200);
   await page.waitForTimeout(1500);
-  expect(await area(page)).toBe('lembang');
+  expect(await area(page)).toBe('bandung');
   expect((await page.evaluate(() => window.__BB__?.travel()))?.trips).toBe(0);
 });
 

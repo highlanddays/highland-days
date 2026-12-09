@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { hold, manual, step } from './clock';
-import { expect, test } from './fixtures';
+import { expect, lembang, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
@@ -105,12 +105,21 @@ test('pohon di antara kamera & pemain memudar supaya pemain tetap terlihat', asy
 test('tangga batu Lembang menapak: kaki tangga setinggi tanah bawah, puncaknya setinggi tanah atas (tidak melayang)', async ({
   game: { page },
 }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   const stairs = await page.evaluate(() => window.__BB__?.props('stairs') ?? []);
   expect(stairs).toHaveLength(4);
-  const ups: Record<string, [number, number]> = { '21.5,4': [-1, 0], '10.5,4.5': [0, -1], '30,8.5': [0, -1], '46.5,4.5': [0, -1] };
+  const ups = new Map(
+    (
+      [
+        [21.5, 4, -1, 0],
+        [10.5, 4.5, 0, -1],
+        [30, 8.5, 0, -1],
+        [46.5, 4.5, 0, -1],
+      ] as const
+    ).map(([x, y, dx, dy]): [string, [number, number]] => [lembang(x, y).join(','), [dx, dy]]),
+  );
   for (const s of stairs) {
-    const [ux, uy] = ups[`${String(s.x)},${String(s.z)}`] ?? [0, 0];
+    const [ux, uy] = ups.get(`${String(s.x)},${String(s.z)}`) ?? [0, 0];
     expect(ux + uy, `tangga ${String(s.x)},${String(s.z)}`).not.toBe(0);
     const [foot, top] = await page.evaluate(
       ([x, z, dx, dz]) => [
@@ -125,8 +134,11 @@ test('tangga batu Lembang menapak: kaki tangga setinggi tanah bawah, puncaknya s
 });
 
 test('undakan batu depan pintu & teras bisa dipijak: pemain naik ke atasnya, tidak tembus', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('lembang', 'depan_toko_bibit'));
-  const [step, beside] = await page.evaluate(() => [window.__BB__?.ground(9.5, 15.6) ?? 0, window.__BB__?.ground(11.5, 16.2) ?? 0]);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'depan_toko_bibit'));
+  const [step, beside] = await page.evaluate(([a, b]) => [window.__BB__?.ground(a[0], a[1]) ?? 0, window.__BB__?.ground(b[0], b[1]) ?? 0], [
+    lembang(9.5, 15.6),
+    lembang(11.5, 16.2),
+  ] as const);
   expect(step - beside).toBeGreaterThan(0.12);
   expect(step - beside).toBeLessThan(0.25);
   await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));

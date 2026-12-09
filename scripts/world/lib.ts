@@ -1,6 +1,17 @@
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
+type Loose = Record<string, unknown> & { kind: string };
+interface Placed {
+  x: number;
+  y: number;
+}
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 const wobble = (seed: number, i: number) => {
   const h = Math.imul((seed * 374761393 + i * 668265263) | 0, 1274126177);
@@ -135,6 +146,23 @@ export class VectorBuilder {
     const length = vertical ? y1 - y0 : x1 - x0;
     this.prop('fence', (x0 + x1) / 2, (y0 + y1) / 2, { length, style, rotation: vertical ? 90 : 0 });
     return vertical ? this.block(x0 - 0.15, y0, 0.3, length) : this.block(x0, y0 - 0.15, length, 0.3);
+  }
+
+  include(src: VectorBuilder, ox: number, oz: number, lift = 0): this {
+    const move = (p: number[]) => [(p[0] ?? 0) + ox, (p[1] ?? 0) + oz, ...p.slice(2)];
+    for (const shape of src.shapes as Loose[]) {
+      if (shape.kind === 'flowers' && !shape.points) continue;
+      const s: Loose = { ...shape };
+      if (Array.isArray(s.points)) s.points = (s.points as number[][]).map(move);
+      if (Array.isArray(s.edges)) s.edges = (s.edges as { points: number[][] }[]).map((e) => ({ ...e, points: e.points.map(move) }));
+      if (s.kind === 'hill') Object.assign(s, { x: Number(s.x) + ox, z: Number(s.z) + oz });
+      if (s.kind === 'field') Object.assign(s, { x: Number(s.x) + ox, y: Number(s.y) + oz });
+      if (s.kind === 'plateau') s.height = Number(s.height) + lift;
+      this.shapes.push(s);
+    }
+    for (const o of src.objects as Placed[]) this.objects.push({ ...o, id: this.nextId++, x: o.x + ox, y: o.y + oz });
+    for (const c of src.collisions as Box[]) this.collisions.push({ ...c, x: c.x + ox, y: c.y + oz });
+    return this;
   }
 
   toJSON(): object {

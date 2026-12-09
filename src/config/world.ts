@@ -186,6 +186,7 @@ export const WORLD_CAMERA = {
 } as const;
 export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, drop: 10 } as const;
 export const DEFAULT_AREA = 'sandbox';
+export const KAWASAN = { lembang: { area: 'bandung', x: 140, z: 72, lift: 2 } } as const;
 export const TITLE_START = { area: 'buahbatu', spawn: 'start' } as const;
 export const CINEMATIC = {
   lead: 18,
@@ -608,7 +609,6 @@ export const POT = {
 export const AREA_IDS = [
   'sandbox',
   'bandung',
-  'lembang',
   'dago',
   'buahbatu',
   'cihampelas',
