@@ -78,7 +78,7 @@ test('efek pasca-proses aktif: SSAO, bloom, grading (tanpa tilt-shift); draw cal
     .poll(async () => (await page.evaluate(() => window.__BB__?.renderStats()))?.calls ?? 0, { timeout: 20_000 })
     .toBeGreaterThan(0);
   const stats = await page.evaluate(() => window.__BB__?.renderStats());
-  expect(stats?.calls).toBeLessThanOrEqual(330);
+  expect(stats?.calls).toBeLessThanOrEqual(350);
   await page.evaluate(() => window.__BB__?.setFx(false));
   expect((await lighting(page))?.passes).toEqual([]);
 });

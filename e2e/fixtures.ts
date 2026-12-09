@@ -40,4 +40,10 @@ export const spot = (area: string, x: number, y: number): { area: string; spawn?
   return { area: KAWASAN[area].area, spawn: area, x: kx, y: ky };
 };
 
+export const countProps = (page: Page, model: string, at?: keyof typeof KAWASAN): Promise<number> =>
+  page.evaluate(
+    ([m, k]) => window.__BB__?.props(m).filter((p) => !k || (p.x >= k.x && p.x <= k.x + k.w && p.z >= k.z && p.z <= k.z + k.h)).length ?? 0,
+    [model, at ? KAWASAN[at] : null] as const,
+  );
+
 export { expect };

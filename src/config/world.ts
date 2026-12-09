@@ -446,6 +446,7 @@ export const PROP_MODELS = [
   'rock',
   'fence',
   'strawberry_plot',
+  'tea_row',
   'stairs',
   'haystack',
   'pot',
@@ -596,6 +597,7 @@ export const ASSET_LOOK = {
   uvDensity: 3,
   jitter: 0.12,
 } as const;
+export const TEA_ROW = { blob: 0.7, height: 0.8, width: 1, lift: 0.34, tint: '#b8e07e', jitter: 0.05 } as const;
 export const POT = {
   height: 0.36,
   bottom: 0.12,

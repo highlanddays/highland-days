@@ -1,5 +1,5 @@
-import { ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry } from 'three';
-import { DOOR_STEP, STAIRS } from '../../config/world';
+import { ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, SphereGeometry } from 'three';
+import { DOOR_STEP, STAIRS, TEA_ROW } from '../../config/world';
 import { box, color, textured, texturedBox } from './kit';
 import { TEX } from './textures';
 
@@ -120,6 +120,20 @@ export function stairs(w: number, d: number, dir: keyof typeof STAIR_TURN, rise:
   }
   inner.rotation.y = STAIR_TURN[dir];
   return new Group().add(inner);
+}
+
+export function teaRow(length: number): Group {
+  const g = new Group();
+  const count = Math.max(1, Math.round(length / TEA_ROW.blob));
+  const step = length / count;
+  const leaves = textured(TEX.leaves(), count, 1, TEA_ROW.tint);
+  for (let i = 0; i < count; i++) {
+    const blob = new Mesh(new SphereGeometry(0.5, 10, 6), leaves);
+    blob.scale.set(step * 1.3, TEA_ROW.height * (1 + (((i * 37) % 5) - 2) * TEA_ROW.jitter), TEA_ROW.width);
+    blob.position.set(-length / 2 + step * (i + 0.5), TEA_ROW.lift, 0);
+    g.add(blob);
+  }
+  return g;
 }
 
 export function strawberryPlot(cols: number, rows: number): Group {

@@ -7,7 +7,9 @@ import {
   type Object3D,
   type MeshStandardMaterial,
   type Material,
+  Vector3,
 } from 'three';
+import { STATIC_CELL } from '../config/graphics';
 import { GRASS, OCCLUSION, WATER, WORLD_SKIRT } from '../config/world';
 import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
 import { inRegion, obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks, type Region } from './nature/decor';
@@ -161,12 +163,22 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region?
     });
     root.add(prop);
   }
-  const statics = new Group();
-  statics.name = 'statics';
-  root.add(statics);
+  const cells = new Map<string, Group>();
+  const cellOf = (child: Object3D): Group => {
+    const celled = STATIC_CELL.models.some((m) => child.name === `prop:${m}`);
+    const c = celled ? child.getWorldPosition(new Vector3()) : null;
+    const key = c ? `${String(Math.floor(c.x / STATIC_CELL.size))}:${String(Math.floor(c.z / STATIC_CELL.size))}` : 'all';
+    let g = cells.get(key);
+    if (!g) {
+      g = new Group();
+      g.name = `statics:${key}`;
+      root.add(g);
+      cells.set(key, g);
+    }
+    return g;
+  };
   root.updateMatrixWorld(true);
   for (const child of [...root.children]) {
-    if (child === statics) continue;
     const fades = OCCLUSION.fade.some((m) => child.name === `prop:${m}`);
     if (fades) mergeStatic(child);
     else if (MERGED.some((p) => child.name.startsWith(p))) {
@@ -174,10 +186,11 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region?
       child.traverse((n) => {
         if (n instanceof Mesh && n.userData.dynamic !== true) meshes.push(n);
       });
-      for (const m of meshes) statics.attach(m);
+      const cell = cellOf(child);
+      for (const m of meshes) cell.attach(m);
     }
   }
-  mergeStatic(statics);
+  for (const g of cells.values()) mergeStatic(g);
   return root;
 }
 

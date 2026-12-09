@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 for (const [area, spawn, maxCalls] of [
   ['sandbox', 'start', 100],
   ['bandung', 'lembang', RENDER_BUDGET.calls],
-  ['bandung', 'buahbatu', 330],
+  ['bandung', 'buahbatu', 350],
   ['rumah_pemain', 'pintu', 150],
 ] as const)
   test(`anggaran draw call ${area}/${spawn} ≤ ${String(maxCalls)} (geometri statis digabung, ADR-030)`, async ({

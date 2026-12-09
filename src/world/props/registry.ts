@@ -5,7 +5,7 @@ import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
 import { posRonda, warung } from './bandung';
 import { bulletinBoard } from './boards';
-import { farmhouse, stairs, strawberryPlot } from './models';
+import { farmhouse, stairs, strawberryPlot, teaRow } from './models';
 import { RAMP_DIRS } from '../map/logic';
 import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
 import { FENCE_STYLES, fence } from './fences';
@@ -61,6 +61,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   fence: (p) => fence(num(p.length, 1), oneOf(FENCE_STYLES, p.style, 'wood')),
   stairs: (p) => stairs(num(p.w, 2), num(p.d, 2), oneOf(RAMP_DIRS, p.dir, 'n'), num(p.rise, 1)),
   strawberry_plot: (p) => strawberryPlot(num(p.cols, 4), num(p.rows, 3)),
+  tea_row: (p) => teaRow(num(p.length, 6)),
   haystack: () => haystack(),
   pot: (p, seed) => pot(str(p.flower, '#e04a5a'), seed),
   bench: () => bench(),

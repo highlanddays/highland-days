@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step } from './clock';
-import { expect, spot, test } from './fixtures';
+import { countProps, expect, spot, test } from './fixtures';
 
 const trees = (page: Page) => page.evaluate(() => window.__BB__?.trees() ?? null);
 
@@ -66,10 +66,11 @@ test('bambu & pisang khas Bandung tampil di Lembang dan Buahbatu, ikut angin sep
       },
       [p.area, p.spawn] as const,
     );
-    await step(page, 0.2);
+    for (let i = 0; i < 12; i++) await step(page, 0.1);
+    expect(await countProps(page, 'bamboo', area), area).toBe(bamboo);
+    expect(await countProps(page, 'banana', area), area).toBe(banana);
     const t = await trees(page);
-    expect(t?.kinds.bamboo, area).toBe(bamboo);
-    expect(t?.kinds.banana, area).toBe(banana);
+    expect(t?.kinds.bamboo, area).toBeGreaterThanOrEqual(bamboo);
     expect(t?.colored).toBe(t?.swaying);
   }
   expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
@@ -84,7 +85,7 @@ test('batu berlumut Poly Haven, pot tanah liat berisi tanaman & bunga semak (kep
   expect(materials).toContain('flower:photo');
   expect(materials.filter((m) => m.startsWith('flower:#'))).toEqual([]);
   expect(materials.some((m) => m.startsWith('rock_'))).toBe(true);
-  expect(await page.evaluate(() => window.__BB__?.props('rock').length)).toBe(3);
-  expect(await page.evaluate(() => window.__BB__?.props('pot').length)).toBe(2);
+  await expect.poll(() => countProps(page, 'rock', 'lembang')).toBe(3);
+  expect(await countProps(page, 'pot', 'lembang')).toBe(2);
   expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
 });

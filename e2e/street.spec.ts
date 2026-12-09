@@ -1,12 +1,4 @@
-import type { Page } from '@playwright/test';
-import { KAWASAN } from '../src/config/world';
-import { expect, test } from './fixtures';
-
-const count = (page: Page, model: string, at?: keyof typeof KAWASAN) =>
-  page.evaluate(
-    ([m, k]) => window.__BB__?.props(m).filter((p) => !k || (p.x >= k.x && p.x <= k.x + k.w && p.z >= k.z && p.z <= k.z + k.h)).length ?? 0,
-    [model, at ? KAWASAN[at] : null] as const,
-  );
+import { countProps as count, expect, test } from './fixtures';
 
 test('lampu PJU, tiang PLN berkabel & pagar rakitan sendiri tampil di Buahbatu dan Lembang (P1B-07a3c)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
