@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { buahbatu, expect, test } from './fixtures';
 
 for (const [name, x, y, yaw, zoom] of [
   ['jalan-buahbatu', 26, 14, 0.7, 1.5],
@@ -8,12 +8,12 @@ for (const [name, x, y, yaw, zoom] of [
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     await page.evaluate(
       async ([px, py, cy, cz]) => {
-        await window.__BB__?.enterArea('buahbatu', 'start');
+        await window.__BB__?.enterArea('bandung', 'buahbatu');
         window.__BB__?.placePlayer(px, py, 's');
         window.__BB__?.setCamera({ yaw: cy, zoom: cz });
         window.__BB__?.freeze(true);
       },
-      [x, y, yaw, zoom] as const,
+      [...buahbatu(x, y), yaw, zoom] as const,
     );
     await expect(page).toHaveScreenshot(`${name}.png`);
   });

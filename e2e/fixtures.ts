@@ -29,11 +29,15 @@ export const test = base.extend<{ cinematic: boolean; game: GamePage }>({
 });
 
 export const LEMBANG_LIFT = KAWASAN.lembang.lift;
-export const lembang = (x: number, y: number): [number, number] => [KAWASAN.lembang.x + x, KAWASAN.lembang.z + y];
+const offset =
+  (id: keyof typeof KAWASAN) =>
+  (x: number, y: number): [number, number] => [KAWASAN[id].x + x, KAWASAN[id].z + y];
+export const lembang = offset('lembang');
+export const buahbatu = offset('buahbatu');
 export const spot = (area: string, x: number, y: number): { area: string; spawn?: string; x: number; y: number } => {
-  if (area !== 'lembang') return { area, x, y };
-  const [lx, ly] = lembang(x, y);
-  return { area: KAWASAN.lembang.area, spawn: 'lembang', x: lx, y: ly };
+  if (area !== 'lembang' && area !== 'buahbatu') return { area, x, y };
+  const [kx, ky] = offset(area)(x, y);
+  return { area: KAWASAN[area].area, spawn: area, x: kx, y: ky };
 };
 
 export { expect };

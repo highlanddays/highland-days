@@ -183,16 +183,16 @@ export class WorldScene implements GameScene {
     return this.trip !== null;
   }
 
-  travel(area: string, spawn: string): Promise<boolean> {
-    this.trip ??= this.runTrip(area, spawn).finally(() => {
+  travel(area: string, spawn: string, place = area): Promise<boolean> {
+    this.trip ??= this.runTrip(area, spawn, place).finally(() => {
       this.trip = null;
     });
     return this.trip;
   }
 
-  private async runTrip(area: string, spawn: string): Promise<boolean> {
+  private async runTrip(area: string, spawn: string, place: string): Promise<boolean> {
     const known = (await this.availableAreas()).has(area);
-    uiStore.set({ fade: true, prompt: null, place: known ? placeKey(area) : null });
+    uiStore.set({ fade: true, prompt: null, place: known ? placeKey(place) : null });
     const shown = wait(TRAVEL.fadeMs + (known ? TRAVEL.holdMs : 0));
     await wait(TRAVEL.fadeMs);
     let ok = true;
@@ -353,10 +353,10 @@ export class WorldScene implements GameScene {
     if (this.travelling) return;
     const crossed = enteredEdge(area, this.player.x, this.player.y, this.insideEdge);
     this.insideEdge = crossed.inside;
-    if (crossed.edge) void this.travel(crossed.edge.area, crossed.edge.spawn);
+    if (crossed.edge) void this.travel(crossed.edge.area, crossed.edge.spawn, crossed.edge.place);
     if (!talking && engine.input.justPressed('interact') && this.nearby?.kind === 'door') {
       const door = doorById(area, this.nearby.id);
-      if (door) void this.travel(door.area, door.spawn);
+      if (door) void this.travel(door.area, door.spawn, door.place);
     }
     if (!talking && engine.input.justPressed('interact') && this.nearby) {
       this.done = [...this.done.slice(-19), { id: this.nearby.id, kind: this.nearby.kind, action: this.nearby.action, area: area.id }];

@@ -18,8 +18,8 @@ for (const [area, spawn] of [
   ['sandbox', 'bukit'],
   ['bandung', 'depan_toko_bibit'],
   ['bandung', 'depan_kandang'],
-  ['buahbatu', 'depan_warung'],
-  ['buahbatu', 'depan_rumah_pemain'],
+  ['bandung', 'depan_warung'],
+  ['bandung', 'depan_rumah_pemain'],
   ['kos_a', 'pintu'],
   ['rumah_pemain', 'pintu'],
 ] as const)

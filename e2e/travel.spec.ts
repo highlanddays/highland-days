@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test';
-import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -18,7 +17,7 @@ const cards = (page: Page) => page.evaluate(() => (window as unknown as { __card
 const trips = async (page: Page) => (await page.evaluate(() => window.__BB__?.travel()))?.trips ?? 0;
 
 test('pintu rumah pemain: masuk dengan E (fade), keluar lagi ke depan rumah', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'depan_rumah_pemain'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'depan_rumah_pemain'));
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.enter');
   await expect
     .poll(async () => (await page.evaluate(() => window.__BB__?.travel()))?.preloaded, { timeout: 10_000 })
@@ -32,13 +31,13 @@ test('pintu rumah pemain: masuk dengan E (fade), keluar lagi ke depan rumah', as
 
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.exit');
   await page.keyboard.press('KeyE');
-  await expect.poll(async () => (await player(page))?.area, { timeout: 10_000 }).toBe('buahbatu');
+  await expect.poll(async () => (await player(page))?.area, { timeout: 10_000 }).toBe('bandung');
   await expect.poll(() => trips(page)).toBe(2);
   expect(await cards(page)).toEqual(['Rumahku:3', 'Buahbatu:3']);
 });
 
 test('layar transisi: nama tempat + animasi loading', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'depan_rumah_pemain'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'depan_rumah_pemain'));
   await page.evaluate(() => {
     window.__BB__?.freeze(true);
     window.__BB__?.travelCard('rumah_pemain');
@@ -57,23 +56,6 @@ test('di dalam rumah: penanda pintu keluar & dinding depan rendah', async ({ gam
     window.__BB__?.freeze(true);
   });
   await expect(page).toHaveScreenshot('interior-pintu-keluar.png');
-});
-
-test('tepi peta ke area yang belum dibuat: pesan ramah sekali, tetap di area', async ({ game: { page } }) => {
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('buahbatu');
-    window.__BB__?.placePlayer(1.5, 14, 'w');
-  });
-  await manual(page);
-  await page.keyboard.down('KeyA');
-  expect(await until(page, async () => (await page.locator('.toast').count()) > 0, 3)).toBe(true);
-  await expect(page.locator('.toast')).toHaveText('Tempat ini belum dibuka. Sabar ya, lagi dibangun!');
-  await expect(page.locator('.toast')).toHaveCount(1);
-  await step(page, 0.8);
-  await page.keyboard.up('KeyA');
-  expect(await page.locator('.toast').count()).toBeLessThanOrEqual(1);
-  expect((await player(page))?.area).toBe('buahbatu');
-  expect(await trips(page)).toBe(0);
 });
 
 test('pintu kos ke Dago (belum dibuat) juga memberi pesan ramah', async ({ game: { page } }) => {

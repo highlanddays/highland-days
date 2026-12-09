@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 const count = (page: Page, model: string) => page.evaluate((m) => window.__BB__?.props(m).length ?? 0, model);
 
 test('lampu PJU, tiang PLN berkabel & pagar rakitan sendiri tampil di Buahbatu dan Lembang (P1B-07a3c)', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   expect(await count(page, 'street_lamp')).toBe(5);
   expect(await count(page, 'power_pole')).toBe(5);
   expect(await count(page, 'power_line')).toBe(4);
@@ -33,8 +33,8 @@ test('prop jalan, pagar & tangga cukup ringan tanpa LOD (segitiga per prop)', as
 test('model khas Bandung: warung bilik & rumah julang ngapak di Lembang, pos ronda di Buahbatu (P1B-07a5d)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   expect(await count(page, 'warung')).toBe(1);
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
-  expect(await count(page, 'pos_ronda')).toBe(1);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+  await expect.poll(() => count(page, 'pos_ronda')).toBe(1);
   const tris = (model: 'warung' | 'pos_ronda' | 'building', props: Record<string, string | number> = {}) =>
     page.evaluate(([m, p]) => window.__BB__?.propTriangles(m, p) ?? Infinity, [model, props] as const);
   expect(await tris('warung', { label: 'sign.warung' })).toBeLessThan(600);
@@ -50,8 +50,8 @@ test('titik baca Kebun Warga punya papan buletin fisik yang ringan (P1B-07b1)', 
 });
 
 test('papan nama tempat kayu & plang nama jalan hijau di tiang menggantikan papan datar (P1B-07b2)', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
-  expect(await count(page, 'sign')).toBe(2);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+  expect(await count(page, 'sign')).toBeGreaterThanOrEqual(2);
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   expect(await count(page, 'sign')).toBeGreaterThanOrEqual(3);
   const tris = (props: Record<string, string>) => page.evaluate((p) => window.__BB__?.propTriangles('sign', p) ?? Infinity, props);
@@ -60,7 +60,7 @@ test('papan nama tempat kayu & plang nama jalan hijau di tiang menggantikan papa
 });
 
 test('papan toko beda gaya per jenis toko & tetap ringan (P1B-07b3)', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   for (const signStyle of ['board', 'painted', 'hanging', 'neon', 'banner']) {
     const tris = await page.evaluate(
       (s) => window.__BB__?.propTriangles('building', { w: 5, d: 4, sign: 'sign.kopi', signStyle: s, awning: '#3b2a20' }) ?? Infinity,

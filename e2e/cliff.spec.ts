@@ -9,7 +9,7 @@ const terrain = (page: Page, area: string) =>
   }, area);
 
 test('medan luar ruangan + pinggir peta memakai satu material tanah PBR & tetap dalam anggaran', async ({ game: { page } }) => {
-  for (const area of ['buahbatu', 'sandbox']) {
+  for (const area of ['sandbox']) {
     const t = await terrain(page, area);
     expect(t).toMatchObject({ material: 'ground', skirt: 'ground', meshes: TERRAIN_SHAPE.budget.meshes });
     expect(t?.triangles).toBeGreaterThan(0);

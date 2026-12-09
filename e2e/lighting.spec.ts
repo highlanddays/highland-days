@@ -71,14 +71,14 @@ test('efek pasca-proses aktif: SSAO, bloom, grading (tanpa tilt-shift); draw cal
   game: { page },
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'tingkat Tinggi cukup sekali');
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   await page.evaluate(() => window.__BB__?.setFx(true));
   await expect.poll(async () => (await lighting(page))?.passes, { timeout: 20_000 }).toEqual(['scene', 'water', 'ssao', 'bloom+grade+agx']);
   await expect
     .poll(async () => (await page.evaluate(() => window.__BB__?.renderStats()))?.calls ?? 0, { timeout: 20_000 })
     .toBeGreaterThan(0);
   const stats = await page.evaluate(() => window.__BB__?.renderStats());
-  expect(stats?.calls).toBeLessThanOrEqual(300);
+  expect(stats?.calls).toBeLessThanOrEqual(330);
   await page.evaluate(() => window.__BB__?.setFx(false));
   expect((await lighting(page))?.passes).toEqual([]);
 });

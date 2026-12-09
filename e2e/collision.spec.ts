@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { hold, manual, step } from './clock';
-import { expect, lembang, test } from './fixtures';
+import { buahbatu, expect, lembang, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
@@ -141,7 +141,10 @@ test('undakan batu depan pintu & teras bisa dipijak: pemain naik ke atasnya, tid
   ] as const);
   expect(step - beside).toBeGreaterThan(0.12);
   expect(step - beside).toBeLessThan(0.25);
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
-  const [porch, yard] = await page.evaluate(() => [window.__BB__?.ground(6, 30.2) ?? 0, window.__BB__?.ground(6, 31.2) ?? 0]);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+  const [porch, yard] = await page.evaluate(([a, b]) => [window.__BB__?.ground(...a) ?? 0, window.__BB__?.ground(...b) ?? 0], [
+    buahbatu(6, 30.2),
+    buahbatu(6, 31.2),
+  ] as const);
   expect(porch - yard).toBeGreaterThan(0.12);
 });

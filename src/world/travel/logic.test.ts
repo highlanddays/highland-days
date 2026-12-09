@@ -33,8 +33,14 @@ const a = area([edge, door]);
 
 describe('travel', () => {
   it('tujuan dari properti objek', () => {
-    expect(destinationOf(edge)).toEqual({ objectId: 1, area: 'dago', spawn: 'dari_lembang' });
+    expect(destinationOf(edge)).toEqual({ objectId: 1, area: 'dago', spawn: 'dari_lembang', place: 'dago' });
     expect(destinationOf(obj(3, 'edge', 0, 0, 1, 1, { targetArea: 'x' }))).toBeNull();
+  });
+
+  it('pintu ke kawasan di pulau membawa nama tempat kawasan (P1B-10c2)', () => {
+    const out = obj(4, 'door', 0, 0, 1, 0.5, { targetArea: 'bandung', targetSpawn: 'depan_rumah_pemain', targetPlace: 'buahbatu' });
+    expect(destinationOf(out)).toMatchObject({ area: 'bandung', place: 'buahbatu' });
+    expect(placeKey(destinationOf(out)?.place ?? '')).toBe('place.buahbatu');
   });
 
   it('tepi peta terdeteksi saat pemain berdiri di dalamnya', () => {
@@ -52,7 +58,7 @@ describe('travel', () => {
   });
 
   it('pintu dicari dari id objek interaksi', () => {
-    expect(doorById(a, 2)).toEqual({ objectId: 2, area: 'rumah', spawn: 'pintu' });
+    expect(doorById(a, 2)).toEqual({ objectId: 2, area: 'rumah', spawn: 'pintu', place: 'rumah' });
     expect(doorById(a, 1)).toBeNull();
   });
 });

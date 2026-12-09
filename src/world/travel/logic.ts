@@ -5,11 +5,17 @@ export interface Destination {
   objectId: number;
   area: string;
   spawn: string;
+  place: string;
 }
 
 export const destinationOf = (o: Pick<MapObject, 'id' | 'props'>): Destination | null =>
   typeof o.props.targetArea === 'string' && typeof o.props.targetSpawn === 'string'
-    ? { objectId: o.id, area: o.props.targetArea, spawn: o.props.targetSpawn }
+    ? {
+        objectId: o.id,
+        area: o.props.targetArea,
+        spawn: o.props.targetSpawn,
+        place: typeof o.props.targetPlace === 'string' ? o.props.targetPlace : o.props.targetArea,
+      }
     : null;
 
 export function edgeAt(area: AreaData, x: number, y: number): Destination | null {

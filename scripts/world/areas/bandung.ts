@@ -1,4 +1,5 @@
 import { KAWASAN } from '../../../src/config/world.ts';
+import buahbatu from '../kawasan/buahbatu.ts';
 import lembang from '../kawasan/lembang.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 
@@ -75,7 +76,7 @@ m.shape({ kind: 'coast', points: coast })
       [182, 150],
       [166, 170],
       [196, 196],
-      [226, 214],
+      [205, 210],
     ],
     width: 4,
     material: 'asphalt',
@@ -111,7 +112,6 @@ m.shape({ kind: 'coast', points: coast })
     material: 'path',
   })
   .shape({ kind: 'patch', points: roundedRect(158, 162, 20, 16, 3), material: 'paving' })
-  .shape({ kind: 'patch', points: roundedRect(216, 206, 22, 18, 3), material: 'paving' })
   .shape({ kind: 'patch', points: roundedRect(92, 158, 16, 12, 2), material: 'stone' })
   .shape({ kind: 'field', x: 106, y: 84, w: 14, h: 10 })
   .shape({ kind: 'field', x: 196, y: 76, w: 12, h: 8 })
@@ -122,11 +122,11 @@ const places: [string, string, number, number][] = [
   ['dago', 'place.dago', 190, 140],
   ['braga', 'place.braga', 170, 174],
   ['cihampelas', 'place.cihampelas', 102, 172],
-  ['buahbatu', 'place.buahbatu', 224, 210],
   ['ciwidey', 'place.ciwidey', 96, 240],
   ['pantai', 'place.pantai', 208, 282],
 ];
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
+m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);
 m.object('spawn', 168, 176, { id: 'start' });
 for (const [id, text, x, z] of places) m.object('spawn', x, z, { id }).prop('sign', x + 2.5, z - 1.5, { text });
 

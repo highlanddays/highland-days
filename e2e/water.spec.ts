@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
 import { SWIM } from '../src/config/world';
-import { expect, lembang, spot, test } from './fixtures';
+import { buahbatu, expect, lembang, spot, test } from './fixtures';
 
 const water = (page: Page) => page.evaluate(() => window.__BB__?.water() ?? null);
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -185,9 +185,9 @@ test('air sungai mengalir searah arus (hulu → hilir), kolam taman tetap tenang
   const t0 = river?.time ?? 0;
   await expect.poll(async () => ((await surface(page))?.time ?? 0) - t0, { timeout: 30_000 }).toBeGreaterThan(0.5);
 
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
-  const pond = await surface(page, 40, 30.5);
-  expect(pond).toMatchObject({ material: 'water', normalMap: true, flowing: 0, flow: { x: 0, z: 0 } });
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+  const pond = await surface(page, ...buahbatu(40, 30.5));
+  expect(pond).toMatchObject({ material: 'water', normalMap: true, flow: { x: 0, z: 0 } });
   expect(pond?.vertices).toBeGreaterThan(0);
 });
 

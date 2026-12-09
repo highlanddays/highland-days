@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
-import { expect, lembang, test } from './fixtures';
+import { buahbatu, expect, lembang, test } from './fixtures';
 
 const audio = (page: Page) => page.evaluate(() => window.__BB__?.audio() ?? null);
 const played = async (page: Page, prefix: string) =>
@@ -74,10 +74,10 @@ test('gemericik sungai makin keras saat mendekat, curug terdengar di dekat air t
 });
 
 test('kolam taman Buahbatu bunyi riak tenang, bukan gemericik sungai', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'start'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   await page.keyboard.press('KeyQ');
   await expect.poll(async () => (await audio(page))?.unlocked, { timeout: 10_000 }).toBe(true);
-  await page.evaluate(() => window.__BB__?.placePlayer(39.5, 28.5, 's'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 's'), buahbatu(39.5, 28.5));
   await expect.poll(async () => (await audio(page))?.loops.amb_pond ?? 0, { timeout: 10_000 }).toBeGreaterThan(0.3);
   expect((await audio(page))?.loops.amb_stream ?? 0).toBe(0);
 });

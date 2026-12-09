@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
-import { expect, spot, test } from './fixtures';
+import { buahbatu, expect, spot, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 const groundAtPlayer = (page: Page) =>
@@ -102,12 +102,17 @@ test('menanjak bukit terasa lebih berat (pemain melambat), di datar normal', asy
 });
 
 test('tanah lapang bergelombang alami (tidak datar total), tetap bisa dijalani', async ({ game: { page } }) => {
-  const heights = await page.evaluate(async () => {
-    await window.__BB__?.enterArea('buahbatu');
-    const out: number[] = [];
-    for (let y = 1; y < 33; y += 1.3) for (let x = 1; x < 43; x += 1.7) out.push(window.__BB__?.ground(x, y) ?? 0);
-    return out;
-  });
+  const raw = await page.evaluate(
+    async ([ox, oz]) => {
+      await window.__BB__?.enterArea('bandung', 'buahbatu');
+      const out: number[] = [];
+      for (let y = 1; y < 33; y += 1.3) for (let x = 1; x < 43; x += 1.7) out.push(window.__BB__?.ground(ox + x, oz + y) ?? 0);
+      return out;
+    },
+    buahbatu(0, 0),
+  );
+  const mean = raw.reduce((s, h) => s + h, 0) / raw.length;
+  const heights = raw.map((h) => h - mean);
   expect(heights.filter((h) => Math.abs(h) > 0.03).length).toBeGreaterThan(15);
   expect(Math.max(...heights.map(Math.abs))).toBeLessThan(0.6);
 });

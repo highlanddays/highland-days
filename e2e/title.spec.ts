@@ -28,7 +28,7 @@ test('tekan tombol apa saja → masuk Buahbatu', async ({ game: { page } }, info
   test.skip(info.project.name !== 'desktop', 'keyboard di desktop');
   await expect(page.locator('.title-start')).toHaveText('Tekan tombol apa saja');
   await page.keyboard.press('KeyK');
-  await expect.poll(() => area(page), { timeout: 15_000 }).toBe('buahbatu');
+  await expect.poll(() => area(page), { timeout: 15_000 }).toBe('bandung');
   await expect(page.locator('.title-overlay')).toHaveCount(0);
 });
 
@@ -36,7 +36,7 @@ test('HP: ketuk layar → masuk Buahbatu', async ({ game: { page } }, info) => {
   test.skip(info.project.name === 'desktop', 'sentuhan di HP');
   await expect(page.locator('.title-start')).toHaveText('Ketuk layar untuk mulai');
   await page.touchscreen.tap(200, 150);
-  await expect.poll(() => area(page), { timeout: 15_000 }).toBe('buahbatu');
+  await expect.poll(() => area(page), { timeout: 15_000 }).toBe('bandung');
 });
 
 test('layar judul: kamera sinematik terbang di dunia asli (Lembang), tanpa karakter', async ({ game: { page } }) => {
@@ -62,8 +62,8 @@ test('kamera judul bergerak pelan mengitari Lembang, lalu mode sinematik berhent
   await expect.poll(moved, { timeout: 30_000 }).toBeGreaterThan(2);
   expect(await moved()).toBeLessThan(40);
   await page.keyboard.press('KeyK');
-  await expect.poll(() => area(page), { timeout: 40_000 }).toBe('buahbatu');
-  expect(await page.evaluate(() => window.__BB__?.showcase())).toMatchObject({ active: false, area: 'buahbatu', player: true });
+  await expect.poll(() => area(page), { timeout: 40_000 }).toBe('bandung');
+  expect(await page.evaluate(() => window.__BB__?.showcase())).toMatchObject({ active: false, area: 'bandung', player: true });
 });
 
 test('setelah masuk dunia, tombol & ketukan tidak memicu "mulai" lagi (tidak kembali ke Buahbatu)', async ({ game: { page } }) => {

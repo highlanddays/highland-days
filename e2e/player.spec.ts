@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { manual, step } from './clock';
-import { expect, test } from './fixtures';
+import { buahbatu, expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
@@ -55,11 +55,14 @@ test('pemain tertahan tepi ruangan', async ({ game: { page } }) => {
 });
 
 test('snapshot pemain menghadap barat setelah berjalan', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu', 'depan_warung'));
-  await page.evaluate(() => {
-    window.__BB__?.placePlayer(13, 11, 'w');
-    window.__BB__?.freeze(true);
-  });
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'depan_warung'));
+  await page.evaluate(
+    ([x, y]) => {
+      window.__BB__?.placePlayer(x, y, 'w');
+      window.__BB__?.freeze(true);
+    },
+    buahbatu(13, 11),
+  );
   expect(await player(page)).toMatchObject({ facing: 'w', anim: 'idle' });
   await expect(page).toHaveScreenshot('player-west.png');
 });

@@ -17,7 +17,7 @@ test('model diminta sudah terkompresi meshopt (tanpa PNG terpisah)', async ({ ga
   await page.reload();
   await page.waitForFunction(() => window.__BB__ !== undefined);
   await page.evaluate(() => window.__BB__?.ready());
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   expect(requests.some((p) => p.endsWith('.glb'))).toBe(true);
   expect(requests.filter((p) => p.endsWith('.png'))).toEqual(['/assets/models/characters/Textures/colormap.png']);
 });

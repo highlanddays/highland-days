@@ -107,8 +107,9 @@ export class VectorBuilder {
     return w >= h ? this.block(x, y, w, t).block(x, y + h - t, w, t) : this.block(x, y, t, h).block(x + w - t, y, t, h);
   }
 
-  exit(cx: number, wallY: number, targetArea: string, targetSpawn: string): this {
-    return this.object('door', cx - 0.5, wallY - 0.5, { targetArea, targetSpawn }, 1, 0.5).prop('exit_door', cx, wallY);
+  exit(cx: number, wallY: number, targetArea: string, targetSpawn: string, targetPlace?: string): this {
+    const props: Props = targetPlace ? { targetArea, targetSpawn, targetPlace } : { targetArea, targetSpawn };
+    return this.object('door', cx - 0.5, wallY - 0.5, props, 1, 0.5).prop('exit_door', cx, wallY);
   }
 
   building(

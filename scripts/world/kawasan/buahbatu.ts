@@ -1,9 +1,8 @@
 import { VectorBuilder, ellipse } from '../lib.ts';
 
 const URBAN = 0.25;
-const m = new VectorBuilder('buahbatu', 44, 34, { sky: '#a8d0ee', fog: '#e8dcc8', fogNear: 32, fogFar: 72 });
-m.shape({ kind: 'flowers', density: 0.08 })
-  .patchRect('paving', -1, 10, 46, 2, URBAN)
+const m = new VectorBuilder('buahbatu', 44, 34);
+m.patchRect('paving', -1, 10, 46, 2, URBAN)
   .patchRect('asphalt', -1, 12, 46, 4, URBAN)
   .patchRect('paving', -1, 16, 46, 2, URBAN)
   .patchRect('paving', 20, 18, 2, 17, URBAN)
@@ -38,12 +37,10 @@ m.shape({ kind: 'flowers', density: 0.08 })
     material: 'path',
   })
   .shape({ kind: 'pond', points: ellipse(40, 30.6, 2.3, 1.5, 0.1, 3), shore: 'grass', shoreWidth: 0.2 });
-m.object('spawn', 21, 19.5, { id: 'start' })
-  .object('spawn', 1.5, 14, { id: 'dari_gedung_sate' })
+m.object('spawn', 21, 19.5, { id: 'buahbatu' })
   .object('spawn', 6, 30.9, { id: 'depan_rumah_pemain' })
   .object('spawn', 13, 10.6, { id: 'depan_warung' })
   .object('spawn', 36.5, 27, { id: 'taman' })
-  .object('edge', 0, 12, { targetArea: 'gedung_sate', targetSpawn: 'dari_buahbatu' }, 0.5, 4)
   .object('road', 0, 12, { sidewalk: 2 }, 44, 4)
   .object('zone', 31, 26, { name: 'park:taman_kompleks' }, 12, 7)
   .object('npc_anchor', 12, 17.2, { id: 'pedagang_batagor' });

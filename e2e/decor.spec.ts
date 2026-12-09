@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { step } from './clock';
-import { expect, test } from './fixtures';
+import { expect, spot, test } from './fixtures';
 
 const decor = (page: Page) => page.evaluate(() => window.__BB__?.decor() ?? null);
 
@@ -84,7 +84,7 @@ test('hiasan air: alang-alang & teratai bertekstur foto: alang-alang di tepi air
   expect(low).toBeGreaterThan(0);
   expect(low).toBeLessThan(high);
 
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   const park = await decor(page);
   expect(park?.reeds.length).toBeGreaterThan(10);
   expect(park?.lilies.length).toBeGreaterThanOrEqual(1);
@@ -121,14 +121,15 @@ for (const [name, area, x, y, zoom] of [
   ['hiasan-kolam-taman', 'buahbatu', 39, 28, 1.2],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
+    const p = spot(area, x, y);
     await page.evaluate(
-      async ([a, px, py, z]) => {
-        await window.__BB__?.enterArea(a);
+      async ([a, s, px, py, z]) => {
+        await window.__BB__?.enterArea(a, s);
         window.__BB__?.placePlayer(px, py, 's');
         window.__BB__?.setCamera({ yaw: 0, zoom: z });
         window.__BB__?.freeze(true);
       },
-      [area, x, y, zoom] as const,
+      [p.area, p.spawn, p.x, p.y, zoom] as const,
     );
     await expect(page).toHaveScreenshot(`${name}.png`);
   });

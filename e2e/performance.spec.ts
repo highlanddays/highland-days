@@ -4,10 +4,12 @@ import { expect, test } from './fixtures';
 for (const [area, spawn, maxCalls] of [
   ['sandbox', 'start', 100],
   ['bandung', 'lembang', RENDER_BUDGET.calls],
-  ['buahbatu', 'start', 300],
+  ['bandung', 'buahbatu', 330],
   ['rumah_pemain', 'pintu', 150],
 ] as const)
-  test(`anggaran draw call ${area} ≤ ${String(maxCalls)} (geometri statis digabung, ADR-030)`, async ({ game: { page } }, info) => {
+  test(`anggaran draw call ${area}/${spawn} ≤ ${String(maxCalls)} (geometri statis digabung, ADR-030)`, async ({
+    game: { page },
+  }, info) => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali per area');
     await page.evaluate(([a, s]) => window.__BB__?.enterArea(a, s), [area, spawn] as const);
     await page.waitForTimeout(500);

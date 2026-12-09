@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 
 test('tanah memakai material PBR baru dengan semua lapisan tekstur (UV dunia, perpaduan halus)', async ({ game: { page } }) => {
-  for (const area of ['bandung', 'buahbatu', 'rumah_pemain'] as const) {
+  for (const area of ['bandung', 'rumah_pemain'] as const) {
     await page.evaluate((a) => window.__BB__?.enterArea(a, a === 'bandung' ? 'lembang' : undefined), area);
     expect(await page.evaluate(() => window.__BB__?.terrain())).toMatchObject({ material: 'ground', layers: 14 });
   }
@@ -21,7 +21,7 @@ test('tekstur tanah diminta dengan versi (?v=) & format KTX2', async ({ game: { 
 });
 
 test('bangunan, jalan & pinggiran peta memakai material permukaan PBR (normal & roughness map)', async ({ game: { page } }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   const info = await page.evaluate(() => window.__BB__?.surfaces());
   expect(info?.ready).toBe(true);
   expect(info?.pbr).toBeGreaterThan(5);
@@ -30,7 +30,7 @@ test('bangunan, jalan & pinggiran peta memakai material permukaan PBR (normal & 
 test('rumah memakai kaca reflektif, pintu berpanel bergagang & bubungan bulat dengan segitiga terbatas (P1B-07a5b)', async ({
   game: { page },
 }) => {
-  await page.evaluate(() => window.__BB__?.enterArea('buahbatu'));
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
   for (const name of ['glass', 'metal:#c9a54a']) expect(materials).toContain(name);
   const tris = (props: Record<string, string | number>) =>
