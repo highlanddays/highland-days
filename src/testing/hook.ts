@@ -97,9 +97,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
       const out: Record<string, { calls: number; triangles: number }> = {};
       scene.traverseVisible((node) => {
         if (!(node instanceof Mesh) || !node.layers.test(camera.layers) || (node.frustumCulled && !frustum.intersectsObject(node))) return;
-        let named: Object3D | null = node;
-        while (named && !named.name) named = named.parent;
-        const key = (named?.name ?? '?').replace(/:-?[0-9]+:-?[0-9]+$/, ':cell');
+        const key = sourceOf(node);
         const geometry = node.geometry as BufferGeometry;
         const groups = Array.isArray(node.material) ? Math.max(1, geometry.groups.length) : 1;
         const count = (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
@@ -120,9 +118,7 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
             (node.frustumCulled && !sf.intersectsObject(node))
           )
             return;
-          let named: Object3D | null = node;
-          while (named && !named.name) named = named.parent;
-          const key = 'shadow:' + (named?.name ?? '?').replace(/:-?[0-9]+:-?[0-9]+$/, ':cell');
+          const key = 'shadow:' + sourceOf(node);
           const geometry = node.geometry as BufferGeometry;
           const entry = (out[key] ??= { calls: 0, triangles: 0 });
           entry.calls += Array.isArray(node.material) ? Math.max(1, geometry.groups.length) : 1;
@@ -509,6 +505,16 @@ function redrawing(api: TestApi, invalidate: () => void): TestApi {
     ]),
   ) as unknown as TestApi;
 }
+
+const sourceOf = (node: Object3D): string => {
+  let named: Object3D | null = node;
+  while (named && !named.name) named = named.parent;
+  const own = (named?.name ?? '?').replace(/:-?[0-9]+:-?[0-9]+$/, ':cell');
+  if (own !== 'merged') return own;
+  let owner = named?.parent ?? null;
+  while (owner && (!owner.name || owner.name === 'merged')) owner = owner.parent;
+  return `merged@${(owner?.name ?? '?').replace(/:-?[0-9]+:-?[0-9]+$/, ':cell')}`;
+};
 
 export function installTestHook(context: TestHookContext): void {
   window.__BB__ = redrawing(createTestApi(context), () => {

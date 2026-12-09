@@ -178,19 +178,23 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region?
     return g;
   };
   root.updateMatrixWorld(true);
+  const owners = new Map<Object3D, Object3D>();
   for (const child of [...root.children]) {
     const fades = OCCLUSION.fade.some((m) => child.name === `prop:${m}`);
-    if (fades) mergeStatic(child);
-    else if (MERGED.some((p) => child.name.startsWith(p))) {
+    if (fades && child.getObjectsByProperty('isLOD', true).length > 0) mergeStatic(child);
+    else if (fades || MERGED.some((p) => child.name.startsWith(p))) {
       const meshes: Object3D[] = [];
       child.traverse((n) => {
         if (n instanceof Mesh && n.userData.dynamic !== true) meshes.push(n);
       });
       const cell = cellOf(child);
-      for (const m of meshes) cell.attach(m);
+      for (const m of meshes) {
+        cell.attach(m);
+        if (fades) owners.set(m, child);
+      }
     }
   }
-  for (const g of cells.values()) mergeStatic(g);
+  for (const g of cells.values()) mergeStatic(g, owners);
   shadowProxy(root);
   return root;
 }

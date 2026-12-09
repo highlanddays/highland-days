@@ -1,36 +1,108 @@
-import { Mesh, Raycaster, Vector3, type Camera, type Material, type Object3D } from 'three';
+import {
+  Box3,
+  BufferAttribute,
+  BufferGeometry,
+  Matrix4,
+  Mesh,
+  type Ray,
+  Raycaster,
+  Vector3,
+  type Camera,
+  type Material,
+  type Object3D,
+} from 'three';
 import { OCCLUSION } from '../config/world';
 import { cloneMaterial } from '../render/material';
+import type { OwnedRange } from '../render/merge';
 
 export const fadeStep = (current: number, target: number, dt: number, speed: number): number =>
   current < target ? Math.min(target, current + speed * dt) : Math.max(target, current - speed * dt);
+
+export interface Part {
+  mesh: Mesh;
+  start: number;
+  count: number;
+}
+
+interface Owner {
+  root: Object3D;
+  parts: Part[];
+  box: Box3;
+}
 
 interface Faded {
   meshes: Mesh[];
   originals: (Material | Material[])[];
   clones: Material[];
+  copies: Mesh[];
+  saved: { part: Part; positions: Float32Array }[];
   opacity: number;
 }
 
-function fade(root: Object3D): Faded {
-  const meshes: Mesh[] = [];
-  const originals: (Material | Material[])[] = [];
-  const clones: Material[] = [];
-  root.traverse((node) => {
+const see = (m: Material): Material => {
+  const c = cloneMaterial(m);
+  c.transparent = true;
+  c.depthWrite = false;
+  return c;
+};
+
+export function slicePart(part: Part): BufferGeometry {
+  const out = new BufferGeometry();
+  for (const [name, attr] of Object.entries(part.mesh.geometry.attributes)) {
+    const a = attr as BufferAttribute;
+    out.setAttribute(
+      name,
+      new BufferAttribute(a.array.slice(part.start * a.itemSize, (part.start + part.count) * a.itemSize), a.itemSize, a.normalized),
+    );
+  }
+  out.computeBoundingSphere();
+  return out;
+}
+
+const positionsOf = (part: Part) => part.mesh.geometry.getAttribute('position') as BufferAttribute;
+
+export function collapse(part: Part): Float32Array {
+  const pos = positionsOf(part);
+  const array = pos.array as Float32Array;
+  const saved = array.slice(part.start * 3, (part.start + part.count) * 3);
+  for (let i = 0; i < part.count; i++) array.set(saved.subarray(0, 3), (part.start + i) * 3);
+  pos.needsUpdate = true;
+  return saved;
+}
+
+export function expand(part: Part, saved: Float32Array): void {
+  const pos = positionsOf(part);
+  (pos.array as Float32Array).set(saved, part.start * 3);
+  pos.needsUpdate = true;
+}
+
+function fade(owner: Owner): Faded {
+  const f: Faded = { meshes: [], originals: [], clones: [], copies: [], saved: [], opacity: 1 };
+  owner.root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const original = node.material as Material | Material[];
     const copy = (m: Material) => {
-      const c = cloneMaterial(m);
-      c.transparent = true;
-      c.depthWrite = false;
-      clones.push(c);
+      const c = see(m);
+      f.clones.push(c);
       return c;
     };
-    meshes.push(node as Mesh);
-    originals.push(original);
+    f.meshes.push(node as Mesh);
+    f.originals.push(original);
     node.material = Array.isArray(original) ? original.map(copy) : copy(original);
   });
-  return { meshes, originals, clones, opacity: 1 };
+  for (const part of owner.parts) {
+    const material = see(part.mesh.material as Material);
+    const copy = new Mesh(slicePart(part), material);
+    copy.name = 'fading';
+    copy.applyMatrix4(part.mesh.matrix);
+    copy.receiveShadow = part.mesh.receiveShadow;
+    copy.castShadow = false;
+    part.mesh.parent?.add(copy);
+    f.copies.push(copy);
+    f.clones.push(material);
+    f.saved.push({ part, positions: collapse(part) });
+  }
+  return f;
 }
 
 function restore(f: Faded): void {
@@ -38,7 +110,25 @@ function restore(f: Faded): void {
     const original = f.originals[i];
     if (original) mesh.material = original;
   });
+  for (const copy of f.copies) {
+    copy.removeFromParent();
+    copy.geometry.dispose();
+  }
+  for (const { part, positions } of f.saved) expand(part, positions);
   for (const c of f.clones) c.dispose();
+}
+
+export function ownersOf(merged: readonly Mesh[]): Map<Object3D, Part[]> {
+  const out = new Map<Object3D, Part[]>();
+  for (const mesh of merged) {
+    const ranges = mesh.userData.owners as OwnedRange[] | undefined;
+    for (const r of ranges ?? []) {
+      const list = out.get(r.owner) ?? [];
+      list.push({ mesh, start: r.start, count: r.count });
+      out.set(r.owner, list);
+    }
+  }
+  return out;
 }
 
 export class OcclusionFader {
@@ -46,11 +136,27 @@ export class OcclusionFader {
   private readonly faded = new Map<Object3D, Faded>();
   private candidates: Object3D[] = [];
   private roots = new Set<Object3D>();
+  private owners: Owner[] = [];
 
-  setCandidates(props: readonly Object3D[]): void {
+  setCandidates(props: readonly Object3D[], merged: readonly Mesh[] = []): void {
     this.clear();
-    this.candidates = props.filter((p) => OCCLUSION.fade.some((model) => p.name === `prop:${model}`));
+    const fadeable = props.filter((p) => OCCLUSION.fade.some((model) => p.name === `prop:${model}`));
+    const parts = ownersOf(merged);
+    this.candidates = fadeable.filter((p) => p.getObjectsByProperty('isMesh', true).length > 0);
     this.roots = new Set(this.candidates);
+    this.owners = fadeable.flatMap((root) => {
+      const own = parts.get(root);
+      if (!own) return [];
+      const box = new Box3();
+      const v = new Vector3();
+      for (const part of own) {
+        part.mesh.updateWorldMatrix(true, false);
+        const pos = positionsOf(part);
+        for (let i = part.start; i < part.start + part.count; i++)
+          box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(part.mesh.matrixWorld));
+      }
+      return [{ root, parts: own, box }];
+    });
   }
 
   clear(): void {
@@ -60,6 +166,26 @@ export class OcclusionFader {
 
   occluding(): string[] {
     return [...this.faded.keys()].map((r) => r.name).sort();
+  }
+
+  private hitsOwner(owner: Owner, ray: Ray, far: number): boolean {
+    const point = new Vector3();
+    if (!ray.intersectBox(owner.box, point) || point.distanceTo(ray.origin) > far) return false;
+    const saved = this.faded.get(owner.root)?.saved;
+    const a = new Vector3();
+    const b = new Vector3();
+    const c = new Vector3();
+    for (const part of owner.parts) {
+      const local = ray.clone().applyMatrix4(new Matrix4().copy(part.mesh.matrixWorld).invert());
+      const kept = saved?.find((s) => s.part === part)?.positions;
+      const pos = positionsOf(part);
+      const at = (i: number, v: Vector3) => (kept ? v.fromArray(kept, (i - part.start) * 3) : v.fromBufferAttribute(pos, i));
+      for (let i = part.start; i + 2 < part.start + part.count; i += 3) {
+        if (!local.intersectTriangle(at(i, a), at(i + 1, b), at(i + 2, c), false, point)) continue;
+        if (point.applyMatrix4(part.mesh.matrixWorld).distanceTo(ray.origin) <= far) return true;
+      }
+    }
+    return false;
   }
 
   update(camera: Camera, targets: readonly Vector3[], dt: number | null): void {
@@ -76,8 +202,13 @@ export class OcclusionFader {
         while (node && !this.roots.has(node)) node = node.parent;
         if (node) hits.add(node);
       }
+      for (const owner of this.owners) if (!hits.has(owner.root) && this.hitsOwner(owner, this.ray.ray, far)) hits.add(owner.root);
     }
-    for (const root of hits) if (!this.faded.has(root)) this.faded.set(root, fade(root));
+    for (const root of hits) {
+      if (this.faded.has(root)) continue;
+      const owner = this.owners.find((o) => o.root === root) ?? { root, parts: [], box: new Box3() };
+      this.faded.set(root, fade(owner));
+    }
     for (const [root, f] of this.faded) {
       const target = hits.has(root) ? OCCLUSION.opacity : 1;
       f.opacity = dt === null ? target : fadeStep(f.opacity, target, dt, OCCLUSION.speed);

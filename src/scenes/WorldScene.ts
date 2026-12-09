@@ -1,6 +1,6 @@
 import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { ChunkStreamer } from '../world/stream/streamer';
-import { Group, PerspectiveCamera, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
+import { Group, Mesh, PerspectiveCamera, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
 import {
   CINEMATIC,
@@ -609,6 +609,7 @@ export class WorldScene implements GameScene {
   private refreshNodes(): void {
     const root = this.root;
     const props: Object3D[] = [];
+    const owned: Mesh[] = [];
     this.flowers = [];
     this.reeds = [];
     this.exitMarks = [];
@@ -616,11 +617,12 @@ export class WorldScene implements GameScene {
       if (n.name === 'flowers') this.flowers.push(n);
       else if (n.name === 'reeds') this.reeds.push(n);
       else if (n.name.startsWith('prop:') && (n.parent === root || n.parent?.name.startsWith('chunk:'))) props.push(n);
+      else if (n instanceof Mesh && n.userData.owners) owned.push(n as Mesh);
       if (n.name !== EXIT_MARK) return;
       const at = n.getWorldPosition(new Vector3());
       this.exitMarks.push({ node: n, x: at.x, z: at.z });
     });
-    this.occlusion.setCandidates(props);
+    this.occlusion.setCandidates(props, owned);
   }
 
   private updateStream(focus: { x: number; z: number } | null, dt: number): void {

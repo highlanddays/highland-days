@@ -1,6 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  type Color,
   InstancedMesh,
   LOD,
   Matrix4,
@@ -29,7 +30,7 @@ type Mapped = Material & {
   roughnessMap?: Texture | null;
   roughness?: number;
   metalness?: number;
-  color?: { getHexString(): string };
+  color?: Color;
   flatShading?: boolean;
   vertexColors: boolean;
 };
@@ -47,7 +48,7 @@ function keyOf(m: Mapped): string {
   if (map && !bakeable(map)) return `uuid:${m.uuid}`;
   return [
     m.type,
-    m.color ? m.color.getHexString() : '',
+    m.color ? 'vc' : '',
     texKey(map),
     texKey(m.normalMap),
     texKey(m.roughnessMap),
@@ -57,7 +58,7 @@ function keyOf(m: Mapped): string {
     String(m.opacity),
     String(m.side),
     String(m.flatShading ?? false),
-    String(m.vertexColors),
+    String(m.color ? true : m.vertexColors),
     String(m.alphaTest),
     String(m.depthWrite),
     String(m.blending),
@@ -88,6 +89,10 @@ function shared(m: Mapped): Material {
     if (cm.map) cm.map = plainMap(cm.map);
     if (cm.normalMap) cm.normalMap = plainMap(cm.normalMap);
     if (cm.roughnessMap) cm.roughnessMap = plainMap(cm.roughnessMap);
+    if (cm.color) {
+      cm.color.setRGB(1, 1, 1);
+      cm.vertexColors = true;
+    }
     c.userData.shared = true;
     canonical.set(key, c);
   }
@@ -112,6 +117,20 @@ function bakeUv(geometry: BufferGeometry, map: Texture | null | undefined): void
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * rx + ox, uv.getY(i) * ry + oy);
 }
 
+export function bakeColor(geometry: BufferGeometry, source: Mapped): void {
+  const color = source.color;
+  if (!color || keyOf(source).startsWith('uuid:')) return;
+  const count = geometry.getAttribute('position').count;
+  const old = source.vertexColors ? (geometry.getAttribute('color') as BufferAttribute | undefined) : undefined;
+  const out = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    out[i * 3] = color.r * (old ? old.getX(i) : 1);
+    out[i * 3 + 1] = color.g * (old ? old.getY(i) : 1);
+    out[i * 3 + 2] = color.b * (old ? old.getZ(i) : 1);
+  }
+  geometry.setAttribute('color', new BufferAttribute(out, 3));
+}
+
 function pieces(mesh: Mesh, relative: Matrix4): Piece[] {
   const base = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
   base.applyMatrix4(relative);
@@ -124,6 +143,7 @@ function pieces(mesh: Mesh, relative: Matrix4): Piece[] {
     if (!source || g.count <= 0) continue;
     const geometry = groups.length === 1 ? base : slice(base, g.start, g.count);
     bakeUv(geometry, source.map);
+    bakeColor(geometry, source);
     out.push({ geometry, material: shared(source), cast: mesh.castShadow, receive: mesh.receiveShadow });
   }
   return out;
@@ -147,15 +167,24 @@ function collect(node: Object3D, root: Object3D, meshes: Mesh[], lods: LOD[]): v
   for (const child of node.children) collect(child, root, meshes, lods);
 }
 
-export function mergeStatic(root: Object3D): number {
+export interface OwnedRange {
+  owner: Object3D;
+  start: number;
+  count: number;
+}
+
+export function mergeStatic(root: Object3D, owners?: ReadonlyMap<Object3D, Object3D>): number {
   root.updateMatrixWorld(true);
   const inverse = new Matrix4().copy(root.matrixWorld).invert();
   const meshes: Mesh[] = [];
   const lods: LOD[] = [];
   collect(root, root, meshes, lods);
   const levels = lods.reduce((sum, lod) => sum + lod.levels.reduce((n, level) => n + mergeStatic(level.object), 0), 0);
-  if (meshes.length < 2) return levels + meshes.length;
-  const buckets = new Map<string, { material: Material; cast: boolean; receive: boolean; geometries: BufferGeometry[] }>();
+  if (meshes.length < 2 && !meshes.some((m) => owners?.has(m))) return levels + meshes.length;
+  const buckets = new Map<
+    string,
+    { material: Material; cast: boolean; receive: boolean; geometries: BufferGeometry[]; owners: (Object3D | null)[] }
+  >();
   for (const mesh of meshes) {
     const relative = new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
     for (const p of pieces(mesh, relative)) {
@@ -163,10 +192,11 @@ export function mergeStatic(root: Object3D): number {
       const key = `${p.material.uuid}|${attrs}|${String(p.cast)}|${String(p.receive)}`;
       let b = buckets.get(key);
       if (!b) {
-        b = { material: p.material, cast: p.cast, receive: p.receive, geometries: [] };
+        b = { material: p.material, cast: p.cast, receive: p.receive, geometries: [], owners: [] };
         buckets.set(key, b);
       }
       b.geometries.push(p.geometry);
+      b.owners.push(owners?.get(mesh) ?? null);
     }
   }
   for (const mesh of meshes) {
@@ -175,6 +205,16 @@ export function mergeStatic(root: Object3D): number {
   }
   let count = 0;
   for (const b of buckets.values()) {
+    const ranges: OwnedRange[] = [];
+    let start = 0;
+    b.geometries.forEach((g, i) => {
+      const n = g.getAttribute('position').count;
+      const owner = b.owners[i];
+      const last = ranges.at(-1);
+      if (owner && last?.owner === owner && last.start + last.count === start) last.count += n;
+      else if (owner) ranges.push({ owner, start, count: n });
+      start += n;
+    });
     const geometry = b.geometries.length === 1 ? b.geometries[0] : mergeGeometries(b.geometries, false);
     if (!geometry) continue;
     if (b.geometries.length > 1) for (const g of b.geometries) g.dispose();
@@ -183,6 +223,7 @@ export function mergeStatic(root: Object3D): number {
     merged.name = 'merged';
     merged.castShadow = b.cast;
     merged.receiveShadow = b.receive;
+    if (ranges.length > 0) merged.userData.owners = ranges;
     root.add(merged);
     count++;
   }

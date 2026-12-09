@@ -25,7 +25,10 @@ test('pass bayangan memakai proksi per sel: mesh gabungan buram tidak digambar u
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   await page.waitForTimeout(500);
   const parts = (await page.evaluate(() => window.__BB__?.renderBreakdown())) ?? {};
-  const calls = (key: string) => parts[key]?.calls ?? 0;
+  const calls = (key: string) =>
+    Object.entries(parts)
+      .filter(([k]) => k === key || k.startsWith(key + '@'))
+      .reduce((n, [, v]) => n + v.calls, 0);
   expect(calls('shadow:shadow-proxy')).toBeGreaterThan(0);
   expect(calls('shadow-proxy'), 'proksi tidak tampak di kamera utama').toBe(0);
   expect(calls('shadow:merged')).toBeLessThan(calls('merged'));

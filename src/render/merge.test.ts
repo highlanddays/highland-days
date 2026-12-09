@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  BufferAttribute,
   DoubleSide,
   FrontSide,
   Group,
@@ -68,14 +69,37 @@ describe('penggabungan geometri statis (ADR-030: kurangi draw call)', () => {
     expect(lod.parent).toBe(g);
   });
 
-  it('material berbeda tetap terpisah; material sama-sifat (beda objek) disatukan', () => {
+  it('beda warna saja dipanggang ke warna verteks lalu disatukan; sifat lain yang beda tetap terpisah (P1B-11b)', () => {
     const g = new Group();
     g.add(
       new Mesh(new BoxGeometry(), new MeshLambertMaterial({ color: '#00ff00' })),
       new Mesh(new BoxGeometry(), new MeshLambertMaterial({ color: '#00ff00' })),
       new Mesh(new BoxGeometry(), new MeshLambertMaterial({ color: '#0000ff' })),
+      new Mesh(new BoxGeometry(), new MeshLambertMaterial({ color: '#0000ff', flatShading: true })),
     );
     expect(mergeStatic(g)).toBe(2);
+    const smooth = meshes(g).find((m) => !(m.material as MeshLambertMaterial).flatShading);
+    const material = smooth?.material as MeshLambertMaterial;
+    expect(material.vertexColors).toBe(true);
+    expect(material.color.getHexString()).toBe('ffffff');
+    const colors = smooth?.geometry.getAttribute('color');
+    const seen = new Set(Array.from({ length: colors?.count ?? 0 }, (_, i) => `${String(colors?.getY(i))},${String(colors?.getZ(i))}`));
+    expect([...seen].sort()).toEqual(['0,1', '1,0']);
+  });
+
+  it('warna verteks bawaan dikalikan warna material; diabaikan kalau material tidak memakainya', () => {
+    const tinted = new BoxGeometry();
+    tinted.setAttribute('color', new BufferAttribute(new Float32Array(tinted.getAttribute('position').count * 3).fill(0.5), 3));
+    const ignored = tinted.clone();
+    const g = new Group();
+    g.add(
+      new Mesh(tinted, new MeshLambertMaterial({ color: '#ff0000', vertexColors: true })),
+      new Mesh(ignored, new MeshLambertMaterial({ color: '#ff0000' })),
+    );
+    expect(mergeStatic(g)).toBe(1);
+    const colors = meshes(g)[0]?.geometry.getAttribute('color');
+    const reds = new Set(Array.from({ length: colors?.count ?? 0 }, (_, i) => colors?.getX(i)));
+    expect([...reds].sort()).toEqual([0.5, 1]);
   });
 
   it('kotak multi-material dipecah per material lalu digabung dengan kotak lain', () => {
@@ -83,7 +107,7 @@ describe('penggabungan geometri statis (ADR-030: kurangi draw call)', () => {
     const b = new MeshLambertMaterial({ color: '#222222' });
     const g = new Group();
     g.add(new Mesh(new BoxGeometry(), [a, a, b, b, a, a]), new Mesh(new BoxGeometry(), [b, b, b, b, b, b]));
-    expect(mergeStatic(g)).toBe(2);
+    expect(mergeStatic(g)).toBe(1);
     expect(vertices(g)).toBe(72);
   });
 
