@@ -63,6 +63,7 @@ const rgb = (c: Color): Rgb => [c.r, c.g, c.b];
 
 export class Environment {
   readonly sun: DirectionalLight;
+  private readonly shadows: boolean;
   readonly grade: Grade = {
     exposure: 1,
     saturation: 1,
@@ -100,6 +101,7 @@ export class Environment {
     this.scene = scene;
     this.atmosphere = atmosphere;
     this.sun = new DirectionalLight(0xffffff, 1);
+    this.shadows = shadows;
     if (shadows) {
       this.sun.castShadow = true;
       this.applyProfile();
@@ -127,8 +129,10 @@ export class Environment {
   }
 
   applyProfile(): void {
-    if (!this.sun.castShadow) return;
+    if (!this.shadows) return;
     const { shadowMap, shadowRadius } = profile();
+    this.sun.castShadow = shadowMap > 0;
+    if (shadowMap <= 0) return;
     const { shadow } = this.sun;
     if (shadow.mapSize.x !== shadowMap) {
       shadow.map?.dispose();

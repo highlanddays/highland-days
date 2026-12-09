@@ -35,6 +35,7 @@ import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import type { Flower, Lily, Reed, Rock } from '../world/nature/decor';
 import { PROP_FACTORIES } from '../world/props/registry';
+import { textureMegabytes } from '../render/memory';
 import type { TestApi } from './types';
 
 interface TestHookContext {
@@ -87,6 +88,14 @@ function createTestApi({ engine, runtime, world, graphics, audio }: TestHookCont
     renderStats: () => {
       engine.renderNow();
       return { ...engine.stats };
+    },
+    textureMemory: () => textureMegabytes(world.world.scene),
+    frameTime: (frames) => {
+      engine.renderNow();
+      const start = performance.now();
+      for (let i = 0; i < frames; i++) engine.renderNow();
+      engine.renderer.getContext().finish();
+      return (performance.now() - start) / Math.max(1, frames);
     },
     renderBreakdown: () => {
       const { scene, camera } = world.world;
@@ -469,6 +478,8 @@ const QUERIES = new Set<keyof TestApi>([
   'ground',
   'renderStats',
   'renderBreakdown',
+  'textureMemory',
+  'frameTime',
   'frames',
   'grass',
   'graphics',

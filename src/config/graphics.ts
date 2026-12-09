@@ -16,20 +16,38 @@ export interface TierProfile {
   fx: FxProfile;
   grass: number;
   texture: number;
+  terrainRock: number;
 }
 
 export const GRAPHICS = {
   tiers: {
-    low: { maxDpr: 1, shadowMap: 1024, shadowRadius: 2, fx: { ssao: 'off', multisampling: 2, water: 'sky' }, grass: 0.4, texture: 512 },
+    low: {
+      maxDpr: 1,
+      shadowMap: 0,
+      shadowRadius: 2,
+      fx: { ssao: 'off', multisampling: 2, water: 'sky' },
+      grass: 0.4,
+      texture: 512,
+      terrainRock: 1,
+    },
     balanced: {
       maxDpr: 1.5,
-      shadowMap: 2048,
+      shadowMap: 1024,
       shadowRadius: 4,
       fx: { ssao: 'half', multisampling: 4, water: 'refract' },
       grass: 0.7,
       texture: 1024,
+      terrainRock: 3,
     },
-    high: { maxDpr: 2, shadowMap: 2048, shadowRadius: 5, fx: { ssao: 'full', multisampling: 4, water: 'mirror' }, grass: 1, texture: 2048 },
+    high: {
+      maxDpr: 2,
+      shadowMap: 2048,
+      shadowRadius: 5,
+      fx: { ssao: 'full', multisampling: 4, water: 'mirror' },
+      grass: 1,
+      texture: 2048,
+      terrainRock: 3,
+    },
   } satisfies Record<Tier, TierProfile>,
   maxAspect: 640 / 240,
   storageKey: 'bb.graphics',
@@ -45,8 +63,22 @@ export const GRAPHICS = {
   },
 } as const;
 
-export const RENDER_BUDGET = { calls: 200, triangles: 400_000 } as const;
+export interface TierBudget {
+  calls: number;
+  triangles: number;
+  textureMb: number;
+  shadowMap: number;
+}
+
+export const TIER_BUDGET = {
+  low: { calls: 120, triangles: 200_000, textureMb: 96, shadowMap: 512 },
+  balanced: { calls: 200, triangles: 400_000, textureMb: 192, shadowMap: 1024 },
+  high: { calls: 300, triangles: 800_000, textureMb: 384, shadowMap: 2048 },
+} as const satisfies Record<Tier, TierBudget>;
+
+export const RENDER_BUDGET = { calls: TIER_BUDGET.balanced.calls, triangles: TIER_BUDGET.balanced.triangles } as const;
 export const SHADOW_PROXY = { cell: 32 } as const;
+export const TERRAIN_PIECE = 32;
 export const STATIC_CELL = { size: 32, models: ['bush', 'rock', 'tea_row'] } as const;
 
 export const FX = {

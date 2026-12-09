@@ -9,7 +9,8 @@ import {
   type Material,
   Vector3,
 } from 'three';
-import { STATIC_CELL } from '../config/graphics';
+import { STATIC_CELL, TERRAIN_PIECE } from '../config/graphics';
+import { profile } from '../render/look';
 import { GRASS, OCCLUSION, WATER, WORLD_SKIRT } from '../config/world';
 import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
 import { inRegion, obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks, type Region } from './nature/decor';
@@ -57,7 +58,7 @@ function groundMesh(data: TerrainMesh, ground: GroundTextures, name: string): Me
 }
 
 export const terrainMesh = (area: AreaData, ground: GroundTextures, region?: TileRegion): Mesh =>
-  groundMesh(buildTerrain(area, region), ground, 'terrain');
+  groundMesh(buildTerrain(area, region, profile().terrainRock), ground, 'terrain');
 
 export function bedMesh(area: AreaData, ground: GroundTextures, region?: TileRegion): Mesh | null {
   const data = buildBeds(area, undefined, region);
@@ -127,12 +128,21 @@ export function buildChunk(area: AreaData, ground: GroundTextures, cx: number, c
   return buildPart(area, ground, `chunk:${String(cx)}:${String(cz)}`, region);
 }
 
+export function terrainPieces(region?: TileRegion, size: number = TERRAIN_PIECE): (TileRegion | undefined)[] {
+  if (!region) return [undefined];
+  const out: TileRegion[] = [];
+  for (let y0 = region.y0; y0 < region.y1; y0 += size)
+    for (let x0 = region.x0; x0 < region.x1; x0 += size)
+      out.push({ x0, y0, x1: Math.min(region.x1, x0 + size), y1: Math.min(region.y1, y0 + size) });
+  return out;
+}
+
 function buildPart(area: AreaData, ground: GroundTextures, name: string, region?: TileRegion): Group {
   const root = new Group();
   root.name = name;
   const meters = region ? { x0: region.x0, z0: region.y0, x1: region.x1, z1: region.y1 } : undefined;
   const mine = (x: number, z: number) => inRegion(meters, x, z);
-  root.add(terrainMesh(area, ground, region));
+  for (const piece of terrainPieces(region)) root.add(terrainMesh(area, ground, piece));
   const beds = bedMesh(area, ground, region);
   if (beds) root.add(beds);
   const outdoor = area.settings.interior !== true;

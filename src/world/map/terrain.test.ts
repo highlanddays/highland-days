@@ -202,6 +202,13 @@ describe('tebing batu alami (P1B-04b)', () => {
     );
     expect(moved.length).toBeGreaterThan(0);
   });
+  it('tingkat Rendah: lereng curam tidak dipecah (subdivisi 1), jumlah quad sama, segitiga lebih sedikit (P1B-11d)', () => {
+    const full = buildTerrain(cliffArea());
+    const low = buildTerrain(cliffArea(), undefined, 1);
+    expect(low.quads).toEqual(full.quads);
+    expect(low.positions.length / 3).toBe((low.quads.top + low.quads.rock) * 4);
+    expect(low.indices.length).toBeLessThan(full.indices.length);
+  });
   it('tanpa retak/celah: proyeksi semua segitiga menutup peta tepat sekali', () => {
     for (const a of [cliffArea(), area(['grass', 'grass', 'grass'], [0, 3, 0], 3, 1), area(['grass', 'water', 'sand'], [1, 0, 0])]) {
       const { signs, total } = projected(buildTerrain(a));

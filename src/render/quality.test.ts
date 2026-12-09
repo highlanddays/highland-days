@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GRAPHICS, RENDER_BUDGET, TIER_BUDGET, TIERS } from '../config/graphics';
 import { DynamicResolution, autoTier, chooseFx, chooseTier, isTier } from './quality';
 
 describe('tingkat kualitas grafis', () => {
@@ -60,5 +61,22 @@ describe('efek pasca-proses', () => {
     expect(chooseFx('on', true)).toBe(true);
     expect(chooseFx('off', false)).toBe(false);
     expect(chooseFx('aneh', false)).toBe(true);
+  });
+});
+
+describe('anggaran per tingkat kualitas (ADR-039, P1B-11d)', () => {
+  it('profil tiap tingkat tidak melewati anggarannya: peta bayangan, tekstur, anggaran naik dari Rendah ke Tinggi', () => {
+    for (const tier of TIERS) {
+      const p = GRAPHICS.tiers[tier];
+      const b = TIER_BUDGET[tier];
+      expect(p.shadowMap, tier).toBeLessThanOrEqual(b.shadowMap);
+      expect(p.texture * p.texture * 4 * (4 / 3), tier).toBeLessThan(b.textureMb * 1024 * 1024);
+    }
+    expect(GRAPHICS.tiers.low.shadowMap).toBe(0);
+    for (const key of ['calls', 'triangles', 'textureMb', 'shadowMap'] as const) {
+      expect(TIER_BUDGET.low[key]).toBeLessThan(TIER_BUDGET.balanced[key]);
+      expect(TIER_BUDGET.balanced[key]).toBeLessThan(TIER_BUDGET.high[key]);
+    }
+    expect(RENDER_BUDGET).toEqual({ calls: TIER_BUDGET.balanced.calls, triangles: TIER_BUDGET.balanced.triangles });
   });
 });

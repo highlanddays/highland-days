@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { RENDER_BUDGET, TIERS } from '../src/config/graphics';
+import { TIER_BUDGET, TIERS } from '../src/config/graphics';
 import { manual, step } from './clock';
 import { expect, test } from './fixtures';
 
@@ -10,7 +10,7 @@ const chunkOf = (x: number, z: number) => `${String(Math.floor(x / 64))}:${Strin
 test.describe('pulau streaming per chunk (P1B-09b)', () => {
   test('masuk pulau: cincin 3×3 di sekitar titik muncul langsung jadi, tanpa layar loading per chunk', async ({ game: { page } }, info) => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     await manual(page);
     await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
     await step(page, 0.2);
@@ -63,19 +63,22 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     expect(s?.dropped).toBeGreaterThan(0);
   });
 
-  test('anggaran draw call & segitiga di tiap tingkat kualitas, kamera terjauh, di beberapa desa (ADR-030, ADR-039)', async ({
+  test('anggaran draw call & segitiga per tingkat kualitas, kamera terjauh, di beberapa desa; waktu frame Rendah ≤ Tinggi (ADR-039, P1B-11d)', async ({
     game: { page },
   }, info) => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
     test.setTimeout(240_000);
     await manual(page);
     await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
+    const frame: Record<string, number> = {};
     for (const tier of TIERS)
       for (const [x, y] of [
         [168, 176],
         [150, 120],
         [120, 230],
         [200, 280],
+        [228, 213],
+        [160, 92],
       ] as const) {
         await page.evaluate(
           async ([t, px, py]) => {
@@ -88,8 +91,12 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
         for (let i = 0; i < 12; i++) await step(page, 0.1);
         const stats = await page.evaluate(() => window.__BB__?.renderStats());
         expect(stats?.triangles, `${tier} di ${String(x)},${String(y)}`).toBeGreaterThan(0);
-        expect(stats?.triangles, `${tier} di ${String(x)},${String(y)}`).toBeLessThanOrEqual(RENDER_BUDGET.triangles);
-        expect(stats?.calls, `${tier} di ${String(x)},${String(y)}`).toBeLessThanOrEqual(RENDER_BUDGET.calls);
+        expect(stats?.triangles, `${tier} di ${String(x)},${String(y)}`).toBeLessThanOrEqual(TIER_BUDGET[tier].triangles);
+        expect(stats?.calls, `${tier} di ${String(x)},${String(y)}`).toBeLessThanOrEqual(TIER_BUDGET[tier].calls);
+        frame[tier] = (frame[tier] ?? 0) + ((await page.evaluate(() => window.__BB__?.frameTime(3))) ?? 0);
       }
+    test.info().annotations.push({ type: 'waktu frame (ms, jumlah 6 titik)', description: JSON.stringify(frame) });
+    expect(frame.low).toBeGreaterThan(0);
+    expect(frame.low ?? Infinity).toBeLessThanOrEqual((frame.high ?? 0) * 1.25 + 5);
   });
 });

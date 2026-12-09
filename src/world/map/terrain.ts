@@ -214,7 +214,7 @@ export function shoreSurface(area: Pick<AreaData, 'width' | 'height' | 'terrain'
   return best;
 }
 
-export function buildTerrain(area: Area, region?: TileRegion): TerrainMesh {
+export function buildTerrain(area: Area, region?: TileRegion, rockSubdiv: number = TERRAIN_SHAPE.rock.subdiv): TerrainMesh {
   const mesh: TerrainMesh = {
     positions: [],
     normals: [],
@@ -237,7 +237,7 @@ export function buildTerrain(area: Area, region?: TileRegion): TerrainMesh {
   const hardFloor = area.settings?.interior === true;
   const steep = steepQuads(hf);
   const rockAt = (i: number, j: number) => rockAmount(hf, steep, i, j);
-  const sub = TERRAIN_SHAPE.rock.subdiv;
+  const sub = Math.max(1, Math.round(rockSubdiv));
   const r = clampRegion(area, region);
   for (let y = r.y0; y < r.y1; y++)
     for (let x = r.x0; x < r.x1; x++) {

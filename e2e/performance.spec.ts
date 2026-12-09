@@ -1,5 +1,5 @@
-import { RENDER_BUDGET } from '../src/config/graphics';
-import { expect, test } from './fixtures';
+import { RENDER_BUDGET, TIER_BUDGET, TIERS } from '../src/config/graphics';
+import { expect, test, watchConsole } from './fixtures';
 
 for (const [area, spawn, maxCalls] of [
   ['sandbox', 'start', 100],
@@ -54,3 +54,27 @@ test('jam manual (tes): layar hanya dirender ulang saat ada perubahan, bukan tia
   expect(immediate, 'advance tidak menggambar langsung (frame menumpuk di compositor SwiftShader)').toBe(0);
   await expect.poll(async () => ((await page.evaluate(() => window.__BB__?.frames())) ?? 0) - start).toBeGreaterThanOrEqual(1);
 });
+
+for (const tier of TIERS)
+  test(`memori tekstur GPU tingkat ${tier} ≤ ${String(TIER_BUDGET[tier].textureMb)} MB saat game dibuka di tingkat itu (ADR-039, P1B-11d)`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop', 'cukup sekali per tingkat');
+    const problems: string[] = [];
+    watchConsole(page, problems);
+    await page.goto(`/?cinematic=0&gfx=${tier}`);
+    await page.waitForFunction(() => window.__BB__ !== undefined);
+    await page.evaluate(() => window.__BB__?.ready());
+    for (const [area, spawn] of [
+      ['bandung', 'buahbatu'],
+      ['bandung', 'lembang'],
+      ['bandung', 'start'],
+    ] as const) {
+      await page.evaluate(([a, s]) => window.__BB__?.enterArea(a, s), [area, spawn] as const);
+      const mb = (await page.evaluate(() => window.__BB__?.textureMemory())) ?? 0;
+      expect(mb, `${area}/${spawn}`).toBeGreaterThan(0);
+      expect(mb, `${area}/${spawn}`).toBeLessThanOrEqual(TIER_BUDGET[tier].textureMb);
+    }
+    await page.evaluate(() => window.__BB__?.shutdown());
+    expect(problems).toEqual([]);
+  });
