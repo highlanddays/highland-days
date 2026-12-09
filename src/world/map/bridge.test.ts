@@ -17,7 +17,6 @@ function river(objects: MapObject[] = []): AreaData {
     collisions: [],
     objects,
     spawns: {},
-    tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
     settings: {},
   };
 }

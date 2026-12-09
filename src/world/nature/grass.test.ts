@@ -5,8 +5,6 @@ import { clearings, distanceKeep, grassSway, layerWeight, visibleCount } from '.
 
 const grassy = (a: AreaData, x: number, z: number) => layerWeight(a, x, z, new Set<number>(), new Set(['grass', 'grass_flowers']));
 
-const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: {} };
-
 function meadow(
   width: number,
   height: number,
@@ -25,7 +23,6 @@ function meadow(
     collisions: [],
     objects,
     spawns: {},
-    tileset,
     settings: {},
   };
 }

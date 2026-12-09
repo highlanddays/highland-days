@@ -1,4 +1,3 @@
-export const TILE_PX = 16;
 export const HEIGHT_STEP = 1;
 export const WATER_DEPTH = 0.55;
 export const WATER = {
@@ -34,7 +33,7 @@ export const TERRAIN_SHAPE = {
   relief: { large: { amp: 0.32, size: 12 }, small: { amp: 0.07, size: 2.6 }, falloff: 2 },
   flatTerrain: ['tilled', 'paving', 'asphalt', 'stone', 'wood_floor', 'ceramic', 'carpet', 'water'],
   flatMargin: 0.6,
-  flatKinds: ['road', 'bridge', 'door', 'spawn', 'edge', 'waterfall'],
+  flatKinds: ['road', 'bridge', 'door', 'spawn', 'waterfall'],
   rockGrade: 1.2,
   rock: { subdiv: 3, amp: 0.11, size: 0.55, sharp: 4, stretch: 1 },
   shore: { band: 0.22, wet: 0.22, deep: 0.42 },
@@ -166,7 +165,6 @@ export const LILIES = {
 } as const;
 export const DECOR_TYPES = ['flower', 'rock', 'reed', 'lily'] as const;
 export const SHADOW = { extent: 15, bias: -0.0015, normalBias: 0.02 } as const;
-export const ATLAS_INSET = 0.01;
 export const WORLD_CAMERA = {
   fov: 30,
   pitchDeg: 40,
@@ -419,11 +417,9 @@ export const OCCLUSION = {
 export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
 export const SWIM = { tread: 1.12, lie: 0.2, hip: 0.75, pitch: 0.95, blend: 7 } as const;
 export const WORLD_FOG = { near: 30, far: 70 } as const;
-export const MAP_LAYERS = ['Ground', 'Height', 'Farmable', 'Collision', 'Objects'] as const;
 export const OBJECT_RULES = {
   spawn: ['id'],
   door: ['targetArea', 'targetSpawn'],
-  edge: ['targetArea', 'targetSpawn'],
   hill: ['height'],
   waterfall: ['dir'],
   bridge: ['style'],

@@ -20,7 +20,7 @@ import { OcclusionFader } from '../world/occlusion';
 import { WaterFx } from '../world/waterFx';
 import { WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
-import { doorById, edgeAt, enteredEdge, neighbours, placeKey } from '../world/travel/logic';
+import { doorById, neighbours, placeKey } from '../world/travel/logic';
 import type { I18nKey } from '../content/i18n';
 import { dialogFor, keyLabel, nearestInteractable, type Interactable } from '../world/interact/logic';
 import { DialogController } from '../systems/dialog/controller';
@@ -53,7 +53,6 @@ import {
   bodyBlocked,
   bridgeAt,
   heightfieldOf,
-  parseArea,
   seaAt,
   standHeight,
   tileIndex,
@@ -105,7 +104,7 @@ export interface InteractionEvent {
 const SILENT: SoundCues = { step: () => undefined, water: () => undefined, silence: () => undefined, music: () => undefined };
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
-const mapUrl = (id: string, vector: boolean) => new URL(assetUrl(vector ? `world/${id}.json` : `maps/${id}.tmj`), location.href);
+const mapUrl = (id: string) => new URL(assetUrl(`world/${id}.json`), location.href);
 const worldJson = async (file: string): Promise<unknown> => {
   const r = await fetch(new URL(assetUrl(`world/${file}`), location.href));
   if (!r.ok) throw new Error(`chunk ${file} tidak ditemukan (${String(r.status)})`);
@@ -145,8 +144,7 @@ export class WorldScene implements GameScene {
   private splashes = 0;
   private trip: Promise<boolean> | null = null;
   private trips = 0;
-  private manifest: Promise<{ areas: Set<string>; vector: Set<string> }> | null = null;
-  private insideEdge: number | null = null;
+  private manifest: Promise<Set<string>> | null = null;
   private rig: CameraRig = NEUTRAL;
   private nearby: Interactable | null = null;
   private debug: { overlay: DebugOverlay; meter: FpsMeter; publishIn: number } | null = null;
@@ -202,7 +200,6 @@ export class WorldScene implements GameScene {
       await Promise.all([this.fetchArea(area), shown]);
       if (this.area?.id !== area) await this.load(area, spawn);
       this.spawn(spawn);
-      this.insideEdge = this.area && this.player ? (edgeAt(this.area, this.player.x, this.player.y)?.objectId ?? null) : null;
       this.trips++;
     } catch {
       this.notify('travel.closed');
@@ -212,15 +209,11 @@ export class WorldScene implements GameScene {
     return ok;
   }
 
-  private catalog(): Promise<{ areas: Set<string>; vector: Set<string> }> {
-    this.manifest ??= fetch(new URL(assetUrl('maps/index.json'), location.href))
-      .then((r) => r.json() as Promise<{ areas: string[]; vector?: string[] }>)
-      .then((m) => ({ areas: new Set(m.areas), vector: new Set(m.vector ?? []) }));
-    return this.manifest;
-  }
-
   private availableAreas(): Promise<Set<string>> {
-    return this.catalog().then((c) => c.areas);
+    this.manifest ??= fetch(new URL(assetUrl('maps/index.json'), location.href))
+      .then((r) => r.json() as Promise<{ areas: string[] }>)
+      .then((m) => new Set(m.areas));
+    return this.manifest;
   }
 
   travelState(): { travelling: boolean; trips: number; preloaded: string[] } {
@@ -352,9 +345,6 @@ export class WorldScene implements GameScene {
     this.cueSound(area, player, this.player, dt, engine.input.isDown('run'));
     this.warnSea(area, raw);
     if (this.travelling) return;
-    const crossed = enteredEdge(area, this.player.x, this.player.y, this.insideEdge);
-    this.insideEdge = crossed.inside;
-    if (crossed.edge) void this.travel(crossed.edge.area, crossed.edge.spawn, crossed.edge.place);
     if (!talking && engine.input.justPressed('interact') && this.nearby?.kind === 'door') {
       const door = doorById(area, this.nearby.id);
       if (door) void this.travel(door.area, door.spawn, door.place);
@@ -506,13 +496,12 @@ export class WorldScene implements GameScene {
   }
 
   private async readArea(id: string): Promise<AreaData> {
-    const vector = (await this.catalog()).vector.has(id);
-    const response = await fetch(mapUrl(id, vector));
+    const response = await fetch(mapUrl(id));
     if (!response.ok) throw new Error(`peta ${id} tidak ditemukan (${String(response.status)})`);
     const json: unknown = await response.json();
-    const opened = vector ? openStream(json) : null;
-    if (opened?.stream) this.streams.set(id, opened.stream);
-    const { area, issues } = opened?.stream ? { area: opened.stream.area, issues: [] } : vector ? readBaked(json) : parseArea(id, json);
+    const { stream } = openStream(json);
+    if (stream) this.streams.set(id, stream);
+    const { area, issues } = stream ? { area: stream.area, issues: [] } : readBaked(json);
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
     await Promise.all([groundTextures(), loadSurfaces(), loadFlowerAtlas(), preloadArea(area)]);
     return area;

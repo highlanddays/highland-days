@@ -10,7 +10,7 @@ const SYSTEMS = words(`time:11 weather:11 farming:12 animals:12 inventory:12 eco
   (s) => s.split(':') as [string, string],
 );
 const DIRECTORIES = words(`maps api supabase/migrations scripts tests e2e docs
-  public/assets/maps public/assets/tilesets public/assets/sprites public/assets/characters public/assets/portraits
+  public/assets/maps public/assets/sprites public/assets/characters public/assets/portraits
   public/assets/ui public/assets/fonts public/assets/licenses public/assets/audio/music public/assets/audio/sfx
   public/assets/audio/ambience public/assets/audio/blips src/content/npcs src/content/dialogs src/content/quests
   src/content/cutscenes src/content/i18n src/ui/hud src/ui/phone src/ui/menus

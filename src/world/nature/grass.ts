@@ -4,7 +4,7 @@ import type { AreaData, Rect } from '../map/logic';
 import { roadLayout } from '../road/logic';
 
 export type GrassArea = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects' | 'farmable'> &
-  Partial<Pick<AreaData, 'field' | 'splat' | 'settings' | 'tileset'>>;
+  Partial<Pick<AreaData, 'field' | 'splat' | 'settings'>>;
 
 export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 

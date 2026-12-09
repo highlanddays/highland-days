@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { HEIGHT_STEP, TERRAIN_SHAPE, WATER, WATER_DEPTH, WORLD_EDGE, WORLD_SKIRT } from '../../config/world';
 import { layerIndex } from './blend';
 import { heightAt } from './height';
-import { heightfieldOf, parseArea, type AreaData, type MapObject } from './logic';
+import { heightfieldOf, type AreaData, type MapObject } from './logic';
 import { buildSkirt, edgeLines, edgeShape } from './skirt';
 import { buildTerrain } from './terrain';
 import { readBaked } from '../vector/load';
@@ -18,7 +18,6 @@ const outdoor = (w: number, h: number, over: Partial<AreaData> = {}): AreaData =
   collisions: [],
   objects: [],
   spawns: { start: { x: 1, y: 1 } },
-  tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
   settings: {},
   ...over,
 });
@@ -114,14 +113,11 @@ describe('pinggir peta menyatu (P1B-04b)', () => {
 });
 
 describe('anggaran performa medan (P1B-04b)', () => {
-  const { areas: ids, vector } = JSON.parse(readFileSync('public/assets/maps/index.json', 'utf8')) as { areas: string[]; vector: string[] };
+  const { areas: ids } = JSON.parse(readFileSync('public/assets/maps/index.json', 'utf8')) as { areas: string[] };
   const streamed = (id: string) =>
-    vector.includes(id) &&
     (JSON.parse(readFileSync(`public/assets/world/${id}.json`, 'utf8')) as { settings: { stream?: boolean } }).settings.stream === true;
   it.each(ids.filter((id) => !streamed(id)))('peta %s: medan + skirt di bawah anggaran segitiga', (id) => {
-    const { area } = vector.includes(id)
-      ? readBaked(JSON.parse(readFileSync(`public/assets/world/${id}.json`, 'utf8')))
-      : parseArea(id, JSON.parse(readFileSync(`public/assets/maps/${id}.tmj`, 'utf8')));
+    const { area } = readBaked(JSON.parse(readFileSync(`public/assets/world/${id}.json`, 'utf8')));
     expect(area).not.toBeNull();
     if (!area) return;
     const triangles = buildTerrain(area).indices.length / 3 + (area.settings.interior === true ? 0 : buildSkirt(area).indices.length / 3);

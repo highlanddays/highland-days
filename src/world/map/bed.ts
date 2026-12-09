@@ -4,8 +4,7 @@ import { heightAt } from './height';
 import { heightfieldOf, type AreaData } from './logic';
 import { clampRegion, type TerrainMesh, type TileRegion } from './terrain';
 
-type BedArea = Pick<AreaData, 'width' | 'height' | 'farmable' | 'heights' | 'terrain' | 'objects' | 'tileset'> &
-  Partial<Pick<AreaData, 'field'>>;
+type BedArea = Pick<AreaData, 'width' | 'height' | 'farmable' | 'heights' | 'terrain' | 'objects'> & Partial<Pick<AreaData, 'field'>>;
 
 const TILLED = GROUND_LAYERS.indexOf('tilled');
 

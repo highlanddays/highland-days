@@ -166,8 +166,15 @@ keep.box(158, 162, 20, 16, 2).box(92, 158, 16, 12, 2).box(150, 120, 22, 14, 3);
 
 const rand = random(2026);
 type Look = Record<string, string | number | boolean>;
-const HOUSES: [number, number, number, number, Look][] = [
-  [196, 146, 6, 4.5, { wall: 'plaster', wallColor: '#f4e3c6', roof: 'hip', roofColor: '#9b3b2f', windows: 2, porch: true }],
+const HOUSES: [number, number, number, number, Look, { targetArea: string; targetSpawn: string }?][] = [
+  [
+    196,
+    146,
+    6,
+    4.5,
+    { wall: 'plaster', wallColor: '#f4e3c6', roof: 'hip', roofColor: '#9b3b2f', windows: 2, porch: true },
+    { targetArea: 'kos_a', targetSpawn: 'pintu' },
+  ],
   [197, 155, 5, 4, { wall: 'plaster', wallColor: '#dfe9d6', roof: 'gable', roofColor: '#4a6b8a', windows: 2 }],
   [175, 146, 5.5, 4.5, { wall: 'brick', roof: 'gable', roofColor: '#7a3a2a', windows: 2, floors: 2 }],
   [104, 152, 5, 4, { wall: 'plaster', wallColor: '#f2d0a4', roof: 'hip', roofColor: '#3f6e9a', windows: 2, awning: '#c9473d' }],
@@ -178,8 +185,8 @@ const HOUSES: [number, number, number, number, Look][] = [
   [214, 274, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
   [192, 262, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
 ];
-for (const [x, z, w, d, look] of HOUSES) {
-  m.building(x, z, w, d, look);
+for (const [x, z, w, d, look, door] of HOUSES) {
+  m.building(x, z, w, d, look, door);
   keep.box(x - w / 2, z - d / 2, w, d, 2.5);
 }
 const PALETTE: Look[] = [
@@ -298,7 +305,7 @@ for (const [x, z] of scatter(
 
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);
-m.object('spawn', 168, 176, { id: 'start' });
+m.object('spawn', 168, 176, { id: 'start' }).object('spawn', 196, 149.6, { id: 'depan_kos_a' });
 for (const [id, text, x, z] of PLACES) m.object('spawn', x, z, { id }).prop('sign', x + 2.5, z - 1.5, { text });
 
 export default m;

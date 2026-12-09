@@ -25,7 +25,6 @@ const area = (objects: MapObject[], interior = false): AreaData => ({
   collisions: [],
   objects,
   spawns: {},
-  tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
   settings: interior ? { interior: true } : {},
 });
 

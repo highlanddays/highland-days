@@ -27,7 +27,6 @@ const outdoor = (over: Partial<AreaData> = {}): AreaData => ({
   collisions: [],
   objects: [],
   spawns: { start: { x: 1, y: 1 } },
-  tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
   settings: {},
   ...over,
 });

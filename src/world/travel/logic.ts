@@ -18,28 +18,9 @@ export const destinationOf = (o: Pick<MapObject, 'id' | 'props'>): Destination |
       }
     : null;
 
-export function edgeAt(area: AreaData, x: number, y: number): Destination | null {
-  for (const o of area.objects) {
-    if (o.kind !== 'edge') continue;
-    if (x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h) return destinationOf(o);
-  }
-  return null;
-}
-
 export function doorById(area: AreaData, id: number): Destination | null {
   const o = area.objects.find((d) => d.id === id && d.kind === 'door');
   return o ? destinationOf(o) : null;
-}
-
-export function enteredEdge(
-  area: AreaData,
-  x: number,
-  y: number,
-  previous: number | null,
-): { edge: Destination | null; inside: number | null } {
-  const edge = edgeAt(area, x, y);
-  const inside = edge?.objectId ?? null;
-  return { edge: edge && edge.objectId !== previous ? edge : null, inside };
 }
 
 export const placeKey = (areaId: string): I18nKey | null => {
@@ -50,7 +31,7 @@ export const placeKey = (areaId: string): I18nKey | null => {
 export function neighbours(area: Pick<AreaData, 'id' | 'objects'>): string[] {
   const out = new Set<string>();
   for (const o of area.objects) {
-    if (o.kind !== 'door' && o.kind !== 'edge') continue;
+    if (o.kind !== 'door') continue;
     const d = destinationOf(o);
     if (d && d.area !== area.id) out.add(d.area);
   }

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CINEMATIC, WORLD_FOG, WORLD_SKIRT } from '../../config/world';
 import flightJson from '../../content/title-flight.json';
-import { parseArea, standHeight, type AreaData } from '../../world/map/logic';
+import { standHeight, type AreaData } from '../../world/map/logic';
 import { applyChunk, openStream, readBaked } from '../../world/vector/load';
 import { chunkFile } from '../../world/vector/stream';
 import { pitchDeg, shotAt, streamFocus, track, viewCorners, viewReach, type Shot } from './logic';
@@ -66,12 +66,6 @@ describe('jalur kamera sinematik', () => {
 function loadArea(id: string): { area: AreaData; chunk: number | null } {
   const root = join(import.meta.dirname, '..', '..', '..', 'public', 'assets');
   const read = (f: string): unknown => JSON.parse(readFileSync(join(root, f), 'utf8'));
-  const index = read('maps/index.json') as { vector: string[] };
-  if (!index.vector.includes(id)) {
-    const { area, issues } = parseArea(id, read(`maps/${id}.tmj`));
-    if (!area) throw new Error(issues.join('; '));
-    return { area, chunk: null };
-  }
   const json = read(`world/${id}.json`);
   const { stream } = openStream(json);
   if (!stream) {

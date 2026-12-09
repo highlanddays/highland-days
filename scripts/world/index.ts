@@ -46,4 +46,4 @@ if (failures.length > 0) {
   console.error(failures.join('\n'));
   process.exit(1);
 }
-await import('../maps/manifest.ts');
+await import('./manifest.ts');

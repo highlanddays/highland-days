@@ -2,16 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerHill, elevation, heightfieldOf, hillAt, hillShape, type MapObject } from './logic';
 import { heightAt } from './height';
-import { atlasRect, buildTerrain, buildWater, rockPoint, shoreShade, splatBlend, shoreSurface, tileHash, withLayer } from './terrain';
+import { buildTerrain, buildWater, rockPoint, shoreShade, splatBlend, shoreSurface, tileHash, withLayer } from './terrain';
 import { layerIndex } from './blend';
 
-const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: { grass: 0, water: 1, sand: 2, cliff: 5 } };
 const area = (terrain: string[], heights: number[], width = terrain.length, height = 1, objects: MapObject[] = []) => ({
   width,
   height,
   terrain,
   heights,
-  tileset,
   objects,
 });
 const normalsOf = (mesh: ReturnType<typeof buildTerrain>) =>
@@ -26,22 +24,6 @@ describe('elevation', () => {
     expect(elevation(a, 1.2, 0.5)).toBeLessThan(0);
     expect(elevation(a, 2.9, 0)).toBe(2 * HEIGHT_STEP);
     expect(elevation(a, 99, -5)).toBe(2 * HEIGHT_STEP);
-  });
-});
-
-describe('atlasRect', () => {
-  it('memetakan id tile ke UV atlas dengan inset & sumbu v terbalik', () => {
-    const [u0, u1, vTop, vBottom] = atlasRect(tileset, 5);
-    expect(u0).toBeCloseTo(0.25, 1);
-    expect(u1).toBeCloseTo(0.5, 1);
-    expect(vTop).toBeCloseTo(0.5, 1);
-    expect(vBottom).toBeCloseTo(0, 1);
-    expect(u0).toBeGreaterThan(0.25);
-    expect(vBottom).toBeGreaterThan(0);
-  });
-  it('fraksi tinggi memotong tile dari atas', () => {
-    const [, , vTop, vBottom] = atlasRect(tileset, 0, 0.5);
-    expect(vTop - vBottom).toBeCloseTo(0.245, 3);
   });
 });
 

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, lembang, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 const watchCards = (page: Page) =>
@@ -58,10 +58,25 @@ test('di dalam rumah: penanda pintu keluar & dinding depan rendah', async ({ gam
   await expect(page).toHaveScreenshot('interior-pintu-keluar.png');
 });
 
-test('pintu kos ke Dago (belum dibuat) juga memberi pesan ramah', async ({ game: { page } }) => {
+test('pintu kos keluar ke rumah kos di Dago (pulau) dan bisa masuk lagi', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('kos_a', 'pintu'));
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.exit');
+  await watchCards(page);
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await player(page))?.area, { timeout: 10_000 }).toBe('bandung');
+  await expect(page.locator('.fade-overlay.on')).toHaveCount(0);
+  expect(await cards(page)).toEqual(['Dago:3']);
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.enter');
+  await page.keyboard.press('KeyE');
+  await expect.poll(async () => (await player(page))?.area, { timeout: 10_000 }).toBe('kos_a');
+});
+
+test('pintu ke tempat yang belum dibuat memberi pesan ramah', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'depan_toko_bibit'));
+  await page.evaluate((p) => window.__BB__?.placePlayer(p[0], p[1], 'n'), lembang(9.5, 16.2));
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.enter');
   await page.keyboard.press('KeyE');
   await expect(page.locator('.toast')).toHaveText('Tempat ini belum dibuka. Sabar ya, lagi dibangun!', { timeout: 10_000 });
   await expect(page.locator('.travel-card')).toHaveCount(0);
-  expect((await player(page))?.area).toBe('kos_a');
+  expect((await player(page))?.area).toBe('bandung');
 });

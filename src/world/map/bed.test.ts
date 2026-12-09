@@ -22,7 +22,6 @@ function area(width: number, height: number, farm: (x: number, y: number) => boo
     heights: new Array<number>(width * height).fill(0),
     objects: [],
     settings: {},
-    tileset: null,
   } as unknown as AreaData;
 }
 

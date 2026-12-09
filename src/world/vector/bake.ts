@@ -473,7 +473,6 @@ export function bakeVector(input: unknown): BakeResult {
     objects,
     spawns: {},
     settings: area.settings,
-    tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
   };
   const ramps = rampsOf(ground);
   const cell = TERRAIN_SHAPE.cell;

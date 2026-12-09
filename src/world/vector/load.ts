@@ -59,7 +59,6 @@ export function loadBaked(input: unknown): { loaded: LoadedArea | null; issues: 
     objects,
     spawns,
     settings: b.settings,
-    tileset: { image: '', columns: 1, rows: 1, terrainTiles: {} },
   };
   return { loaded: issues.length === 0 ? { area, ledges, flow, sea, field: { cols, rows, cell: b.cell, data }, splat } : null, issues };
 }

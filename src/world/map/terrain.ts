@@ -1,5 +1,5 @@
 import { GRAPHICS } from '../../config/graphics';
-import { ATLAS_INSET, HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
+import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerMix, layerIndex, quadBlend } from './blend';
 import { elevation, heightfieldOf, seaAt, tileIndex, tileLevel, type AreaData } from './logic';
 import { heightAt, normalAt, sampleAt, valueNoise, type Heightfield } from './height';
@@ -17,7 +17,7 @@ export interface TerrainMesh {
   quads: { top: number; rock: number };
 }
 
-type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'tileset' | 'objects'> &
+type Area = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'objects'> &
   Partial<Pick<AreaData, 'field' | 'splat' | 'settings'>>;
 
 export interface TileRegion {
@@ -38,16 +38,6 @@ export function tileHash(x: number, y: number, salt = 0): number {
   let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-export function atlasRect(tileset: Area['tileset'], tile: number, fraction = 1): [number, number, number, number] {
-  const col = tile % tileset.columns;
-  const row = Math.floor(tile / tileset.columns);
-  const u0 = (col + ATLAS_INSET) / tileset.columns;
-  const u1 = (col + 1 - ATLAS_INSET) / tileset.columns;
-  const vTop = 1 - (row + ATLAS_INSET) / tileset.rows;
-  const vBottom = 1 - (row + ATLAS_INSET + (1 - 2 * ATLAS_INSET) * fraction) / tileset.rows;
-  return [u0, u1, vTop, vBottom];
 }
 
 export type Weights = [number, number, number, number];

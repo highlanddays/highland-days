@@ -17,8 +17,6 @@ import {
 } from './decor';
 import { heightfieldOf } from '../map/logic';
 
-const tileset = { image: 'x.png', columns: 4, rows: 2, terrainTiles: {} };
-
 function area(
   width: number,
   height: number,
@@ -44,7 +42,6 @@ function area(
     collisions: [],
     objects,
     spawns: {},
-    tileset,
     settings,
   };
 }
