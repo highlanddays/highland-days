@@ -46,6 +46,7 @@ export interface TestApi {
   frameTime(frames: number): number;
   renderBreakdown(): Record<string, { calls: number; triangles: number }>;
   frames(): number;
+  pacing(): { target: number; stride: number };
   shutdown(): void;
   grass(): {
     blocks: number;

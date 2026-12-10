@@ -78,3 +78,12 @@ for (const tier of TIERS)
     await page.evaluate(() => window.__BB__?.shutdown());
     expect(problems).toEqual([]);
   });
+
+test('pembatas frame: layar sentuh dibatasi 60 fps (layar 120 Hz digambar selang-seling), desktop tanpa batas (P1B-15)', async ({
+  game: { page },
+}, info) => {
+  const touch = info.project.name !== 'desktop';
+  const pacing = await page.evaluate(() => window.__BB__?.pacing());
+  expect(pacing?.target).toBe(touch ? 60 : 0);
+  expect(pacing?.stride).toBeGreaterThanOrEqual(1);
+});

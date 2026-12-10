@@ -402,6 +402,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     actions: () => engine.input.down(),
     clock: () => engine.elapsed,
     frames: () => engine.frames,
+    pacing: () => engine.pacing,
     shutdown: () => {
       engine.shutdown();
     },

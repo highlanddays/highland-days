@@ -52,6 +52,7 @@ export const GRAPHICS = {
   maxAspect: 640 / 240,
   storageKey: 'bb.graphics',
   storageVersion: 2,
+  pacing: { touchFps: 60, desktopFps: 0, window: 30 },
   dynamic: { window: 2, lowFps: 40, highFps: 56, step: 0.1, minScale: 0.6, cooldown: 3 },
   auto: { lowMemoryGb: 3, lowCores: 4 },
   curve: { default: 'off', bend: { strong: 0.016, soft: 0.007, off: 0 }, side: 0.25, ease: 4, step: 2 } satisfies {

@@ -2,6 +2,8 @@ import { AgXToneMapping, Color, PCFShadowMap, WebGLRenderer, type Camera, type S
 import type { InputState } from '../input/logic';
 import { logger } from '../core/logger';
 import { heartbeatDue } from './heartbeat';
+import { FramePacer } from '../render/pacing';
+import { GRAPHICS } from '../config/graphics';
 import type * as PostModule from '../render/post';
 import type { PostPipeline, RenderStats } from '../render/post';
 import { profile } from '../render/look';
@@ -44,6 +46,10 @@ export class Engine {
   private count = 0;
   private time = 0;
   private last = 0;
+  private readonly pacer = new FramePacer(
+    window.matchMedia('(pointer: coarse)').matches ? GRAPHICS.pacing.touchFps : GRAPHICS.pacing.desktopFps,
+    GRAPHICS.pacing.window,
+  );
   private fxOn = false;
   private post: Promise<typeof PostModule> | null = null;
   private postModule: typeof PostModule | null = null;
@@ -62,6 +68,10 @@ export class Engine {
     this.view = view;
     this.resize(view);
     this.renderer.setAnimationLoop(this.tick);
+  }
+
+  get pacing(): { target: number; stride: number } {
+    return { target: this.pacer.targetFps, stride: this.pacer.stride };
   }
 
   get frames(): number {
@@ -258,6 +268,7 @@ export class Engine {
       this.rendered = true;
       return;
     }
+    if (!this.pacer.shouldRender(now)) return;
     const dt = this.last === 0 ? 0 : Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.step(dt);
