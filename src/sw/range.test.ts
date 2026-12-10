@@ -20,12 +20,12 @@ describe('byteRange', () => {
 });
 
 describe('isAsset', () => {
-  const origin = 'https://game.test';
-  it('hanya aset di bawah scope pada origin yang sama', () => {
-    expect(isAsset(new URL('https://game.test/assets/a.glb?v=1'), origin, '/')).toBe(true);
-    expect(isAsset(new URL('https://game.test/_app/main.js'), origin, '/')).toBe(false);
-    expect(isAsset(new URL('https://cdn.test/assets/a.glb'), origin, '/')).toBe(false);
-    expect(isAsset(new URL('https://game.test/sub/assets/a.glb'), origin, '/sub/')).toBe(true);
-    expect(isAsset(new URL('https://game.test/assets/a.glb'), origin, '/sub/')).toBe(false);
+  it('hanya URL di bawah awalan folder aset (asal game atau CDN aset)', () => {
+    const prefixes = ['https://game.test/sub/assets/', 'https://aset.test/assets/'];
+    expect(isAsset(new URL('https://game.test/sub/assets/a.glb?v=1'), prefixes)).toBe(true);
+    expect(isAsset(new URL('https://aset.test/assets/a.glb?v=1'), prefixes)).toBe(true);
+    expect(isAsset(new URL('https://game.test/_app/main.js'), prefixes)).toBe(false);
+    expect(isAsset(new URL('https://game.test/assets/a.glb'), prefixes)).toBe(false);
+    expect(isAsset(new URL('https://lain.test/assets/a.glb'), prefixes)).toBe(false);
   });
 });

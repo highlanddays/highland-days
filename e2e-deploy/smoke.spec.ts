@@ -37,6 +37,7 @@ test('pratinjau ?area=sandbox memuat peta, tekstur tanah KTX2, transcoder & mode
   for (const r of [await map, await ground, await tree, await transcoder]) {
     expect(new URL(r.url()).searchParams.get('v')).toMatch(/^[0-9a-f]{10}$/);
     expect(r.headers()['cache-control']).toContain('immutable');
+    if (process.env.ASSET_ORIGIN) expect(r.url().startsWith(`${process.env.ASSET_ORIGIN.replace(/\/+$/, '')}/assets/`)).toBe(true);
   }
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.fatal')).toHaveCount(0);

@@ -8,5 +8,4 @@ export function byteRange(header: string | null, size: number): ByteRange {
   return start >= size || start > end ? { kind: 'none' } : { kind: 'part', start, end };
 }
 
-export const isAsset = (url: URL, origin: string, scope: string): boolean =>
-  url.origin === origin && url.pathname.startsWith(`${scope}assets/`);
+export const isAsset = (url: URL, prefixes: readonly string[]): boolean => prefixes.some((prefix) => url.href.startsWith(prefix));

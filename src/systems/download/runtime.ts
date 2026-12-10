@@ -1,5 +1,5 @@
 import { DOWNLOAD } from '../../config/download';
-import { assetUrl } from '../../core/assetUrl';
+import { ASSET_BASE, assetUrl } from '../../core/assetUrl';
 import { logger } from '../../core/logger';
 import { missing, retryDelay, stale, totalBytes, type Asset, type Progress } from './logic';
 
@@ -90,7 +90,10 @@ export async function cachedBuffer(url: string): Promise<ArrayBuffer> {
 export function registerWorker(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   const base = import.meta.env.BASE_URL;
-  navigator.serviceWorker.register(`${base}sw.js?cache=${DOWNLOAD.cache}`, { scope: base }).catch((error: unknown) => {
-    logger.info('service worker tidak aktif', error);
-  });
+  const assets = new URL('assets/', new URL(ASSET_BASE, location.href)).href;
+  navigator.serviceWorker
+    .register(`${base}sw.js?cache=${DOWNLOAD.cache}&assets=${encodeURIComponent(assets)}`, { scope: base })
+    .catch((error: unknown) => {
+      logger.info('service worker tidak aktif', error);
+    });
 }

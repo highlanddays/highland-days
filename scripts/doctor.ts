@@ -18,6 +18,16 @@ const USER_ENV = [
     fix: `buat di ${VERCEL_TOKENS} (scope team/akun, bukan per project)`,
   },
   {
+    name: 'CLOUDFLARE_API_TOKEN',
+    from: 'P0-16',
+    fix: 'buat di https://dash.cloudflare.com/profile/api-tokens → Create Token → Custom token, izin: Account · Cloudflare Pages · Edit',
+  },
+  {
+    name: 'CLOUDFLARE_ACCOUNT_ID',
+    from: 'P0-16',
+    fix: 'salin "Account ID" di https://dash.cloudflare.com/ → Workers & Pages (kolom kanan)',
+  },
+  {
     name: 'SUPABASE_ACCESS_TOKEN',
     from: 'P5-01',
     fix: 'buat di https://supabase.com/dashboard/account/tokens',

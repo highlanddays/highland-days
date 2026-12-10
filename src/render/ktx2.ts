@@ -12,7 +12,7 @@ import {
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { modelFile } from '../config/models';
 import { textureFile } from '../config/textures';
-import { assetHash, assetUrl } from '../core/assetUrl';
+import { ASSET_BASE, assetHash, assetUrl } from '../core/assetUrl';
 import { sizedChoice } from '../systems/download/logic';
 import { cachedBuffer } from '../systems/download/runtime';
 import { profile } from './look';
@@ -22,9 +22,9 @@ export const TRANSCODER_PATH = 'libs/basis/';
 let loader: KTX2Loader | null = null;
 
 export function setupKtx2(renderer: WebGLRenderer): void {
-  const base = `${import.meta.env.BASE_URL}assets/${TRANSCODER_PATH}`;
+  const base = `${ASSET_BASE}assets/${TRANSCODER_PATH}`;
   const manager = new LoadingManager();
-  const prefix = `${import.meta.env.BASE_URL}assets/`;
+  const prefix = `${ASSET_BASE}assets/`;
   manager.setURLModifier((url) => (url.startsWith(base) && !url.includes('?') ? `${url}?v=${assetHash(url.slice(prefix.length))}` : url));
   loader ??= new KTX2Loader(manager).setTranscoderPath(base).detectSupport(renderer);
 }

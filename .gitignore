@@ -12,6 +12,8 @@ blob-report/
 !.env.example
 .vercel
 .vercel-cli/
+.assets-cdn/
+.wrangler/
 supabase/.temp/
 supabase/.branches/
 

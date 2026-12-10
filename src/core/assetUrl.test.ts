@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSET_VERSION, assetHash, assetUrl, versioned } from './assetUrl';
+import { ASSET_BASE, ASSET_VERSION, assetBase, assetHash, assetUrl, versioned } from './assetUrl';
 
 describe('URL aset berversi', () => {
   it('versi = hash isi folder aset (10 karakter hex)', () => {
@@ -16,6 +16,13 @@ describe('URL aset berversi', () => {
     expect(assetHash(path)).toBe(hash);
     expect(assetUrl(path)).toBe(`/assets/${path}?v=${hash}`);
     expect(assetUrl('tidak/ada.json')).toBe(`/assets/tidak/ada.json?v=${ASSET_VERSION}`);
+  });
+
+  it('asal aset: CDN aset kalau diatur saat build, kalau tidak dari asal game (P0-16)', () => {
+    expect(assetBase('', '/')).toBe('/');
+    expect(assetBase('https://aset.pages.dev', '/')).toBe('https://aset.pages.dev/');
+    expect(assetBase('https://aset.pages.dev//', '/sub/')).toBe('https://aset.pages.dev/');
+    expect(ASSET_BASE).toBe('/');
   });
 
   it('URL hasil resolve relatif tetap diberi versi tanpa merusak path', () => {

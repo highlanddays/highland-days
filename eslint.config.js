@@ -24,6 +24,8 @@ export default tseslint.config(
       'test-results/',
       '.vercel/',
       '.vercel-cli/',
+      '.assets-cdn/',
+      '.wrangler/',
       'public/',
       '.tools/',
       '.cache/',

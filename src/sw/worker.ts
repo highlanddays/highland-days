@@ -18,8 +18,9 @@ interface WorkerScope {
 }
 
 const worker = self as unknown as WorkerScope;
-const CACHE = new URL(worker.location.href).searchParams.get('cache') ?? 'bb-aset';
-const SCOPE = new URL(worker.registration.scope).pathname;
+const PARAMS = new URL(worker.location.href).searchParams;
+const CACHE = PARAMS.get('cache') ?? 'bb-aset';
+const PREFIXES = [new URL('assets/', worker.registration.scope).href, PARAMS.get('assets') ?? ''].filter((p) => p !== '');
 
 async function fromCache(request: Request): Promise<Response> {
   const hit = await (await caches.open(CACHE)).match(request.url, { ignoreSearch: true });
@@ -49,6 +50,6 @@ worker.addEventListener('activate', (event) => {
 worker.addEventListener('fetch', (event) => {
   const fetchEvent = event as FetchEvent;
   const { request } = fetchEvent;
-  if (request.method !== 'GET' || !isAsset(new URL(request.url), worker.location.origin, SCOPE)) return;
+  if (request.method !== 'GET' || !isAsset(new URL(request.url), PREFIXES)) return;
   fetchEvent.respondWith(fromCache(request).catch(() => fetch(request)));
 });
