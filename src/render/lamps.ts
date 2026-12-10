@@ -45,9 +45,20 @@ export class LampLights {
   }
 
   setCount(count: number): void {
-    while (this.lights.length > count) this.lights.pop()?.removeFromParent();
+    while (this.lights.length > count) {
+      const light = this.lights.pop();
+      light?.target.removeFromParent();
+      light?.removeFromParent();
+    }
     while (this.lights.length < count) {
-      const light = new SpotLight(new Color(LAMP_LIGHT.color), 0, LAMP_LIGHT.distance, LAMP_LIGHT.angle, LAMP_LIGHT.penumbra, LAMP_LIGHT.decay);
+      const light = new SpotLight(
+        new Color(LAMP_LIGHT.color),
+        0,
+        LAMP_LIGHT.distance,
+        LAMP_LIGHT.angle,
+        LAMP_LIGHT.penumbra,
+        LAMP_LIGHT.decay,
+      );
       light.castShadow = false;
       for (const layer of this.layers) light.layers.enable(layer);
       this.group.add(light, light.target);

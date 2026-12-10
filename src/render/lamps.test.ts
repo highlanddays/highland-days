@@ -58,5 +58,7 @@ describe('lampu jalan sungguhan (P1B-16)', () => {
     }
     lamps.update(null, 1);
     expect(lamps.state().lit).toBe(0);
+    lamps.setCount(2);
+    expect(lamps.group.children).toHaveLength(4);
   });
 });
