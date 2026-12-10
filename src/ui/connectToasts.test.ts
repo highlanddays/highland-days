@@ -41,6 +41,7 @@ function setup() {
     indoor: false,
     clock: null,
     energy: null,
+    daySummary: null,
   });
   connectToasts(bus, store, clock);
   return { bus, store, advance };

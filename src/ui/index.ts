@@ -3,6 +3,7 @@ import { createElement, render } from 'preact';
 import { TOAST } from '../config/ui';
 import type { EventBus } from '../core/events';
 import { App } from './App';
+import { connectDaySummary } from './daySummary';
 import { uiClock, type Clock } from './clock';
 import { RotateHint } from './components/RotateHint';
 import type { Store } from './store';
@@ -31,4 +32,5 @@ export function mountUi(root: HTMLElement, bus: EventBus): void {
   const rotate = document.getElementById('rotate');
   if (rotate) render(createElement(RotateHint, null), rotate);
   connectToasts(bus, uiStore);
+  connectDaySummary(bus, uiStore);
 }

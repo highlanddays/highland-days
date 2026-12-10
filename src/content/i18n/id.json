@@ -149,5 +149,11 @@
   "hud.energy": "Energi",
   "hud.energyLabel": "Energi {value} dari 100",
   "hud.sleepy": "Ngantuk",
-  "hud.sleeping": "Tidur… Zzz"
+  "hud.sleeping": "Tidur… Zzz",
+  "summary.title": "Hari Baru",
+  "summary.away": "Selama kamu pergi, {count} hari berlalu.",
+  "summary.season": "Musim {season} dimulai!",
+  "summary.year": "Wilujeng Tahun {year}! Selamat tahun baru.",
+  "summary.quiet": "Wilujeng enjing! Hari baru dimulai, semangat.",
+  "summary.close": "Tutup ringkasan hari"
 }

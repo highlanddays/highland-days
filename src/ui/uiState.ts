@@ -3,6 +3,7 @@ import type { SceneKey } from '../scenes/keys';
 import type { GraphicsSettings } from '../render/settings';
 import type { AudioSettings } from '../config/audio';
 import { createStore } from './store';
+import type { DaySummary } from '../systems/time/summary';
 import type { Toast } from './toasts';
 import type { Clock } from '../core/state';
 
@@ -29,6 +30,7 @@ export interface UiState {
   indoor: boolean;
   clock: Clock | null;
   energy: EnergyView | null;
+  daySummary: DaySummary | null;
 }
 
 export interface EnergyView {
@@ -93,6 +95,7 @@ export const uiStore = createStore<UiState>({
   indoor: false,
   clock: null,
   energy: null,
+  daySummary: null,
 });
 
 export function setActiveScene(scene: SceneKey): void {

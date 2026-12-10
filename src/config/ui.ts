@@ -16,3 +16,7 @@ export const TOAST = {
   maxVisible: 3,
   durationMs: 3500,
 } as const;
+
+export const DAY_SUMMARY = {
+  durationMs: 8000,
+} as const;

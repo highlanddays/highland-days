@@ -1,25 +1,8 @@
-import { t, type I18nKey } from '../../content/i18n';
-import type { Season } from '../../core/state';
-import { formatClock, uiMinutes, weekdayOf, type Weekday } from '../../systems/time/logic';
+import { t } from '../../content/i18n';
+import { formatClock, uiMinutes, weekdayOf } from '../../systems/time/logic';
+import { SEASON_KEY, WEEKDAY_KEY } from './calendar';
 import { uiStore } from '../uiState';
 import { useStore } from '../useStore';
-
-const WEEKDAY_KEY: Record<Weekday, I18nKey> = {
-  monday: 'weekday.monday',
-  tuesday: 'weekday.tuesday',
-  wednesday: 'weekday.wednesday',
-  thursday: 'weekday.thursday',
-  friday: 'weekday.friday',
-  saturday: 'weekday.saturday',
-  sunday: 'weekday.sunday',
-};
-
-const SEASON_KEY: Record<Season, I18nKey> = {
-  spring: 'season.spring',
-  summer: 'season.summer',
-  autumn: 'season.autumn',
-  winter: 'season.winter',
-};
 
 export function ClockHud() {
   const clock = useStore(uiStore, (s) => s.clock);

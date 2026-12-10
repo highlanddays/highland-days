@@ -14,6 +14,7 @@ import { GraphicsMenu, SettingsButton } from './menus/GraphicsMenu';
 import { ControlsHint, HelpButton } from './hud/ControlsHint';
 import { ClockHud } from './hud/ClockHud';
 import { EnergyHud } from './hud/EnergyHud';
+import { DaySummaryCard } from './hud/DaySummaryCard';
 import { uiStore } from './uiState';
 import { useStore } from './useStore';
 
@@ -32,6 +33,7 @@ export function App() {
       {scene === SCENE.title && <TitleOverlay />}
       {scene === SCENE.title && <VersionBadge />}
       {scene === SCENE.world && <InteractPrompt />}
+      {scene === SCENE.world && !dialog && <DaySummaryCard />}
       {scene === SCENE.world && !debug && (
         <div class="hud-corner">
           <ClockHud />

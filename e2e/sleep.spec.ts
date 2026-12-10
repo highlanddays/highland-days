@@ -63,8 +63,10 @@ test('tidur di kasur memulihkan energi tanpa lompat waktu, Ngantuk setelah 24:00
 
 test('snapshot tidur di kasur & bar energi', async ({ game: { page } }) => {
   await besideBed(page);
-  const at = await worldDays(page);
-  await at(22);
+  await page.evaluate(() => {
+    const api = window.__BB__;
+    api?.setWorldTime(api.worldTimeAt(2, 22));
+  });
   await page.keyboard.press('KeyE');
   await expect.poll(() => pitch(page)).toBeLessThan(-1.55);
   await page.evaluate(() => {
