@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -uo pipefail
+if ! grep -rqsE "^(Components:.*universe|deb .* universe)" /etc/apt/sources.list /etc/apt/sources.list.d/; then
+  sudo add-apt-repository -y universe >/dev/null 2>&1 || true
+  sudo apt-get update -q || true
+fi
 for i in 1 2; do
   npx playwright install --with-deps chromium && exit 0
   sudo apt-get update -q || true
@@ -18,7 +22,7 @@ console.log([...block.matchAll(/"([a-z0-9][a-z0-9.+-]+)"/g)].map((m) => m[1]).fi
 have=()
 missing=()
 for p in "${wanted[@]}"; do
-  if apt-cache show "$p" >/dev/null 2>&1; then have+=("$p"); else missing+=("$p"); fi
+  if apt-cache policy "$p" 2>/dev/null | grep -qE "Candidate: [^(]"; then have+=("$p"); else missing+=("$p"); fi
 done
 echo "Paket tidak tersedia di $platform (dilewati): ${missing[*]:-}"
-[ ${#have[@]} -eq 0 ] || sudo apt-get install -y --no-install-recommends "${have[@]}"
+[ ${#have[@]} -eq 0 ] || sudo apt-get install -y --no-install-recommends "${have[@]}" || echo "::warning::sebagian paket sistem gagal dipasang"
