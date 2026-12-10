@@ -182,6 +182,10 @@ export class Engine {
     this.render(0);
   }
 
+  get world(): { scene: Scene; camera: Camera } | null {
+    return this.current?.world ?? null;
+  }
+
   private step(dt: number): void {
     this.time += dt;
     this.onFrame(dt);

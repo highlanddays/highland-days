@@ -8,7 +8,8 @@ describe('langit fisik', () => {
     const source = (Sky.SkyShader as { fragmentShader: string }).fragmentShader;
     const out = patchSkyShader(source);
     expect(out).toContain('uniform float dayWeight;');
-    expect(out).toContain('mix( night, texColor * skyGain, dayWeight )');
+    expect(out).toContain('vec3 day = dayWeight > 0.0 ? texColor * skyGain : night;');
+    expect(out).toContain('dayWeight > 0.0 ? mix( night, day, dayWeight ) : night');
     expect(out).not.toContain('gl_FragColor = vec4( texColor, 1.0 );');
     expect(() => patchSkyShader('void main() {}')).toThrow();
   });

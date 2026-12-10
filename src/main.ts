@@ -58,6 +58,21 @@ world.rest = restPort(runtime, () => worldClock.shared.nowMs());
 title.sound = audio;
 connectAudio(audio);
 installTouchFullscreen();
+if (new URLSearchParams(location.search).get('diag') === '1')
+  void import('./render/diagnose').then((m) => {
+    m.scheduleDiagnosis(
+      engine,
+      () => engine.scene === SCENE.world,
+      (lines) => {
+        const out = document.createElement('pre');
+        out.dataset.testid = 'diag';
+        out.textContent = lines.join('\n');
+        out.style.cssText =
+          'position:fixed;left:8px;top:8px;z-index:9999;margin:0;padding:8px;font:12px/1.35 monospace;color:#fff;background:rgba(0,0,0,.82);white-space:pre-wrap;max-width:calc(100vw - 16px);pointer-events:none';
+        document.body.append(out);
+      },
+    );
+  });
 void engine.start(SCENE.boot);
 
 if (import.meta.env.MODE === 'test' || (import.meta.env.DEV && new URLSearchParams(location.search).has('test'))) {

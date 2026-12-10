@@ -12,7 +12,8 @@ uniform vec3 nightTop;
 uniform vec3 nightHorizon;`;
 
 const PATCH_OUT = `vec3 night = mix( nightHorizon, nightTop, pow( smoothstep( 0.0, 0.85, max( direction.y, 0.0 ) ), 0.7 ) );
-gl_FragColor = vec4( mix( night, texColor * skyGain, dayWeight ), 1.0 );`;
+vec3 day = dayWeight > 0.0 ? texColor * skyGain : night;
+gl_FragColor = vec4( dayWeight > 0.0 ? mix( night, day, dayWeight ) : night, 1.0 );`;
 
 export function patchSkyShader(source: string): string {
   if (!source.includes(ANCHOR_UNIFORM) || !source.includes(ANCHOR_OUT)) throw new Error('Shader langit three berubah');
