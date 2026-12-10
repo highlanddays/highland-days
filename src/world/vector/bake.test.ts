@@ -428,11 +428,13 @@ describe('jembatan otomatis di jalan yang memotong sungai (P1B-05c1)', () => {
     const bridges = baked?.objects.filter((o) => o.kind === 'bridge') ?? [];
     expect(bridges).toHaveLength(1);
     const [b] = bridges;
-    expect(b?.props).toMatchObject({ style: 'wood', auto: true });
+    expect(b?.props).toMatchObject({ style: 'wood', auto: true, rails: true, width: 2 });
+    expect(Math.abs(Math.sin(Number(b?.props.angle)))).toBeLessThan(1e-9);
     expect(b?.x).toBeLessThan(8.5 - BRIDGE.landing + 0.3);
     expect((b?.x ?? 0) + (b?.w ?? 0)).toBeGreaterThan(11.5 + BRIDGE.landing - 0.3);
-    expect(b).toMatchObject({ y: 7, h: 2 });
-    expect(baked?.collisions.filter((c) => c.y === 7 || c.y === 9 - WORLD_VECTOR.rail)).toHaveLength(2);
+    expect(b?.y).toBeCloseTo(7);
+    expect(b?.h).toBeCloseTo(2);
+    expect(baked?.collisions).toEqual([]);
   });
 
   it('jalan aspal → jembatan beton; jembatan manual di tempat itu tidak digandakan; jalan tanpa sungai tanpa jembatan', () => {

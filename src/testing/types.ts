@@ -162,6 +162,7 @@ export interface TestApi {
     center: { x: number; y: number } | null;
   };
   camera(): { yaw: number; zoom: number; focus: { x: number; y: number }; pan: { x: number; y: number } };
+  bridges(): { cx: number; cy: number; angle: number; length: number; width: number; style: string }[];
   water(): {
     inWater: boolean;
     swimming: boolean;

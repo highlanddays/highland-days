@@ -176,7 +176,7 @@ export function elevation(area: Ground, x: number, y: number): number {
 export function isBlocked(area: AreaData, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= area.width || y >= area.height) return true;
   if (area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water') return true;
-  return area.collisions.some((r) => inside(r, x, y));
+  return railBlocked(area, x, y, 0) || area.collisions.some((r) => inside(r, x, y));
 }
 
 export function doorTargets(area: AreaData): string[] {
@@ -260,11 +260,37 @@ export function rampProgress(r: Ramp, x: number, y: number): number {
 const inside = (r: Rect, x: number, y: number) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 
 export interface Bridge extends Rect {
-  along: 'x' | 'y';
+  cx: number;
+  cy: number;
+  length: number;
+  width: number;
+  angle: number;
+  ux: number;
+  uy: number;
+  rails: boolean;
   deck: number;
   arch: number;
   style: string;
 }
+
+export const bridgeLocal = (b: Bridge, x: number, y: number): { u: number; v: number } => {
+  const dx = x - b.cx;
+  const dy = y - b.cy;
+  return { u: dx * b.ux + dy * b.uy, v: dy * b.ux - dx * b.uy };
+};
+
+export function bridgeBox(cx: number, cy: number, length: number, width: number, angle: number): Rect {
+  const ux = Math.cos(angle);
+  const uy = Math.sin(angle);
+  const hx = (Math.abs(ux) * length + Math.abs(uy) * width) / 2;
+  const hy = (Math.abs(uy) * length + Math.abs(ux) * width) / 2;
+  return { x: cx - hx, y: cy - hy, w: hx * 2, h: hy * 2 };
+}
+
+const onDeck = (b: Bridge, x: number, y: number) => {
+  const { u, v } = bridgeLocal(b, x, y);
+  return Math.abs(u) <= b.length / 2 && Math.abs(v) <= b.width / 2;
+};
 
 export function archOf(style: string, length: number, wanted?: number): number {
   const fallback = style === 'concrete' ? BRIDGE.arch.concrete : BRIDGE.arch.wood;
@@ -272,7 +298,7 @@ export function archOf(style: string, length: number, wanted?: number): number {
 }
 
 export function deckAt(b: Bridge, x: number, y: number): number {
-  const t = b.along === 'x' ? (x - b.x) / b.w : (y - b.y) / b.h;
+  const t = (bridgeLocal(b, x, y).u + b.length / 2) / b.length;
   return b.deck + b.arch * Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
 }
 
@@ -283,23 +309,53 @@ export function bridgesOf(area: AreaData): Bridge[] {
   if (cached) return cached;
   const bridges = area.objects
     .filter((o) => o.kind === 'bridge')
-    .map((o) => {
-      const along = o.w >= o.h ? 'x' : 'y';
-      const [ax, ay, bx, by] =
-        along === 'x'
-          ? [o.x - 0.5, o.y + o.h / 2, o.x + o.w + 0.5, o.y + o.h / 2]
-          : [o.x + o.w / 2, o.y - 0.5, o.x + o.w / 2, o.y + o.h + 0.5];
-      const deck = Math.max(elevation(area, ax, ay), elevation(area, bx, by)) + BRIDGE.deck;
+    .map((o): Bridge => {
+      const num = (k: string) => (typeof o.props[k] === 'number' ? o.props[k] : undefined);
+      const angle = num('angle') ?? (o.w >= o.h ? 0 : Math.PI / 2);
+      const length = num('length') ?? Math.max(o.w, o.h);
+      const width = num('width') ?? Math.min(o.w, o.h);
+      const cx = o.x + o.w / 2;
+      const cy = o.y + o.h / 2;
+      const ux = Math.cos(angle);
+      const uy = Math.sin(angle);
+      const reach = length / 2 + 0.5;
+      const deck =
+        Math.max(elevation(area, cx - ux * reach, cy - uy * reach), elevation(area, cx + ux * reach, cy + uy * reach)) + BRIDGE.deck;
       const style = String(o.props.style ?? 'wood');
-      const wanted = typeof o.props.arch === 'number' ? o.props.arch : undefined;
-      const arch = archOf(style, along === 'x' ? o.w : o.h, wanted);
-      return { x: o.x, y: o.y, w: o.w, h: o.h, along, deck, arch, style } as const;
+      const arch = archOf(style, length, num('arch'));
+      return { x: o.x, y: o.y, w: o.w, h: o.h, cx, cy, length, width, angle, ux, uy, rails: o.props.rails === true, deck, arch, style };
     });
   bridgeCache.set(area, bridges);
   return bridges;
 }
 
-export const bridgeAt = (area: AreaData, x: number, y: number): Bridge | null => bridgesOf(area).find((b) => inside(b, x, y)) ?? null;
+export const bridgeAt = (area: AreaData, x: number, y: number): Bridge | null =>
+  bridgesOf(area).find((b) => inside(b, x, y) && onDeck(b, x, y)) ?? null;
+
+export function bridgeGuide(area: AreaData, x: number, y: number, move: { x: number; y: number }): { x: number; y: number } {
+  const size = Math.hypot(move.x, move.y);
+  if (size === 0) return move;
+  const { reach, cone } = BRIDGE.guide;
+  for (const b of bridgesOf(area)) {
+    const { u, v } = bridgeLocal(b, x, y);
+    if (Math.abs(u) > b.length / 2 + reach || Math.abs(v) > b.width / 2) continue;
+    const along = (move.x * b.ux + move.y * b.uy) / size;
+    if (Math.abs(along) < Math.cos(cone)) return move;
+    const s = Math.sign(along) * size;
+    return { x: b.ux * s, y: b.uy * s };
+  }
+  return move;
+}
+
+export function railBlocked(area: AreaData, x: number, y: number, r: number): boolean {
+  const t = WORLD_VECTOR.rail;
+  return bridgesOf(area).some((b) => {
+    if (!b.rails) return false;
+    const { u, v } = bridgeLocal(b, x, y);
+    const side = Math.abs(v);
+    return Math.abs(u) - r < b.length / 2 && side + r > b.width / 2 - t && side - r < b.width / 2;
+  });
+}
 
 export function standHeight(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
@@ -438,6 +494,7 @@ export function bodyBlocked(area: AreaData, x: number, y: number, from: number, 
     for (const [dx, dy] of CORNERS) ledge = Math.max(ledge, ledgeAt(area, x + dx * r, y + dy * r));
     if (ledge > 0 && (lift <= 0 || ledge > body.ledge)) return true;
   }
+  if (railBlocked(area, x, y, r)) return true;
   return area.collisions.some((c) => x + r > c.x && x - r < c.x + c.w && y + r > c.y && y - r < c.y + c.h);
 }
 

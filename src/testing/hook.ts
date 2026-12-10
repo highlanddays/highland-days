@@ -21,7 +21,7 @@ import { createInitialState } from '../core/state';
 import { APPEARANCE } from '../entities';
 import type { WorldScene } from '../scenes';
 import { SCENE } from '../scenes/keys';
-import { standHeight } from '../world/map/logic';
+import { bridgesOf, standHeight } from '../world/map/logic';
 import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfaceSet, surfacesReady } from '../render/surfaces';
@@ -418,6 +418,8 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     },
     occluding: () => world.occlusion.occluding(),
     water: () => world.waterState(),
+    bridges: () =>
+      world.area ? bridgesOf(world.area).map(({ cx, cy, angle, length, width, style }) => ({ cx, cy, angle, length, width, style })) : [],
     drops: () => world.dropInfo(),
     camera: () => world.cameraState(),
     prompt: () => uiStore.get().prompt,

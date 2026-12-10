@@ -380,6 +380,7 @@ export const FENCE = {
 } as const;
 export const BRIDGE = {
   deck: 0.1,
+  guide: { reach: 0.6, cone: 0.9 },
   arch: { wood: 0.55, concrete: 0 },
   maxSlope: 0.42,
   landing: 0.9,

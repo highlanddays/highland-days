@@ -56,6 +56,7 @@ import {
   beyondSea,
   bodyBlocked,
   bridgeAt,
+  bridgeGuide,
   heightfieldOf,
   seaAt,
   standHeight,
@@ -374,7 +375,7 @@ export class WorldScene implements GameScene {
     }
     const tired = walkFactor(this.rest.energy());
     const dir = rotateVec(engine.input.move(), this.rig.yaw);
-    const raw = talking ? { x: 0, y: 0 } : { x: dir.x * tired, y: dir.y * tired };
+    const raw = talking ? { x: 0, y: 0 } : bridgeGuide(area, player.x, player.y, { x: dir.x * tired, y: dir.y * tired });
     const medium = this.medium(area, player.x, player.y);
     const wade = medium === 'none' ? 1 : medium === 'deep' ? PLAYER.swimFactor : PLAYER.wadeFactor;
     const climb = bridgeAt(area, player.x, player.y)

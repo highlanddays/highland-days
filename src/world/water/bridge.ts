@@ -65,10 +65,9 @@ function concrete(length: number, width: number, deck: number): Group {
 }
 
 export function bridgeMesh(b: Bridge): Group {
-  const [length, width] = b.along === 'x' ? [b.w, b.h] : [b.h, b.w];
-  const g = b.style === 'concrete' ? concrete(length, width, b.deck) : wood(length, width, b.deck, b.arch);
-  g.position.set(b.x + b.w / 2, 0, b.y + b.h / 2);
-  if (b.along === 'y') g.rotation.y = Math.PI / 2;
+  const g = b.style === 'concrete' ? concrete(b.length, b.width, b.deck) : wood(b.length, b.width, b.deck, b.arch);
+  g.position.set(b.cx, 0, b.cy);
+  g.rotation.y = -b.angle;
   g.name = `bridge:${b.style}`;
   g.traverse((n) => {
     n.castShadow = true;

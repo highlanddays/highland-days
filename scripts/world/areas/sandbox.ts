@@ -77,6 +77,15 @@ m.shape({ kind: 'flowers', density: 0.22 })
   .shape({ kind: 'hill', x: 36, z: 7, rx: 3.5, rz: 4, height: 1.3, flat: 0.2 })
   .shape({ kind: 'hill', x: 23, z: 26.5, rx: 2.5, rz: 2, height: -0.6, flat: 0.2 });
 m.bridge(33.4, 18.5, 2, 7, 'concrete');
+m.shape({
+  kind: 'path',
+  points: [
+    [34.4, 16],
+    [34.4, 30.5],
+  ],
+  width: 1.6,
+  material: 'path',
+});
 m.prop('stairs', 13, 21, { w: 2, d: 2, dir: 'w', rise: 1 }).prop('stairs', 10, 24, { w: 2, d: 2, dir: 'w', rise: 1 });
 m.object('spawn', 20.5, 17.5, { id: 'start' })
   .object('spawn', 9.5, 12, { id: 'depan_rumah' })

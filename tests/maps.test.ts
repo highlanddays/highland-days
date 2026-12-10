@@ -158,12 +158,10 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
       if (!area) return;
       const isWater = (x: number, y: number) => area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water';
       const bad = bridgesOf(area).filter((b) => {
-        const mid = b.along === 'x' ? b.y + b.h / 2 : b.x + b.w / 2;
-        const len = b.along === 'x' ? b.w : b.h;
-        const start = b.along === 'x' ? b.x : b.y;
-        const at = (t: number) => (b.along === 'x' ? isWater(t, mid) : isWater(mid, t));
-        const spans = Array.from({ length: Math.ceil(len) }, (_, i) => at(start + i + 0.5)).some(Boolean);
-        return !spans || at(start - 0.3) || at(start + len + 0.3);
+        const at = (u: number) => isWater(b.cx + b.ux * u, b.cy + b.uy * u);
+        const half = b.length / 2;
+        const spans = Array.from({ length: Math.ceil(b.length * 2) }, (_, i) => at(-half + (i + 0.5) / 2)).some(Boolean);
+        return !spans || at(-half - 0.3) || at(half + 0.3);
       });
       expect(bad.map((b) => `${String(b.x)},${String(b.y)}`)).toEqual([]);
     });

@@ -1,7 +1,18 @@
 import { GROUND, GROUND_LAYERS, type GroundLayer } from '../../config/ground';
 import { BRIDGE, DECOR_TYPES, HEIGHT_STEP, HILL, OBJECT_RULES, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { bakeHeights, sampleAt, valueNoise, type Heightfield } from '../map/height';
-import { LEDGE_SCALE, flatTiles, hillShape, rampProgress, rampsOf, reliefOf, seedOf, type AreaData, type Rect } from '../map/logic';
+import {
+  LEDGE_SCALE,
+  bridgeBox,
+  flatTiles,
+  hillShape,
+  rampProgress,
+  rampsOf,
+  reliefOf,
+  seedOf,
+  type AreaData,
+  type Rect,
+} from '../map/logic';
 import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
 import { bytesOf, toBase64 } from './codec';
 import { riverHit, riverMouth, riverPath } from './river';
@@ -284,10 +295,16 @@ interface Box {
 }
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-export function autoBridges(area: VectorArea, taken: readonly Box[]): { bridges: (Box & { style: string })[]; rails: Box[] } {
+export interface AutoBridge extends Box {
+  style: string;
+  angle: number;
+  length: number;
+  width: number;
+}
+
+export function autoBridges(area: VectorArea, taken: readonly Box[]): { bridges: AutoBridge[] } {
   const rivers = watersOf(area).filter((w) => w.river);
-  const bridges: (Box & { style: string })[] = [];
-  const rails: Box[] = [];
+  const bridges: AutoBridge[] = [];
   const { landing, minWidth } = BRIDGE;
   const wet = (x: number, z: number) => rivers.some((w) => (w.hit(x, z)?.inside ?? -1) > 0);
   for (const p of only(area, 'path'))
@@ -305,36 +322,18 @@ export function autoBridges(area: VectorArea, taken: readonly Box[]): { bridges:
         const inside = d <= len && wet(ax + ux * t, az + uz * t);
         if (inside && from < 0) from = t;
         if (inside || from < 0) continue;
-        const x0 = ax + ux * from;
-        const z0 = az + uz * from;
-        const x1 = ax + ux * t;
-        const z1 = az + uz * t;
+        const mid = (from + t) / 2;
+        const length = t - from + landing * 2;
         from = -1;
         const width = Math.max(p.width, minWidth);
-        const cx = (x0 + x1) / 2;
-        const cz = (z0 + z1) / 2;
-        const along = Math.abs(ux) >= Math.abs(uz);
-        const rect: Box = along
-          ? { x: Math.min(x0, x1) - landing, y: cz - width / 2, w: Math.abs(x1 - x0) + landing * 2, h: width }
-          : { x: cx - width / 2, y: Math.min(z0, z1) - landing, w: width, h: Math.abs(z1 - z0) + landing * 2 };
+        const angle = Math.atan2(uz, ux);
+        const rect: Box = bridgeBox(ax + ux * mid, az + uz * mid, length, width, angle);
         if ([...taken, ...bridges].some((b) => overlaps(b, rect))) continue;
         const style = ['asphalt', 'paving', 'stone'].includes(p.material) ? 'concrete' : 'wood';
-        bridges.push({ ...rect, style });
-        const t2 = WORLD_VECTOR.rail;
-        rails.push(
-          ...(along
-            ? [
-                { x: rect.x, y: rect.y, w: rect.w, h: t2 },
-                { x: rect.x, y: rect.y + rect.h - t2, w: rect.w, h: t2 },
-              ]
-            : [
-                { x: rect.x, y: rect.y, w: t2, h: rect.h },
-                { x: rect.x + rect.w - t2, y: rect.y, w: t2, h: rect.h },
-              ]),
-        );
+        bridges.push({ ...rect, style, angle, length, width });
       }
     }
-  return { bridges, rails };
+  return { bridges };
 }
 
 export interface AutoFall extends Box {
@@ -389,7 +388,14 @@ export function autoWaterfalls(area: VectorArea, grid: Pick<AreaData, 'terrain' 
   return { falls, issues };
 }
 
-const autoProps = (style: string): Record<string, string | number | boolean> => ({ style, auto: true });
+const autoProps = (b: AutoBridge): Record<string, string | number | boolean> => ({
+  style: b.style,
+  auto: true,
+  rails: true,
+  angle: b.angle,
+  length: b.length,
+  width: b.width,
+});
 const fallProps = (dir: string): Record<string, string | number | boolean> => ({ dir, auto: true });
 
 export interface BakeResult {
@@ -456,12 +462,15 @@ export function bakeVector(input: unknown): BakeResult {
   );
   const objects = [
     ...area.objects.map((o) => ({ ...o, id: o.id ?? next++ })),
-    ...auto.bridges.map(({ style, ...r }) => ({
+    ...auto.bridges.map((b) => ({
       id: next++,
       kind: 'bridge' as const,
       name: '',
-      ...r,
-      props: autoProps(style),
+      x: b.x,
+      y: b.y,
+      w: b.w,
+      h: b.h,
+      props: autoProps(b),
     })),
   ];
   const grid = logicGrid(area);
@@ -470,7 +479,7 @@ export function bakeVector(input: unknown): BakeResult {
     ...cascade.falls.map(({ dir, ...r }) => ({ id: next++, kind: 'waterfall' as const, name: '', ...r, props: fallProps(dir) })),
   );
   issues.push(...cascade.issues);
-  const collisions = [...area.collisions, ...auto.rails];
+  const collisions = [...area.collisions];
   for (const o of objects)
     for (const key of OBJECT_RULES[o.kind])
       if (o.props[key] === undefined || o.props[key] === '')

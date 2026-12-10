@@ -88,3 +88,69 @@ for (const [name, area, x, y, yaw, zoom] of [
     );
     await expect(page).toHaveScreenshot(`${name}.png`);
   });
+
+async function slantedBridge(page: Page) {
+  await page.evaluate(() => window.__BB__?.enterArea('bandung'));
+  const all = await page.evaluate(() => window.__BB__?.bridges() ?? []);
+  const b = all.find((x) => Math.abs(Math.sin(2 * x.angle)) > 0.2);
+  if (!b) throw new Error('jembatan miring tidak ditemukan');
+  return b;
+}
+
+test('jembatan miring presisi mengikuti jalan: satu tombol arah cukup untuk menyeberang lurus di atas lantai (P1B-24)', async ({
+  game: { page },
+}) => {
+  await manual(page);
+  const b = await slantedBridge(page);
+  const ux = Math.cos(b.angle);
+  const uy = Math.sin(b.angle);
+  const keys = [
+    { key: 'KeyD', x: 1, y: 0 },
+    { key: 'KeyA', x: -1, y: 0 },
+    { key: 'KeyS', x: 0, y: 1 },
+    { key: 'KeyW', x: 0, y: -1 },
+  ];
+  const best = keys.reduce((a, k) => (k.x * ux + k.y * uy > a.x * ux + a.y * uy ? k : a));
+  const reach = b.length / 2 + 0.4;
+  await page.evaluate(
+    ([x, y]) => {
+      window.__BB__?.setCamera({ yaw: 0 });
+      window.__BB__?.placePlayer(x, y, 's');
+    },
+    [b.cx - ux * reach, b.cy - uy * reach] as const,
+  );
+  await page.keyboard.down(best.key);
+  let wet = false;
+  let drift = 0;
+  const crossed = await until(
+    page,
+    async () => {
+      const p = await player(page);
+      const dx = (p?.x ?? 0) - b.cx;
+      const dy = (p?.y ?? 0) - b.cy;
+      const u = dx * ux + dy * uy;
+      if (Math.abs(u) < b.length / 2) drift = Math.max(drift, Math.abs(dy * ux - dx * uy));
+      wet ||= (await page.evaluate(() => window.__BB__?.water()))?.inWater === true;
+      return u > b.length / 2;
+    },
+    6,
+  );
+  await page.keyboard.up(best.key);
+  expect(crossed).toBe(true);
+  expect(wet).toBe(false);
+  expect(drift).toBeLessThan(0.5);
+});
+
+test('snapshot jembatan-miring mengikuti garis jalan', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
+  const b = await slantedBridge(page);
+  await page.evaluate(
+    ([x, y]) => {
+      window.__BB__?.placePlayer(x, y, 's');
+      window.__BB__?.setCamera({ yaw: 0, zoom: 1.6 });
+      window.__BB__?.freeze(true);
+    },
+    [b.cx + Math.cos(b.angle) * (b.length / 2 + 1.2), b.cy + Math.sin(b.angle) * (b.length / 2 + 1.2)] as const,
+  );
+  await expect(page).toHaveScreenshot('jembatan-miring.png');
+});

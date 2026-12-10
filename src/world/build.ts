@@ -156,7 +156,7 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region?
   const water = waterMesh(area, region);
   if (water) root.add(water);
   for (const o of area.objects) if (o.kind === 'road' && mine(o.x + o.w / 2, o.y + o.h / 2)) root.add(roadMesh(area, o));
-  for (const b of bridgesOf(area)) if (mine(b.x + b.w / 2, b.y + b.h / 2)) root.add(bridgeMesh(b));
+  for (const b of bridgesOf(area)) if (mine(b.cx, b.cy)) root.add(bridgeMesh(b));
   for (const o of area.objects) {
     if (o.kind !== 'prop' || !isPropModel(o.props.model)) continue;
     const x = o.x + o.w / 2;
