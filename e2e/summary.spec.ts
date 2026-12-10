@@ -22,8 +22,15 @@ async function fromToday(page: Page) {
 const card = (page: Page) => page.getByTestId('day-summary');
 
 test('ringkasan hari muncul saat 06:00, bisa ditutup, merangkum hari yang terlewat & musim baru (P2-04c)', async ({ game: { page } }) => {
-  const { today, jump } = await fromToday(page);
+  const start = await fromToday(page);
+  const { jump } = start;
+  let today = start.today;
   await expect(card(page)).toHaveCount(0);
+  if ((today + 1) % 28 === 0) {
+    await jump(today + 1, 6);
+    await card(page).getByRole('button', { name: 'Tutup ringkasan hari' }).click();
+    today += 1;
+  }
   await jump(today + 1, 5);
   await expect(card(page)).toHaveCount(0);
   await jump(today + 1, 6);
