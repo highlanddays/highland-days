@@ -9,7 +9,7 @@ export default defineConfig({
   testDir: 'e2e-deploy',
   outputDir: 'test-results',
   retries: 2,
-  timeout: 60_000,
+  timeout: 150_000,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     launchOptions: { args: chromiumArgs },

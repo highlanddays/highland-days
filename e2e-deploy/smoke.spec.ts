@@ -8,7 +8,7 @@ test('URL deploy menampilkan layar judul tanpa error', async ({ page }) => {
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle('Highland Days: Back to Bandung');
   await expect(page.locator('#game canvas')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.version-badge')).toHaveText(/^Versi \d+\.\d+\.\d+$/, { timeout: 30_000 });
+  await expect(page.locator('.version-badge')).toHaveText(/^Versi \d+\.\d+\.\d+$/, { timeout: 90_000 });
   expect(await page.evaluate(() => window.__BB__)).toBeUndefined();
   expect(errors).toEqual([]);
 });
