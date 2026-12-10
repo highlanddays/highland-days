@@ -166,7 +166,7 @@ export const LILIES = {
   segments: 8,
 } as const;
 export const DECOR_TYPES = ['flower', 'rock', 'reed', 'lily'] as const;
-export const SHADOW = { extent: 15, bias: -0.0015, normalBias: 0.02 } as const;
+export const SHADOW = { extent: 15, bias: -0.0015, normalBias: 0.02, taps: 12 } as const;
 export const WORLD_CAMERA = {
   fov: 30,
   pitchDeg: 40,

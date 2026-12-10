@@ -7,6 +7,7 @@ import { GRAPHICS } from '../config/graphics';
 import type * as PostModule from '../render/post';
 import type { PostPipeline, RenderStats } from '../render/post';
 import { profile } from '../render/look';
+import { useStableShadows } from '../render/shadows';
 import type { Grade } from '../world/environment';
 import type { SceneKey } from '../scenes/keys';
 import { setActiveScene } from '../ui/uiState';
@@ -62,6 +63,7 @@ export class Engine {
     this.renderer.toneMapping = AgXToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
+    useStableShadows();
     this.renderer.domElement.style.display = 'block';
     parent.append(this.renderer.domElement);
     for (const scene of scenes) this.scenes.set(scene.key, scene);
