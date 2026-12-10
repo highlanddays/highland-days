@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('URL deploy menampilkan layar judul tanpa error', async ({ page }) => {
   const errors: string[] = [];
