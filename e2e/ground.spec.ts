@@ -7,17 +7,20 @@ test('tanah memakai material PBR baru dengan semua lapisan tekstur (UV dunia, pe
   }
 });
 
-test('tekstur tanah diminta dengan versi (?v=) & format KTX2', async ({ game: { page } }) => {
+test('tekstur tanah berformat KTX2 dimuat dari cache unduhan berversi (?v=<hash file>), tanpa diminta ulang (P1B-14)', async ({
+  game: { page },
+}) => {
   const urls: string[] = [];
   page.on('request', (r) => {
     if (r.url().includes('/textures/ground/')) urls.push(r.url());
   });
-  await page.reload();
-  await page.waitForFunction(() => window.__BB__ !== undefined);
-  await page.evaluate(() => window.__BB__?.ready());
   await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
-  expect(urls.length).toBeGreaterThanOrEqual(3);
-  for (const u of urls) expect(u).toMatch(/\.ktx2\?v=/);
+  const cached = await page.evaluate(async () =>
+    (await (await caches.open('bb-aset')).keys()).map((r) => r.url).filter((u) => u.includes('/textures/ground/')),
+  );
+  expect(cached.length).toBeGreaterThanOrEqual(3);
+  for (const u of cached) expect(u).toMatch(/\.ktx2\?v=[0-9a-f]{10}$/);
+  expect(urls).toEqual([]);
 });
 
 test('bangunan, jalan & pinggiran peta memakai material permukaan PBR (normal & roughness map)', async ({ game: { page } }) => {
