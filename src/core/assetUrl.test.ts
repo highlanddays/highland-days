@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASSET_VERSION, assetUrl, versioned } from './assetUrl';
+import { ASSET_VERSION, assetHash, assetUrl, versioned } from './assetUrl';
 
 describe('URL aset berversi', () => {
   it('versi = hash isi folder aset (10 karakter hex)', () => {
@@ -8,6 +8,14 @@ describe('URL aset berversi', () => {
 
   it('menambah ?v= pada path aset', () => {
     expect(assetUrl('world/bandung.json', 'abc')).toBe('/assets/world/bandung.json?v=abc');
+  });
+
+  it('tanpa versi eksplisit memakai hash file yang sama dengan unduhan, supaya cache browser terpakai (P1B-14)', () => {
+    const [path, , hash] = __ASSET_MANIFEST__.find(([p]) => p.endsWith('.ktx2')) ?? ['', 0, ''];
+    expect(hash).toMatch(/^[0-9a-f]{10}$/);
+    expect(assetHash(path)).toBe(hash);
+    expect(assetUrl(path)).toBe(`/assets/${path}?v=${hash}`);
+    expect(assetUrl('tidak/ada.json')).toBe(`/assets/tidak/ada.json?v=${ASSET_VERSION}`);
   });
 
   it('URL hasil resolve relatif tetap diberi versi tanpa merusak path', () => {

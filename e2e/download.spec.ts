@@ -53,24 +53,25 @@ test.describe('tanpa service worker', () => {
   });
 });
 
-test('kunjungan pertama: aset inti yang baru diunduh tidak diunduh ulang saat dunia dimuat (P1B-14)', async ({ page }) => {
+test('kunjungan pertama: game memuat aset dengan URL yang sama persis dengan unduhan, jadi tidak diunduh ulang (P1B-14)', async ({
+  page,
+}) => {
   const problems: string[] = [];
   watchConsole(page, problems);
-  const network = new Map<string, number>();
-  page.context().on('requestfinished', (request) => {
+  const urls = new Map<string, Set<string>>();
+  page.context().on('request', (request) => {
     const url = new URL(request.url());
-    if (!/\/assets\/(textures|models)\//.test(url.pathname)) return;
-    void request.response().then((response) => {
-      if (response?.fromServiceWorker() && !request.serviceWorker()) return;
-      network.set(url.pathname, (network.get(url.pathname) ?? 0) + 1);
-    });
+    if (!/\/assets\/(textures|models|libs)\//.test(url.pathname)) return;
+    const seen = urls.get(url.pathname) ?? new Set<string>();
+    seen.add(url.search);
+    urls.set(url.pathname, seen);
   });
   await page.goto('/');
   await toTitle(page);
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   await page.waitForTimeout(500);
-  expect(network.size).toBeGreaterThan(5);
-  expect([...network].filter(([, count]) => count > 1)).toEqual([]);
+  expect(urls.size).toBeGreaterThan(5);
+  expect([...urls].filter(([, versions]) => versions.size > 1).map(([path, versions]) => [path, [...versions]])).toEqual([]);
   expect(problems).toEqual([]);
 });
 

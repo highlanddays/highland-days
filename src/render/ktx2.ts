@@ -12,8 +12,9 @@ import {
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { modelFile } from '../config/models';
 import { textureFile } from '../config/textures';
-import { ASSET_VERSION, assetUrl } from '../core/assetUrl';
+import { assetHash, assetUrl } from '../core/assetUrl';
 import { sizedChoice } from '../systems/download/logic';
+import { cachedBuffer } from '../systems/download/runtime';
 import { profile } from './look';
 
 export const TRANSCODER_PATH = 'libs/basis/';
@@ -23,7 +24,8 @@ let loader: KTX2Loader | null = null;
 export function setupKtx2(renderer: WebGLRenderer): void {
   const base = `${import.meta.env.BASE_URL}assets/${TRANSCODER_PATH}`;
   const manager = new LoadingManager();
-  manager.setURLModifier((url) => (url.startsWith(base) && !url.includes('?') ? `${url}?v=${ASSET_VERSION}` : url));
+  const prefix = `${import.meta.env.BASE_URL}assets/`;
+  manager.setURLModifier((url) => (url.startsWith(base) && !url.includes('?') ? `${url}?v=${assetHash(url.slice(prefix.length))}` : url));
   loader ??= new KTX2Loader(manager).setTranscoderPath(base).detectSupport(renderer);
 }
 
@@ -55,7 +57,10 @@ function prepare<T extends Texture>(texture: T): T {
 }
 
 export async function loadKtx2(path: string): Promise<CompressedTexture> {
-  const texture = await ktx2Loader().loadAsync(assetUrl(path));
+  const buffer = await cachedBuffer(new URL(assetUrl(path), location.href).href);
+  const texture = await new Promise<CompressedTexture>((resolve, reject) => {
+    ktx2Loader().parse(buffer, resolve, reject);
+  });
   texture.name = path;
   return prepare(texture);
 }

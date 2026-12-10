@@ -48,7 +48,6 @@ export class PreloadScene implements GameScene {
   }
 
   async enter(engine: Engine): Promise<void> {
-    const worker = registerWorker();
     const plan = planDownload(
       __ASSET_MANIFEST__,
       pickFormat(),
@@ -61,7 +60,7 @@ export class PreloadScene implements GameScene {
     });
     await downloadCore(plan.core);
     uiStore.set({ download: null, preparing: true });
-    await worker;
+    registerWorker();
     void loadSurfaces().catch(() => undefined);
     void groundTextures().catch(() => undefined);
     await waitForFonts(document.fonts, FONTS_TO_PRELOAD, FONT_LOAD_TIMEOUT_MS);
