@@ -13,6 +13,7 @@ import {
   scatterLilies,
   scatterReeds,
   scatterRocks,
+  trodden,
   waterDepth,
 } from './decor';
 import { heightfieldOf } from '../map/logic';
@@ -195,6 +196,26 @@ describe('alang-alang & teratai', () => {
     expect(reeds.every((r) => edge(r) <= REEDS.band + 0.01 && !inPond(r.x, r.z))).toBe(true);
     expect(reeds.every((r) => r.height >= REEDS.height[0] && r.height <= REEDS.height[1])).toBe(true);
     expect(scatterReeds(a, (x) => x < 11, dense).every((r) => r.x >= 11)).toBe(true);
+  });
+
+  it('alang-alang tidak tumbuh di jalan setapak atau di depan bangku', () => {
+    const bench: MapObject = { id: 1, name: 'bench', kind: 'prop', x: 10, y: 3.1, w: 0, h: 0, props: { model: 'bench' } };
+    const a = {
+      ...area(
+        22,
+        22,
+        (x, y) => (inPond(x, y) ? 'water' : y === 5 || x === 16 ? 'path' : 'grass'),
+        () => 0,
+        [bench],
+      ),
+      collisions: [{ x: 9, y: 2.6, w: 2, h: 1 }],
+    };
+    const reeds = scatterReeds(a, free, dense);
+    expect(reeds.length).toBeGreaterThan(10);
+    expect(reeds.some((r) => Math.floor(r.z) === 5 || Math.floor(r.x) === 16)).toBe(false);
+    expect(reeds.some((r) => r.x > 9 - REEDS.clear && r.x < 11 + REEDS.clear && r.z < 3.6 + REEDS.clear)).toBe(false);
+    expect(trodden(a, 10, 5.5)).toBe(true);
+    expect(trodden(a, 3, 10)).toBe(false);
   });
 
   it('teratai hanya di air tenang yang cukup dalam, jauh dari tepi; air deras tanpa teratai', () => {

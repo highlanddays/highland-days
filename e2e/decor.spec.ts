@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+﻿import type { Page } from '@playwright/test';
 import { step } from './clock';
 import { expect, spot, test } from './fixtures';
 
@@ -86,8 +86,13 @@ test('hiasan air: alang-alang & teratai bertekstur foto: alang-alang di tepi air
 
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   const park = await decor(page);
-  expect(park?.reeds.length).toBeGreaterThan(10);
+  expect(park?.reeds.length).toBeGreaterThanOrEqual(5);
   expect(park?.lilies.length).toBeGreaterThanOrEqual(1);
+  const benches = await page.evaluate(() => window.__BB__?.props('bench') ?? []);
+  expect(benches.length).toBeGreaterThan(0);
+  const auto = park?.reeds.filter((r) => !r.manual) ?? [];
+  const near = Math.min(...auto.flatMap((r) => benches.map((b) => Math.hypot(r.x - b.x, r.z - b.z))));
+  expect(near).toBeGreaterThan(1.4);
 });
 
 test('interior tanpa hiasan alam', async ({ game: { page } }) => {

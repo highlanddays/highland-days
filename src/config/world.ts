@@ -1,4 +1,4 @@
-export const HEIGHT_STEP = 1;
+﻿export const HEIGHT_STEP = 1;
 export const WATER_DEPTH = 0.55;
 export const WATER = {
   surface: -0.14,
@@ -135,6 +135,8 @@ export const REEDS = {
   wet: 0.2,
   search: 1.5,
   band: 0.45,
+  clear: 0.9,
+  trodden: { layers: ['dirt', 'path', 'stone', 'wood_floor', 'asphalt', 'paving'], max: 0.08 },
   patch: { size: 2.6, seed: 97, cut: 0.52 },
   height: [0.55, 1],
   size: [0.9, 1.3],

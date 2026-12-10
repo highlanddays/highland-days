@@ -229,6 +229,22 @@ jobs:
         env:
           DEPLOY_URL: ${{ steps.deploy.outputs.url }}
         run: npx playwright test --config playwright.deploy.config.ts
+      - name: Domain production terpasang ke deploy ini
+        if: env.TARGET == 'production'
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.url }}
+          DOMAIN: highland-days.vercel.app
+        run: |
+          team=""; case "$VERCEL_ORG_ID" in team_*) team="?teamId=$VERCEL_ORG_ID";; esac
+          api() { curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/$1$team"; }
+          id=$(api "v13/deployments/${DEPLOY_URL#https://}" | jq -r .id)
+          aliased() { api "v2/deployments/$id/aliases" | jq -e --arg d "$DOMAIN" '.aliases | map(.alias) | index($d)' > /dev/null; }
+          if ! aliased; then
+            echo "### ⚠️ $DOMAIN belum menunjuk deploy ini, dipasang ulang (promote)" >> "$GITHUB_STEP_SUMMARY"
+            vercel promote "$DEPLOY_URL" --yes --token="$VERCEL_TOKEN"
+          fi
+          for i in 1 2 3 4 5 6; do aliased && curl -fsS -o /dev/null "https://$DOMAIN/" && exit 0; sleep 10; done
+          echo "### ❌ https://$DOMAIN tidak menunjuk deploy production terbaru" >> "$GITHUB_STEP_SUMMARY"; exit 1
       - name: Bersihkan deploy lama (simpan 3 production & 2 preview)
         run: node scripts/vercel-prune.ts
       - name: Rollback production

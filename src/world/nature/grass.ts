@@ -76,7 +76,10 @@ function roadClearing(area: Pick<AreaData, 'width' | 'height'>, o: AreaData['obj
   return [l.surface, ...l.curbs, ...l.walks];
 }
 
-export function clearings(area: Pick<AreaData, 'objects' | 'width' | 'height'>, rules: typeof GRASS.clear = GRASS.clear): Rect[] {
+export function clearings(
+  area: Pick<AreaData, 'objects' | 'width' | 'height'>,
+  rules: Omit<typeof GRASS.clear, 'margin'> & { margin: number } = GRASS.clear,
+): Rect[] {
   const kinds = rules.kinds as readonly string[];
   const keep = rules.props as readonly string[];
   return area.objects

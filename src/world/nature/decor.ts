@@ -50,7 +50,7 @@ export interface Rock {
   manual: boolean;
 }
 
-type DecorArea = GrassArea & Pick<AreaData, 'settings'> & Partial<Pick<AreaData, 'sea'>>;
+type DecorArea = GrassArea & Pick<AreaData, 'settings'> & Partial<Pick<AreaData, 'sea' | 'collisions'>>;
 
 type Widen<T> = {
   [K in keyof T]: T[K] extends number
@@ -93,6 +93,11 @@ const FLOWERY = new Set<number>([GROUND_LAYERS.indexOf('grass_flowers')]);
 const FLOWERY_TERRAIN = new Set(['grass_flowers']);
 const GRASSY_ROCK = new Set<number>([GROUND_LAYERS.indexOf('grass'), GROUND_LAYERS.indexOf('grass_flowers')]);
 const GRASSY_ROCK_TERRAIN = new Set(['grass', 'grass_flowers']);
+const TRODDEN = new Set<string>(REEDS.trodden.layers);
+const TRODDEN_LAYERS = new Set<number>(REEDS.trodden.layers.map((l) => GROUND_LAYERS.indexOf(l)));
+
+export const trodden = (area: DecorArea, x: number, z: number, rules: Pick<ReedRules, 'trodden'> = REEDS): boolean =>
+  layerWeight(area, x, z, TRODDEN_LAYERS, TRODDEN, 0) > rules.trodden.max;
 
 const lerp = (range: readonly [number, number], t: number) => range[0] + (range[1] - range[0]) * t;
 
@@ -264,7 +269,8 @@ export function waterDepth(area: DecorArea, x: number, z: number, search: number
 const patchOn = (x: number, z: number, p: { size: number; seed: number; cut: number }) =>
   valueNoise(x / p.size, z / p.size, p.seed) * 0.5 + 0.5 > p.cut;
 
-export const obstacle = (area: Pick<AreaData, 'collisions'>, x: number, z: number): boolean => area.collisions.some((r) => inRect(r, x, z));
+export const obstacle = (area: Partial<Pick<AreaData, 'collisions'>>, x: number, z: number, margin = 0): boolean =>
+  (area.collisions ?? []).some((r) => inRect({ x: r.x - margin, y: r.y - margin, w: r.w + margin * 2, h: r.h + margin * 2 }, x, z));
 
 export function nearShore(
   area: DecorArea,
@@ -287,7 +293,7 @@ export function scatterReeds(
 ): Reed[] {
   if (area.settings.interior === true) return [];
   const hf = heightfieldOf(area);
-  const clear = clearings(area, GRASS.clear);
+  const clear = clearings(area, { ...GRASS.clear, margin: rules.clear });
   const out: Reed[] = [];
   const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);
   const [j0, j1] = cells(Math.floor(area.height / rules.step), rules.step, region?.z0, region?.z1);
@@ -297,7 +303,14 @@ export function scatterReeds(
       const x = (i + 0.15 + tileHash(i, j, 102) * 0.7) * rules.step;
       const z = (j + 0.15 + tileHash(i, j, 103) * 0.7) * rules.step;
       if (!patchOn(x, z, rules.patch) || !nearShore(area, x, z, rules) || nearSea(area, x, z, rules.search)) continue;
-      if (nearField(area, x, z, 0.3) || clear.some((r) => inRect(r, x, z)) || blocked(x, z)) continue;
+      if (
+        nearField(area, x, z, 0.3) ||
+        clear.some((r) => inRect(r, x, z)) ||
+        blocked(x, z) ||
+        obstacle(area, x, z, rules.clear) ||
+        trodden(area, x, z, rules)
+      )
+        continue;
       out.push({
         x,
         y: heightAt(hf, x, z),
