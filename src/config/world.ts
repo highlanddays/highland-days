@@ -375,7 +375,7 @@ export const FENCE = {
   rails: [0.32, 0.72],
   rail: { h: 0.11, d: 0.045 },
   bamboo: { radius: 0.05, rail: 0.035, sides: 7, node: 0.4, tie: '#6f5a32', slat: { gap: 0.13, radius: 0.028, sides: 5, drop: 0.08 } },
-  wall: { height: 1.1, depth: 0.22, plinth: 0.18, cap: 0.1, pier: 0.3, span: 2 },
+  wall: { height: 1.1, depth: 0.22, plinth: 0.18, cap: 0.1, pier: 0.34, span: 2 },
   wood: '#c9a27a',
 } as const;
 export const BRIDGE = {
