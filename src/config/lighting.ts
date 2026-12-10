@@ -209,6 +209,18 @@ export const SKY = {
 export const NIGHT_GLOW = {
   window: { color: '#ffc677', intensity: 0.85 },
   lamp: { color: '#fff1d2', intensity: 2.6 },
-  pool: { color: '#ffb35c', intensity: 0.75, radius: 3.4, size: 64, lift: 0.06 },
+  pool: { color: '#ffb35c', intensity: 0.4, radius: 3.4, size: 64, lift: 0.06 },
   step: 0.01,
+} as const;
+
+export const LAMP_LIGHT = {
+  color: '#ffc58a',
+  intensity: 60,
+  distance: 13,
+  angle: 1.1,
+  penumbra: 0.85,
+  decay: 2,
+  drop: 0.12,
+  fade: { near: 9, far: 20 },
+  handoff: 3,
 } as const;

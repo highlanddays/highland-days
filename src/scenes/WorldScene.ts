@@ -72,6 +72,7 @@ import { DebugOverlay } from '../debug/overlay';
 import { GridOverlay, type GridState } from '../render/gridOverlay';
 import type { HeldKind } from '../world/grid/logic';
 import { EXIT_MARK } from '../world/props/furniture';
+import { lampHead } from '../world/props/utility';
 import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
 import { groundTextures } from '../render/ground';
@@ -292,6 +293,7 @@ export class WorldScene implements GameScene {
     setWaterTime(time);
     setGrassTime(time);
     this.updateStream(focus, dt);
+    this.environment.updateLamps(focus);
     for (const f of this.flowers) setGrassDensity(f, profile().grass, focus);
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus);
     this.falls.update(time);
@@ -350,6 +352,7 @@ export class WorldScene implements GameScene {
     setGrassTime(time);
     const focus = this.player ? { x: this.player.x, z: this.player.y } : null;
     this.updateStream(focus, dt);
+    this.environment.updateLamps(focus);
     for (const f of this.flowers) setGrassDensity(f, profile().grass, focus);
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus);
     if (focus) setGrassActors([focus]);
@@ -690,7 +693,14 @@ export class WorldScene implements GameScene {
     this.flowers = [];
     this.reeds = [];
     this.exitMarks = [];
+    const lamps: { x: number; y: number; z: number }[] = [];
+    const head = lampHead();
+    root?.updateMatrixWorld(true);
     root?.traverse((n) => {
+      if (n.name === 'prop:street_lamp') {
+        const at = n.localToWorld(new Vector3(head.x, head.y, head.z));
+        lamps.push({ x: at.x, y: at.y, z: at.z });
+      }
       if (n.name === 'flowers') this.flowers.push(n);
       else if (n.name === 'reeds') this.reeds.push(n);
       else if (n.name.startsWith('prop:') && (n.parent === root || n.parent?.name.startsWith('chunk:'))) props.push(n);
@@ -700,6 +710,7 @@ export class WorldScene implements GameScene {
       this.exitMarks.push({ node: n, x: at.x, z: at.z });
     });
     this.occlusion.setCandidates(props, owned);
+    this.environment.setLampHeads(lamps);
     this.glowing = root ? glowMaterials(root) : new Set<Material>();
     this.applyGlow(true);
   }

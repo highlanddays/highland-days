@@ -87,6 +87,11 @@ function painted(parts: Part[]): Mesh {
   return new Mesh(merged, lampSteel());
 }
 
+export const lampHead = (): { x: number; y: number; z: number } => {
+  const { height, arm, head } = STREET_LAMP;
+  return { x: 0, y: height + arm.rise, z: -arm.reach - head.length * 0.42 };
+};
+
 export function streetLamp(): Group {
   const { height, base, top, sides, plate, arm, head } = STREET_LAMP;
   const parts: Part[] = [[new BoxGeometry(plate.size, plate.height, plate.size), place(0, plate.height / 2), STREET_LAMP.metal]];
@@ -99,9 +104,10 @@ export function streetLamp(): Group {
     parts.push([new BoxGeometry(0.03, 0.05, 0.03), place(x * plate.bolts, plate.height + 0.02, z * plate.bolts), STREET_LAMP.housing]);
   parts.push([new CylinderGeometry(top, base, height, sides, 1), place(0, height / 2), STREET_LAMP.metal]);
   const end = new Vector3(0, height + arm.rise, -arm.reach);
+  const tip = lampHead();
   const curve = new QuadraticBezierCurve3(new Vector3(0, height - 0.35, 0), new Vector3(0, height + arm.rise * 1.1, 0), end);
   parts.push([new TubeGeometry(curve, arm.segments, arm.radius, 6), place(), STREET_LAMP.metal]);
-  const z = end.z - head.length * 0.42;
+  const z = tip.z;
   parts.push([
     new SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
     place(0, end.y, z, 0.08, new Vector3(head.width, head.height * 2, head.length)),

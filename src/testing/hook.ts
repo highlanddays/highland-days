@@ -100,6 +100,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     },
     worldTimeAt: (day, hour, minute = 0) => TIME.epochMs + ((day - 1) * TIME.minutesPerDay + hour * 60 + minute) * TIME.msPerGameMinute,
     glow: () => ({ ...world.glowState(), hour: world.environment.hour }),
+    lamps: () => world.environment.lampState(),
     textureMemory: () => textureMegabytes(world.world.scene),
     frameTime: (frames) => {
       engine.renderNow();

@@ -41,6 +41,7 @@ export interface TestApi {
   renderStats(): { calls: number; triangles: number };
   textureMemory(): number;
   glow(): { level: number; materials: number; hour: number };
+  lamps(): { lights: number; lit: number; heads: number };
   setWorldTime(nowMs: number | null): { day: number; season: string; year: number; minute: number };
   worldTimeAt(day: number, hour: number, minute?: number): number;
   frameTime(frames: number): number;

@@ -19,6 +19,7 @@ import { horizonRadiance, smoothstep, solarElevation, sunDirection } from '../re
 import { lightingAt, snapToTexel, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
 import { profile } from '../render/look';
 import { PhysicalSky } from '../render/sky';
+import { LampLights, type LampHead } from '../render/lamps';
 import { setWaterSky } from '../render/water';
 import { SHADOW_LAYER } from '../render/merge';
 
@@ -78,6 +79,7 @@ export class Environment {
     },
   };
   private readonly ambient: HemisphereLight;
+  private readonly lamps: LampLights;
   private readonly sky = new PhysicalSky(SKY.radius);
   private readonly fog: Fog;
   private readonly waterSky = new Color();
@@ -103,6 +105,8 @@ export class Environment {
     this.scene = scene;
     this.atmosphere = atmosphere;
     this.sun = new DirectionalLight(0xffffff, 1);
+    this.lamps = new LampLights(scene, [WATER.view.layer]);
+    this.lamps.setCount(profile().lamps);
     this.shadows = shadows;
     if (shadows) {
       this.sun.castShadow = true;
@@ -131,6 +135,7 @@ export class Environment {
   }
 
   applyProfile(): void {
+    this.lamps.setCount(profile().lamps);
     if (!this.shadows) return;
     const { shadowMap, shadowRadius } = profile();
     this.sun.castShadow = shadowMap > 0;
@@ -158,6 +163,18 @@ export class Environment {
 
   get nightGlow(): number {
     return this.glowValue;
+  }
+
+  setLampHeads(heads: readonly LampHead[]): void {
+    this.lamps.setHeads(heads);
+  }
+
+  updateLamps(focus: { x: number; z: number } | null): void {
+    this.lamps.update(focus, this.glowValue);
+  }
+
+  lampState(): { lights: number; lit: number; heads: number } {
+    return this.lamps.state();
   }
 
   get envKind(): EnvKind {

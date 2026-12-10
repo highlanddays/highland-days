@@ -17,6 +17,7 @@ export interface TierProfile {
   grass: number;
   texture: number;
   terrainRock: number;
+  lamps: number;
 }
 
 export const GRAPHICS = {
@@ -29,6 +30,7 @@ export const GRAPHICS = {
       grass: 0.4,
       texture: 512,
       terrainRock: 1,
+      lamps: 2,
     },
     balanced: {
       maxDpr: 1.5,
@@ -38,6 +40,7 @@ export const GRAPHICS = {
       grass: 0.7,
       texture: 1024,
       terrainRock: 3,
+      lamps: 4,
     },
     high: {
       maxDpr: 2,
@@ -47,6 +50,7 @@ export const GRAPHICS = {
       grass: 1,
       texture: 2048,
       terrainRock: 3,
+      lamps: 6,
     },
   } satisfies Record<Tier, TierProfile>,
   maxAspect: 640 / 240,
