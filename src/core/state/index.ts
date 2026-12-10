@@ -1,4 +1,4 @@
-import { ECONOMY, RELATIONSHIP, TIME } from '../../config/balance';
+import { ECONOMY, ENERGY, RELATIONSHIP, TIME } from '../../config/balance';
 import { normalizeSeed } from '../rng';
 
 export const SCHEMA_VERSION = 1;
@@ -19,10 +19,17 @@ export interface Clock {
   minute: number;
 }
 
+export interface Needs {
+  energy: number;
+  sleeping: boolean;
+  settledMinute: number | null;
+}
+
 export interface PlayerState {
   id: PlayerId;
   name: string;
   wallet: number;
+  needs: Needs;
 }
 
 export interface GameState {
@@ -49,7 +56,7 @@ export interface InitialStateOptions {
 }
 
 function createPlayer(id: PlayerId, name: string): PlayerState {
-  return { id, name, wallet: ECONOMY.startWallet };
+  return { id, name, wallet: ECONOMY.startWallet, needs: { energy: ENERGY.max, sleeping: false, settledMinute: null } };
 }
 
 export function createInitialState(options: InitialStateOptions): GameState {

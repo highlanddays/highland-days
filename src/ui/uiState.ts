@@ -28,6 +28,13 @@ export interface UiState {
   help: 'auto' | 'open' | null;
   indoor: boolean;
   clock: Clock | null;
+  energy: EnergyView | null;
+}
+
+export interface EnergyView {
+  value: number;
+  sleeping: boolean;
+  sleepy: boolean;
 }
 
 export interface DownloadView {
@@ -85,6 +92,7 @@ export const uiStore = createStore<UiState>({
   help: null,
   indoor: false,
   clock: null,
+  energy: null,
 });
 
 export function setActiveScene(scene: SceneKey): void {

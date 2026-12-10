@@ -16,6 +16,7 @@ import { uiStore } from './ui/uiState';
 import { setupKtx2 } from './render/ktx2';
 import { WorldClock, sameClock } from './systems/time/runtime';
 import { hourOf } from './systems/time/logic';
+import { LOCAL_PLAYER, energyView, restPort, sameEnergy } from './systems/needs/runtime';
 
 const graphics = new GraphicsRuntime();
 const createdAt = new Date().toISOString();
@@ -23,6 +24,8 @@ const runtime = GameRuntime.create({ householdId: 'local', seed: hashSeed(create
 const worldClock = new WorldClock(runtime);
 runtime.subscribe((state) => {
   if (!sameClock(uiStore.get().clock, state.world.clock)) uiStore.set({ clock: { ...state.world.clock } });
+  const energy = energyView(state.players[LOCAL_PLAYER].needs, state.world.clock.minute);
+  if (!sameEnergy(uiStore.get().energy, energy)) uiStore.set({ energy });
 });
 worldClock.start();
 const uiRoot = document.getElementById('ui');
@@ -51,6 +54,7 @@ connectGraphics(graphics);
 const audio = new AudioRuntime();
 audio.install();
 world.sound = audio;
+world.rest = restPort(runtime, () => worldClock.shared.nowMs());
 title.sound = audio;
 connectAudio(audio);
 installTouchFullscreen();

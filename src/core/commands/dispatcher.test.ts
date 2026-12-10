@@ -97,13 +97,12 @@ describe('CommandDispatcher — atomik saat gagal', () => {
   });
   it('handler yang sempat memutasi lalu reject → mutasinya dibatalkan', () => {
     const handlers: HandlerMap = {
+      ...HANDLERS,
       'world/setFlag': (draft) => {
         draft.world.flags.partial = true;
         draft.players.A.wallet = 999;
         return reject('error.invalidCommand');
       },
-      'world/syncClock': HANDLERS['world/syncClock'],
-      'world/dayTick': HANDLERS['world/dayTick'],
     };
     const { dispatcher, initial } = setup(handlers);
     const before = dispatcher.getState();
@@ -113,12 +112,11 @@ describe('CommandDispatcher — atomik saat gagal', () => {
   });
   it('handler crash → error.internal, state utuh, error dicatat', () => {
     const handlers: HandlerMap = {
+      ...HANDLERS,
       'world/setFlag': (draft) => {
         draft.players.A.wallet = 1;
         throw new Error('bug');
       },
-      'world/syncClock': HANDLERS['world/syncClock'],
-      'world/dayTick': HANDLERS['world/dayTick'],
     };
     const { dispatcher, initial, logs } = setup(handlers);
     expect(dispatcher.dispatch(setFlag('a'))).toMatchObject({ ok: false, reason: 'error.internal' });
@@ -134,14 +132,13 @@ describe('CommandDispatcher — atomik saat gagal', () => {
 
 describe('CommandDispatcher — RNG deterministik lewat Command', () => {
   const rollHandlers = (fail: boolean): HandlerMap => ({
+    ...HANDLERS,
     'world/setFlag': (draft, cmd) => {
       const roll = createRng(draft.world).int(1, 100);
       if (fail) return reject('error.invalidCommand');
       draft.world.flags[cmd.key] = roll;
       return succeed();
     },
-    'world/syncClock': HANDLERS['world/syncClock'],
-    'world/dayTick': HANDLERS['world/dayTick'],
   });
   it('host & klien dengan seed sama mendapat hasil acak yang sama', () => {
     const run = () => {

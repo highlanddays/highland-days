@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import { CHARACTER, SWIM, WATER_FX } from '../../config/world';
+import { CHARACTER, SLEEP, SWIM, WATER_FX } from '../../config/world';
 import type { Appearance } from './appearance';
 import { createCharacter, type Character } from './character';
 import { yawOf, type PlayerMotion } from './logic';
@@ -11,6 +11,7 @@ export class PlayerView {
   private height: number | null = null;
   private wet = 0;
   private tilt = 0;
+  lying = false;
 
   constructor() {
     this.object.name = 'player';
@@ -31,7 +32,7 @@ export class PlayerView {
     const diff = Math.atan2(Math.sin(target - this.yaw), Math.cos(target - this.yaw));
     const step = dt === null ? Math.abs(diff) : CHARACTER.turnSpeed * dt;
     this.yaw += Math.sign(diff) * Math.min(Math.abs(diff), step);
-    const goal = motion.anim === 'swim' ? SWIM.pitch : 0;
+    const goal = this.lying ? SLEEP.pitch : motion.anim === 'swim' ? SWIM.pitch : 0;
     this.tilt = dt === null ? goal : this.tilt + (goal - this.tilt) * Math.min(1, dt * SWIM.blend);
     if (!this.character) return;
     const root = this.character.root;

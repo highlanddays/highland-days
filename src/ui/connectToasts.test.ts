@@ -40,6 +40,7 @@ function setup() {
     help: null,
     indoor: false,
     clock: null,
+    energy: null,
   });
   connectToasts(bus, store, clock);
   return { bus, store, advance };

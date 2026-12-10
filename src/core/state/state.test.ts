@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ECONOMY, TIME } from '../../config/balance';
+import { ECONOMY, ENERGY, TIME } from '../../config/balance';
 import { SCHEMA_VERSION, createInitialState, selectFlag, selectPartnerId, selectPlayer, type GameState } from './index';
 
 const options = { householdId: 'hh_test', seed: 42, createdAt: '2026-11-23T00:00:00.000Z' };
@@ -16,7 +16,12 @@ describe('createInitialState', () => {
   });
   it('dua pemain A & B dengan dompet awal dari balance.ts', () => {
     const state = createInitialState({ ...options, names: { A: 'Asep', B: 'Neng' } });
-    expect(selectPlayer(state, 'A')).toEqual({ id: 'A', name: 'Asep', wallet: ECONOMY.startWallet });
+    expect(selectPlayer(state, 'A')).toEqual({
+      id: 'A',
+      name: 'Asep',
+      wallet: ECONOMY.startWallet,
+      needs: { energy: ENERGY.max, sleeping: false, settledMinute: null },
+    });
     expect(selectPlayer(state, 'B').name).toBe('Neng');
   });
   it('murni: input sama → hasil sama, objek baru tiap panggilan', () => {

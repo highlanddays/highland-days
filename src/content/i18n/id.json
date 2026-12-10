@@ -92,6 +92,7 @@
   "settings.audio.ambience": "Suasana",
   "settings.audio.volume": "Volume {name}",
   "prompt.sleep": "Tidur",
+  "prompt.wake": "Bangun",
   "prompt.ship": "Kirim",
   "prompt.read": "Baca",
   "prompt.shop": "Belanja",
@@ -144,5 +145,9 @@
   "season.winter": "Dingin",
   "hud.date": "{weekday}, {day} {season}",
   "hud.year": "Tahun {year}",
-  "hud.clockLabel": "Jam game: {time}, {date}, {year}"
+  "hud.clockLabel": "Jam game: {time}, {date}, {year}",
+  "hud.energy": "Energi",
+  "hud.energyLabel": "Energi {value} dari 100",
+  "hud.sleepy": "Ngantuk",
+  "hud.sleeping": "Tidur… Zzz"
 }

@@ -13,6 +13,7 @@ import { VersionBadge } from './components/VersionBadge';
 import { GraphicsMenu, SettingsButton } from './menus/GraphicsMenu';
 import { ControlsHint, HelpButton } from './hud/ControlsHint';
 import { ClockHud } from './hud/ClockHud';
+import { EnergyHud } from './hud/EnergyHud';
 import { uiStore } from './uiState';
 import { useStore } from './useStore';
 
@@ -31,7 +32,12 @@ export function App() {
       {scene === SCENE.title && <TitleOverlay />}
       {scene === SCENE.title && <VersionBadge />}
       {scene === SCENE.world && <InteractPrompt />}
-      {scene === SCENE.world && !debug && <ClockHud />}
+      {scene === SCENE.world && !debug && (
+        <div class="hud-corner">
+          <ClockHud />
+          <EnergyHud />
+        </div>
+      )}
       {scene === SCENE.world && !dialog && <TouchControls />}
       {scene === SCENE.world && <DialogBox />}
       {scene === SCENE.world && <DialogLog />}

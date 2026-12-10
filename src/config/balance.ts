@@ -41,3 +41,14 @@ export const PLAYER = {
   ledge: 0.85,
   ledgeProbe: 0.6,
 } as const;
+
+export const ENERGY = {
+  max: 100,
+  drainPerHour: 4,
+  lateFactor: 2.5,
+  lateUntilMinute: 6 * 60,
+  sleepPerHour: 60,
+  sleepyBelow: 25,
+  exhaustedWalk: 0.6,
+  maxSettleMinutes: 30,
+} as const;

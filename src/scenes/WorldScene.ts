@@ -8,6 +8,7 @@ import {
   DEFAULT_AREA,
   INTERACTION,
   STREAM,
+  SLEEP,
   SWIM,
   TRAVEL,
   INTERIOR,
@@ -23,6 +24,8 @@ import { WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
 import { doorById, neighbours, placeKey } from '../world/travel/logic';
 import type { I18nKey } from '../content/i18n';
+import { walkFactor } from '../systems/needs/logic';
+import type { RestPort } from '../systems/needs/runtime';
 import { dialogFor, keyLabel, nearestInteractable, type Interactable } from '../world/interact/logic';
 import { DialogController } from '../systems/dialog/controller';
 import { bookOf } from '../systems/dialog/logic';
@@ -103,6 +106,8 @@ export interface InteractionEvent {
   area: string;
 }
 const SILENT: SoundCues = { step: () => undefined, water: () => undefined, silence: () => undefined, music: () => undefined };
+
+const AWAKE: RestPort = { energy: () => 100, sleeping: () => false, sleep: () => undefined, wake: () => undefined };
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
 const mapUrl = (id: string) => new URL(assetUrl(`world/${id}.json`), location.href);
@@ -155,6 +160,8 @@ export class WorldScene implements GameScene {
   private lookReady: Promise<void> | null = null;
   player: PlayerMotion | null = null;
   sound: SoundCues = SILENT;
+  rest: RestPort = AWAKE;
+  private bed: { from: PlayerMotion; area: string } | null = null;
   private steps: StepClock = { left: 0 };
   private waterZones: { stream: Box[]; still: Box[]; falls: Box[] } = { stream: [], still: [], falls: [] };
   private flight: { track: Track; hour: number; ready: boolean } | null = null;
@@ -357,7 +364,14 @@ export class WorldScene implements GameScene {
     this.updateDebug(dt, area, player, engine);
     const talking = this.dialog.open;
     this.dialog.update(dt, engine.input);
-    const raw = talking ? { x: 0, y: 0 } : rotateVec(engine.input.move(), this.rig.yaw);
+    if (this.bed) {
+      if (!this.stillAsleep(engine)) this.getUp();
+      this.showPlayer(dt, this.cameraInput(engine));
+      return;
+    }
+    const tired = walkFactor(this.rest.energy());
+    const dir = rotateVec(engine.input.move(), this.rig.yaw);
+    const raw = talking ? { x: 0, y: 0 } : { x: dir.x * tired, y: dir.y * tired };
     const medium = this.medium(area, player.x, player.y);
     const wade = medium === 'none' ? 1 : medium === 'deep' ? PLAYER.swimFactor : PLAYER.wadeFactor;
     const climb = bridgeAt(area, player.x, player.y)
@@ -387,18 +401,47 @@ export class WorldScene implements GameScene {
       this.done = [...this.done.slice(-19), { id: this.nearby.id, kind: this.nearby.kind, action: this.nearby.action, area: area.id }];
       const id = dialogFor(this.nearby.action);
       if (id && this.dialog.has(id)) this.dialog.start(id, { player: t('player.defaultName') });
+      if (this.nearby.action === 'bed') this.lieDown(area, this.nearby);
     }
     if (!talking && engine.input.justPressed('decor')) this.held = this.held === 'decor' ? null : 'decor';
     this.grid.update(area, this.player, this.held);
     this.splashAndDrip(area, this.player, dt);
+    this.showPlayer(dt, this.cameraInput(engine, dt));
+  }
+
+  private cameraInput(engine: Engine, dt = 0): CameraInput {
     const g = engine.input.gestures();
     const key = Number(engine.input.isDown('zoomOut')) - Number(engine.input.isDown('zoomIn'));
-    this.showPlayer(dt, {
+    return {
       rotate: Number(engine.input.isDown('cameraRight')) - Number(engine.input.isDown('cameraLeft')),
       zoom: g.zoom + key * WORLD_CAMERA.keyZoom * dt,
       pan: { x: g.panX, y: g.panY },
       twist: g.twist,
-    });
+    };
+  }
+
+  private lieDown(area: AreaData, bed: Interactable): void {
+    const from = this.player;
+    if (!from || this.bed) return;
+    this.bed = { from, area: area.id };
+    this.player = { x: bed.x, y: bed.y + SLEEP.along, facing: SLEEP.facing, anim: 'idle', animTime: 0 };
+    this.playerView.lying = true;
+    this.rest.sleep();
+  }
+
+  private getUp(): void {
+    const bed = this.bed;
+    this.bed = null;
+    this.playerView.lying = false;
+    if (bed && this.area?.id === bed.area) this.player = { ...bed.from, anim: 'idle', animTime: 0 };
+    if (this.rest.sleeping()) this.rest.wake();
+  }
+
+  private stillAsleep(engine: Engine): boolean {
+    const input = engine.input;
+    const move = input.move();
+    const stirred = move.x !== 0 || move.y !== 0 || input.justPressed('interact') || input.justPressed('jump');
+    return !stirred && this.rest.sleeping() && this.area?.id === this.bed?.area;
   }
 
   private warnSea(area: AreaData, dir: { x: number; y: number }): void {
@@ -723,6 +766,7 @@ export class WorldScene implements GameScene {
 
   place(x: number, y: number, facing: Direction): void {
     if (!this.player) return;
+    if (this.bed) this.getUp();
     this.player = { ...this.player, x, y, facing, anim: 'idle', animTime: 0 };
     this.showPlayer(null);
   }
@@ -731,6 +775,7 @@ export class WorldScene implements GameScene {
     if (!this.area) return;
     const spawns = this.area.spawns;
     const at = (spawnId ? spawns[spawnId] : undefined) ?? spawns.start ?? Object.values(spawns)[0] ?? { x: 0, y: 0 };
+    if (this.bed || this.rest.sleeping()) this.getUp();
     this.player = { x: at.x, y: at.y, facing: 's', anim: 'idle', animTime: 0 };
     this.world.scene.add(this.playerView.object, this.fx.object);
     this.showPlayer(null);
@@ -738,7 +783,12 @@ export class WorldScene implements GameScene {
 
   private showPlayer(dt: number | null, input: CameraInput = STILL): void {
     if (!this.area || !this.player) return;
-    this.playerView.apply(this.player, this.bodyAt(this.area, this.player), dt, jumpHeight(this.player, PLAYER));
+    this.playerView.apply(
+      this.player,
+      this.bodyAt(this.area, this.player),
+      dt,
+      jumpHeight(this.player, PLAYER) + (this.bed ? SLEEP.lift : 0),
+    );
     this.placeCamera(this.player, dt, input);
     const h = standHeight(this.area, this.player.x, this.player.y);
     this.occlusion.update(
@@ -769,7 +819,7 @@ export class WorldScene implements GameScene {
     const at = spot.y > head.y ? spot : head;
     const next = {
       key: keyLabel(this.engine?.input.keysFor('interact')[0]),
-      text: this.nearby.prompt,
+      text: this.bed ? ('prompt.wake' as const) : this.nearby.prompt,
       x: Math.round(((at.x + 1) / 2) * 1000) / 1000,
       y: Math.round(((1 - at.y) / 2) * 1000) / 1000,
     };

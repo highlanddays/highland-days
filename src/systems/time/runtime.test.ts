@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TIME } from '../../config/balance';
+import { ENERGY, TIME } from '../../config/balance';
 import { GameRuntime } from '../../core/runtime';
 import { WorldClock, sameClock, type ClockTimers } from './runtime';
 
@@ -47,6 +47,8 @@ describe('penggerak jam dunia (P2-02, P2-04a)', () => {
     expect(days).toEqual([3]);
     expect(ticked).toEqual([[2]]);
     expect(runtime.getState().world.lastTickDay).toBe(2);
+    expect(runtime.getState().players.A.needs.settledMinute).toBe(TIME.minutesPerDay * 2 + 6 * 60);
+    expect(runtime.getState().players.A.needs.energy).toBeCloseTo(ENERGY.max - (ENERGY.drainPerHour * ENERGY.lateFactor * 19) / 60);
     expect(fake.pending()).toBe(1);
     clock.stop();
     expect(fake.pending()).toBe(0);

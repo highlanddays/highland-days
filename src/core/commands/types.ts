@@ -21,7 +21,24 @@ export interface DayTickCommand {
   nowMs: number;
 }
 
-export type Command = SetFlagCommand | SyncClockCommand | DayTickCommand;
+export interface SettleNeedsCommand {
+  type: 'player/settleNeeds';
+  nowMs: number;
+}
+
+export interface SleepCommand {
+  type: 'player/sleep';
+  by: PlayerId;
+  nowMs: number;
+}
+
+export interface WakeCommand {
+  type: 'player/wake';
+  by: PlayerId;
+  nowMs: number;
+}
+
+export type Command = SetFlagCommand | SyncClockCommand | DayTickCommand | SettleNeedsCommand | SleepCommand | WakeCommand;
 
 export type CommandType = Command['type'];
 export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;
