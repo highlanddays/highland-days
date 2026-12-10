@@ -22,6 +22,7 @@ function setup() {
     scene: null,
     toasts: [],
     download: null,
+    preparing: false,
     fatal: null,
     prompt: null,
     dialog: null,

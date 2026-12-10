@@ -1,5 +1,6 @@
 import {
   DataTexture,
+  LinearFilter,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -59,6 +60,8 @@ export function radialFalloff(size: number): Uint8Array {
 
 export function poolTexture(size: number): DataTexture {
   const t = new DataTexture(radialFalloff(size), size, size, RGBAFormat);
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearFilter;
   t.needsUpdate = true;
   return t;
 }

@@ -1,6 +1,7 @@
 import { SCENE } from '../scenes/keys';
 import { FatalError } from './components/FatalError';
 import { DownloadScreen } from './components/DownloadScreen';
+import { PreparingScreen } from './components/PreparingScreen';
 import { TitleOverlay } from './components/TitleOverlay';
 import { ToastHost } from './components/ToastHost';
 import { InteractPrompt } from './hud/InteractPrompt';
@@ -19,12 +20,14 @@ export function App() {
   const scene = useStore(uiStore, (s) => s.scene);
   const download = useStore(uiStore, (s) => s.download);
   const fatal = useStore(uiStore, (s) => s.fatal);
+  const preparing = useStore(uiStore, (s) => s.preparing);
   const dialog = useStore(uiStore, (s) => s.dialog !== null);
   const debug = useStore(uiStore, (s) => s.debug !== null);
   return (
     <div class="ui-root">
       {fatal && <FatalError message={fatal} />}
       {download && <DownloadScreen view={download} />}
+      {preparing && !download && !fatal && <PreparingScreen />}
       {scene === SCENE.title && <TitleOverlay />}
       {scene === SCENE.title && <VersionBadge />}
       {scene === SCENE.world && <InteractPrompt />}

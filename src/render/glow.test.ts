@@ -1,7 +1,7 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Group, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cloneMaterial } from './material';
-import { applyGlow, glowMaterials, glowOf, markGlow, radialFalloff } from './glow';
+import { applyGlow, glowMaterials, glowOf, markGlow, poolTexture, radialFalloff } from './glow';
 
 describe('cahaya malam (P2-03)', () => {
   it('material bertanda glow dikumpulkan sekali & menyala sebanding tingkat malam', () => {
@@ -45,5 +45,11 @@ describe('genangan cahaya lampu di tanah', () => {
     expect(alpha(0, 8)).toBe(0);
     expect(alpha(0, 0)).toBe(0);
     expect(alpha(4, 8)).toBeLessThan(alpha(8, 8));
+  });
+
+  it('genangan cahaya lampu disaring halus, tidak kotak-kotak (P1B-14)', () => {
+    const t = poolTexture(16);
+    expect(t.magFilter).toBe(LinearFilter);
+    expect(t.minFilter).toBe(LinearFilter);
   });
 });

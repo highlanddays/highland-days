@@ -10,6 +10,7 @@ export interface UiState {
   scene: SceneKey | null;
   toasts: Toast[];
   download: DownloadView | null;
+  preparing: boolean;
   fatal: I18nKey | null;
   prompt: InteractPrompt | null;
   dialog: DialogView | null;
@@ -66,6 +67,7 @@ export const uiStore = createStore<UiState>({
   scene: null,
   toasts: [],
   download: null,
+  preparing: false,
   fatal: null,
   prompt: null,
   dialog: null,
@@ -86,5 +88,5 @@ export const uiStore = createStore<UiState>({
 });
 
 export function setActiveScene(scene: SceneKey): void {
-  uiStore.set({ scene });
+  uiStore.set({ scene, preparing: false });
 }

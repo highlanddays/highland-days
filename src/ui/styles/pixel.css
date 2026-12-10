@@ -841,6 +841,30 @@
   font-size: var(--text-s);
   opacity: 0.8;
 }
+.preparing-track {
+  overflow: hidden;
+}
+.preparing-fill {
+  width: 35%;
+  height: 100%;
+  background: var(--color-strawberry);
+  animation: preparing-slide 1.4s ease-in-out infinite alternate;
+}
+@keyframes preparing-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(186%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preparing-fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+}
 .download-retry {
   padding: calc(var(--px) * 3) calc(var(--px) * 10);
   border: var(--px) solid var(--color-wood);

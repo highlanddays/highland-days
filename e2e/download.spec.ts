@@ -22,7 +22,11 @@ test.describe('tanpa service worker', () => {
     await expect(screen.locator('[role=progressbar]')).toHaveAttribute('aria-valuenow', /^[1-9]\d?$/);
     await page.screenshot({ path: test.info().outputPath('unduh.png') });
     expect(await page.evaluate(() => window.__BB__?.scene() ?? null)).not.toBe('Title');
+    const preparing = page.locator('.preparing');
+    await expect(preparing).toHaveText('Menyiapkan dunia…');
+    await page.screenshot({ path: test.info().outputPath('menyiapkan.png') });
     await toTitle(page);
+    await expect(preparing).toBeHidden();
     await expect(screen).toBeHidden();
     expect(problems.filter((p) => !p.includes('blocked by Playwright'))).toEqual([]);
   });
@@ -47,6 +51,27 @@ test.describe('tanpa service worker', () => {
     await expect(page.locator('.download')).toBeHidden();
     expect(errors).toEqual([]);
   });
+});
+
+test('kunjungan pertama: aset inti yang baru diunduh tidak diunduh ulang saat dunia dimuat (P1B-14)', async ({ page }) => {
+  const problems: string[] = [];
+  watchConsole(page, problems);
+  const network = new Map<string, number>();
+  page.context().on('requestfinished', (request) => {
+    const url = new URL(request.url());
+    if (!/\/assets\/(textures|models)\//.test(url.pathname)) return;
+    void request.response().then((response) => {
+      if (response?.fromServiceWorker() && !request.serviceWorker()) return;
+      network.set(url.pathname, (network.get(url.pathname) ?? 0) + 1);
+    });
+  });
+  await page.goto('/');
+  await toTitle(page);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+  await page.waitForTimeout(500);
+  expect(network.size).toBeGreaterThan(5);
+  expect([...network].filter(([, count]) => count > 1)).toEqual([]);
+  expect(problems).toEqual([]);
 });
 
 test('kunjungan berikutnya langsung: semua aset inti diambil dari cache, tidak diunduh ulang', async ({ page }) => {

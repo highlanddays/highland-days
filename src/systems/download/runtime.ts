@@ -78,10 +78,35 @@ export async function downloadAssets(
   return { fetched, cached: assets.length - fetched };
 }
 
-export function registerWorker(): void {
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  const base = import.meta.env.BASE_URL;
-  navigator.serviceWorker.register(`${base}sw.js?cache=${DOWNLOAD.cache}`, { scope: base }).catch((error: unknown) => {
-    logger.info('service worker tidak aktif', error);
+const controlled = (container: ServiceWorkerContainer, timeoutMs: number): Promise<boolean> =>
+  new Promise((resolve) => {
+    if (container.controller) {
+      resolve(true);
+      return;
+    }
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      container.removeEventListener('controllerchange', changed);
+      resolve(ok);
+    };
+    const changed = () => {
+      done(true);
+    };
+    const timer = setTimeout(() => {
+      done(container.controller !== null);
+    }, timeoutMs);
+    container.addEventListener('controllerchange', changed);
   });
+
+export async function registerWorker(timeoutMs: number = DOWNLOAD.workerWaitMs): Promise<boolean> {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return false;
+  const base = import.meta.env.BASE_URL;
+  const container = navigator.serviceWorker;
+  try {
+    await container.register(`${base}sw.js?cache=${DOWNLOAD.cache}`, { scope: base });
+  } catch (error) {
+    logger.info('service worker tidak aktif', error);
+    return false;
+  }
+  return controlled(container, timeoutMs);
 }

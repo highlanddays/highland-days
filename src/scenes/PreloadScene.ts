@@ -48,6 +48,7 @@ export class PreloadScene implements GameScene {
   }
 
   async enter(engine: Engine): Promise<void> {
+    const worker = registerWorker();
     const plan = planDownload(
       __ASSET_MANIFEST__,
       pickFormat(),
@@ -59,11 +60,11 @@ export class PreloadScene implements GameScene {
       logger.info('cache aset tidak bisa dirapikan', error);
     });
     await downloadCore(plan.core);
-    registerWorker();
+    uiStore.set({ download: null, preparing: true });
+    await worker;
     void loadSurfaces().catch(() => undefined);
     void groundTextures().catch(() => undefined);
     await waitForFonts(document.fonts, FONTS_TO_PRELOAD, FONT_LOAD_TIMEOUT_MS);
-    uiStore.set({ download: null });
     void downloadAssets(plan.later).catch((error: unknown) => {
       logger.info('unduh aset tambahan gagal', error);
     });

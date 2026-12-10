@@ -4,6 +4,7 @@
   "title.press": "Tekan tombol apa saja",
   "title.tap": "Ketuk layar untuk mulai",
   "download.title": "Mengunduh aset game",
+  "download.preparing": "Menyiapkan dunia…",
   "download.progress": "{percent}% · {loaded} / {total} MB",
   "download.note": "Cukup sekali. Berikutnya game langsung terbuka.",
   "download.failed": "Unduhan terputus. Periksa koneksi internet, lalu coba lagi.",
