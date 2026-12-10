@@ -14,7 +14,7 @@ export interface DiagRow extends PixelStats {
   name: string;
 }
 
-export const DIAG = { blackBelow: 3, settleFrames: 90, pollMs: 500, step: 4 } as const;
+export const DIAG = { blackBelow: 3, settleMs: 2000, pollMs: 250, step: 4, renders: 2 } as const;
 
 export function pixelStats(rgba: Uint8Array, step: number = DIAG.step): PixelStats {
   let sum = 0;
@@ -138,19 +138,42 @@ export function gpuInfo(renderer: WebGLRenderer): string[] {
   ];
 }
 
-export function readCanvas(renderer: WebGLRenderer): Uint8Array {
-  const gl = renderer.getContext();
+const fenced = (gl: WebGL2RenderingContext, sync: WebGLSync): Promise<void> =>
+  new Promise((resolve) => {
+    const poll = () => {
+      const state = gl.clientWaitSync(sync, 0, 0);
+      if (state === gl.TIMEOUT_EXPIRED) setTimeout(poll, 4);
+      else resolve();
+    };
+    gl.flush();
+    poll();
+  });
+
+export async function readCanvas(renderer: WebGLRenderer): Promise<Uint8Array> {
+  const gl = renderer.getContext() as WebGL2RenderingContext;
   const w = gl.drawingBufferWidth;
   const h = gl.drawingBufferHeight;
   const out = new Uint8Array(w * h * 4);
   renderer.setRenderTarget(null);
-  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, out);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, out.byteLength, gl.STREAM_READ);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (sync) {
+    await fenced(gl, sync);
+    gl.deleteSync(sync);
+  }
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buffer);
+  gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, out);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+  gl.deleteBuffer(buffer);
   return out;
 }
 
 export interface DiagEngine {
   readonly renderer: WebGLRenderer;
-  readonly frames: number;
   readonly world: { scene: Scene } | null;
   fx: boolean;
   whenFxReady(): Promise<void>;
@@ -171,9 +194,10 @@ export async function diagnose(engine: DiagEngine): Promise<string[]> {
     for (const v of variants(world.scene, renderer, { get: () => engine.fx, set: (on) => (engine.fx = on) })) {
       const undo = v.apply();
       await engine.whenFxReady();
-      for (let i = 0; i < 3; i++) engine.renderNow();
-      lines.push(formatRow({ name: v.name, ...pixelStats(readCanvas(renderer)) }));
+      for (let i = 0; i < DIAG.renders; i++) engine.renderNow();
+      const pixels = readCanvas(renderer);
       undo();
+      lines.push(formatRow({ name: v.name, ...pixelStats(await pixels) }));
       await engine.whenFxReady();
     }
   } finally {
@@ -187,8 +211,8 @@ export function scheduleDiagnosis(engine: DiagEngine, ready: () => boolean, show
   const timer = setInterval(() => {
     const world = engine.world;
     if (!ready() || !world || !hasSky(world.scene)) return;
-    if (since < 0) since = engine.frames;
-    if (engine.frames - since < DIAG.settleFrames) return;
+    if (since < 0) since = performance.now();
+    if (performance.now() - since < DIAG.settleMs) return;
     clearInterval(timer);
     void diagnose(engine).then(show, (error: unknown) => {
       show([`diagnosa gagal: ${error instanceof Error ? error.message : String(error)}`]);

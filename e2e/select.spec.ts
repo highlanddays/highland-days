@@ -6,7 +6,7 @@ test('tulisan UI game tidak bisa diseleksi (P1B-20)', async ({ game: { page } })
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
   const style = await page.evaluate(() => {
     const s = getComputedStyle(document.body);
-    return { select: s.userSelect || s.webkitUserSelect, tap: s.getPropertyValue('-webkit-tap-highlight-color') };
+    return { select: s.userSelect || s.getPropertyValue('-webkit-user-select'), tap: s.getPropertyValue('-webkit-tap-highlight-color') };
   });
   expect(style.select).toBe('none');
   const clock = page.locator('.clock-hud').first();
