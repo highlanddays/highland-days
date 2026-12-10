@@ -99,7 +99,7 @@ export function warung(label = ''): Group {
   const frame = color(WOOD);
   g.add(texturedBox(w + 0.2, base, d + 0.2, TEX.stone(), 1.2, 0, base / 2, 0));
   g.add(texturedBox(w, h, 0.06, TEX.bamboo(), 1.1, 0, base + h / 2, -d / 2));
-  for (const side of [-1, 1]) g.add(texturedBox(0.06, h, d, TEX.bamboo(), 1.1, side * (w / 2), base + h / 2, 0));
+  for (const side of [-1, 1]) g.add(texturedBox(0.06, h, d - 0.07, TEX.bamboo(), 1.1, side * (w / 2), base + h / 2, -0.005));
   const shelf = base + counter;
   const z = d / 2 - 0.2;
   g.add(texturedBox(w, counter, 0.4, TEX.planks(), 1.4, 0, base + counter / 2, z));
@@ -107,7 +107,7 @@ export function warung(label = ''): Group {
   const display = box(w * 0.45, 0.42, 0.4, glass(), -w * 0.2, shelf + 0.26, z);
   display.name = 'etalase';
   g.add(display, box(w * 0.45 + 0.04, 0.03, 0.42, color('#d9d3c6'), -w * 0.2, shelf + 0.48, z));
-  for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) g.add(box(0.08, h, 0.08, frame, x, base + h / 2, d / 2));
+  for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) g.add(box(0.08, h - 0.08, 0.08, frame, x, base + (h - 0.08) / 2, d / 2));
   for (const side of [-1, 1]) g.add(box(0.06, roof.rise, 0.06, frame, side * (w / 2), base + h + roof.rise / 2, -d / 2));
   g.add(box(w, 0.08, 0.08, frame, 0, base + h - 0.04, d / 2));
   const front = base + h + 0.05;

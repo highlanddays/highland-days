@@ -16,8 +16,8 @@ export function bulletinBoard(label = ''): Group {
   panel.name = 'papan-gabus';
   g.add(panel);
   g.add(
-    box(w + frame * 2, frame, depth + 0.04, color(BULLETIN.trim), 0, bottom - frame / 2, 0),
-    box(w + frame * 2, frame, depth + 0.04, color(BULLETIN.trim), 0, bottom + h + frame / 2, 0),
+    box(w + frame, frame, depth + 0.04, color(BULLETIN.trim), 0, bottom - frame / 2, 0),
+    box(w + frame, frame, depth + 0.04, color(BULLETIN.trim), 0, bottom + h + frame / 2, 0),
   );
   const sheet = colorCards(notes, 0.006);
   sheet.position.set(0, middle, depth / 2 + 0.004);

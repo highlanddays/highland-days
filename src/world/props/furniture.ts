@@ -23,17 +23,17 @@ export function room(w: number, d: number, wallColor = '#f1e3c4', trim = '#8a5a3
   ] as const) {
     if (b - a <= 0) continue;
     g.add(texturedBox(b - a, low, WALL_T, TEX.plasterWhite(), 0.8, (a + b) / 2, low / 2, z, wallColor));
-    g.add(box(b - a, 0.06, WALL_T + 0.04, color(trim), (a + b) / 2, low, z));
+    g.add(box(b - a + 0.02, 0.06, WALL_T + 0.04, color(trim), (a + b) / 2, low, z));
   }
   g.add(texturedBox(w + WALL_T * 2, h, WALL_T, TEX.plasterWhite(), 0.8, 0, h / 2, -d / 2 - WALL_T / 2, wallColor));
   for (const side of [-1, 1]) g.add(texturedBox(WALL_T, h, d, TEX.plasterWhite(), 0.8, side * (w / 2 + WALL_T / 2), h / 2, 0, wallColor));
   g.add(box(w, 0.14, 0.04, color(trim), 0, 0.07, -d / 2 + 0.02));
-  for (const side of [-1, 1]) g.add(box(0.04, 0.14, d, color(trim), side * (w / 2 - 0.02), 0.07, 0));
+  for (const side of [-1, 1]) g.add(box(0.04, 0.14, d - 0.04, color(trim), side * (w / 2 - 0.02), 0.07, 0.02));
   g.add(
-    box(w + WALL_T * 2, 0.08, WALL_T + 0.04, color(trim), 0, h, -d / 2 - WALL_T / 2),
-    box(WALL_T + 0.04, 0.08, d, color(trim), -(w / 2 + WALL_T / 2), h, 0),
+    box(w + WALL_T * 2 + 0.02, 0.08, WALL_T + 0.04, color(trim), 0, h, -d / 2 - WALL_T / 2),
+    box(WALL_T + 0.04, 0.08, d - 0.04, color(trim), -(w / 2 + WALL_T / 2), h, 0),
   );
-  g.add(box(WALL_T + 0.04, 0.08, d, color(trim), w / 2 + WALL_T / 2, h, 0));
+  g.add(box(WALL_T + 0.04, 0.08, d - 0.04, color(trim), w / 2 + WALL_T / 2, h, 0));
   return g;
 }
 
@@ -65,7 +65,7 @@ export function exitDoor(): Group {
 export function partition(length: number, wallColor = '#f1e3c4', trim = '#8a5a36'): Group {
   const g = new Group();
   g.add(texturedBox(length, ROOM_HEIGHT, WALL_T, TEX.plasterWhite(), 0.8, 0, ROOM_HEIGHT / 2, 0, wallColor));
-  g.add(box(length, 0.08, WALL_T + 0.04, color(trim), 0, ROOM_HEIGHT, 0));
+  g.add(box(length + 0.02, 0.08, WALL_T + 0.04, color(trim), 0, ROOM_HEIGHT, 0));
   for (const z of [-1, 1]) g.add(box(length, 0.14, 0.04, color(trim), 0, 0.07, z * (WALL_T / 2 + 0.02)));
   return g;
 }

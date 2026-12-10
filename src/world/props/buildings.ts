@@ -158,9 +158,9 @@ export function windowUnit(spec: Pick<BuildingSpec, 'trim' | 'bars' | 'shutters'
   g.add(box(w + f * 2, f, depth, trim, 0, h / 2 + f / 2, 0));
   for (const side of [-1, 1]) g.add(box(f, h, depth, trim, (side * (w + f)) / 2, 0, 0));
   g.add(box(w + f * 2 + 0.12, 0.06, 0.24, trim, 0, -h / 2 - 0.03, 0.04));
-  g.add(box(w, bar, 0.06, trim, 0, ty, 0.03));
-  g.add(box(bar, ty + h / 2, 0.06, trim, 0, (ty - h / 2) / 2, 0.03));
-  for (const x of [-w / 6, w / 6]) g.add(box(0.03, transom, 0.04, trim, x, h / 2 - transom / 2, 0.03));
+  g.add(box(w + f, bar, 0.06, trim, 0, ty, 0.03));
+  g.add(box(bar, ty - bar / 2 + h / 2, 0.06, trim, 0, (ty - bar / 2 - h / 2) / 2, 0.03));
+  for (const x of [-w / 6, w / 6]) g.add(box(0.03, transom + f / 2, 0.04, trim, x, h / 2 - transom / 2 + f / 4, 0.034));
   const slat = (transom - bar / 2) / WINDOW.nako;
   for (let i = 0; i < WINDOW.nako; i++) {
     const louvre = box(w - 0.02, slat + 0.02, 0.008, glass(), 0, ty + bar / 2 + slat * (i + 0.5), 0.055);
@@ -216,8 +216,8 @@ function pipe(length: number, radius: number, x: number, y: number, z: number, a
 }
 
 function eaves(g: Group, spec: BuildingSpec, w: number, d: number, y: number, sides: boolean): void {
-  for (const z of [-d / 2, d / 2]) g.add(box(w, 0.2, 0.06, color(spec.trim), 0, y, z));
-  if (sides) for (const x of [-w / 2, w / 2]) g.add(box(0.06, 0.2, d, color(spec.trim), x, y, 0));
+  for (const z of [-d / 2, d / 2]) g.add(box(sides ? w + 0.06 : w, 0.2, 0.06, color(spec.trim), 0, y, z));
+  if (sides) for (const x of [-w / 2, w / 2]) g.add(box(0.06, 0.2, d - 0.06, color(spec.trim), x, y, 0));
   if (spec.zinc) return;
   g.add(pipe(w, 0.07, 0, y - 0.13, d / 2 + 0.09, 'x'));
   g.add(pipe(y - 0.12, 0.045, w / 2 - 0.2, (y - 0.12) / 2, d / 2 + 0.09, 'y'));
@@ -235,10 +235,10 @@ function roof(spec: BuildingSpec, top: number): Group {
     for (const [w, d, x, z] of [
       [W - 0.4, 0.2, 0, (D - 0.6) / 2],
       [W - 0.4, 0.2, 0, -(D - 0.6) / 2],
-      [0.2, D - 0.4, (W - 0.6) / 2, 0],
-      [0.2, D - 0.4, -(W - 0.6) / 2, 0],
+      [0.2, D - 0.8, (W - 0.6) / 2, 0],
+      [0.2, D - 0.8, -(W - 0.6) / 2, 0],
     ] as const)
-      g.add(box(w, 0.5, d, color(spec.roofColor), x, top + 0.35, z));
+      g.add(box(w, 0.4, d, color(spec.roofColor), x, top + 0.4, z));
     const tank = new Mesh(new CylinderGeometry(0.45, 0.45, 0.9, 10), color('#3f7fc4'));
     tank.position.set(spec.w / 2 - 1, top + 0.9, -spec.d / 2 + 1);
     g.add(tank, box(1.1, 0.25, 1.1, color('#8a8f94'), spec.w / 2 - 1, top + 0.32, -spec.d / 2 + 1));
@@ -365,11 +365,11 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
     g.add(meter, box(0.18, 0.12, 0.02, color('#2f3a3f'), spec.doorX + METER.offset, BASE_H + METER.y + 0.05, front + 0.13));
   }
   if (house && !spec.porch) {
-    g.add(box(1.6, 0.08, 0.75, color('#d8d2c4'), spec.doorX, BASE_H + 2.42, front + 0.38));
+    g.add(box(1.6, 0.08, 0.75, color('#d8d2c4'), spec.doorX, BASE_H + 2.4, front + 0.38));
     for (const x of [-0.75, 0.75]) g.add(box(0.06, 0.25, 0.06, color('#b5afa2'), spec.doorX + x, BASE_H + 2.3, front + 0.7));
   }
   if (spec.ac) {
-    const y = BASE_H + (spec.floors - 1) * FLOOR_H + 1.6;
+    const y = BASE_H + (spec.floors - 1) * FLOOR_H + 1.58;
     g.add(box(0.3, 0.55, 0.8, color('#ecebe6'), spec.w / 2 + 0.16, y, -spec.d / 4));
     const fan = new Mesh(new CylinderGeometry(0.2, 0.2, 0.02, 10), color('#4a4f55'));
     fan.rotation.z = Math.PI / 2;

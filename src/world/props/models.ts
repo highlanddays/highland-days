@@ -8,7 +8,7 @@ function windowUnit(x: number, y: number, z: number, faceZ: number): Group {
   g.add(box(1.1, 1.1, 0.12, textured(TEX.window()), 0, 0, 0));
   g.add(box(1.3, 0.12, 0.2, color(0xf3ead6), 0, 0.6, 0.02), box(1.3, 0.12, 0.2, color(0xf3ead6), 0, -0.6, 0.02));
   g.add(box(0.5, 1.1, 0.08, textured(TEX.shutter()), -0.85, 0, 0.04), box(0.5, 1.1, 0.08, textured(TEX.shutter()), 0.85, 0, 0.04));
-  g.add(texturedBox(1.3, 0.3, 0.35, TEX.planks(), 1.5, 0, -0.8, 0.2));
+  g.add(texturedBox(1.3, 0.3, 0.35, TEX.planks(), 1.5, 0, -0.81, 0.2));
   for (const [fx, c] of [
     [-0.45, 0xe04a5a],
     [-0.15, 0xf2c94c],
@@ -92,17 +92,7 @@ export function stairs(w: number, d: number, dir: keyof typeof STAIR_TURN, rise:
     const front = length / 2 - i * stepL;
     const shift = (((i * 7.31 + 0.37) % 1) * 2 - 1) * jitter;
     inner.add(
-      texturedBox(
-        width,
-        top - slab + sink,
-        length - i * stepL,
-        TEX.andesite(),
-        density,
-        0,
-        (top - slab - sink) / 2,
-        (-i * stepL) / 2,
-        '#dcdcd8',
-      ),
+      texturedBox(width, top - slab + sink, stepL, TEX.andesite(), density, 0, (top - slab - sink) / 2, front - stepL / 2, '#dcdcd8'),
     );
     const tread = texturedBox(
       width + 0.02,

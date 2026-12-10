@@ -1,52 +1,12 @@
-import { Box3, Mesh, type Object3D } from 'three';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { EPS, boxes, fightingPairs, overlap, stubCanvas } from '../../../tests/support/faces';
 import { FENCE_STYLES, fence } from './fences';
 
-const boxes = (root: Object3D): Box3[] => {
-  const out: Box3[] = [];
-  root.updateMatrixWorld(true);
-  root.traverse((o) => {
-    if (o instanceof Mesh) out.push(new Box3().setFromObject(o));
-  });
-  return out;
-};
-
-const AXES = ['x', 'y', 'z'] as const;
-const EPS = 0.004;
-
-const overlap = (a: Box3, b: Box3, axis: (typeof AXES)[number]) => Math.min(a.max[axis], b.max[axis]) - Math.max(a.min[axis], b.min[axis]);
-
-const sharedFaces = (a: Box3, b: Box3) =>
-  AXES.some((axis) => {
-    const others = AXES.filter((o) => o !== axis);
-    if (others.some((o) => overlap(a, b, o) <= EPS)) return false;
-    return Math.abs(a.max[axis] - b.max[axis]) < EPS || (axis !== 'y' && Math.abs(a.min[axis] - b.min[axis]) < EPS);
-  });
-
-const inside = (inner: Box3, outer: Box3) => AXES.every((a) => inner.min[a] >= outer.min[a] - EPS && inner.max[a] <= outer.max[a] + EPS);
-
 describe('pagar tanpa bidang bertumpuk', () => {
-  beforeAll(() => {
-    const context = {
-      fillStyle: '',
-      strokeStyle: '',
-      lineWidth: 0,
-      fillRect: () => undefined,
-      strokeRect: () => undefined,
-      beginPath: () => undefined,
-      moveTo: () => undefined,
-      lineTo: () => undefined,
-      stroke: () => undefined,
-      fill: () => undefined,
-      arc: () => undefined,
-    };
-    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
-  });
+  beforeAll(stubCanvas);
 
   it('tembok: tutup, tiang & alas tidak punya sisi luar sebidang yang saling menimpa (z-fighting)', () => {
-    const parts = boxes(fence(6, 'wall'));
-    for (const [i, a] of parts.entries())
-      for (const b of parts.slice(i + 1)) if (!inside(a, b) && !inside(b, a)) expect(sharedFaces(a, b)).toBe(false);
+    expect(fightingPairs(boxes(fence(6, 'wall')))).toEqual([]);
   });
 
   it('tembok: topi tiang duduk tepat di puncak tiang & lebih lebar', () => {
