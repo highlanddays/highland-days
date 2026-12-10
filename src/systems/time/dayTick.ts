@@ -2,6 +2,7 @@ import type { Draft } from 'immer';
 import { DAY_TICK, TIME } from '../../config/balance';
 import type { GameEvent } from '../../core/events';
 import type { GameState } from '../../core/state';
+import { forecastFor } from '../weather/logic';
 import { timeFromMinutes, type GameTime } from './logic';
 
 export const DAY_TICK_STEPS = ['shipping', 'crops', 'animals', 'installments', 'weather', 'npcSchedule', 'saveWorld'] as const;
@@ -17,7 +18,10 @@ export const DAY_TICK_HANDLERS: DayTickHandlers = {
   crops: idle,
   animals: idle,
   installments: idle,
-  weather: idle,
+  weather: (draft, day) => {
+    draft.world.weather = forecastFor(draft.world.seed, day, dayStartTime(day.dayIndex + 1));
+    return [];
+  },
   npcSchedule: idle,
   saveWorld: idle,
 };

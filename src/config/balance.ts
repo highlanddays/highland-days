@@ -52,3 +52,13 @@ export const ENERGY = {
   exhaustedWalk: 0.6,
   maxSettleMinutes: 30,
 } as const;
+
+export const WEATHER = {
+  chances: {
+    spring: { sunny: 45, cloudy: 20, rain: 25, storm: 3, fog: 5, windy: 2, snow: 0 },
+    summer: { sunny: 55, cloudy: 15, rain: 15, storm: 8, fog: 0, windy: 7, snow: 0 },
+    autumn: { sunny: 35, cloudy: 25, rain: 25, storm: 5, fog: 5, windy: 5, snow: 0 },
+    winter: { sunny: 25, cloudy: 25, rain: 10, storm: 0, fog: 10, windy: 0, snow: 30 },
+  },
+  festival: 'sunny',
+} as const;

@@ -1,5 +1,6 @@
 import { ECONOMY, ENERGY, RELATIONSHIP, TIME } from '../../config/balance';
 import { normalizeSeed } from '../rng';
+import type { Forecast } from '../../systems/weather/logic';
 
 export const SCHEMA_VERSION = 1;
 
@@ -37,7 +38,9 @@ export interface GameState {
   world: {
     clock: Clock;
     lastTickDay: number | null;
+    seed: number;
     rngState: number;
+    weather: Forecast | null;
     flags: Record<string, FlagValue>;
   };
   household: {
@@ -65,7 +68,9 @@ export function createInitialState(options: InitialStateOptions): GameState {
     world: {
       clock: { day: 1, season: 'spring', year: 1, minute: TIME.dayStartMinute },
       lastTickDay: null,
+      seed: normalizeSeed(options.seed),
       rngState: normalizeSeed(options.seed),
+      weather: null,
       flags: {},
     },
     household: {

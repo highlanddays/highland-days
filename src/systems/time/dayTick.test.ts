@@ -13,6 +13,7 @@ import {
   type DayTickHandlers,
   type DayTickStep,
 } from './dayTick';
+import { forecastFor } from '../weather/logic';
 import { gameTimeAt } from './logic';
 
 const state = () => createInitialState({ householdId: 'h', seed: 1, createdAt: '2026-01-01T00:00:00.000Z' });
@@ -72,11 +73,12 @@ describe('Day Tick berurutan (docs/11 §3)', () => {
     expect(gameTimeAt(TIME.epochMs + (30 * TIME.minutesPerDay + TIME.dayStartMinute) * TIME.msPerGameMinute)).toEqual(day);
   });
 
-  it('langkah bawaan belum mengubah state (diisi sistemnya nanti)', () => {
+  it('langkah bawaan: hanya cuaca yang mengisi state (P2-05), langkah lain menunggu sistemnya', () => {
     const before = state();
     const after = produce(before, (draft) => {
       expect(runDayTicks(draft, [1, 2, 3])).toEqual([]);
     });
-    expect(after).toBe(before);
+    expect(after.world.weather).toEqual(forecastFor(before.world.seed, dayStartTime(3), dayStartTime(4)));
+    expect({ ...after, world: { ...after.world, weather: null } }).toEqual(before);
   });
 });
