@@ -19,13 +19,14 @@ test('lampu jalan menyala sungguhan di malam hari dekat pemain, padam siang hari
     [lamp.x, lamp.z] as const,
   );
   const day = await page.evaluate(() => window.__BB__?.lamps());
-  expect(day).toEqual({ lights: 6, lit: 0, heads: lamps.length });
+  expect(day).toEqual({ lights: 6, lit: 0, heads: lamps.length, active: false });
   await page.evaluate(async () => {
     await window.__BB__?.setHour(22.8);
     window.__BB__?.advance(0.1);
   });
   const night = await page.evaluate(() => window.__BB__?.lamps());
   expect(night?.lit).toBeGreaterThanOrEqual(2);
+  expect(night?.active).toBe(true);
   await page.evaluate(async () => {
     await window.__BB__?.setGraphics({ tier: 'low' });
     window.__BB__?.advance(0.1);

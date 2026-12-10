@@ -36,19 +36,20 @@ describe('lampu jalan sungguhan (P1B-16)', () => {
     expect(picked.find((p) => p.x === 0)?.weight).toBe(1);
   });
 
-  it('jumlah lampu tetap (shader tidak disusun ulang), siang semua padam, malam menyala di kepala lampu', () => {
+  it('siang & jauh dari tiang: lampu keluar dari perhitungan (tanpa biaya); malam: jumlah tetap menyala di kepala lampu', () => {
     const scene = new Scene();
     const lamps = new LampLights(scene);
     lamps.setCount(4);
     lamps.setHeads(row(6, 5));
     lamps.update({ x: 0, z: 0 }, 0);
-    expect(lamps.state()).toEqual({ lights: 4, lit: 0, heads: 6 });
+    expect(lamps.state()).toEqual({ lights: 4, lit: 0, heads: 6, active: false });
     lamps.update({ x: 0, z: 0 }, 1);
     const lights: SpotLight[] = [];
     scene.traverse((n) => {
       if (n instanceof SpotLight) lights.push(n);
     });
     expect(lights).toHaveLength(4);
+    expect(lights.every((l) => l.visible)).toBe(true);
     const lit = lights.filter((l) => l.intensity > 0);
     expect(lit.length).toBeGreaterThan(1);
     for (const l of lit) {
@@ -58,6 +59,7 @@ describe('lampu jalan sungguhan (P1B-16)', () => {
     }
     lamps.update(null, 1);
     expect(lamps.state().lit).toBe(0);
+    expect(lights.some((l) => l.visible)).toBe(false);
     lamps.setCount(2);
     expect(lamps.group.children).toHaveLength(4);
   });
