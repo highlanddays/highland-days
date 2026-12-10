@@ -15,6 +15,7 @@ import {
   projectUVs,
   varied,
   wirePoints,
+  frontWindowXs,
 } from './logic';
 
 describe('pickIndex', () => {
@@ -164,5 +165,24 @@ describe('nearestFlowerCell', () => {
     expect(nearestFlowerCell('#f7d040')).toBe(order.indexOf('kuning'));
     expect(nearestFlowerCell('#e04a5a')).toBe(FLOWERS.extra.merah.cell);
     expect(flowerCell(FLOWERS.extra.merah.cell)).toEqual([3 / FLOWERS.atlas.grid, 1 / FLOWERS.atlas.grid]);
+  });
+});
+
+describe('tata letak jendela depan (P1B-13)', () => {
+  const parts = { doorHalf: 0.54, windowHalf: 0.63, shutterHalf: 1.025, meter: { offset: 0.78, half: 0.14 }, gap: 0.12, edge: 0.15 };
+  const xs = (...args: Parameters<typeof frontWindowXs>) => frontWindowXs(...args).map((x) => +x.toFixed(3));
+  it('jendela yang menabrak pintu/meteran digeser menjauh, dibuang hanya bila tak muat di dinding', () => {
+    expect(xs(6, 2, 0, parts, { shutters: true, meter: true, door: true })).toEqual([-1.685]);
+    expect(xs(7, 3, 0, parts, { shutters: true, meter: true, door: true })).toEqual([-1.933, 2.065]);
+    expect(xs(8, 3, 0, parts, { shutters: false, meter: true, door: true })).toEqual([-2.267, 2.267]);
+    expect(xs(6, 2, -1.2, parts, { shutters: false, meter: true, door: true })).toEqual([1.2]);
+    expect(xs(6, 2, -1.2, parts, { shutters: true, meter: true, door: true })).toEqual([1.2]);
+    expect(xs(5, 2, -0.6, parts, { shutters: true, meter: true, door: true })).toEqual([]);
+  });
+  it('lantai atas tanpa pintu: daun jendela bertetangga tidak saling tumpuk; slot pecahan/negatif dibulatkan', () => {
+    expect(xs(7, 3, 0, parts, { shutters: true, meter: true, door: false })).toEqual([-1.933, 1.933]);
+    expect(xs(5, 2, 0, parts, { shutters: true, meter: true, door: false })).toEqual([-0.95]);
+    expect(xs(5, 2.7, 0, parts, { shutters: false, meter: false, door: false })).toHaveLength(2);
+    expect(xs(5, -1, 0, parts, { shutters: false, meter: false, door: true })).toEqual([]);
   });
 });

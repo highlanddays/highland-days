@@ -57,4 +57,26 @@ describe('jendela, pintu & atap berdetail', () => {
     expect(names(house)).toContain('glass');
     expect(meshes(house).filter((m) => m.parent?.name === 'door')).not.toHaveLength(0);
   });
+
+  it('jendela, daun jendela & meteran listrik tidak menabrak pintu (P1B-13)', () => {
+    const bump = (a: Box3, b: Box3) => a.clone().expandByScalar(-0.005).intersectsBox(b.clone().expandByScalar(-0.005));
+    for (const w of [4, 5, 6, 7, 8])
+      for (const windows of [1, 2, 3])
+        for (const doorX of [-1.5, -0.8, 0, 0.6, 1.2])
+          for (const shutters of ['', '#3f6e9a'])
+            for (const wall of ['plaster', 'planks'] as const) {
+              const house = building({ w, windows, doorX, shutters, wall });
+              house.updateMatrixWorld(true);
+              const door = house.children.find((c) => c.name === 'door');
+              if (!door) throw new Error('pintu hilang');
+              const blockers = [
+                new Box3().setFromObject(door),
+                ...house.children.filter((c) => c.name === 'meter').map((m) => new Box3().setFromObject(m)),
+              ];
+              const wins = house.children.filter((c) => c.name === 'window').map((c) => new Box3().setFromObject(c));
+              const tag = JSON.stringify({ w, windows, doorX, shutters, wall });
+              for (const win of wins) for (const block of blockers) expect(bump(win, block), tag).toBe(false);
+              for (const [i, a] of wins.entries()) for (const other of wins.slice(i + 1)) expect(bump(a, other), tag).toBe(false);
+            }
+  });
 });

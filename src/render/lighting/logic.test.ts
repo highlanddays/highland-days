@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LIGHTING, type LightKey } from '../../config/lighting';
-import { lightingAt, mixColor, parseHex, parseHour, phaseOf, sunOffset, withAtmosphere, wrapHour } from './logic';
+import { lightingAt, mixColor, parseHex, parseHour, phaseOf, snapToTexel, sunOffset, withAtmosphere, wrapHour } from './logic';
 
 const first = LIGHTING.keys[0];
 if (!first) throw new Error('titik kunci kosong');
@@ -131,5 +131,33 @@ describe('jam', () => {
     expect(parseHour('abc')).toBeNull();
     expect(parseHour('')).toBeNull();
     expect(parseHour(null)).toBeNull();
+  });
+});
+
+describe('bayangan stabil: titik bidik matahari dikunci ke grid texel (P1B-13)', () => {
+  const toSun = sunOffset({ elevation: 50, azimuth: 140 }, 30);
+  const len = Math.hypot(toSun.x, toSun.y, toSun.z);
+  const d = { x: toSun.x / len, y: toSun.y / len, z: toSun.z / len };
+  const along = (p: { x: number; y: number; z: number }) => p.x * d.x + p.y * d.y + p.z * d.z;
+
+  it('geseran kecil pemain tidak menggeser grid peta bayangan; hanya kedalaman searah sinar yang ikut', () => {
+    const step = 0.03;
+    const a = snapToTexel({ x: 10, y: 2, z: -4 }, toSun, step);
+    const b = snapToTexel({ x: 10.004, y: 2, z: -4.003 }, toSun, step);
+    const gap = { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+    const k = along(gap);
+    expect(Math.hypot(gap.x - k * d.x, gap.y - k * d.y, gap.z - k * d.z)).toBeLessThan(1e-9);
+    const p = { x: 3.3, y: 1, z: 7.1 };
+    const s = snapToTexel(p, toSun, step);
+    expect(Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z)).toBeLessThanOrEqual(step * Math.SQRT1_2 + 1e-9);
+    expect(along(s)).toBeCloseTo(along(p), 9);
+    const again = snapToTexel(s, toSun, step);
+    expect(Math.hypot(again.x - s.x, again.y - s.y, again.z - s.z)).toBeLessThan(1e-9);
+  });
+
+  it('kasus tepi: matahari tegak lurus, langkah nol, arah nol', () => {
+    expect(snapToTexel({ x: 1.04, y: 3, z: 2.06 }, { x: 0, y: 1, z: 0 }, 0.1)).toEqual({ x: 1, y: 3, z: expect.closeTo(2.1, 9) as number });
+    expect(snapToTexel({ x: 1, y: 2, z: 3 }, toSun, 0)).toEqual({ x: 1, y: 2, z: 3 });
+    expect(snapToTexel({ x: 1, y: 2, z: 3 }, { x: 0, y: 0, z: 0 }, 0.1)).toEqual({ x: 1, y: 2, z: 3 });
   });
 });

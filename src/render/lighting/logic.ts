@@ -65,6 +65,27 @@ export function sunOffset(state: Pick<LightState, 'elevation' | 'azimuth'>, dist
   return { x: Math.sin(az) * flat, y: Math.sin(el) * distance, z: -Math.cos(az) * flat };
 }
 
+interface Vec {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export function snapToTexel(p: Vec, toSun: Vec, step: number): Vec {
+  const len = Math.hypot(toSun.x, toSun.y, toSun.z);
+  if (!(step > 0) || len === 0) return { ...p };
+  const d = { x: toSun.x / len, y: toSun.y / len, z: toSun.z / len };
+  const rl = Math.hypot(d.z, d.x);
+  if (rl < 1e-6) return { x: Math.round(p.x / step) * step, y: p.y, z: Math.round(p.z / step) * step };
+  const r = { x: d.z / rl, y: 0, z: -d.x / rl };
+  const u = { x: d.y * r.z - d.z * r.y, y: d.z * r.x - d.x * r.z, z: d.x * r.y - d.y * r.x };
+  const dot = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const a = Math.round(dot(p, r) / step) * step;
+  const b = Math.round(dot(p, u) / step) * step;
+  const c = dot(p, d);
+  return { x: r.x * a + u.x * b + d.x * c, y: r.y * a + u.y * b + d.y * c, z: r.z * a + u.z * b + d.z * c };
+}
+
 export function withAtmosphere(state: LightState, area: { sky?: string; fog?: string }, blend: number): LightState {
   const k = Math.min(1, Math.max(0, blend * state.day));
   return {

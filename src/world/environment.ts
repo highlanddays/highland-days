@@ -16,7 +16,7 @@ import { LIGHTING, SKY } from '../config/lighting';
 import { SHADOW, WATER } from '../config/world';
 import { agx, beforeAgx, type Rgb } from '../render/lighting/agx';
 import { horizonRadiance, smoothstep, solarElevation, sunDirection } from '../render/lighting/atmosphere';
-import { lightingAt, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
+import { lightingAt, snapToTexel, sunOffset, withAtmosphere, type LightState } from '../render/lighting/logic';
 import { profile } from '../render/look';
 import { PhysicalSky } from '../render/sky';
 import { setWaterSky } from '../render/water';
@@ -92,6 +92,7 @@ export class Environment {
   private roomMap: WebGLRenderTarget | null = null;
   private wantedKey = '';
   private builtKey = '';
+  private focus = { x: 0, y: 0, z: 0 };
   private offset = sunOffset({ elevation: 60, azimuth: 150 }, LIGHTING.sunDistance);
   private atmosphere: Atmosphere;
   private hourValue: number = LIGHTING.defaultHour;
@@ -176,8 +177,11 @@ export class Environment {
   }
 
   aim(x: number, y: number, z: number): void {
-    this.sun.position.set(x + this.offset.x, y + this.offset.y, z + this.offset.z);
-    this.sun.target.position.set(x, y, z);
+    this.focus = { x, y, z };
+    const step = (2 * SHADOW.extent) / Math.max(1, this.sun.shadow.mapSize.width);
+    const p = this.sun.castShadow ? snapToTexel(this.focus, this.offset, step) : this.focus;
+    this.sun.position.set(p.x + this.offset.x, p.y + this.offset.y, p.z + this.offset.z);
+    this.sun.target.position.set(p.x, p.y, p.z);
   }
 
   prepare(renderer: WebGLRenderer, time: number): void {
@@ -266,7 +270,6 @@ export class Environment {
     g.lift.setHex(light.lift);
     g.vignette = light.vignette;
     g.bloom = light.bloom;
-    const target = this.sun.target.position;
-    this.aim(target.x, target.y, target.z);
+    this.aim(this.focus.x, this.focus.y, this.focus.z);
   }
 }

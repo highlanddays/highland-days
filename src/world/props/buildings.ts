@@ -18,6 +18,7 @@ import {
 } from 'three';
 import { DOOR_STEP, SHOP_SIGNS, type ShopSignStyle } from '../../config/world';
 import { box, color, metal, textured, texturedBox } from './kit';
+import { frontWindowXs, type FacadeParts } from './logic';
 import { shopSign } from './signs';
 import { TEX, awning, repeated } from './textures';
 
@@ -123,6 +124,16 @@ function gableEnd(d: number, rise: number): ShapeGeometry {
 
 export const WINDOW = { w: 1, h: 1.05, frame: 0.07, depth: 0.16, transom: 0.28, glass: 0.02, bar: 0.05, nako: 3, tilt: 0.45 } as const;
 export const DOOR = { w: 0.92, h: 1.95, frame: 0.08, depth: 0.16, panels: [2, 3], handle: '#c9a54a' } as const;
+export const SHUTTER = { x: 0.8, w: 0.45 } as const;
+export const METER = { offset: 0.78, w: 0.28, h: 0.38, y: 1.45 } as const;
+export const FACADE: FacadeParts = {
+  doorHalf: DOOR.w / 2 + DOOR.frame,
+  windowHalf: WINDOW.w / 2 + WINDOW.frame + 0.06,
+  shutterHalf: SHUTTER.x + SHUTTER.w / 2,
+  meter: { offset: METER.offset, half: METER.w / 2 },
+  gap: 0.12,
+  edge: 0.15,
+};
 export const ROOF_CAP = { radius: 0.13, segments: 10 } as const;
 const GUTTER = '#9aa0a6';
 
@@ -161,7 +172,8 @@ export function windowUnit(spec: Pick<BuildingSpec, 'trim' | 'bars' | 'shutters'
     for (const x of [-0.3, -0.1, 0.1, 0.3]) g.add(box(0.03, h - 0.04, 0.03, color('#2f2a28'), x, 0, 0.1));
     g.add(box(w - 0.04, 0.03, 0.03, color('#2f2a28'), 0, -0.1, 0.11));
   }
-  if (spec.shutters) for (const x of [-0.8, 0.8]) g.add(box(0.45, h, 0.06, textured(TEX.shutter(), 1, 1, spec.shutters), x, 0, 0.02));
+  if (spec.shutters)
+    for (const x of [-SHUTTER.x, SHUTTER.x]) g.add(box(SHUTTER.w, h, 0.06, textured(TEX.shutter(), 1, 1, spec.shutters), x, 0, 0.02));
   return g;
 }
 
@@ -328,12 +340,12 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
   g.add(door);
   const step = DOOR_STEP.building;
   g.add(texturedBox(step.w, step.h, step.d, TEX.stone(), 1.5, spec.doorX, step.h / 2, front + step.gap + step.d / 2));
-  const slots = Math.max(0, Math.floor(spec.windows));
-  const usable = spec.w - 1.2;
+  const house = !spec.awning && (spec.wall === 'plaster' || spec.wall === 'brick');
+  const layout = (door: boolean) =>
+    frontWindowXs(spec.w, spec.windows, spec.doorX, FACADE, { shutters: spec.shutters !== '', meter: house, door });
+  const ground = layout(true);
   for (let floor = 0; floor < spec.floors; floor++)
-    for (let i = 0; i < slots; i++) {
-      const x = -usable / 2 + (usable * (i + 0.5)) / slots;
-      if (floor === 0 && Math.abs(x - spec.doorX) < 1.2) continue;
+    for (const x of floor === 0 ? ground : layout(false)) {
       const win = windowUnit(spec);
       win.position.set(x, BASE_H + floor * FLOOR_H + 1.35, front + 0.05);
       g.add(win);
@@ -345,15 +357,12 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
       win.rotation.y = side * (Math.PI / 2);
       g.add(win);
     }
-  const house = !spec.awning && (spec.wall === 'plaster' || spec.wall === 'brick');
   if (house) {
     g.add(box(1, 0.22, 0.06, textured(TEX.roster(), 2, 0.5), spec.doorX, BASE_H + 2.22, front + 0.03));
-    for (let i = 0; i < slots; i++) {
-      const x = -usable / 2 + (usable * (i + 0.5)) / slots;
-      if (Math.abs(x - spec.doorX) >= 1.2) g.add(box(0.9, 0.2, 0.06, textured(TEX.roster(), 2, 0.5), x, BASE_H + 2.12, front + 0.03));
-    }
-    g.add(box(0.28, 0.38, 0.12, color('#d9d6cc'), spec.doorX + 0.95, BASE_H + 1.45, front + 0.06));
-    g.add(box(0.18, 0.12, 0.02, color('#2f3a3f'), spec.doorX + 0.95, BASE_H + 1.5, front + 0.13));
+    for (const x of ground) g.add(box(0.9, 0.2, 0.06, textured(TEX.roster(), 2, 0.5), x, BASE_H + 2.12, front + 0.03));
+    const meter = box(METER.w, METER.h, 0.12, color('#d9d6cc'), spec.doorX + METER.offset, BASE_H + METER.y, front + 0.06);
+    meter.name = 'meter';
+    g.add(meter, box(0.18, 0.12, 0.02, color('#2f3a3f'), spec.doorX + METER.offset, BASE_H + METER.y + 0.05, front + 0.13));
   }
   if (house && !spec.porch) {
     g.add(box(1.6, 0.08, 0.75, color('#d8d2c4'), spec.doorX, BASE_H + 2.42, front + 0.38));

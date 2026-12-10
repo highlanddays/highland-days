@@ -89,3 +89,36 @@ export function nearestFlowerCell(hex: string): number {
   }
   return best;
 }
+
+export interface FacadeParts {
+  doorHalf: number;
+  windowHalf: number;
+  shutterHalf: number;
+  meter: { offset: number; half: number };
+  gap: number;
+  edge: number;
+}
+
+export function frontWindowXs(
+  width: number,
+  slots: number,
+  doorX: number,
+  parts: FacadeParts,
+  opts: { shutters: boolean; meter: boolean; door: boolean },
+): number[] {
+  const n = Math.max(0, Math.floor(slots));
+  const usable = width - 1.2;
+  const half = opts.shutters ? parts.shutterHalf : parts.windowHalf;
+  const edge = width / 2 - parts.edge;
+  const left = doorX - parts.doorHalf - parts.gap - half;
+  const right = doorX + (opts.meter ? parts.meter.offset + parts.meter.half : parts.doorHalf) + parts.gap + half;
+  const out: number[] = [];
+  for (let i = 0; i < n; i++) {
+    let x = -usable / 2 + (usable * (i + 0.5)) / n;
+    if (opts.door && x > left && x < right) x = x - left <= right - x ? left : right;
+    if (Math.abs(x) + half > edge + 1e-9) continue;
+    if (out.some((o) => Math.abs(o - x) < 2 * half + parts.gap - 1e-9)) continue;
+    out.push(x);
+  }
+  return out;
+}
