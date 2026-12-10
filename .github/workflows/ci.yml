@@ -85,7 +85,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ $i = 3 ] && exit 1; sudo apt-get update -q || true; sleep $((i * 20)); done
       - name: Snapshot Linux yang tampilannya sengaja diubah di branch ini dibuat ulang
         if: env.SNAPSHOTS == 'missing'
         run: node scripts/ci/snapshots.ts stale
@@ -151,7 +151,7 @@ jobs:
       - if: steps.plan.outputs.any == 'true'
         run: npm ci
       - if: steps.plan.outputs.any == 'true'
-        run: npx playwright install --with-deps chromium
+        run: for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ $i = 3 ] && exit 1; sudo apt-get update -q || true; sleep $((i * 20)); done
       - name: Render ulang dari awal & bandingkan dengan snapshot baru
         if: steps.plan.outputs.any == 'true'
         run: |
@@ -235,7 +235,7 @@ jobs:
           url=$(vercel deploy --prebuilt $prod --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### 🚀 Deploy $TARGET: $url" >> "$GITHUB_STEP_SUMMARY"
-      - run: npx playwright install --with-deps chromium
+      - run: for i in 1 2 3; do npx playwright install --with-deps chromium && break; [ $i = 3 ] && exit 1; sudo apt-get update -q || true; sleep $((i * 20)); done
       - name: Smoke test URL deploy
         id: smoke
         env:
