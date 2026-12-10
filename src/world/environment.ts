@@ -173,7 +173,7 @@ export class Environment {
     this.lamps.update(focus, this.glowValue);
   }
 
-  lampState(): { lights: number; lit: number; heads: number } {
+  lampState(): { lights: number; lit: number; heads: number; active: boolean } {
     return this.lamps.state();
   }
 

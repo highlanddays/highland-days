@@ -60,6 +60,7 @@ export class LampLights {
         LAMP_LIGHT.decay,
       );
       light.castShadow = false;
+      light.visible = false;
       for (const layer of this.layers) light.layers.enable(layer);
       this.group.add(light, light.target);
       this.lights.push(light);
@@ -72,7 +73,9 @@ export class LampLights {
 
   update(focus: { x: number; z: number } | null, glow: number): void {
     const slots = focus && glow > 0 ? pickLamps(this.heads, focus, this.lights.length) : [];
+    const active = slots.length > 0;
     this.lights.forEach((light, i) => {
+      light.visible = active;
       const s = slots[i];
       light.intensity = s ? LAMP_LIGHT.intensity * glow * s.weight : 0;
       if (!s) return;
@@ -81,7 +84,12 @@ export class LampLights {
     });
   }
 
-  state(): { lights: number; lit: number; heads: number } {
-    return { lights: this.lights.length, lit: this.lights.filter((l) => l.intensity > 0).length, heads: this.heads.length };
+  state(): { lights: number; lit: number; heads: number; active: boolean } {
+    return {
+      lights: this.lights.length,
+      lit: this.lights.filter((l) => l.visible && l.intensity > 0).length,
+      heads: this.heads.length,
+      active: this.lights.some((l) => l.visible),
+    };
   }
 }
