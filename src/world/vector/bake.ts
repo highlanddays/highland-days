@@ -17,6 +17,7 @@ import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } f
 import { bytesOf, toBase64 } from './codec';
 import { riverHit, riverMouth, riverPath } from './river';
 import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
+import { lotsOf, sealGaps } from './seal';
 
 type Shape<K extends VectorShape['kind']> = Extract<VectorShape, { kind: K }>;
 
@@ -450,10 +451,22 @@ export function aroundWater(area: Pick<AreaData, 'width' | 'height' | 'terrain'>
   return out;
 }
 
+export function dominantAt(area: VectorArea, x: number, z: number): GroundLayer {
+  const w = paintAt(area, x, z);
+  let best = 0;
+  for (let k = 1; k < w.length; k++) if ((w[k] ?? 0) > (w[best] ?? 0)) best = k;
+  return GROUND_LAYERS[best] ?? 'grass';
+}
+
+export function sealed(area: VectorArea): VectorArea {
+  const patches = sealGaps(lotsOf(area.objects, area.collisions), (x, z) => dominantAt(area, x, z));
+  return patches.length === 0 ? area : { ...area, shapes: [...area.shapes, ...patches] };
+}
+
 export function bakeVector(input: unknown): BakeResult {
   const parsed = vectorAreaSchema.safeParse(input);
   if (!parsed.success) return { baked: null, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) };
-  const area = parsed.data;
+  const area = sealed(parsed.data);
   const issues: string[] = [];
   let next = Math.max(0, ...area.objects.map((o) => o.id ?? 0)) + 1;
   const auto = autoBridges(

@@ -367,6 +367,21 @@ export const HOUSE = {
   },
 } as const;
 
+export const SEAL = {
+  models: ['building', 'farmhouse', 'warung', 'pos_ronda'],
+  reach: 2,
+  walk: 4,
+  min: 0.15,
+  step: 0.1,
+  inset: 0.6,
+  overlap: 0.15,
+  tuck: 0.05,
+  soft: 0.12,
+  votes: 2,
+  between: 'paving',
+  fill: { asphalt: 'paving', paving: 'paving', ceramic: 'paving', stone: 'stone', path: 'path', dirt: 'dirt' },
+} as const;
+
 export const APRON = { bite: 0.3, thick: 0.06, sink: 0.02, color: '#b5b0a6' } as const;
 
 export const RUKO = {
