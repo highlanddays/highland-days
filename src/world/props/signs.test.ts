@@ -1,6 +1,7 @@
 import { Box3, Mesh, PlaneGeometry, type MeshStandardMaterial, type Object3D } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { SHOP_SIGN_STYLES, SIGNS } from '../../config/world';
+import { SHOP_SIGN_STYLES, SHOP_SIGNS, SIGNS } from '../../config/world';
+import { applyGlow } from '../../render/glow';
 import { warung } from './bandung';
 import { bulletinBoard } from './boards';
 import { building } from './buildings';
@@ -74,7 +75,12 @@ describe('papan nama tempat & plang nama jalan', () => {
     const names = SHOP_SIGN_STYLES.map((style) => shopSign('Ngopi', style, '#d9534a', 2).name);
     expect(new Set(names).size).toBe(SHOP_SIGN_STYLES.length);
     const neon = named(shopSign('Pulsa', 'neon', '#d9534a', 2), 'neon-box')[0];
-    expect((neon?.material as MeshStandardMaterial).emissiveIntensity).toBeGreaterThan(0);
+    const face = neon?.material as MeshStandardMaterial;
+    expect(face.emissiveIntensity).toBe(0);
+    applyGlow([face], 1);
+    expect(face.emissiveIntensity).toBeCloseTo(SHOP_SIGNS.neon.glow);
+    applyGlow([face], 0);
+    expect(face.emissiveIntensity).toBe(0);
     expect(named(shopSign('Laundry', 'banner', '#3f7fc4', 2), 'spanduk')).toHaveLength(1);
     const box = new Box3().setFromObject(shopSign('Nasi Sunda Mang Ujang', 'board', '#3f6e4a', 2));
     expect(box.max.x - box.min.x).toBeLessThanOrEqual(2.05);

@@ -46,3 +46,12 @@ test('snapshot Buahbatu malam: lampu jalan & jendela menyala', async ({ game: { 
   });
   await expect(page).toHaveScreenshot('buahbatu-malam.png');
 });
+
+test('neonbox toko padam di siang hari, menyala saat malam (P1B-26)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+  await at(page, 14, 50);
+  await expect.poll(async () => (await glow(page))?.neon.length ?? 0).toBeGreaterThan(0);
+  expect(Math.max(...((await glow(page))?.neon ?? [1]))).toBe(0);
+  await at(page, 21);
+  await expect.poll(async () => Math.min(...((await glow(page))?.neon ?? [0]))).toBeGreaterThan(0.4);
+});

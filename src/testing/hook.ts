@@ -9,7 +9,7 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
-  type MeshStandardMaterial,
+  MeshStandardMaterial,
   type Object3D,
 } from 'three';
 import type { GameRuntime } from '../core/runtime';
@@ -69,6 +69,15 @@ async function gpuIdle(gl: WebGL2RenderingContext): Promise<void> {
   gl.deleteSync(sync);
 }
 
+function neonLevels(root: Object3D): number[] {
+  const out = new Set<MeshStandardMaterial>();
+  root.traverse((n) => {
+    if (!(n instanceof Mesh)) return;
+    for (const m of [n.material as Material | Material[]].flat()) if (m instanceof MeshStandardMaterial && m.name === 'neon') out.add(m);
+  });
+  return [...out].map((m) => m.emissiveIntensity);
+}
+
 function waitForTitle(): Promise<void> {
   return new Promise((resolve) => {
     if (uiStore.get().scene === SCENE.title) {
@@ -111,7 +120,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
       return { ...runtime.getState().world.clock };
     },
     worldTimeAt: (day, hour, minute = 0) => TIME.epochMs + ((day - 1) * TIME.minutesPerDay + hour * 60 + minute) * TIME.msPerGameMinute,
-    glow: () => ({ ...world.glowState(), hour: world.environment.hour }),
+    glow: () => ({ ...world.glowState(), hour: world.environment.hour, neon: neonLevels(world.world.scene) }),
     lamps: () => world.environment.lampState(),
     textureMemory: () => textureMegabytes(world.world.scene),
     frameTime: (frames) => {
