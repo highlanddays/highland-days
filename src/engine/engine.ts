@@ -271,12 +271,10 @@ export class Engine {
         this.rendered = false;
       }
       if (this.pending === 0 && !heartbeatDue(now, this.drawn, this.cost)) return;
-      if (this.inflight.busy()) return;
       this.pending = Math.max(0, this.pending - 1);
       this.drawn = now;
       this.render(0);
       this.rendered = true;
-      this.inflight.submitted();
       return;
     }
     if (!this.pacer.shouldRender(now) || this.inflight.busy()) return;
