@@ -1,5 +1,6 @@
 import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import { SHOP_SIGNS, SIGNS, type ShopSignStyle } from '../../config/world';
+import { markGlow } from '../../render/glow';
 import { filterTexture } from '../../render/look';
 import { box, color, metal, textured, texturedBox } from './kit';
 import { TEX } from './textures';
@@ -54,8 +55,12 @@ export function lettering(text: string, style: Lettering, height: number, maxWid
     roughness: SIGNS.text.roughness,
     metalness: 0,
     alphaTest: style.background ? 0 : 0.5,
-    ...(style.glow ? { emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: style.glow } : {}),
+    ...(style.glow ? { emissive: 0xffffff, emissiveMap: texture, emissiveIntensity: 0 } : {}),
   });
+  if (style.glow) {
+    material.name = 'neon';
+    markGlow(material, { color: '#ffffff', intensity: style.glow });
+  }
   const plane = new Mesh(new PlaneGeometry(h * aspect, h), material);
   plane.name = 'tulisan';
   return { mesh: plane, width: h * aspect, height: h };
