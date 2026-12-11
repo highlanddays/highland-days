@@ -191,9 +191,9 @@ test('air sungai mengalir searah arus (hulu → hilir), kolam taman tetap tenang
   expect(pond?.vertices).toBeGreaterThan(0);
 });
 
-for (const [name, area, x, y, zoom] of [
-  ['air-sungai-mengalir', 'lembang', 25.5, 18, 1.2],
-  ['air-kolam-tenang', 'buahbatu', 39, 28, 1.4],
+for (const [name, area, x, y, zoom, hidden] of [
+  ['air-sungai-mengalir', 'lembang', 25.5, 18, 1.2, ['prop:bamboo']],
+  ['air-kolam-tenang', 'buahbatu', 39, 28, 1.4, []],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     const p = spot(area, x, y);
@@ -206,5 +206,6 @@ for (const [name, area, x, y, zoom] of [
       },
       [p.area, p.spawn, p.x, p.y, zoom] as const,
     );
+    expect(await page.evaluate(() => window.__BB__?.occluding())).toEqual(expect.arrayContaining([...hidden]));
     await expect(page).toHaveScreenshot(`${name}.png`);
   });

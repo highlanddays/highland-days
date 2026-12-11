@@ -733,6 +733,10 @@ export class WorldScene implements GameScene {
       this.falls.build(area);
       this.debug?.overlay.build(area);
     }
+    this.flushChunks();
+  }
+
+  private flushChunks(): void {
     if (this.chunksDirty && this.root) {
       this.chunksDirty = false;
       this.root.updateMatrixWorld(true);
@@ -744,6 +748,7 @@ export class WorldScene implements GameScene {
     const s = this.streamer;
     const p = this.player;
     if (s && p) await s.prime(p.x, p.y);
+    this.flushChunks();
   }
 
   streamState(): { meshes: string[]; data: number; pending: number; built: number; dropped: number } | null {
