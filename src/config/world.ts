@@ -394,8 +394,34 @@ export const PANGGUNG = {
   stairs: ['depan', 'samping'],
   thick: { ijuk: 0.26, genteng: 0.14 },
 } as const;
+export const KOS = {
+  room: 3,
+  d: 4.2,
+  base: 0.15,
+  floor: 2.9,
+  slab: 0.14,
+  selasar: 1.3,
+  column: 0.24,
+  parapet: 0.7,
+  over: 0.5,
+  pitch: 0.45,
+  rail: { h: 0.95, post: 0.05, pipe: 0.035, rows: 3, span: 1.5 },
+  stair: { w: 1, gap: 0.12, rise: 0.18, run: 0.26, landing: 1.1, stringer: 0.07, tread: 0.05 },
+  rooms: { min: 2, max: 6 },
+  floors: [2, 3],
+  roofs: ['datar', 'genteng'],
+  walls: ['#f2e6cf', '#dfe8d8', '#f0d9c8', '#e3e6ec'],
+  doors: ['#7a4a28', '#3f5f7a', '#5d6b3a'],
+  trim: '#f3efe2',
+  iron: '#33373b',
+  concrete: '#bdb8ae',
+  tile: '#a8473a',
+  cloth: ['#d9534f', '#f0ad4e', '#5bc0de', '#f7f2e8', '#6c8e5a', '#9a6fb0'],
+  ac: 0.35,
+  jemuran: 0.5,
+} as const;
 export const SEAL = {
-  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung'],
+  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos'],
   reach: 2,
   walk: 4,
   min: 0.15,
@@ -529,6 +555,7 @@ export const OCCLUSION = {
     'sign',
     'street_lamp',
     'rumah_panggung',
+    'kos',
   ],
 } as const;
 export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
@@ -594,6 +621,7 @@ export const PROP_MODELS = [
   'ruko',
   'minimarket',
   'rumah_panggung',
+  'kos',
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
 export const PROP_ASSETS = {

@@ -1,11 +1,13 @@
 import type { Object3D } from 'three';
-import { PANGGUNG, PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
+import { KOS, PANGGUNG, PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
 import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
 import { posRonda, warung } from './bandung';
 import { rumahPanggung } from './panggung';
 import { DEFAULT_PANGGUNG } from './panggung-plan';
+import { kos } from './kos';
+import { DEFAULT_KOS } from './kos-plan';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { bulletinBoard } from './boards';
 import { farmhouse, stairs, strawberryPlot, teaRow } from './models';
@@ -110,6 +112,16 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
       stair: oneOf(PANGGUNG.stairs, p.stair, DEFAULT_PANGGUNG.stair),
       bilik: str(p.bilik, DEFAULT_PANGGUNG.bilik),
       mirror: p.mirror === true,
+    }),
+  kos: (p, seed) =>
+    kos({
+      rooms: num(p.rooms, DEFAULT_KOS.rooms),
+      floors: num(p.floors, DEFAULT_KOS.floors),
+      roof: oneOf(KOS.roofs, p.roof, DEFAULT_KOS.roof),
+      wall: str(p.wall, DEFAULT_KOS.wall),
+      door: str(p.door, DEFAULT_KOS.door),
+      mirror: p.mirror === true,
+      seed: num(p.seed, seed),
     }),
   ruko: (p, seed) =>
     ruko({

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APRON, AREA_IDS, HILL, MINIMARKET, PROP_MODELS, RUKO, TITLE_START } from '../src/config/world';
+import { APRON, AREA_IDS, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, TITLE_START } from '../src/config/world';
 import { isI18nKey } from '../src/content/i18n';
 import { PLAYER } from '../src/config/balance';
 import { bodyBlocked, bridgesOf, elevation, isBlocked as isBlockedAt, tileIndex, tileLevel, walkLevel } from '../src/world/map/logic';
@@ -13,6 +13,7 @@ import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
 import { panggungDepth, stairFootprint, type PanggungStair } from '../src/world/props/panggung-plan';
+import { kosBlocks, kosExtent, kosSize } from '../src/world/props/kos-plan';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
@@ -288,6 +289,51 @@ describe('rumah panggung Sunda di kaki bukit timur (P1B-25b2a)', () => {
       const w = Number(h.props.w);
       const D = panggungDepth(Number(h.props.d));
       expect(nature.filter((n) => Math.abs(n.x - h.x) < w / 2 + 0.5 && Math.abs(n.y - h.y) < D / 2 + 0.5)).toEqual([]);
+    }
+  });
+});
+
+describe('deretan kos 2–3 lantai di Dago (P1B-25b2b)', () => {
+  const area = parsed.get('bandung')?.area;
+  const rows = area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'kos') ?? [];
+  const specOf = (o: (typeof rows)[number]) => ({
+    rooms: Number(o.props.rooms),
+    floors: Number(o.props.floors),
+    mirror: o.props.mirror === true,
+  });
+  it('tiga kos sederet menghadap gang, variasi lantai, atap, warna & sisi tangga', () => {
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows.map((o) => o.y)).size).toBe(1);
+    expect(rows.every((o) => o.props.rotation === 180)).toBe(true);
+    expect(new Set(rows.map((o) => o.props.floors))).toEqual(new Set([2, 3]));
+    expect(new Set(rows.map((o) => o.props.roof))).toEqual(new Set(['datar', 'genteng']));
+    expect(new Set(rows.map((o) => o.props.wall)).size).toBe(3);
+    expect(new Set(rows.map((o) => o.props.mirror)).size).toBe(2);
+  });
+  it('badan & tangga menghalangi, gang di depan kos bebas dilalui sampai jalan raya', () => {
+    if (!area) return;
+    for (const o of rows) {
+      const spec = specOf(o);
+      const { D } = kosSize(spec);
+      const zone = kosBlocks(spec)[1];
+      expect(isBlockedAt(area, o.x, o.y + D / 2 - 0.3)).toBe(true);
+      expect(isBlockedAt(area, o.x - (zone?.x ?? 0), o.y - (zone?.z ?? 0))).toBe(true);
+      expect(isBlockedAt(area, o.x, o.y - D / 2 - 1.5)).toBe(false);
+    }
+    const first = rows[0];
+    if (!first) return;
+    const gang = first.y - kosSize(specOf(first)).D / 2 - 1.55;
+    const shut: number[] = [];
+    for (let x = 186; x <= 243; x += 0.5) if (isBlockedAt(area, x, gang)) shut.push(x);
+    expect(shut).toEqual([]);
+  });
+  it('tidak ada pohon, semak, atau batu di dalam tapak kos', () => {
+    const nature = area?.objects.filter((o) => o.kind === 'prop' && (NATURE as readonly unknown[]).includes(o.props.model)) ?? [];
+    for (const o of rows) {
+      const spec = specOf(o);
+      const { D } = kosSize(spec);
+      const { x0, x1 } = kosExtent(spec);
+      expect(nature.filter((n) => n.x > o.x - x1 - 0.5 && n.x < o.x - x0 + 0.5 && Math.abs(n.y - o.y) < D / 2 + 0.5)).toEqual([]);
     }
   });
 });
