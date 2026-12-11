@@ -684,6 +684,7 @@ export class WorldScene implements GameScene {
     this.area = area;
     this.debug?.overlay.build(area);
     this.applySettings(area);
+    this.engine?.restartPerf();
     void this.preloadNeighbours(area);
   }
 
@@ -723,7 +724,9 @@ export class WorldScene implements GameScene {
     this.lastFocus = focus;
     const vx = dt > 0 ? (focus.x - last.x) / dt : 0;
     const vz = dt > 0 ? (focus.z - last.z) / dt : 0;
+    const built = s.builtTotal;
     s.update(focus.x, focus.z, vx, vz, STREAM.perFrame);
+    this.engine?.perf.mark('area', s.builtTotal - built);
     const area = this.area;
     if (this.dataDirty && area) {
       this.dataDirty = false;

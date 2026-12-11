@@ -6,6 +6,7 @@ import { createStore } from './store';
 import type { DaySummary } from '../systems/time/summary';
 import type { Toast } from './toasts';
 import type { Clock } from '../core/state';
+import type { PerfReading } from '../debug/perf';
 
 export interface UiState {
   scene: SceneKey | null;
@@ -22,6 +23,7 @@ export interface UiState {
   touch: boolean;
   debug: DebugInfo | null;
   debugLayers: { collision: boolean; grid: boolean };
+  perf: PerfReading | null;
   graphics: GraphicsSettings | null;
   audio: AudioSettings | null;
   settingsOpen: boolean;
@@ -87,6 +89,7 @@ export const uiStore = createStore<UiState>({
   touch: false,
   debug: null,
   debugLayers: { collision: true, grid: true },
+  perf: null,
   graphics: null,
   audio: null,
   settingsOpen: false,

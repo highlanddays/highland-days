@@ -9,6 +9,8 @@ import { mountUi } from './ui';
 import { installTouchFullscreen } from './ui/fullscreen';
 import { connectTouch } from './ui/touch/bridge';
 import { debugRequested } from './debug/logic';
+import { perfRequested } from './debug/perf';
+import { PERF } from './config/graphics';
 import { GraphicsRuntime } from './render/setup';
 import { connectAudio, connectGraphics } from './ui/graphicsBridge';
 import { AudioRuntime } from './systems/audio/runtime';
@@ -58,6 +60,10 @@ world.rest = restPort(runtime, () => worldClock.shared.nowMs());
 title.sound = audio;
 connectAudio(audio);
 installTouchFullscreen();
+if (perfRequested(location.search))
+  setInterval(() => {
+    uiStore.set({ perf: engine.perf.read() });
+  }, 1000 / PERF.panelHz);
 if (new URLSearchParams(location.search).get('diag') === '1')
   void import('./render/diagnose').then((m) => {
     m.scheduleDiagnosis(

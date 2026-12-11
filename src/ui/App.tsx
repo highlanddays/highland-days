@@ -9,6 +9,7 @@ import { FadeOverlay } from './components/FadeOverlay';
 import { DialogBox, DialogLog } from './dialog/DialogBox';
 import { TouchControls } from './touch/TouchControls';
 import { DebugPanel } from './debug/DebugPanel';
+import { PerfPanel } from './debug/PerfPanel';
 import { VersionBadge } from './components/VersionBadge';
 import { GraphicsMenu, SettingsButton } from './menus/GraphicsMenu';
 import { ControlsHint, HelpButton } from './hud/ControlsHint';
@@ -45,6 +46,7 @@ export function App() {
       {scene === SCENE.world && <DialogLog />}
       {scene === SCENE.world && <FadeOverlay />}
       {scene === SCENE.world && <DebugPanel />}
+      <PerfPanel />
       {(scene === SCENE.title || scene === SCENE.world) && <SettingsButton />}
       {scene === SCENE.world && <HelpButton />}
       {scene === SCENE.world && <ControlsHint />}

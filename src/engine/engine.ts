@@ -4,6 +4,7 @@ import { logger } from '../core/logger';
 import { heartbeatDue } from './heartbeat';
 import { FramePacer } from '../render/pacing';
 import { FramesInFlight } from '../render/inflight';
+import { PerfRecorder } from '../debug/perf';
 import { GRAPHICS } from '../config/graphics';
 import type * as PostModule from '../render/post';
 import type { PostPipeline, RenderStats } from '../render/post';
@@ -36,6 +37,7 @@ const NEUTRAL_GRADE: Grade = {
 export class Engine {
   readonly renderer: WebGLRenderer;
   readonly input: InputState;
+  readonly perf = new PerfRecorder();
   view: ViewResult;
   private readonly scenes = new Map<SceneKey, GameScene>();
   private current: GameScene | null = null;
@@ -156,11 +158,18 @@ export class Engine {
     if (this.running) return;
     this.running = true;
     this.last = 0;
+    this.perf.restart();
+  }
+
+  restartPerf(): void {
+    this.last = 0;
+    this.perf.reset();
   }
 
   setManual(on: boolean): void {
     this.manual = on;
     this.last = 0;
+    this.perf.restart();
     this.invalidate();
   }
 
@@ -263,6 +272,10 @@ export class Engine {
 
   onFrame: (dt: number) => void = () => undefined;
 
+  private programs(): number {
+    return this.renderer.info.programs?.length ?? 0;
+  }
+
   private readonly tick = (now: number): void => {
     if (!this.running) return;
     if (this.manual) {
@@ -278,10 +291,15 @@ export class Engine {
       return;
     }
     if (!this.pacer.shouldRender(now) || this.inflight.busy()) return;
-    const dt = this.last === 0 ? 0 : Math.min(0.1, (now - this.last) / 1000);
+    const gap = this.last === 0 ? 0 : now - this.last;
+    const dt = Math.min(0.1, gap / 1000);
     this.last = now;
+    const start = performance.now();
     this.step(dt);
+    const programs = this.programs();
     this.render(dt);
+    this.perf.mark('shader', this.programs() - programs);
     this.inflight.submitted();
+    this.perf.push(gap, performance.now() - start);
   };
 }

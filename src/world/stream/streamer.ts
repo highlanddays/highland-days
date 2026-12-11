@@ -41,6 +41,10 @@ export class ChunkStreamer {
     this.root.name = `stream:${stream.index.id}`;
   }
 
+  get builtTotal(): number {
+    return this.built;
+  }
+
   async prime(x: number, z: number): Promise<void> {
     const dataRule = { ...this.rule, radius: this.rule.radius + 1 };
     await Promise.all(wanted(this.grid, x, z, 0, 0, dataRule).map((c) => this.fetchData(c)));

@@ -130,6 +130,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
       engine.renderer.getContext().finish();
       return (performance.now() - start) / Math.max(1, frames);
     },
+    perf: () => engine.perf.read(),
     renderBreakdown: () => {
       const { scene, camera } = world.world;
       camera.updateMatrixWorld();
@@ -521,6 +522,7 @@ const QUERIES = new Set<keyof TestApi>([
   'setWorldTime',
   'worldTimeAt',
   'frameTime',
+  'perf',
   'frames',
   'grass',
   'graphics',

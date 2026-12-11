@@ -7,6 +7,7 @@ import type { SceneKey } from '../scenes/keys';
 import type { DownloadStats } from '../systems/download';
 import type { PropModel } from '../config/world';
 import type { Props } from '../world/map/logic';
+import type { PerfReading } from '../debug/perf';
 
 export interface AreaInfo {
   id: string;
@@ -45,6 +46,7 @@ export interface TestApi {
   setWorldTime(nowMs: number | null): { day: number; season: string; year: number; minute: number };
   worldTimeAt(day: number, hour: number, minute?: number): number;
   frameTime(frames: number): number;
+  perf(): PerfReading;
   renderBreakdown(): Record<string, { calls: number; triangles: number }>;
   frames(): number;
   pacing(): { target: number; stride: number };

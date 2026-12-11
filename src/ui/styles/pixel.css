@@ -1327,3 +1327,32 @@ textarea,
     animation: none;
   }
 }
+
+.perf-panel {
+  position: absolute;
+  top: calc(var(--px) * 38);
+  left: calc(var(--px) * 8);
+  padding: calc(var(--px) * 3) calc(var(--px) * 5);
+  background: rgb(20 16 32 / 0.72);
+  color: #e8f0ff;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: calc(var(--px) * 6);
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.perf-fps {
+  color: #9dff8a;
+  font-weight: 700;
+}
+
+.perf-causes {
+  opacity: 0.8;
+}
+
+@media (pointer: coarse) {
+  .perf-panel {
+    top: calc(var(--px) * 48);
+  }
+}

@@ -33,6 +33,7 @@ function setup() {
     touch: false,
     debug: null,
     debugLayers: { collision: true, grid: true },
+    perf: null,
     graphics: null,
     audio: null,
     settingsOpen: false,
