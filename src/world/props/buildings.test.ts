@@ -67,13 +67,13 @@ describe('jendela, pintu & atap berdetail', () => {
             for (const wall of ['plaster', 'planks'] as const) {
               const house = building({ w, windows, doorX, shutters, wall });
               house.updateMatrixWorld(true);
-              const door = house.children.find((c) => c.name === 'door');
+              const door = house.getObjectByName('door');
               if (!door) throw new Error('pintu hilang');
               const blockers = [
                 new Box3().setFromObject(door),
-                ...house.children.filter((c) => c.name === 'meter').map((m) => new Box3().setFromObject(m)),
+                ...house.getObjectsByProperty('name', 'meter').map((m) => new Box3().setFromObject(m)),
               ];
-              const wins = house.children.filter((c) => c.name === 'window').map((c) => new Box3().setFromObject(c));
+              const wins = house.getObjectsByProperty('name', 'window').map((c) => new Box3().setFromObject(c));
               const tag = JSON.stringify({ w, windows, doorX, shutters, wall });
               for (const win of wins) for (const block of blockers) expect(bump(win, block), tag).toBe(false);
               for (const [i, a] of wins.entries()) for (const other of wins.slice(i + 1)) expect(bump(a, other), tag).toBe(false);

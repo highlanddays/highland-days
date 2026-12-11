@@ -1,4 +1,5 @@
-import { KAWASAN } from '../../../src/config/world.ts';
+import { HOUSE, KAWASAN } from '../../../src/config/world.ts';
+import { distinctLook, type HouseLook } from '../../../src/world/props/variety.ts';
 import buahbatu from '../kawasan/buahbatu.ts';
 import lembang from '../kawasan/lembang.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
@@ -189,14 +190,6 @@ for (const [x, z, w, d, look, door] of HOUSES) {
   m.building(x, z, w, d, look, door);
   keep.box(x - w / 2, z - d / 2, w, d, 2.5);
 }
-const PALETTE: Look[] = [
-  { wall: 'plaster', wallColor: '#f4e3c6', roof: 'hip', roofColor: '#9b3b2f', windows: 2 },
-  { wall: 'plaster', wallColor: '#dfe9d6', roof: 'gable', roofColor: '#4a6b8a', windows: 2 },
-  { wall: 'brick', roof: 'gable', roofColor: '#7a3a2a', windows: 2 },
-  { wall: 'plaster', wallColor: '#fde6a6', roof: 'gable', roofColor: '#3f6e9a', windows: 1, shutters: '#3f6e9a' },
-  { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' },
-  { wall: 'plaster', wallColor: '#e8d8f0', roof: 'hip', roofColor: '#5a4a7a', windows: 2, porch: true },
-];
 const KAMPUNG: [number, number, number, number][] = [
   [50, 148, 30, 28],
   [116, 262, 32, 20],
@@ -207,17 +200,25 @@ const KAMPUNG: [number, number, number, number][] = [
   [60, 200, 26, 12],
   [220, 262, 22, 16],
 ];
-for (const [x0, z0, w0, h0] of KAMPUNG)
-  for (let z = z0 + 3; z < z0 + h0 - 2; z += 9)
+const above = new Map<string, HouseLook>();
+for (const [k, [x0, z0, w0, h0]] of KAMPUNG.entries())
+  for (let z = z0 + 3; z < z0 + h0 - 2; z += 9) {
+    let left: HouseLook | undefined;
     for (let x = x0 + 3; x < x0 + w0 - 2; x += 8.5) {
       const w = 4.5 + Math.round(rand() * 3) / 2;
       const d = 3.5 + Math.round(rand() * 2) / 2;
       const cx = x + (rand() - 0.5) * 2;
       const cz = z + (rand() - 0.5) * 2;
       if (rand() < 0.2 || !keep.free(cx, cz, Math.max(w, d) / 2 + 2)) continue;
-      m.building(cx, cz, w, d, { ...(PALETTE[Math.floor(rand() * PALETTE.length)] ?? {}), floors: rand() < 0.25 ? 2 : 1 });
-      keep.box(cx - w / 2, cz - d / 2, w, d, 2.5);
+      const seed = (Math.floor(rand() * 2 ** 30) ^ Math.floor(rand() * 2 ** 30)) >>> 0;
+      const slot = `${String(k)}:${String(Math.round((x - x0) / 8.5))}`;
+      const look = distinctLook(random(seed), w, [left, above.get(slot)].filter((l) => l !== undefined));
+      m.building(cx, cz, w, d, { ...look });
+      keep.box(cx - w / 2, cz - d / 2, w, d + (look.gate === '' ? 0 : HOUSE.yard.d), 2.5);
+      left = look;
+      above.set(slot, look);
     }
+  }
 for (const [x, z] of [
   [108, 236],
   [126, 239],

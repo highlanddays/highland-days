@@ -143,15 +143,18 @@ m.building(
   .building(14, 27.3, 6, 4.5, {
     wall: 'plaster',
     wallColor: '#cfe8d0',
-    roof: 'gable',
+    roof: 'shed',
+    window: 'kupu',
+    canopy: true,
     roofColor: '#4a6a3a',
     windows: 2,
     trim: '#f4f1ea',
     shutters: '#6b4223',
   })
-  .building(26, 27.3, 6, 4.5, { bars: true, wall: 'brick', roof: 'hip', roofColor: '#6b6f78', windows: 2, porch: true, trim: '#e8dcc2' })
+  .building(26, 27.3, 6, 4.5, { bars: true, wall: 'brick', roof: 'hip', roofColor: '#6b6f78', windows: 2, porch: true, trim: '#e8dcc2', window: 'kupu' })
   .building(5.5, 21, 6, 4.5, {
-    bars: true,
+    plan: 'ell',
+    window: 'lebar',
     wall: 'plaster',
     wallColor: '#f2f0c4',
     roof: 'gable',
@@ -166,18 +169,23 @@ m.building(
     roof: 'flat',
     roofColor: '#9a8fb0',
     windows: 2,
-    trim: '#ffffff',
+    trim: '#3b3f45',
     doorColor: '#3b3f45',
+    window: 'lebar',
+    canopy: true,
   })
-  .building(28, 21, 7, 4.5, { wall: 'planks', roof: 'hip', roofColor: '#2f4a5a', windows: 3, shutters: '#d9534a', trim: '#f4f1ea' })
+  .building(28, 21, 7, 4.5, { wall: 'planks', roof: 'hip', roofColor: '#2f4a5a', windows: 3, trim: '#f4f1ea', window: 'krepyak', doorColor: '#6b4223' })
   .building(37.5, 21, 6, 4.5, {
+    plan: 'twin',
+    mirror: true,
+    floors: 2,
     wall: 'plaster',
     wallColor: '#fcd3b4',
     roof: 'gable',
     roofColor: '#6b4223',
-    windows: 2,
+    windows: 1,
     trim: '#ffffff',
-    shutters: '#3f6e9a',
+    window: 'kupu',
   });
 
 for (const [x0, x1, y] of [
@@ -187,14 +195,14 @@ for (const [x0, x1, y] of [
   [15, 18, 31.6],
   [22.5, 25, 31.6],
   [27, 30, 31.6],
-  [2, 5, 23.8],
-  [6.5, 9, 23.8],
+  [2, 3.45, 23.8],
+  [5, 9, 23.8],
   [10, 13, 23.8],
   [14.5, 17, 23.8],
   [24, 27.5, 23.8],
   [29, 31.5, 23.8],
-  [34, 37, 23.8],
-  [38.5, 41, 23.8],
+  [34, 38.05, 23.8],
+  [39.6, 41, 23.8],
 ] as const)
   m.fence(x0, y, x1, y, 'wall');
 m.fence(31, 25.5, 31, 33, 'bamboo').fence(43, 25.5, 43, 33, 'bamboo');

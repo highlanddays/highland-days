@@ -4,6 +4,7 @@ import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
 import { posRonda, warung } from './bandung';
+import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { bulletinBoard } from './boards';
 import { farmhouse, stairs, strawberryPlot, teaRow } from './models';
 import { RAMP_DIRS } from '../map/logic';
@@ -46,6 +47,12 @@ function buildingSpec(p: Props): Partial<BuildingSpec> {
     porch: p.porch === true,
     bars: p.bars === true,
     ac: p.ac === true,
+    plan: oneOf(PLANS, p.plan, d.plan),
+    mirror: p.mirror === true,
+    front: oneOf(FRONTS, p.front, d.front),
+    gate: oneOf(GATES, p.gate, d.gate),
+    window: oneOf(WINDOW_STYLES, p.window, d.window),
+    canopy: p.canopy === true,
   };
 }
 

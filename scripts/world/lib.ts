@@ -1,3 +1,4 @@
+import { buildingDoorX, yardWalls } from '../../src/world/props/variety.ts';
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
@@ -122,6 +123,8 @@ export class VectorBuilder {
   ): this {
     this.prop('building', x, y, { w, d, ...props });
     this.block(x - w / 2, y - d / 2, w, d);
+    if (typeof props.gate === 'string' && props.gate !== '')
+      for (const r of yardWalls(w, d, buildingDoorX({ ...props, w, d }))) this.block(x + r.x, y + r.z, r.w, r.h);
     if (door)
       this.object('door', x - 0.5 + (door.doorX ?? 0), y + d / 2, { targetArea: door.targetArea, targetSpawn: door.targetSpawn }, 1, 0.5);
     return this;

@@ -10,6 +10,7 @@ import {
   WORLD_VECTOR,
 } from '../../config/world';
 import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
+import { buildingDeck, buildingDoorX } from '../props/variety';
 
 export type ObjectKind = keyof typeof OBJECT_RULES;
 export type Props = Record<string, string | number | boolean>;
@@ -235,8 +236,10 @@ export function stepsOf(area: AreaData): Step[] {
       const { building, porch } = DOOR_STEP;
       const w = Number(o.props.w ?? 6);
       const front = cy + Number(o.props.d ?? building.depth) / 2;
-      const doorX = cx + Number(o.props.doorX ?? 0);
-      steps.push({ x: doorX - building.w / 2, y: front + building.gap, w: building.w, h: building.d, top: base + building.h });
+      const doorX = cx + buildingDoorX(o.props);
+      const deck = buildingDeck(o.props);
+      if (deck) steps.push({ x: doorX - deck.w / 2, y: front, w: deck.w, h: deck.d, top: base + porch.h });
+      else steps.push({ x: doorX - building.w / 2, y: front + building.gap, w: building.w, h: building.d, top: base + building.h });
       if (o.props.porch === true) steps.push({ x: cx - w / 2, y: front, w, h: porch.d, top: base + porch.h });
     }
     if (o.props.model === 'farmhouse') {

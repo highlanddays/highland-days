@@ -16,14 +16,16 @@ import {
   type Texture,
   Vector3,
 } from 'three';
-import { DOOR_STEP, SHOP_SIGNS, type ShopSignStyle } from '../../config/world';
+import { DOOR_STEP, HOUSE, SHOP_SIGNS, type ShopSignStyle } from '../../config/world';
+import { balcony, canopy, carport, casement, louvres, terrace, wideFrame, yard } from './house';
+import { carportX, layoutOf, type Front, type Gate, type Layout, type Plan, type WindowStyle } from './variety';
 import { box, color, metal, textured, texturedBox } from './kit';
 import { frontWindowXs, type FacadeParts } from './logic';
 import { shopSign } from './signs';
 import { TEX, awning, repeated } from './textures';
 
 export const WALLS = ['planks', 'plaster', 'brick', 'bamboo'] as const;
-export const ROOFS = ['gable', 'hip', 'flat', 'julang'] as const;
+export const ROOFS = ['gable', 'hip', 'flat', 'julang', 'shed'] as const;
 export const JULANG = { pitch: 0.58, wing: 1.05, flare: 0.42, scissors: 0.95, tilt: 0.55 } as const;
 
 export interface BuildingSpec {
@@ -47,6 +49,12 @@ export interface BuildingSpec {
   porch: boolean;
   bars: boolean;
   ac: boolean;
+  plan: Plan;
+  mirror: boolean;
+  front: Front;
+  gate: Gate;
+  window: WindowStyle;
+  canopy: boolean;
 }
 
 export const DEFAULT_BUILDING: BuildingSpec = {
@@ -70,6 +78,12 @@ export const DEFAULT_BUILDING: BuildingSpec = {
   porch: false,
   bars: false,
   ac: false,
+  plan: 'box',
+  mirror: false,
+  front: '',
+  gate: '',
+  window: 'nako',
+  canopy: false,
 };
 
 const FLOOR_H = 2.4;
@@ -148,11 +162,13 @@ export function glass(): MeshStandardMaterial {
 
 export const darker = (hex: string, k: number) => `#${new Color(hex).multiplyScalar(k).getHexString()}`;
 
-export function windowUnit(spec: Pick<BuildingSpec, 'trim' | 'bars' | 'shutters'>): Group {
-  const g = new Group();
-  g.name = 'window';
+type WindowLook = Pick<BuildingSpec, 'trim' | 'bars' | 'shutters'> & Partial<Pick<BuildingSpec, 'window' | 'doorColor' | 'canopy'>>;
+
+export const windowWidth = (style: WindowStyle | undefined): number => (style === 'lebar' ? HOUSE.windows.lebar : WINDOW.w);
+
+function nako(g: Group, trimHex: string): void {
   const { w, h, frame: f, depth, transom, bar } = WINDOW;
-  const trim = color(spec.trim);
+  const trim = color(trimHex);
   const ty = h / 2 - transom;
   g.add(box(w, h, 0.02, glass(), 0, 0, WINDOW.glass));
   g.add(box(w + f * 2, f, depth, trim, 0, h / 2 + f / 2, 0));
@@ -168,12 +184,39 @@ export function windowUnit(spec: Pick<BuildingSpec, 'trim' | 'bars' | 'shutters'
     louvre.name = 'nako';
     g.add(louvre);
   }
+}
+
+function framed(g: Group, w: number, frameHex: string, metallic: boolean): Mesh {
+  const { h, frame: f, depth } = WINDOW;
+  const trim = metallic ? metal(frameHex, 0.4, 0.6) : color(frameHex);
+  const pane = box(w, h, 0.02, glass(), 0, 0, WINDOW.glass);
+  g.add(box(w + f * 2, f, depth, trim, 0, h / 2 + f / 2, 0));
+  for (const side of [-1, 1]) g.add(box(f, h, depth, trim, (side * (w + f)) / 2, 0, 0));
+  g.add(box(w + f * 2 + 0.12, 0.06, 0.24, metallic ? color('#d9d6cc') : trim, 0, -h / 2 - 0.03, 0.04));
+  return pane;
+}
+
+export function windowUnit(spec: WindowLook): Group {
+  const g = new Group();
+  g.name = 'window';
+  const style = spec.window ?? 'nako';
+  const w = windowWidth(style);
+  const { h } = WINDOW;
+  if (style === 'nako') nako(g, spec.trim);
+  else if (style === 'lebar') wideFrame(g, { w, h }, framed(g, w, '#3a3d41', true));
+  else if (style === 'kupu') casement(g, { w, h }, spec.trim, framed(g, w, spec.trim, false));
+  else {
+    g.add(framed(g, w, spec.trim, false));
+    louvres(g, { w, h }, spec.doorColor ?? spec.trim);
+  }
   if (spec.bars) {
-    for (const x of [-0.3, -0.1, 0.1, 0.3]) g.add(box(0.03, h - 0.04, 0.03, color('#2f2a28'), x, 0, 0.1));
+    for (const x of [-0.3, -0.1, 0.1, 0.3]) g.add(box(0.03, h - 0.04, 0.03, color('#2f2a28'), (x * w) / WINDOW.w, 0, 0.1));
     g.add(box(w - 0.04, 0.03, 0.03, color('#2f2a28'), 0, -0.1, 0.11));
   }
   if (spec.shutters)
-    for (const x of [-SHUTTER.x, SHUTTER.x]) g.add(box(SHUTTER.w, h, 0.06, textured(TEX.shutter(), 1, 1, spec.shutters), x, 0, 0.02));
+    for (const x of [-SHUTTER.x, SHUTTER.x])
+      g.add(box(SHUTTER.w, h, 0.06, textured(TEX.shutter(), 1, 1, spec.shutters), (x * w) / WINDOW.w, 0, 0.02));
+  if (spec.canopy) g.add(canopy(w + 0.45, h / 2 + WINDOW.frame, spec.trim));
   return g;
 }
 
@@ -215,15 +258,15 @@ function pipe(length: number, radius: number, x: number, y: number, z: number, a
   return mesh;
 }
 
-function eaves(g: Group, spec: BuildingSpec, w: number, d: number, y: number, sides: boolean): void {
+function eaves(g: Group, spec: BuildingSpec, w: number, d: number, y: number, sides: boolean, gutter: boolean): void {
   for (const z of [-d / 2, d / 2]) g.add(box(sides ? w + 0.06 : w, 0.2, 0.06, color(spec.trim), 0, y, z));
   if (sides) for (const x of [-w / 2, w / 2]) g.add(box(0.06, 0.2, d - 0.06, color(spec.trim), x, y, 0));
-  if (spec.zinc) return;
+  if (spec.zinc || !gutter) return;
   g.add(pipe(w, 0.07, 0, y - 0.13, d / 2 + 0.09, 'x'));
   g.add(pipe(y - 0.12, 0.045, w / 2 - 0.2, (y - 0.12) / 2, d / 2 + 0.09, 'y'));
 }
 
-function roof(spec: BuildingSpec, top: number): Group {
+function roof(spec: BuildingSpec, top: number, gutter = true): Group {
   const g = new Group();
   const tex = spec.zinc ? TEX.zinc() : TEX.roofGray();
   const tint = spec.zinc ? undefined : spec.roofColor;
@@ -244,13 +287,14 @@ function roof(spec: BuildingSpec, top: number): Group {
     g.add(tank, box(1.1, 0.25, 1.1, color('#8a8f94'), spec.w / 2 - 1, top + 0.32, -spec.d / 2 + 1));
     return g;
   }
+  if (spec.roof === 'shed') return shed(g, spec, top, tex, tint, W, D);
   const julang = spec.roof === 'julang';
   const rise = julang ? Math.min(3, spec.d * JULANG.pitch) : Math.min(2.2, spec.d * 0.42);
   if (spec.roof === 'hip') {
     const mesh = new Mesh(hipGeometry(W, D, rise), textured(tex, 0.6, 0.6, tint, DoubleSide));
     mesh.position.y = top - 0.05;
     g.add(mesh);
-    eaves(g, spec, W, D, top - 0.08, true);
+    eaves(g, spec, W, D, top - 0.08, true, gutter);
     const ridge = Math.max(0, W / 2 - D / 2);
     const y0 = top - 0.05;
     const peak = y0 + rise + 0.02;
@@ -298,7 +342,7 @@ function roof(spec: BuildingSpec, top: number): Group {
       g.add(slab);
     }
     const reach = wing * Math.cos(flare);
-    eaves(g, spec, W, D + reach * 2 - 0.1, top - wing * Math.sin(flare) - 0.04, false);
+    eaves(g, spec, W, D + reach * 2 - 0.1, top - wing * Math.sin(flare) - 0.04, false, gutter);
     const wood = color(spec.doorColor);
     for (const x of [-W / 2 - 0.04, W / 2 + 0.04])
       for (const lean of [-1, 1]) {
@@ -307,7 +351,7 @@ function roof(spec: BuildingSpec, top: number): Group {
         blade.name = 'capit-gunting';
         g.add(blade);
       }
-  } else eaves(g, spec, W, D, top - 0.04, false);
+  } else eaves(g, spec, W, D, top - 0.04, false, gutter);
   const endMat = textured(
     WALL_TEX[spec.wall](),
     spec.d * 0.8,
@@ -324,49 +368,228 @@ function roof(spec: BuildingSpec, top: number): Group {
   return g;
 }
 
+function shed(g: Group, spec: BuildingSpec, top: number, tex: Texture, tint: string | undefined, W: number, D: number): Group {
+  const k = Math.min(HOUSE.shed.max, spec.d * HOUSE.shed.rise) / D;
+  const lineAt = (z: number) => top + (z + spec.d / 2) * k;
+  const slab = texturedBox(W, 0.14, Math.hypot(D, D * k), tex, 0.6, 0, lineAt(0) + 0.07, 0, tint);
+  slab.rotation.x = -Math.atan(k);
+  slab.name = 'atap-miring';
+  g.add(slab);
+  g.add(box(W, 0.24, 0.06, color(spec.trim), 0, lineAt(D / 2) + 0.02, D / 2 + 0.03));
+  const s = new Shape();
+  s.moveTo(-spec.d / 2, 0);
+  s.lineTo(spec.d / 2, 0);
+  s.lineTo(-spec.d / 2, spec.d * k);
+  s.closePath();
+  const mat = textured(WALL_TEX[spec.wall](), spec.d * 0.8, spec.d * k * 0.8, spec.wall === 'plaster' ? spec.wallColor : undefined, DoubleSide);
+  for (const x of [-spec.w / 2, spec.w / 2]) {
+    const end = new Mesh(new ShapeGeometry(s), mat);
+    end.position.set(x, top, 0);
+    end.rotation.y = Math.PI / 2;
+    g.add(end);
+  }
+  const rise = spec.d * k;
+  g.add(texturedBox(spec.w, rise, 0.12, WALL_TEX[spec.wall](), 0.9, 0, top + rise / 2, spec.d / 2 - 0.06, spec.wall === 'plaster' ? spec.wallColor : undefined));
+  return g;
+}
+
+interface Mass {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  floors: number;
+  roof: BuildingSpec['roof'];
+  ridgeZ: number | null;
+  door: number | null;
+  upperDoor: boolean;
+  windows: number;
+  span: { c: number; w: number };
+  hidden: readonly [number, number];
+  joinBack: boolean;
+  gutter: boolean;
+  roster: boolean;
+  front: boolean;
+}
+
+function massesOf(spec: BuildingSpec, lay: Layout): Mass[] {
+  const whole = { c: 0, w: spec.w };
+  const base: Mass = {
+    x: 0,
+    z: 0,
+    w: spec.w,
+    d: spec.d,
+    floors: spec.floors,
+    roof: spec.roof,
+    ridgeZ: null,
+    door: lay.doorX,
+    upperDoor: spec.front === 'balkon' && spec.floors > 1,
+    windows: spec.windows,
+    span: whole,
+    hidden: [0, 0],
+    joinBack: false,
+    gutter: spec.front !== 'teras',
+    roster: spec.front !== 'teras',
+    front: true,
+  };
+  const { flip, wing, inset, split } = lay;
+  if (lay.plan === 'ell') {
+    const back = spec.d - inset;
+    return [
+      { ...base, z: -inset / 2, d: back, span: { c: (-flip * wing) / 2, w: spec.w - wing }, upperDoor: false, gutter: false, roster: false },
+      {
+        ...base,
+        x: flip * (spec.w / 2 - wing / 2),
+        z: spec.d / 2 - inset / 2,
+        w: wing,
+        d: inset,
+        roof: 'gable',
+        ridgeZ: -spec.d / 2,
+        door: null,
+        upperDoor: false,
+        windows: 1,
+        span: { c: 0, w: wing },
+        hidden: flip > 0 ? [99, 0] : [0, 99],
+        joinBack: true,
+        gutter: false,
+      },
+    ];
+  }
+  if (lay.plan === 'twin') {
+    const other = spec.w - split;
+    const recess = HOUSE.twin.recess;
+    return [
+      { ...base, x: -flip * (spec.w / 2 - split / 2), w: split, floors: Math.max(2, spec.floors), door: 0, span: { c: 0, w: split }, hidden: flip > 0 ? [0, 1] : [1, 0], gutter: false },
+      {
+        ...base,
+        x: flip * (spec.w / 2 - other / 2),
+        z: -recess / 2,
+        w: other,
+        d: spec.d - recess,
+        floors: 1,
+        roof: spec.roof === 'shed' ? 'hip' : 'shed',
+        door: null,
+        upperDoor: false,
+        windows: 1,
+        span: { c: 0, w: other },
+        hidden: flip > 0 ? [99, 0] : [0, 99],
+        gutter: false,
+      },
+    ];
+  }
+  return [base];
+}
+
+function glassDoor(trimHex: string): Group {
+  const g = new Group();
+  g.name = 'pintu-balkon';
+  const { w, h, frame: f, depth } = DOOR;
+  const trim = color(trimHex);
+  g.add(box(w, h, 0.03, glass(), 0, h / 2 + 0.02, 0.02));
+  g.add(box(0.05, h - 0.01, 0.06, trim, 0, h / 2 + 0.02, 0.04));
+  for (const side of [-1, 1]) g.add(box(f, h + 0.06, depth, trim, (side * (w + f)) / 2, (h + 0.06) / 2, 0.02));
+  g.add(box(w + f * 2, f, depth, trim, 0, h + 0.06 + f / 2, 0.02));
+  return g;
+}
+
+function mass(spec: BuildingSpec, m: Mass, house: boolean): Group {
+  const g = new Group();
+  g.position.set(m.x, 0, m.z);
+  const s: BuildingSpec = { ...spec, w: m.w, d: m.d, floors: m.floors, roof: m.roof, doorX: m.door ?? 0 };
+  const wallH = m.floors * FLOOR_H;
+  const top = BASE_H + wallH;
+  const front = m.d / 2;
+  const wallTint = spec.wall === 'plaster' ? spec.wallColor : undefined;
+  g.add(texturedBox(m.w, wallH, m.d, WALL_TEX[spec.wall](), 0.9, 0, BASE_H + wallH / 2, 0, wallTint));
+  if (m.floors > 1) {
+    const back = m.joinBack ? 0.08 : 0;
+    g.add(box(m.w + 0.08, 0.16, m.d + 0.08 - back, color(spec.trim), 0, BASE_H + FLOOR_H, back / 2));
+  }
+  if (m.ridgeZ === null) g.add(roof(s, top, m.gutter));
+  else {
+    const r = roof({ ...s, w: front - m.ridgeZ, d: m.w - 0.04 }, top, m.gutter);
+    r.rotation.y = Math.PI / 2;
+    r.position.set(0, 0.012, (front + m.ridgeZ) / 2);
+    g.add(r);
+  }
+  const look = { ...spec, window: m.front ? spec.window : spec.window === 'lebar' ? ('kupu' as const) : spec.window };
+  const parts: FacadeParts = { ...FACADE, windowHalf: windowWidth(spec.window) / 2 + WINDOW.frame + 0.06 };
+  const doorAt = (m.door ?? 0) - m.span.c;
+  const layout = (door: boolean, meter: boolean) =>
+    frontWindowXs(m.span.w, m.windows, doorAt, parts, { shutters: spec.shutters !== '', meter, door }).map((x) => x + m.span.c);
+  const ground = layout(m.door !== null, house && m.door !== null);
+  if (m.door !== null) {
+    const door = doorUnit(spec.doorColor, spec.trim);
+    door.position.set(m.door, BASE_H, front);
+    g.add(door);
+  }
+  for (let floor = 0; floor < m.floors; floor++)
+    for (const x of floor === 0 ? ground : layout(m.upperDoor, false)) {
+      const win = windowUnit(look);
+      win.position.set(x, BASE_H + floor * FLOOR_H + 1.35, front + 0.05);
+      g.add(win);
+    }
+  if (m.upperDoor && m.door !== null) {
+    const door = glassDoor(spec.trim);
+    door.position.set(m.door, BASE_H + FLOOR_H, front);
+    g.add(door);
+  }
+  const sideLook = { ...look, window: spec.window === 'lebar' ? ('kupu' as const) : spec.window, canopy: false };
+  for (const [i, side] of [-1, 1].entries())
+    for (let floor = m.hidden[i] ?? 0; floor < m.floors; floor++) {
+      const win = windowUnit(sideLook);
+      win.position.set(side * (m.w / 2 + 0.05), BASE_H + floor * FLOOR_H + 1.35, 0);
+      win.rotation.y = side * (Math.PI / 2);
+      g.add(win);
+    }
+  if (house && m.door !== null) {
+    if (m.roster) g.add(box(1, 0.22, 0.06, textured(TEX.roster(), 2, 0.5), m.door, BASE_H + 2.22, front + 0.03));
+    if (!spec.canopy && m.roster) for (const x of ground) g.add(box(0.9, 0.2, 0.06, textured(TEX.roster(), 2, 0.5), x, BASE_H + 2.12, front + 0.03));
+    const meter = box(METER.w, METER.h, 0.12, color('#d9d6cc'), m.door + METER.offset, BASE_H + METER.y, front + 0.06);
+    meter.name = 'meter';
+    g.add(meter, box(0.18, 0.12, 0.02, color('#2f3a3f'), m.door + METER.offset, BASE_H + METER.y + 0.05, front + 0.13));
+  }
+  return g;
+}
+
+function notch(spec: BuildingSpec, lay: Layout): Group {
+  const g = new Group();
+  g.name = 'teras-dak';
+  const { h, slab, column } = HOUSE.teras;
+  const width = spec.w - lay.wing;
+  const cx = (-lay.flip * lay.wing) / 2;
+  const z0 = spec.d / 2 - lay.inset;
+  const depth = lay.inset + 0.15;
+  g.add(box(width + 0.15, slab, depth, color(spec.wallColor), cx - (lay.flip * 0.15) / 2, h + slab / 2, z0 + depth / 2));
+  const edge = cx - (lay.flip * width) / 2;
+  g.add(box(column, h - BASE_H, column, color(spec.trim), edge + lay.flip * (column / 2 + 0.05), BASE_H + (h - BASE_H) / 2, spec.d / 2 - column / 2 - 0.05));
+  return g;
+}
+
 export function building(input: Partial<BuildingSpec> = {}): Group {
   const spec = { ...DEFAULT_BUILDING, ...input };
+  const shop = spec.awning !== '' || spec.sign !== '';
+  const lay = layoutOf(shop ? { ...spec, plan: 'box' } : spec);
   const g = new Group();
   const wallH = spec.floors * FLOOR_H;
   const top = BASE_H + wallH;
   const front = spec.d / 2;
-  const wallTint = spec.wall === 'plaster' ? spec.wallColor : undefined;
-  g.add(texturedBox(spec.w + 0.2, BASE_H, spec.d + 0.2, TEX.stone(), 1.2, 0, BASE_H / 2, 0));
-  g.add(texturedBox(spec.w, wallH, spec.d, WALL_TEX[spec.wall](), 0.9, 0, BASE_H + wallH / 2, 0, wallTint));
-  if (spec.floors > 1) g.add(box(spec.w + 0.08, 0.16, spec.d + 0.08, color(spec.trim), 0, BASE_H + FLOOR_H, 0));
-  g.add(roof(spec, top));
-  const door = doorUnit(spec.doorColor, spec.trim);
-  door.position.set(spec.doorX, BASE_H, front);
-  g.add(door);
-  const step = DOOR_STEP.building;
-  g.add(texturedBox(step.w, step.h, step.d, TEX.stone(), 1.5, spec.doorX, step.h / 2, front + step.gap + step.d / 2));
   const house = !spec.awning && (spec.wall === 'plaster' || spec.wall === 'brick');
-  const layout = (door: boolean) =>
-    frontWindowXs(spec.w, spec.windows, spec.doorX, FACADE, { shutters: spec.shutters !== '', meter: house, door });
-  const ground = layout(true);
-  for (let floor = 0; floor < spec.floors; floor++)
-    for (const x of floor === 0 ? ground : layout(false)) {
-      const win = windowUnit(spec);
-      win.position.set(x, BASE_H + floor * FLOOR_H + 1.35, front + 0.05);
-      g.add(win);
-    }
-  for (const side of [-1, 1])
-    for (let floor = 0; floor < spec.floors; floor++) {
-      const win = windowUnit(spec);
-      win.position.set(side * (spec.w / 2 + 0.05), BASE_H + floor * FLOOR_H + 1.35, 0);
-      win.rotation.y = side * (Math.PI / 2);
-      g.add(win);
-    }
-  if (house) {
-    g.add(box(1, 0.22, 0.06, textured(TEX.roster(), 2, 0.5), spec.doorX, BASE_H + 2.22, front + 0.03));
-    for (const x of ground) g.add(box(0.9, 0.2, 0.06, textured(TEX.roster(), 2, 0.5), x, BASE_H + 2.12, front + 0.03));
-    const meter = box(METER.w, METER.h, 0.12, color('#d9d6cc'), spec.doorX + METER.offset, BASE_H + METER.y, front + 0.06);
-    meter.name = 'meter';
-    g.add(meter, box(0.18, 0.12, 0.02, color('#2f3a3f'), spec.doorX + METER.offset, BASE_H + METER.y + 0.05, front + 0.13));
-  }
-  if (house && !spec.porch) {
-    g.add(box(1.6, 0.08, 0.75, color('#d8d2c4'), spec.doorX, BASE_H + 2.4, front + 0.38));
-    for (const x of [-0.75, 0.75]) g.add(box(0.06, 0.25, 0.06, color('#b5afa2'), spec.doorX + x, BASE_H + 2.3, front + 0.7));
+  const balkon = spec.front === 'balkon' && lay.plan !== 'ell' && spec.floors > 1;
+  const teras = (spec.front === 'teras' || (spec.front === 'balkon' && !balkon)) && lay.plan !== 'ell';
+  g.add(texturedBox(spec.w + 0.2, BASE_H, spec.d + 0.2, TEX.stone(), 1.2, 0, BASE_H / 2, 0));
+  for (const m of massesOf({ ...spec, front: balkon ? 'balkon' : teras ? 'teras' : '' }, lay)) g.add(mass(spec, m, house));
+  const doorX = lay.doorX;
+  const step = DOOR_STEP.building;
+  if (!teras && !balkon) g.add(texturedBox(step.w, step.h, step.d, TEX.stone(), 1.5, doorX, step.h / 2, front + step.gap + step.d / 2));
+  if (lay.plan === 'ell') g.add(notch(spec, lay));
+  if (teras) g.add(terrace(doorX, front, spec.wallColor, spec.trim));
+  if (balkon) g.add(balcony(doorX, front, BASE_H + FLOOR_H, spec.wallColor, spec.trim));
+  if (spec.front === 'carport' && spec.gate !== '' && lay.plan === 'box') g.add(carport(carportX(spec.w, spec.mirror), front, HOUSE.yard.d));
+  if (spec.gate !== '') g.add(yard(spec.gate, spec.w, spec.d, doorX, spec.wallColor, spec.trim));
+  if (house && !spec.porch && !teras && !balkon && lay.plan === 'box') {
+    g.add(box(1.6, 0.08, 0.75, color('#d8d2c4'), doorX, BASE_H + 2.4, front + 0.38));
+    for (const x of [-0.75, 0.75]) g.add(box(0.06, 0.25, 0.06, color('#b5afa2'), doorX + x, BASE_H + 2.3, front + 0.7));
   }
   if (spec.ac) {
     const y = BASE_H + (spec.floors - 1) * FLOOR_H + 1.58;

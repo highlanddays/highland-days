@@ -341,6 +341,32 @@ export const WARUNG = {
   sign: { height: 0.4, background: '#2f6e4a', ink: '#fff7e6' },
 } as const;
 
+export const HOUSE = {
+  ell: { wing: 0.42, inset: 1.7, minW: 5.5 },
+  twin: { split: 0.56, recess: 0.6, minW: 6 },
+  shed: { rise: 0.24, max: 1.1 },
+  teras: { w: 2.6, d: 1.5, column: 0.2, slab: 0.12, h: 2.43 },
+  balcony: { w: 2.8, d: 0.95, rail: 1, slab: 0.14 },
+  carport: { w: 2.7, h: 2.5, minW: 6 },
+  yard: { d: 1.8, gate: 1.5, post: 0.3, besi: 1.15, tembok: 1.05 },
+  canopy: { w: 1.45, d: 0.5, slab: 0.07, lift: 0.28 },
+  windows: { lebar: 1.6 },
+  looks: {
+    walls: ['#f4e3c6', '#f3efe2', '#dfe9d6', '#cfe2f0', '#fde6a6', '#f6d2bf', '#e4e2dc', '#e8d8f0', '#d6e6e0', '#f2d0a4'],
+    roofs: ['#9b3b2f', '#7a3a2a', '#b5583d', '#5a4f48', '#3f4a52', '#4a6b8a', '#3e5a3a', '#6b4a3a'],
+    trims: ['#f3ead6', '#ffffff', '#e8dcc2', '#5a4a3e', '#3b3f45'],
+    doors: ['#7a4a28', '#5a3a22', '#8a5a36', '#3e5a6e', '#6b2f2a', '#2f3a3f'],
+    plans: { box: 4, ell: 4, twin: 3 },
+    roof: { gable: 4, hip: 4, shed: 2, flat: 1 },
+    front: { '': 3, teras: 4, carport: 2, balkon: 2 },
+    gate: { '': 3, besi: 3, tembok: 2 },
+    window: { nako: 3, kupu: 3, lebar: 3, krepyak: 2 },
+    canopy: 0.5,
+    brick: 0.15,
+    floors2: 0.3,
+  },
+} as const;
+
 export const STREET_LAMP = {
   height: 4.8,
   base: 0.1,
