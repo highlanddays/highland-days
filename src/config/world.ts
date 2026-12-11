@@ -97,6 +97,7 @@ export const TREE_WIND = {
   flutterSpeed: [5.1, 6.3, 4.7],
   flutterScale: 2.3,
 } as const;
+export const BRUSH = { assets: ['trees/shrub'], core: 0.15, radius: 0.8, push: 0.32, sink: 0.22 } as const;
 export const FLOWERS = {
   step: 0.5,
   density: 0.75,

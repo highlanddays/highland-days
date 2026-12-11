@@ -239,3 +239,20 @@ describe('ruko berderet & minimarket di tepi jalan besar Cihampelas–Braga (P1B
     }
   });
 });
+
+describe('semak bisa dilewati (P1B-29)', () => {
+  const bushes = [...parsed.values()].flatMap((p) =>
+    p.area ? p.area.objects.filter((o) => o.kind === 'prop' && o.props.model === 'bush').map((o) => ({ area: p.area, o })) : [],
+  );
+  it('ada banyak semak di dunia & tidak satu pun punya kotak tabrakan sendiri', () => {
+    expect(bushes.length).toBeGreaterThan(50);
+    const boxed = bushes.filter(({ area, o }) =>
+      area?.collisions.some((r) => Math.abs(r.x + r.w / 2 - o.x) < 0.01 && Math.abs(r.y + r.h / 2 - o.y) < 0.01 && r.w < 1.5 && r.h < 1.5),
+    );
+    expect(boxed.map(({ o }) => `${o.x},${o.y}`)).toEqual([]);
+  });
+  it('pemain bisa berdiri di tengah hampir semua semak (sisanya menempel pohon/pagar lain)', () => {
+    const free = bushes.filter(({ area, o }) => area && !bodyBlocked(area, o.x, o.y, walkLevel(area, o.x, o.y), PLAYER));
+    expect(free.length / bushes.length).toBeGreaterThan(0.9);
+  });
+});

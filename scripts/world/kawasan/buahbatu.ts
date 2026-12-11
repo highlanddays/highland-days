@@ -260,7 +260,7 @@ for (const [x, y, f] of [
   [41.5, 25.8, ''],
   [37.5, 31.8, '#e04a5a'],
 ] as const)
-  m.solid('bush', x, y, 0.9, { flowers: f });
+  m.prop('bush', x, y, { flowers: f });
 for (const [model, x, y, s] of [
   ['bamboo', 12.5, 2.2, 1],
   ['bamboo', 38, 2, 1.1],

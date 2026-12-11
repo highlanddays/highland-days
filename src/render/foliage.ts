@@ -10,7 +10,7 @@ import {
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
-import { FLOWERS, GRASS, TREE_WIND } from '../config/world';
+import { BRUSH, FLOWERS, GRASS, TREE_WIND } from '../config/world';
 import { loadKtx2, sizedPath } from './ktx2';
 import type { Actor } from '../world/nature/grass';
 
@@ -158,6 +158,7 @@ const treeUniforms = {
   treeWind: { value: new Vector4(TREE_WIND.speed, TREE_WIND.wave, TREE_WIND.amp, TREE_WIND.gust) },
   treeFlutter: { value: new Vector4(...TREE_WIND.flutterSpeed, TREE_WIND.flutter) },
   treeFlutterScale: { value: TREE_WIND.flutterScale },
+  brushPart: { value: new Vector4(BRUSH.core, BRUSH.radius, BRUSH.push, BRUSH.sink) },
 };
 
 export const SWAY_ATTRIBUTE = '_sway';
@@ -170,6 +171,27 @@ uniform vec4 treeWind;
 uniform vec4 treeFlutter;
 uniform float treeFlutterScale;
 attribute vec2 ${SWAY_ATTRIBUTE};
+`;
+
+const BRUSH_HEAD = `
+uniform vec4 grassActors;
+uniform vec4 brushPart;
+`;
+
+const BRUSH_PART = `
+{
+  vec3 bWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+  vec3 bOff = vec3( 0.0 );
+  for ( int k = 0; k < 2; k++ ) {
+    vec2 bD = bWorld.xz - ( k == 0 ? grassActors.xy : grassActors.zw );
+    float bL = length( bD );
+    float bK = 1.0 - smoothstep( brushPart.x, brushPart.y, bL );
+    bOff.xz += bL > 1e-4 ? bD / bL * bK * brushPart.z : vec2( 0.0 );
+    bOff.y = min( bOff.y, -bK * brushPart.w );
+  }
+  mat3 bBasis = mat3( modelMatrix );
+  transformed += transpose( bBasis ) * ( bOff * ${SWAY_ATTRIBUTE}.x ) / max( dot( bBasis[0], bBasis[0] ), 1e-6 );
+}
 `;
 
 const TREE_SWAY = `
@@ -203,17 +225,19 @@ export const leafMaterial = (source: MeshStandardMaterial): MeshLambertMaterial 
     vertexColors: source.vertexColors,
   });
 
-export function treeMaterial<T extends MeshStandardMaterial | MeshLambertMaterial>(material: T, sway: boolean): T {
+export function treeMaterial<T extends MeshStandardMaterial | MeshLambertMaterial>(material: T, sway: boolean, brush = false): T {
   const leaves = isLeafMaterial(material);
   if (!sway && !leaves) return material;
+  const parts = sway && brush;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     if (sway) {
       Object.assign(shader.uniforms, uniforms, treeUniforms);
-      shader.vertexShader = `${TREE_HEAD}${shader.vertexShader.replace('#include <begin_vertex>', TREE_SWAY)}`;
+      const body = parts ? TREE_SWAY + BRUSH_PART : TREE_SWAY;
+      shader.vertexShader = `${TREE_HEAD}${parts ? BRUSH_HEAD : ''}${shader.vertexShader.replace('#include <begin_vertex>', body)}`;
     }
     if (leaves) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', FRONT);
   };
-  const key = `tree:${String(sway)}:${String(leaves)}`;
+  const key = `tree:${String(sway)}:${String(leaves)}${parts ? ':brush' : ''}`;
   material.customProgramCacheKey = () => key;
   return material;
 }

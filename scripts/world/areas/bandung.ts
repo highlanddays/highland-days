@@ -323,7 +323,7 @@ for (const [x, z] of scatter(
   ([x, z]) => keep.free(x, z, 1.4),
 )) {
   keep.circle(x, z, 1.4);
-  m.solid('bush', x, z, 0.9, { flowers: ground() < 0.35, scale: 0.8 + ground() * 0.5 });
+  m.prop('bush', x, z, { flowers: ground() < 0.35, scale: 0.8 + ground() * 0.5 });
 }
 for (const [x, z] of scatter(
   ground,

@@ -12,7 +12,7 @@ import {
   type Material,
   type Object3D,
 } from 'three';
-import { ASSET_LOOK, TREE_LOD } from '../../config/world';
+import { ASSET_LOOK, BRUSH, TREE_LOD } from '../../config/world';
 import { isLeafMaterial, leafMaterial, SWAY_ATTRIBUTE, treeMaterial } from '../../render/foliage';
 import { loadGltf } from '../../render/gltf';
 import { filterTexture } from '../../render/look';
@@ -59,19 +59,19 @@ function prepare(scene: Object3D): Object3D {
 const realistic = (source: Material, geometry: BufferGeometry): source is MeshStandardMaterial =>
   source instanceof MeshStandardMaterial && (source.normalMap !== null || geometry.hasAttribute(SWAY_ATTRIBUTE));
 
-function look(source: Material, tint: Tint, geometry: BufferGeometry): Material {
+function look(source: Material, tint: Tint, geometry: BufferGeometry, brush: boolean): Material {
   if (!realistic(source, geometry)) return lambert(source, tint);
   const sway = geometry.hasAttribute(SWAY_ATTRIBUTE);
-  if (isLeafMaterial(source)) return leaf(source, sway);
-  if (source.userData.shared !== true) treeMaterial(source, sway);
+  if (isLeafMaterial(source)) return leaf(source, sway, brush);
+  if (source.userData.shared !== true) treeMaterial(source, sway, brush);
   source.userData.shared = true;
   return source;
 }
 
-function leaf(source: MeshStandardMaterial, sway: boolean): MeshLambertMaterial {
+function leaf(source: MeshStandardMaterial, sway: boolean, brush: boolean): MeshLambertMaterial {
   const cached = leaves.get(source.uuid);
   if (cached) return cached;
-  const created = treeMaterial(leafMaterial(source), sway);
+  const created = treeMaterial(leafMaterial(source), sway, brush);
   created.userData.shared = true;
   leaves.set(source.uuid, created);
   return created;
@@ -114,23 +114,23 @@ function lambert(source: Material, tint: Tint): Material {
   return created;
 }
 
-function dress(source: Object3D, tint: Tint): Object3D {
+function dress(source: Object3D, tint: Tint, brush: boolean): Object3D {
   const model = source.clone(true);
   model.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const geometry = node.geometry as BufferGeometry;
     node.material = Array.isArray(node.material)
-      ? node.material.map((m: Material) => look(m, tint, geometry))
-      : look(node.material as Material, tint, geometry);
+      ? node.material.map((m: Material) => look(m, tint, geometry, brush))
+      : look(node.material as Material, tint, geometry, brush);
     node.userData.shared = true;
   });
   return model;
 }
 
-function lodModel(levels: Object3D[], tint: Tint): LOD {
+function lodModel(levels: Object3D[], tint: Tint, brush: boolean): LOD {
   const lod = new LOD();
   levels.forEach((level, i) => {
-    const model = dress(level, tint);
+    const model = dress(level, tint, brush);
     model.position.set(0, 0, 0);
     model.userData.lodLevel = i;
     lod.addLevel(model, i === 0 ? 0 : (TREE_LOD.distances[i - 1] ?? Infinity), TREE_LOD.hysteresis);
@@ -145,8 +145,11 @@ export function asset(file: string, tint: Tint = {}): Group {
   const source = part === undefined ? scene : scene.getObjectByName(part);
   if (!source) throw new Error(`aset ${file}: bagian ${part ?? ''} tidak ada`);
   const lods = part === undefined ? [] : lodNodes(part, (name) => scene.getObjectByName(name) !== undefined);
+  const brush = (BRUSH.assets as readonly string[]).includes(assetFile(file));
   const model =
-    lods.length === 0 ? dress(source, tint) : lodModel([source, ...lods.map((name) => scene.getObjectByName(name) ?? source)], tint);
+    lods.length === 0
+      ? dress(source, tint, brush)
+      : lodModel([source, ...lods.map((name) => scene.getObjectByName(name) ?? source)], tint, brush);
   const box = bounds(model);
   const center = box.getCenter(new Vector3());
   model.position.set(-center.x, -box.min.y, -center.z);

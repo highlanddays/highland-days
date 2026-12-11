@@ -251,5 +251,5 @@ for (const [x, y, f] of [
   [28, 21.5, '#f2c94c'],
   [1.5, 21, ''],
 ] as const)
-  m.solid('bush', x, y, 0.9, { flowers: f });
+  m.prop('bush', x, y, { flowers: f });
 export default m;

@@ -158,3 +158,16 @@ test('undakan batu depan pintu & teras bisa dipijak: pemain naik ke atasnya, tid
   ] as const);
   expect(porch - yard).toBeGreaterThan(0.12);
 });
+
+test('semak bisa dilewati: pemain menembus semak & shader daunnya menyibak (P1B-29)', async ({ game: { page } }) => {
+  await manual(page);
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung');
+    window.__BB__?.placePlayer(238, 169.6, 'e');
+  });
+  const p = await walk(page, ['KeyD'], 1.5);
+  expect(p?.x).toBeGreaterThan(241);
+  const t = await page.evaluate(() => window.__BB__?.trees() ?? null);
+  expect(t?.kinds.bush).toBeGreaterThan(0);
+  expect(t?.programs).toContain('tree:true:true:brush|bbCurve');
+});

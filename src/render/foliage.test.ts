@@ -26,4 +26,19 @@ describe('material daun pohon', () => {
     expect(isLeafMaterial(leaf)).toBe(true);
     expect(leaf.customProgramCacheKey()).toBe('tree:true:true');
   });
+
+  it('daun semak tersibak pemain: program terpisah memakai posisi aktor, pohon tetap program lama', () => {
+    const source = new MeshStandardMaterial({ name: 'shrub', alphaTest: 0.5, side: DoubleSide });
+    const brush = treeMaterial(leafMaterial(source), true, true);
+    expect(brush.customProgramCacheKey()).toBe('tree:true:true:brush');
+    const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <normal_fragment_begin>' };
+    brush.onBeforeCompile(shader as never, undefined as never);
+    expect(shader.vertexShader).toContain('uniform vec4 grassActors;');
+    expect(shader.vertexShader).toContain('brushPart');
+    expect(Object.keys(shader.uniforms)).toEqual(expect.arrayContaining(['grassActors', 'brushPart']));
+    const tree = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '' };
+    treeMaterial(leafMaterial(source), true).onBeforeCompile(tree as never, undefined as never);
+    expect(tree.vertexShader).not.toContain('brushPart');
+    expect(treeMaterial(leafMaterial(source), false, true).customProgramCacheKey()).toBe('tree:false:true');
+  });
 });
