@@ -485,6 +485,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     move: () => engine.input.move(),
     async freeze(on) {
       if (on) {
+        await world.settleStream();
         world.resetPose();
         engine.freezeAt(0);
       } else engine.wake();

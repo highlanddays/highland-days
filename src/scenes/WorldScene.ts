@@ -740,6 +740,12 @@ export class WorldScene implements GameScene {
     }
   }
 
+  async settleStream(): Promise<void> {
+    const s = this.streamer;
+    const p = this.player;
+    if (s && p) await s.prime(p.x, p.y);
+  }
+
   streamState(): { meshes: string[]; data: number; pending: number; built: number; dropped: number } | null {
     const s = this.streamer;
     if (!s) return null;
