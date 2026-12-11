@@ -57,6 +57,18 @@ const nextFrame = () =>
     });
   });
 
+const GPU_IDLE_LIMIT_MS = 90_000;
+
+async function gpuIdle(gl: WebGL2RenderingContext): Promise<void> {
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) return;
+  gl.flush();
+  const start = performance.now();
+  while (gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - start < GPU_IDLE_LIMIT_MS)
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  gl.deleteSync(sync);
+}
+
 function waitForTitle(): Promise<void> {
   return new Promise((resolve) => {
     if (uiStore.get().scene === SCENE.title) {
@@ -471,13 +483,14 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     grid: () => world.gridState(),
     player: () => (world.player && world.area ? { ...world.player, area: world.area.id } : null),
     move: () => engine.input.move(),
-    freeze(on) {
+    async freeze(on) {
       if (on) {
         world.resetPose();
         engine.freezeAt(0);
       } else engine.wake();
       uiClock.hold(on);
       document.documentElement.toggleAttribute('data-frozen', on);
+      if (on) await gpuIdle(engine.renderer.getContext() as WebGL2RenderingContext);
     },
   };
 }

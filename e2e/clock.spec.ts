@@ -55,7 +55,7 @@ test('snapshot HUD jam', async ({ game: { page } }) => {
     await window.__BB__?.enterArea('bandung', 'buahbatu');
     const api = window.__BB__;
     api?.setWorldTime(api.worldTimeAt(65, 18, 20));
-    api?.freeze(true);
+    await api?.freeze(true);
   });
   await expect(page.getByTestId('clock-hud')).toHaveScreenshot('hud-jam.png');
 });

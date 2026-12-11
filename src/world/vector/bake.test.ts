@@ -311,6 +311,19 @@ describe('pemanggang → hasil panggang → dimuat lagi', () => {
     const field = loadBaked(gentle.baked).loaded?.field;
     expect(field && [...steepQuads(field)].every((v) => v === 0)).toBe(true);
   });
+  it('lereng curam per wilayah chunk sama persis dengan hitungan seluruh peta di dalam wilayah itu (P0-17)', () => {
+    if (!loaded) return;
+    const hf = loaded.field;
+    const full = steepQuads(hf);
+    const span = { i0: 10, j0: 4, i1: Math.min(hf.cols, 70), j1: Math.min(hf.rows, 30) };
+    const part = steepQuads(hf, span);
+    for (let j = 0; j < hf.rows; j++)
+      for (let i = 0; i < hf.cols; i++) {
+        const within = i >= span.i0 && i < span.i1 && j >= span.j0 && j < span.j1;
+        expect(part[j * hf.cols + i]).toBe(within ? full[j * hf.cols + i] : 0);
+      }
+    expect([...part].some((v) => v === 1)).toBe(true);
+  });
   it('hasil panggang rusak ditolak', () => {
     expect(loadBaked({ ...baked, version: 2 }).loaded).toBeNull();
     expect(loadBaked({ ...baked, grid: { ...baked?.grid, terrain: btoa('ab') } }).issues.join()).toContain('grid logika');

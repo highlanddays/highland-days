@@ -21,7 +21,7 @@ test('snapshot curug-sandbox', async ({ game: { page } }) => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(34.5, 15.2, 'e');
     window.__BB__?.setCamera({ yaw: 0, zoom: 1 });
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   await expect(page).toHaveScreenshot('curug-sandbox.png');
 });
@@ -59,7 +59,7 @@ for (const [name, x, y, yaw, zoom] of [
         await window.__BB__?.enterArea('bandung', 'lembang');
         window.__BB__?.placePlayer(px, py, 'n');
         window.__BB__?.setCamera({ yaw: cy, zoom: cz });
-        window.__BB__?.freeze(true);
+        await window.__BB__?.freeze(true);
       },
       [...lembang(x, y), yaw, zoom] as const,
     );

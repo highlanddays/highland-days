@@ -88,7 +88,7 @@ for (const curve of ['strong', 'off'] as const)
       await window.__BB__?.setGraphics({ curve: c });
       await window.__BB__?.enterArea('bandung', 'lembang');
       window.__BB__?.setCamera({ zoom: 1.6 });
-      window.__BB__?.freeze(true);
+      await window.__BB__?.freeze(true);
     }, curve);
     await expect(page).toHaveScreenshot(`lembang-lengkung-${curve}.png`);
   });

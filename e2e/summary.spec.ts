@@ -65,8 +65,8 @@ test('snapshot kartu ringkasan hari', async ({ game: { page } }) => {
   }
   await jump(base + 4, 6);
   await expect(card(page)).toContainText('4 hari berlalu');
-  await page.evaluate(() => {
-    window.__BB__?.freeze(true);
+  await page.evaluate(async () => {
+    await window.__BB__?.freeze(true);
   });
   await expect(card(page)).toHaveScreenshot('kartu-ringkasan-hari.png', { mask: [card(page).locator('.day-summary-date')] });
 });

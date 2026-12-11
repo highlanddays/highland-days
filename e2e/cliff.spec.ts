@@ -29,7 +29,7 @@ for (const [name, x, y, yaw, zoom] of [
         await window.__BB__?.enterArea('bandung', 'lembang');
         window.__BB__?.placePlayer(px, py, 'n');
         window.__BB__?.setCamera({ zoom: cz, yaw: cy });
-        window.__BB__?.freeze(true);
+        await window.__BB__?.freeze(true);
       },
       [...lembang(x, y), yaw, zoom] as const,
     );

@@ -57,9 +57,9 @@ test('pemain tertahan tepi ruangan', async ({ game: { page } }) => {
 test('snapshot pemain menghadap barat setelah berjalan', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'depan_warung'));
   await page.evaluate(
-    ([x, y]) => {
+    async ([x, y]) => {
       window.__BB__?.placePlayer(x, y, 'w');
-      window.__BB__?.freeze(true);
+      await window.__BB__?.freeze(true);
     },
     buahbatu(13, 11),
   );

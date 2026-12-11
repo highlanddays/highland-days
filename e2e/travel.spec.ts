@@ -38,8 +38,8 @@ test('pintu rumah pemain: masuk dengan E (fade), keluar lagi ke depan rumah', as
 
 test('layar transisi: nama tempat + animasi loading', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'depan_rumah_pemain'));
-  await page.evaluate(() => {
-    window.__BB__?.freeze(true);
+  await page.evaluate(async () => {
+    await window.__BB__?.freeze(true);
     window.__BB__?.travelCard('rumah_pemain');
   });
   await expect(page.locator('.fade-overlay.on .travel-place')).toHaveText('Rumahku');
@@ -51,9 +51,9 @@ test('layar transisi: nama tempat + animasi loading', async ({ game: { page } })
 test('di dalam rumah: penanda pintu keluar & dinding depan rendah', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain', 'pintu'));
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.exit');
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     window.__BB__?.placePlayer(7.5, 5, 'n');
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   await expect(page).toHaveScreenshot('interior-pintu-keluar.png');
 });

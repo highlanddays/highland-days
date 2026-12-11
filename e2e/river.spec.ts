@@ -56,7 +56,7 @@ test('snapshot sungai-berkelok', async ({ game: { page } }) => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(30.5, 17.6, 'w');
     window.__BB__?.setCamera({ zoom: 0.8, yaw: 0.25 });
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   await expect(page).toHaveScreenshot('sungai-berkelok.png');
 });
@@ -86,7 +86,7 @@ for (const [name, x, y, zoom, yaw] of [
         await window.__BB__?.enterArea('sandbox');
         window.__BB__?.placePlayer(px, py, 'n');
         window.__BB__?.setCamera({ zoom: cz, yaw: cy });
-        window.__BB__?.freeze(true);
+        await window.__BB__?.freeze(true);
       },
       [x, y, zoom, yaw] as const,
     );

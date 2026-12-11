@@ -22,7 +22,7 @@ export interface TestApi {
   setSeed(seed: number): void;
   emit(event: GameEvent): void;
   scene(): SceneKey | null;
-  freeze(on: boolean): void;
+  freeze(on: boolean): Promise<void>;
   view(): { width: number; height: number; zoom: number; pixelScale: number; ratio: number };
   enterArea(id: string, spawn?: string): Promise<AreaInfo | null>;
   actions(): Action[];

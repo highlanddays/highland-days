@@ -118,10 +118,12 @@ export function splatBlend(
   };
 }
 
-export function steepQuads(hf: Heightfield): Uint8Array {
+export function steepQuads(hf: Heightfield, span?: { i0: number; j0: number; i1: number; j1: number }): Uint8Array {
   const out = new Uint8Array(hf.cols * hf.rows);
-  for (let j = 0; j < hf.rows; j++)
-    for (let i = 0; i < hf.cols; i++) {
+  const j1 = Math.min(hf.rows, span?.j1 ?? hf.rows);
+  const i1 = Math.min(hf.cols, span?.i1 ?? hf.cols);
+  for (let j = Math.max(0, span?.j0 ?? 0); j < j1; j++)
+    for (let i = Math.max(0, span?.i0 ?? 0); i < i1; i++) {
       const hs = [sampleAt(hf, i, j), sampleAt(hf, i, j + 1), sampleAt(hf, i + 1, j + 1), sampleAt(hf, i + 1, j)];
       if ((Math.max(...hs) - Math.min(...hs)) / hf.cell > TERRAIN_SHAPE.rockGrade) out[j * hf.cols + i] = 1;
     }
@@ -235,10 +237,10 @@ export function buildTerrain(area: Area, region?: TileRegion, rockSubdiv: number
   const per = Math.round(1 / hf.cell);
   const cliff = layerIndex('cliff');
   const hardFloor = area.settings?.interior === true;
-  const steep = steepQuads(hf);
+  const r = clampRegion(area, region);
+  const steep = steepQuads(hf, { i0: r.x0 * per - 1, j0: r.y0 * per - 1, i1: r.x1 * per + 1, j1: r.y1 * per + 1 });
   const rockAt = (i: number, j: number) => rockAmount(hf, steep, i, j);
   const sub = Math.max(1, Math.round(rockSubdiv));
-  const r = clampRegion(area, region);
   for (let y = r.y0; y < r.y1; y++)
     for (let x = r.x0; x < r.x1; x++) {
       const terrain = area.terrain[tileIndex(area, x, y)] ?? 'grass';

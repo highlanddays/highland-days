@@ -42,7 +42,7 @@ test('snapshot prompt interaksi di samping kasur', async ({ game: { page } }) =>
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('rumah_pemain', 'kamar');
     window.__BB__?.placePlayer(2.7, 2.4, 'w');
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   await expect(page.locator('.interact-prompt')).toContainText('Tidur');
   await expect(page).toHaveScreenshot('prompt-kasur.png');

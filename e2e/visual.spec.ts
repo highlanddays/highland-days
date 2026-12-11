@@ -8,8 +8,8 @@ test('layar judul', async ({ game: { page } }) => {
 });
 
 test('toast di atas layar judul', async ({ game: { page } }) => {
-  await page.evaluate(() => {
-    window.__BB__?.freeze(true);
+  await page.evaluate(async () => {
+    await window.__BB__?.freeze(true);
     window.__BB__?.emit({ type: 'ui/toast', key: 'error.internal' });
     window.__BB__?.emit({ type: 'ui/toast', key: 'title.version', params: { version: 'e2e' } });
   });

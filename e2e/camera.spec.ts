@@ -89,10 +89,10 @@ test('snapshot kamera di-zoom dekat', async ({ game: { page } }) => {
   await page.mouse.wheel(0, -100);
   await step(page, 0.1);
   expect((await camera(page))?.zoom).toBeLessThan(1);
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     window.__BB__?.setCamera({ zoom: 0.7 });
     window.__BB__?.placePlayer(9.5, 12, 's');
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   await page.keyboard.press('Control');
   await expect(page.locator('.touch-controls')).toHaveCount(0);

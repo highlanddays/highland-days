@@ -11,7 +11,7 @@ for (const [name, x, y, yaw, zoom] of [
         await window.__BB__?.enterArea('bandung', 'buahbatu');
         window.__BB__?.placePlayer(px, py, 's');
         window.__BB__?.setCamera({ yaw: cy, zoom: cz });
-        window.__BB__?.freeze(true);
+        await window.__BB__?.freeze(true);
       },
       [...buahbatu(x, y), yaw, zoom] as const,
     );
@@ -23,7 +23,7 @@ test('snapshot setapak tanah berhenti di tepi jalan aspal (P1B-12)', async ({ ga
     await window.__BB__?.enterArea('bandung');
     window.__BB__?.placePlayer(123, 173, 'n');
     window.__BB__?.setCamera({ zoom: 1.4, yaw: 0.5 });
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   await expect(page).toHaveScreenshot('setapak-ke-aspal.png');
 });

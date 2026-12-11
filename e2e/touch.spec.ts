@@ -121,7 +121,7 @@ test.describe('kontrol sentuh di HP/tablet', () => {
   test('snapshot kontrol sentuh', async ({ game: { page } }) => {
     await page.evaluate(async () => {
       await window.__BB__?.enterArea('sandbox', 'depan_rumah');
-      window.__BB__?.freeze(true);
+      await window.__BB__?.freeze(true);
     });
     await expect(page.locator('.touch-buttons')).toBeVisible();
     await expect(page).toHaveScreenshot('kontrol-sentuh.png');

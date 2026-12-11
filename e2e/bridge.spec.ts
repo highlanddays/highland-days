@@ -82,7 +82,7 @@ for (const [name, area, x, y, yaw, zoom] of [
         await window.__BB__?.enterArea(a, s);
         window.__BB__?.placePlayer(px, py, 'n');
         window.__BB__?.setCamera({ yaw: cy, zoom: cz });
-        window.__BB__?.freeze(true);
+        await window.__BB__?.freeze(true);
       },
       [p.area, p.spawn, p.x, p.y, yaw, zoom] as const,
     );
@@ -145,10 +145,10 @@ test('snapshot jembatan-miring mengikuti garis jalan', async ({ game: { page } }
   test.setTimeout(120_000);
   const b = await slantedBridge(page);
   await page.evaluate(
-    ([x, y]) => {
+    async ([x, y]) => {
       window.__BB__?.placePlayer(x, y, 's');
       window.__BB__?.setCamera({ yaw: 0, zoom: 1.6 });
-      window.__BB__?.freeze(true);
+      await window.__BB__?.freeze(true);
     },
     [b.cx + Math.cos(b.angle) * (b.length / 2 + 1.2), b.cy + Math.sin(b.angle) * (b.length / 2 + 1.2)] as const,
   );

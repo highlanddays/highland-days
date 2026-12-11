@@ -40,9 +40,9 @@ test('snapshot Buahbatu malam: lampu jalan & jendela menyala', async ({ game: { 
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   await at(page, 21);
   await expect.poll(async () => (await glow(page))?.level).toBeGreaterThan(0.95);
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     window.__BB__?.setCamera({ yaw: 0.9, zoom: 2 });
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   await expect(page).toHaveScreenshot('buahbatu-malam.png');
 });

@@ -3,6 +3,7 @@ import type { InputState } from '../input/logic';
 import { logger } from '../core/logger';
 import { heartbeatDue } from './heartbeat';
 import { FramePacer } from '../render/pacing';
+import { FramesInFlight } from '../render/inflight';
 import { GRAPHICS } from '../config/graphics';
 import type * as PostModule from '../render/post';
 import type { PostPipeline, RenderStats } from '../render/post';
@@ -55,6 +56,7 @@ export class Engine {
   private post: Promise<typeof PostModule> | null = null;
   private postModule: typeof PostModule | null = null;
   private readonly pipelines = new Map<Scene, PostPipeline>();
+  private readonly inflight: FramesInFlight;
 
   constructor(parent: HTMLElement, scenes: GameScene[], view: ViewResult, input: InputState) {
     this.input = input;
@@ -63,6 +65,7 @@ export class Engine {
     this.renderer.toneMapping = AgXToneMapping;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
+    this.inflight = new FramesInFlight(this.renderer.getContext() as WebGL2RenderingContext, GRAPHICS.pacing.framesInFlight);
     useStableShadows();
     this.renderer.domElement.style.display = 'block';
     parent.append(this.renderer.domElement);
@@ -268,16 +271,19 @@ export class Engine {
         this.rendered = false;
       }
       if (this.pending === 0 && !heartbeatDue(now, this.drawn, this.cost)) return;
+      if (this.inflight.busy()) return;
       this.pending = Math.max(0, this.pending - 1);
       this.drawn = now;
       this.render(0);
       this.rendered = true;
+      this.inflight.submitted();
       return;
     }
-    if (!this.pacer.shouldRender(now)) return;
+    if (!this.pacer.shouldRender(now) || this.inflight.busy()) return;
     const dt = this.last === 0 ? 0 : Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
     this.step(dt);
     this.render(dt);
+    this.inflight.submitted();
   };
 }

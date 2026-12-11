@@ -101,12 +101,12 @@ test('pohon di antara kamera & pemain memudar supaya pemain tetap terlihat', asy
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(14.5, 22.4, 's');
-    window.__BB__?.freeze(true);
+    await window.__BB__?.freeze(true);
   });
   expect(await page.evaluate(() => window.__BB__?.occluding())).toContain('prop:tree');
   await expect(page).toHaveScreenshot('collision-pohon-memudar.png');
-  await page.evaluate(() => {
-    window.__BB__?.freeze(false);
+  await page.evaluate(async () => {
+    await window.__BB__?.freeze(false);
     window.__BB__?.placePlayer(20.5, 17.5, 's');
   });
   await expect.poll(() => page.evaluate(() => window.__BB__?.occluding())).toEqual([]);

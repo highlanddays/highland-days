@@ -75,7 +75,7 @@ for (const [area, x, y, facing] of [
         await window.__BB__?.enterArea(a, s);
         window.__BB__?.placePlayer(px, py, f);
         window.__BB__?.setCamera({ zoom: 1.5, yaw: -0.5 });
-        window.__BB__?.freeze(true);
+        await window.__BB__?.freeze(true);
       },
       [p.area, p.spawn, p.x, p.y, facing] as const,
     );

@@ -69,8 +69,8 @@ test('snapshot tidur di kasur & bar energi', async ({ game: { page } }) => {
   });
   await page.keyboard.press('KeyE');
   await expect.poll(() => pitch(page)).toBeLessThan(-1.55);
-  await page.evaluate(() => {
-    window.__BB__?.freeze(true);
+  await page.evaluate(async () => {
+    await window.__BB__?.freeze(true);
   });
   await expect(page.getByTestId('energy-hud')).toHaveScreenshot('hud-energi-tidur.png');
   await expect(page).toHaveScreenshot('tidur-di-kasur.png');

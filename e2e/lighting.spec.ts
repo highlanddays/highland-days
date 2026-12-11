@@ -96,11 +96,11 @@ for (const [name, hour] of [
     await page.evaluate(async (h) => {
       await window.__BB__?.enterArea('bandung', 'lembang');
       await window.__BB__?.setHour(h);
+      await window.__BB__?.freeze(true);
       await window.__BB__?.setFx(true);
+      await window.__BB__?.freeze(true);
     }, hour);
     await expect.poll(async () => (await lighting(page))?.passes.length, { timeout: 20_000 }).toBe(4);
-    await page.waitForTimeout(500);
-    await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`lembang-${name}.png`, { maxDiffPixelRatio: 0.01, timeout: 60_000 });
   });
 
