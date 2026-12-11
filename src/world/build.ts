@@ -1,6 +1,6 @@
 import {
+  BufferAttribute,
   BufferGeometry,
-  Float32BufferAttribute,
   Group,
   InstancedMesh,
   Mesh,
@@ -9,17 +9,15 @@ import {
   type Material,
   Vector3,
 } from 'three';
-import { STATIC_CELL, TERRAIN_PIECE } from '../config/graphics';
+import { STATIC_CELL } from '../config/graphics';
 import { profile } from '../render/look';
-import { GRASS, OCCLUSION, WATER, WORLD_SKIRT } from '../config/world';
+import { GRASS, OCCLUSION, WATER } from '../config/world';
 import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
-import { inRegion, obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks, type Region } from './nature/decor';
+import { inRegion } from './nature/decor';
 import { distanceKeep, visibleCount, type Actor } from './nature/grass';
 import { mergeStatic, shadowProxy } from '../render/merge';
-
-const MERGED = ['prop:', 'road', 'bridge:'] as const;
-import { bridgesOf, elevation, isBlocked, onStructure, rampAt, type AreaData } from './map/logic';
-import { buildHorizon, buildTerrain, buildWater, tileHash, type TerrainMesh, type TileRegion, type WaterMesh } from './map/terrain';
+import { bridgesOf, elevation, rampAt, type AreaData } from './map/logic';
+import { buildHorizon, tileHash, type TileRegion } from './map/terrain';
 import { buildSkirt } from './map/skirt';
 import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
@@ -27,8 +25,22 @@ import { PROP_FACTORIES, isPropModel } from './props/registry';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
 import { groundMaterial, type GroundTextures } from '../render/ground';
-import { buildBeds } from './map/bed';
 import { waterMaterial } from '../render/water';
+import {
+  chunkRegion,
+  metersOf,
+  packGround,
+  packWater,
+  partData,
+  type DecorData,
+  type GroundArrays,
+  type PartData,
+  type WaterArrays,
+} from './stream/chunkData';
+
+export { terrainPieces } from './stream/chunkData';
+
+const MERGED = ['prop:', 'road', 'bridge:'] as const;
 
 let groundShared: { textures: GroundTextures; material: MeshStandardMaterial } | null = null;
 
@@ -41,15 +53,15 @@ function sharedGround(textures: GroundTextures): MeshStandardMaterial {
   return groundShared.material;
 }
 
-function groundMesh(data: TerrainMesh, ground: GroundTextures, name: string): Mesh {
+function groundMesh(data: GroundArrays, ground: GroundTextures, name: string): Mesh {
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(data.normals, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2));
-  geometry.setAttribute('color', new Float32BufferAttribute(data.colors, 3));
-  geometry.setAttribute('aLayers', new Float32BufferAttribute(data.layers, 4));
-  geometry.setAttribute('aWeights', new Float32BufferAttribute(data.weights, 4));
-  geometry.setIndex(data.indices);
+  geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
+  geometry.setAttribute('uv', new BufferAttribute(data.uvs, 2));
+  geometry.setAttribute('color', new BufferAttribute(data.colors, 3));
+  geometry.setAttribute('aLayers', new BufferAttribute(data.layers, 4));
+  geometry.setAttribute('aWeights', new BufferAttribute(data.weights, 4));
+  geometry.setIndex(new BufferAttribute(data.indices, 1));
   geometry.computeBoundingSphere();
   const mesh = new Mesh(geometry, sharedGround(ground));
   mesh.name = name;
@@ -57,34 +69,23 @@ function groundMesh(data: TerrainMesh, ground: GroundTextures, name: string): Me
   return mesh;
 }
 
-export const terrainMesh = (area: AreaData, ground: GroundTextures, region?: TileRegion): Mesh =>
-  groundMesh(buildTerrain(area, region, profile().terrainRock), ground, 'terrain');
+export const skirtMesh = (area: AreaData, ground: GroundTextures): Mesh =>
+  groundMesh(packGround(buildSkirt(area)), ground, 'terrain-skirt');
 
-export function bedMesh(area: AreaData, ground: GroundTextures, region?: TileRegion): Mesh | null {
-  const data = buildBeds(area, undefined, region);
-  return data.indices.length > 0 ? groundMesh(data, ground, 'field-beds') : null;
+export function horizonMesh(area: AreaData): Mesh | null {
+  if (area.settings.sea !== true) return null;
+  const data = buildHorizon(area);
+  return data.indices.length > 0 ? waterOf(packWater(data), 'sea-horizon') : null;
 }
 
-export const skirtMesh = (area: AreaData, ground: GroundTextures): Mesh => groundMesh(buildSkirt(area), ground, 'terrain-skirt');
-
-export const waterMesh = (area: AreaData, region?: TileRegion): Mesh | null =>
-  waterOf(
-    buildWater(area, area.settings.interior === true || region || area.settings.sea === true ? 0 : WORLD_SKIRT, undefined, region),
-    'water',
-  );
-
-export const horizonMesh = (area: AreaData): Mesh | null =>
-  area.settings.sea === true ? waterOf(buildHorizon(area), 'sea-horizon') : null;
-
-function waterOf(data: WaterMesh, name: string): Mesh | null {
-  if (data.indices.length === 0) return null;
+function waterOf(data: WaterArrays, name: string): Mesh {
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
-  geometry.setAttribute('uv', new Float32BufferAttribute(data.uvs, 2));
-  geometry.setAttribute('aFlow', new Float32BufferAttribute(data.flows, 2));
-  geometry.setAttribute('aDepth', new Float32BufferAttribute(data.depths, 1));
-  geometry.setAttribute('aSea', new Float32BufferAttribute(data.seas, 1));
-  geometry.setIndex(data.indices);
+  geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
+  geometry.setAttribute('uv', new BufferAttribute(data.uvs, 2));
+  geometry.setAttribute('aFlow', new BufferAttribute(data.flows, 2));
+  geometry.setAttribute('aDepth', new BufferAttribute(data.depths, 1));
+  geometry.setAttribute('aSea', new BufferAttribute(data.seas, 1));
+  geometry.setIndex(new BufferAttribute(data.indices, 1));
   geometry.computeVertexNormals();
   const mesh = new Mesh(geometry, waterMaterial());
   mesh.name = name;
@@ -94,14 +95,10 @@ function waterOf(data: WaterMesh, name: string): Mesh | null {
   return mesh;
 }
 
-export function decorMesh(area: AreaData, region?: Region): Group | null {
-  const blocked = (x: number, z: number) => isBlocked(area, x, z) || onStructure(area, x, z);
-  const flowers = flowerMeshes(scatterFlowers(area, blocked, undefined, region));
-  const rocks = rockMesh(scatterRocks(area, blocked, undefined, region));
-  const solid = (x: number, z: number) => obstacle(area, x, z);
-  const reeds = reedMeshes(scatterReeds(area, solid, undefined, region));
-  const lilies = lilyMeshes(scatterLilies(area, solid, undefined, undefined, region));
-  const parts = [flowers, rocks, reeds, lilies].filter((p) => p !== null);
+function decorGroup(data: DecorData): Group | null {
+  const parts = [flowerMeshes(data.flowers), rockMesh(data.rocks), reedMeshes(data.reeds), lilyMeshes(data.lilies)].filter(
+    (p) => p !== null,
+  );
   if (parts.length === 0) return null;
   const g = new Group();
   g.name = 'decor';
@@ -121,40 +118,29 @@ export function setGrassDensity(grass: Object3D | null, density: number, focus: 
 export const preloadArea = (area: AreaData): Promise<void> =>
   preloadAssets(assetsFor(area.objects.filter((o) => o.kind === 'prop').map((o) => o.props.model)));
 
-export const buildArea = (area: AreaData, ground: GroundTextures): Group => buildPart(area, ground, `area:${area.id}`);
+export const buildArea = (area: AreaData, ground: GroundTextures): Group =>
+  buildPart(area, ground, `area:${area.id}`, undefined, partData(area, undefined, profile().terrainRock));
 
-export function buildChunk(area: AreaData, ground: GroundTextures, cx: number, cz: number, size: number): Group {
-  const region = { x0: cx * size, y0: cz * size, x1: (cx + 1) * size, y1: (cz + 1) * size };
-  return buildPart(area, ground, `chunk:${String(cx)}:${String(cz)}`, region);
+export function buildChunk(area: AreaData, ground: GroundTextures, cx: number, cz: number, size: number, data?: PartData): Group {
+  const region = chunkRegion(cx, cz, size);
+  return buildPart(area, ground, `chunk:${String(cx)}:${String(cz)}`, region, data ?? partData(area, region, profile().terrainRock));
 }
 
-export function terrainPieces(region?: TileRegion, size: number = TERRAIN_PIECE): (TileRegion | undefined)[] {
-  if (!region) return [undefined];
-  const out: TileRegion[] = [];
-  for (let y0 = region.y0; y0 < region.y1; y0 += size)
-    for (let x0 = region.x0; x0 < region.x1; x0 += size)
-      out.push({ x0, y0, x1: Math.min(region.x1, x0 + size), y1: Math.min(region.y1, y0 + size) });
-  return out;
-}
-
-function buildPart(area: AreaData, ground: GroundTextures, name: string, region?: TileRegion): Group {
+function buildPart(area: AreaData, ground: GroundTextures, name: string, region: TileRegion | undefined, data: PartData): Group {
   const root = new Group();
   root.name = name;
-  const meters = region ? { x0: region.x0, z0: region.y0, x1: region.x1, z1: region.y1 } : undefined;
+  const meters = metersOf(region);
   const mine = (x: number, z: number) => inRegion(meters, x, z);
-  for (const piece of terrainPieces(region)) root.add(terrainMesh(area, ground, piece));
-  const beds = bedMesh(area, ground, region);
-  if (beds) root.add(beds);
-  const outdoor = area.settings.interior !== true;
-  if (outdoor) {
+  for (const piece of data.pieces) root.add(groundMesh(piece, ground, 'terrain'));
+  if (data.beds) root.add(groundMesh(data.beds, ground, 'field-beds'));
+  if (area.settings.interior !== true) {
     const horizon = region ? null : horizonMesh(area);
     if (horizon) root.add(horizon);
     else if (!region) root.add(skirtMesh(area, ground));
-    const decor = decorMesh(area, meters);
+    const decor = data.decor ? decorGroup(data.decor) : null;
     if (decor) root.add(decor);
   }
-  const water = waterMesh(area, region);
-  if (water) root.add(water);
+  if (data.water) root.add(waterOf(data.water, 'water'));
   for (const o of area.objects) if (o.kind === 'road' && mine(o.x + o.w / 2, o.y + o.h / 2)) root.add(roadMesh(area, o));
   for (const b of bridgesOf(area)) if (mine(b.cx, b.cy)) root.add(bridgeMesh(b));
   for (const o of area.objects) {

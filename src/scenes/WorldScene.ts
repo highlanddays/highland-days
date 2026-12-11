@@ -1,5 +1,6 @@
 import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { ChunkStreamer } from '../world/stream/streamer';
+import { startChunkWorker } from '../world/stream/workerClient';
 import { Group, Mesh, PerspectiveCamera, Scene, Vector3, type Material, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER } from '../config/balance';
 import {
@@ -135,6 +136,8 @@ export class WorldScene implements GameScene {
   private chunksDirty = false;
   private dataDirty = false;
   private lastFocus: { x: number; z: number } | null = null;
+  private readonly chunkWorker = startChunkWorker();
+  private builtSeen = 0;
   private seaWarned = false;
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
@@ -581,7 +584,10 @@ export class WorldScene implements GameScene {
     if (!response.ok) throw new Error(`peta ${id} tidak ditemukan (${String(response.status)})`);
     const json: unknown = await response.json();
     const { stream } = openStream(json);
-    if (stream) this.streams.set(id, stream);
+    if (stream) {
+      this.streams.set(id, stream);
+      this.chunkWorker?.open(id, json);
+    }
     const { area, issues } = stream ? { area: stream.area, issues: [] } : readBaked(json);
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
     await Promise.all([groundTextures(), loadSurfaces(), loadFlowerAtlas(), preloadArea(area)]);
@@ -652,10 +658,28 @@ export class WorldScene implements GameScene {
         new ChunkStreamer(
           stream,
           {
-            fetchJson: worldJson,
+            fetchJson: async (file) => {
+              const json = await worldJson(file);
+              this.chunkWorker?.chunk(area.id, json);
+              return json;
+            },
             build: (a, cx, cz, size) => {
-              this.chunksDirty = true;
-              return buildChunk(a, ground, cx, cz, size);
+              const worker = this.chunkWorker;
+              const local = () => {
+                this.chunksDirty = true;
+                return buildChunk(a, ground, cx, cz, size);
+              };
+              if (!worker) return local();
+              return worker.build({ id: a.id, cx, cz, size, rock: profile().terrainRock }).then(
+                (data) => {
+                  this.chunksDirty = true;
+                  return buildChunk(a, ground, cx, cz, size, data);
+                },
+                (error: unknown) => {
+                  logger.warn(error);
+                  return local();
+                },
+              );
             },
             dispose: (g) => {
               this.chunksDirty = true;
@@ -669,6 +693,7 @@ export class WorldScene implements GameScene {
         );
       this.streamers.set(area.id, this.streamer);
       await this.streamer.prime(at.x, at.y);
+      this.builtSeen = this.streamer.builtTotal;
       this.root = new Group();
       this.root.name = `area:${area.id}`;
       this.root.add(this.streamer.root);
@@ -724,9 +749,10 @@ export class WorldScene implements GameScene {
     this.lastFocus = focus;
     const vx = dt > 0 ? (focus.x - last.x) / dt : 0;
     const vz = dt > 0 ? (focus.z - last.z) / dt : 0;
-    const built = s.builtTotal;
     s.update(focus.x, focus.z, vx, vz, STREAM.perFrame);
-    this.engine?.perf.mark('area', s.builtTotal - built);
+    const built = s.builtTotal;
+    this.engine?.perf.mark('area', Math.max(0, built - this.builtSeen));
+    this.builtSeen = built;
     const area = this.area;
     if (this.dataDirty && area) {
       this.dataDirty = false;
@@ -754,11 +780,11 @@ export class WorldScene implements GameScene {
     this.flushChunks();
   }
 
-  streamState(): { meshes: string[]; data: number; pending: number; built: number; dropped: number } | null {
+  streamState(): { meshes: string[]; data: number; pending: number; building: number; built: number; dropped: number } | null {
     const s = this.streamer;
     if (!s) return null;
-    const { data, pending, built, dropped } = s.stats();
-    return { meshes: s.loadedMeshes(), data, pending, built, dropped };
+    const { data, pending, building, built, dropped } = s.stats();
+    return { meshes: s.loadedMeshes(), data, pending, building, built, dropped };
   }
 
   private applySettings({ settings }: AreaData, fogOverride?: { near: number; far: number }): void {

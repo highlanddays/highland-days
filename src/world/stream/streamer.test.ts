@@ -77,4 +77,83 @@ describe('ChunkStreamer (P1B-09b)', { timeout: 60_000 }, () => {
     expect(built).not.toContain('3:2');
     expect(streamer.stats().pending).toBe(1);
   });
+
+  it('bangun asinkron (Web Worker): paling banyak "parallel" tugas sekaligus, prime menunggu semua selesai, hasil yang datang setelah dibuang langsung dilepas (P1B-22b1)', async () => {
+    const { stream } = setup();
+    const waiters: (() => void)[] = [];
+    const disposed: string[] = [];
+    let slow = false;
+    const streamer = new ChunkStreamer(
+      stream,
+      {
+        fetchJson: (f) => Promise.resolve(read(f)),
+        build: (_area, cx, cz) => {
+          const g = new Group();
+          g.name = `chunk:${String(cx)}:${String(cz)}`;
+          if (!slow) return Promise.resolve(g);
+          return new Promise<Group>((resolve) =>
+            waiters.push(() => {
+              resolve(g);
+            }),
+          );
+        },
+        dispose: (g) => disposed.push(g.name),
+        onData: () => undefined,
+      },
+      { ...rule, parallel: 2 },
+    );
+    await streamer.prime(168, 176);
+    expect(streamer.loadedMeshes()).toHaveLength(9);
+    expect(streamer.stats().building).toBe(0);
+    slow = true;
+    for (let i = 0; i < 6; i++) streamer.update(20, 20, 0, 0);
+    await flush();
+    for (let i = 0; i < 6; i++) streamer.update(20, 20, 0, 0);
+    expect(streamer.stats().building).toBe(2);
+    expect(waiters).toHaveLength(2);
+    streamer.dispose();
+    for (const w of waiters) w();
+    await flush();
+    expect(disposed.filter((n) => n.startsWith('chunk:'))).toHaveLength(9 + 2);
+  });
+
+  it('hasil worker yang datang belakangan tetap tunduk pada batas LRU (memori terbatas, P1B-22b1)', async () => {
+    const { stream } = setup();
+    const streamer = new ChunkStreamer(
+      stream,
+      {
+        fetchJson: (f) => Promise.resolve(read(f)),
+        build: (_area, cx, cz) => {
+          const g = new Group();
+          g.name = `chunk:${String(cx)}:${String(cz)}`;
+          return new Promise<Group>((resolve) =>
+            setTimeout(() => {
+              resolve(g);
+            }, 0),
+          );
+        },
+        dispose: (g) => {
+          g.removeFromParent();
+        },
+        onData: () => undefined,
+      },
+      { ...rule, parallel: 2 },
+    );
+    await streamer.prime(168, 176);
+    for (const [x, z] of [
+      [20, 20],
+      [300, 300],
+      [20, 300],
+      [300, 20],
+    ] as const) {
+      for (let i = 0; i < 10; i++) {
+        streamer.update(x, z, 0, 0);
+        await flush();
+      }
+      expect(streamer.stats().meshes).toBeLessThanOrEqual(rule.keep);
+    }
+    await streamer.prime(300, 20);
+    expect(streamer.stats().meshes).toBeLessThanOrEqual(rule.keep);
+    expect(streamer.root.children).toHaveLength(streamer.stats().meshes);
+  });
 });

@@ -493,6 +493,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     grid: () => world.gridState(),
     player: () => (world.player && world.area ? { ...world.player, area: world.area.id } : null),
     move: () => engine.input.move(),
+    settle: () => world.settleStream(),
     async freeze(on) {
       if (on) {
         await world.settleStream();

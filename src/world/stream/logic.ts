@@ -13,6 +13,7 @@ export interface StreamRule {
   radius: number;
   preload: number;
   keep: number;
+  parallel?: number;
 }
 
 export const keyOf = (c: ChunkKey): string => `${String(c.cx)}:${String(c.cz)}`;

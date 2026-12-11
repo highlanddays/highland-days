@@ -21,6 +21,7 @@ export default defineConfig({
     __ASSET_ORIGIN__: JSON.stringify(process.env.VITE_ASSET_ORIGIN ?? ''),
     __DEBUG_ALLOWED__: JSON.stringify(process.env.VERCEL_ENV !== 'production'),
   },
+  worker: { format: 'es' },
   build: {
     target: 'es2022',
     assetsDir: '_app',

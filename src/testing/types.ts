@@ -24,6 +24,7 @@ export interface TestApi {
   emit(event: GameEvent): void;
   scene(): SceneKey | null;
   freeze(on: boolean): Promise<void>;
+  settle(): Promise<void>;
   view(): { width: number; height: number; zoom: number; pixelScale: number; ratio: number };
   enterArea(id: string, spawn?: string): Promise<AreaInfo | null>;
   actions(): Action[];

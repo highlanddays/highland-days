@@ -9,13 +9,14 @@ export interface StreamStats {
   data: number;
   meshes: number;
   pending: number;
+  building: number;
   built: number;
   dropped: number;
 }
 
 export interface StreamDeps {
   fetchJson: (file: string) => Promise<unknown>;
-  build: (area: AreaData, cx: number, cz: number, size: number) => Group;
+  build: (area: AreaData, cx: number, cz: number, size: number) => Group | Promise<Group>;
   dispose: (group: Group) => void;
   onData: (key: string) => void;
 }
@@ -29,6 +30,9 @@ export class ChunkStreamer {
   private readonly meshes = new Map<string, Group>();
   private readonly used = new Map<string, number>();
   private readonly pending = new Map<string, Promise<void>>();
+  private readonly building = new Map<string, Promise<void>>();
+  private closed = false;
+  private wantKeys = new Set<string>();
   private clock = 0;
   private built = 0;
   private dropped = 0;
@@ -49,6 +53,11 @@ export class ChunkStreamer {
     const dataRule = { ...this.rule, radius: this.rule.radius + 1 };
     await Promise.all(wanted(this.grid, x, z, 0, 0, dataRule).map((c) => this.fetchData(c)));
     this.update(x, z, 0, 0, Infinity);
+    await this.settled();
+  }
+
+  async settled(): Promise<void> {
+    while (this.building.size > 0) await Promise.all(this.building.values());
   }
 
   update(x: number, z: number, vx: number, vz: number, budget = 1): void {
@@ -60,12 +69,15 @@ export class ChunkStreamer {
       });
     const want = wanted(this.grid, x, z, vx, vz, this.rule);
     const keys = new Set(want.map(keyOf));
+    this.wantKeys = keys;
     for (const k of keys) if (this.used.has(k)) this.used.set(k, this.clock);
     for (const k of evict(this.used, Math.max(this.rule.keep, keys.size), keys)) this.drop(k);
     let left = budget;
+    const parallel = budget === Infinity ? Infinity : (this.rule.parallel ?? Infinity);
     for (const c of want) {
-      if (left <= 0) break;
-      if (this.meshes.has(keyOf(c)) || !this.ready(c)) continue;
+      if (left <= 0 || this.building.size >= parallel) break;
+      const key = keyOf(c);
+      if (this.meshes.has(key) || this.building.has(key) || !this.ready(c)) continue;
       this.build(c);
       left--;
     }
@@ -77,7 +89,33 @@ export class ChunkStreamer {
 
   private build(c: ChunkKey): void {
     const key = keyOf(c);
-    const group = this.deps.build(this.stream.area, c.cx, c.cz, this.stream.index.chunk);
+    const made = this.deps.build(this.stream.area, c.cx, c.cz, this.stream.index.chunk);
+    if (!(made instanceof Promise)) {
+      this.attach(key, made);
+      return;
+    }
+    const job = made.then(
+      (group) => {
+        this.building.delete(key);
+        if (this.closed) this.deps.dispose(group);
+        else {
+          this.attach(key, group);
+          this.trim();
+        }
+      },
+      (error: unknown) => {
+        this.building.delete(key);
+        logger.warn(error);
+      },
+    );
+    this.building.set(key, job);
+  }
+
+  private trim(): void {
+    for (const k of evict(this.used, Math.max(this.rule.keep, this.wantKeys.size), this.wantKeys)) this.drop(k);
+  }
+
+  private attach(key: string, group: Group): void {
     group.updateMatrixWorld(true);
     this.meshes.set(key, group);
     this.used.set(key, this.clock);
@@ -114,6 +152,7 @@ export class ChunkStreamer {
       data: this.stream.loaded.size,
       meshes: this.meshes.size,
       pending: this.pending.size,
+      building: this.building.size,
       built: this.built,
       dropped: this.dropped,
     };
@@ -124,6 +163,7 @@ export class ChunkStreamer {
   }
 
   dispose(): void {
+    this.closed = true;
     for (const k of [...this.meshes.keys()]) this.drop(k);
     this.root.removeFromParent();
   }

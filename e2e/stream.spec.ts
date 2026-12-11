@@ -57,6 +57,7 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
       window.__BB__?.placePlayer(96, 240, 's');
     });
     for (let i = 0; i < 12; i++) await step(page, 0.1);
+    await page.evaluate(() => window.__BB__?.settle());
     const s = await stream(page);
     expect(s?.meshes).toEqual(expect.arrayContaining(['0:2', '0:3', '0:4', '1:2', '1:3', '1:4', '2:2', '2:3', '2:4']));
     expect(s?.meshes.length).toBeLessThanOrEqual(12);
@@ -89,6 +90,8 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
           [tier, x, y] as const,
         );
         for (let i = 0; i < 12; i++) await step(page, 0.1);
+        await page.evaluate(() => window.__BB__?.settle());
+        await step(page, 0.1);
         const stats = await page.evaluate(() => window.__BB__?.renderStats());
         expect(stats?.triangles, `${tier} di ${String(x)},${String(y)}`).toBeGreaterThan(0);
         expect(stats?.triangles, `${tier} di ${String(x)},${String(y)}`).toBeLessThanOrEqual(TIER_BUDGET[tier].triangles);

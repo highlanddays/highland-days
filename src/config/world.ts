@@ -185,7 +185,7 @@ export const WORLD_CAMERA = {
   panPerPixel: 0.0018,
   edgeInset: 3,
 } as const;
-export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, drop: 10 } as const;
+export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, parallel: 2, drop: 10 } as const;
 export const DEFAULT_AREA = 'sandbox';
 export const KAWASAN = {
   lembang: { area: 'bandung', x: 140, z: 72, w: 48, h: 36, lift: 2 },

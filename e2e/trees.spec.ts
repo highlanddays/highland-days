@@ -67,6 +67,7 @@ test('bambu & pisang khas Bandung tampil di Lembang dan Buahbatu, ikut angin sep
       [p.area, p.spawn] as const,
     );
     for (let i = 0; i < 12; i++) await step(page, 0.1);
+    await page.evaluate(() => window.__BB__?.settle());
     expect(await countProps(page, 'bamboo', area), area).toBe(bamboo);
     expect(await countProps(page, 'banana', area), area).toBe(banana);
     const t = await trees(page);
