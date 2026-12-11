@@ -76,6 +76,31 @@ const bamboo = (seed: number): Painter => {
   };
 };
 
+const ijuk = (seed: number): Painter => {
+  const dark = hex('#14110e');
+  const brown = hex('#4a3d30');
+  const courses = 6;
+  return (u, v) => {
+    const ragged = (stretched(u, v, 90, 1, seed + 3) - 0.5) * 0.3;
+    const lv = v * courses + ragged;
+    const row = Math.floor(lv);
+    const fy = lv - row;
+    const drift = hash2(row, 2, seed) * 0.5;
+    const wave = Math.sin(v * 26 + hash2(row, 5, seed) * 6) * 0.0012;
+    const strand = stretched(u + drift + wave, v, 200, 2, seed + row);
+    const fine = stretched(u + drift + wave * 2, v, 480, 5, seed + 50 + row);
+    const clump = fbm(u + drift, v, 7, 3, seed + 9);
+    const lit = smoothstep(0.25, 0.85, fy);
+    const shadow = 1 - smoothstep(0, 0.2, fy);
+    const tip = smoothstep(0.86, 1, fy) * smoothstep(0.5, 0.8, strand);
+    const color = shade(
+      mix(dark, brown, clamp01(strand * 0.45 + clump * 0.3 + lit * 0.25 + tip * 0.3)),
+      (0.8 + fine * 0.4) * (1 - shadow * 0.55),
+    );
+    return { color, height: strand * 0.5 + fine * 0.3 + lit * 0.4 - shadow * 0.5, rough: 0.93 };
+  };
+};
+
 const curb = (seed: number): Painter => {
   const black = hex('#2d2d31');
   const white = hex('#ece8de');
@@ -146,7 +171,6 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   stone: GROUND_PAINTERS.stone,
   rock: GROUND_PAINTERS.cliff,
   soil: GROUND_PAINTERS.dirt,
-  grass: GROUND_PAINTERS.grass,
   asphalt: GROUND_PAINTERS.asphalt,
   paving: GROUND_PAINTERS.paving,
   curb: { paint: curb(38), normal: 1.8 },
@@ -155,6 +179,7 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   bambooCulm: { paint: bambooCulm(41), normal: 2.4 },
   woodFine: GROUND_PAINTERS.wood_floor,
   fabric: GROUND_PAINTERS.carpet,
+  ijuk: { paint: ijuk(42), normal: 3.4 },
 };
 
 export const SURFACE_PHOTOS: Partial<Record<SurfaceName, PhotoSpec>> = {

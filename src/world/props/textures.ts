@@ -187,12 +187,6 @@ export const TEX = {
       for (let i = 0; i < 70; i++)
         px(Math.floor(rnd() * 31), Math.floor(rnd() * 31), 2, 2, ['#2c6b37', '#58a85e', '#357a40'][i % 3] ?? '#2c6b37');
     }),
-  grass: () =>
-    surfaceTexture('grass') ??
-    make('grass', 16, (px, rnd) => {
-      px(0, 0, 16, 16, '#6fb35f');
-      for (let i = 0; i < 22; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 1, 1, i % 2 ? '#58994d' : '#8fcc72');
-    }),
   soil: () =>
     surfaceTexture('soil') ??
     make('soil', 16, (px, rnd) => {
@@ -290,6 +284,13 @@ export const TEX = {
       px(0, 0, 16, 16, '#7ea04c');
       px(0, 0, 16, 1, '#a08a4a');
       px(0, 13, 16, 2, '#b9c6a0');
+    }),
+  ijuk: () =>
+    surfaceTexture('ijuk') ??
+    make('ijuk', 16, (px, rnd) => {
+      px(0, 0, 16, 16, '#26211c');
+      for (let x = 0; x < 16; x++) px(x, 0, 1, 16, rnd() > 0.5 ? '#3a2f24' : '#1b1815');
+      for (let y = 0; y < 16; y += 4) px(0, y, 16, 1, '#141210');
     }),
 };
 

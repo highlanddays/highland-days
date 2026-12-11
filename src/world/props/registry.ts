@@ -1,9 +1,11 @@
 import type { Object3D } from 'three';
-import { PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
+import { PANGGUNG, PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
 import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
 import { posRonda, warung } from './bandung';
+import { rumahPanggung } from './panggung';
+import { DEFAULT_PANGGUNG } from './panggung-plan';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { bulletinBoard } from './boards';
 import { farmhouse, stairs, strawberryPlot, teaRow } from './models';
@@ -100,6 +102,15 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   fridge: () => furnish('fridge'),
   dining_table: () => furnish('dining_table'),
   vanity: (p) => furnish('vanity', tintOf(p.color)),
+  rumah_panggung: (p) =>
+    rumahPanggung({
+      w: num(p.w, DEFAULT_PANGGUNG.w),
+      d: num(p.d, DEFAULT_PANGGUNG.d),
+      roof: oneOf(PANGGUNG.roofs, p.roof, DEFAULT_PANGGUNG.roof),
+      stair: oneOf(PANGGUNG.stairs, p.stair, DEFAULT_PANGGUNG.stair),
+      bilik: str(p.bilik, DEFAULT_PANGGUNG.bilik),
+      mirror: p.mirror === true,
+    }),
   ruko: (p, seed) =>
     ruko({
       units: num(p.units, 3),

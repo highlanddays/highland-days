@@ -1,4 +1,4 @@
-import { HOUSE, KAWASAN, MINIMARKET, RUKO } from '../../../src/config/world.ts';
+import { HOUSE, KAWASAN, MINIMARKET, PANGGUNG, RUKO } from '../../../src/config/world.ts';
 import { distinctLook, minimarketBlocks, rukoBlocks, rukoSize, type HouseLook } from '../../../src/world/props/variety.ts';
 import buahbatu from '../kawasan/buahbatu.ts';
 import lembang from '../kawasan/lembang.ts';
@@ -334,6 +334,24 @@ for (const [x, z] of scatter(
   keep.circle(x, z, 1);
   m.solid('rock', x, z, 0.8, { scale: 0.7 + ground() * 0.7 });
 }
+
+const PANGGUNG_ROW = { z: 123, path: { z: 127.9, x0: 240, x1: 268, width: 3.2 } } as const;
+for (const [x, spec] of [
+  [245.5, { w: 6, d: 4.4, roof: 'ijuk', stair: 'depan', bilik: PANGGUNG.bilik[0], mirror: false }],
+  [254.6, { w: 5.5, d: 4.2, roof: 'genteng', stair: 'samping', bilik: PANGGUNG.bilik[1], mirror: true }],
+  [263.6, { w: 6.4, d: 4.6, roof: 'ijuk', stair: 'depan', bilik: PANGGUNG.bilik[2], mirror: true }],
+] as const)
+  m.panggung(x, PANGGUNG_ROW.z, spec);
+const { path } = PANGGUNG_ROW;
+m.clearNature(path.x0, path.z - path.width, path.x1 - path.x0, path.width * 2).shape({
+  kind: 'path',
+  points: [
+    [path.x0, path.z],
+    [path.x1, path.z],
+  ],
+  width: path.width,
+  material: 'path',
+});
 
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);

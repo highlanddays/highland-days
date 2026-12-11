@@ -12,6 +12,7 @@ import { chunkFile, joinBaked } from '../src/world/vector/stream';
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
+import { panggungDepth, stairFootprint, type PanggungStair } from '../src/world/props/panggung-plan';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
@@ -254,5 +255,39 @@ describe('semak bisa dilewati (P1B-29)', () => {
   it('pemain bisa berdiri di tengah hampir semua semak (sisanya menempel pohon/pagar lain)', () => {
     const free = bushes.filter(({ area, o }) => area && !bodyBlocked(area, o.x, o.y, walkLevel(area, o.x, o.y), PLAYER));
     expect(free.length / bushes.length).toBeGreaterThan(0.9);
+  });
+});
+
+describe('rumah panggung Sunda di kaki bukit timur (P1B-25b2a)', () => {
+  const area = parsed.get('bandung')?.area;
+  const houses = area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'rumah_panggung') ?? [];
+  it('tiga rumah sederet sejajar, variasi atap & tangga, badan + tangga menghalangi', () => {
+    expect(houses).toHaveLength(3);
+    expect(new Set(houses.map((h) => h.y)).size).toBe(1);
+    expect(new Set(houses.map((h) => h.props.roof))).toEqual(new Set(['ijuk', 'genteng']));
+    expect(new Set(houses.map((h) => h.props.stair))).toEqual(new Set(['depan', 'samping']));
+    for (const h of houses) {
+      const D = panggungDepth(Number(h.props.d));
+      const st = stairFootprint({
+        w: Number(h.props.w),
+        d: Number(h.props.d),
+        stair: h.props.stair as PanggungStair,
+        mirror: h.props.mirror === true,
+      });
+      if (!area) continue;
+      expect(isBlockedAt(area, h.x, h.y - D / 2 + 0.3)).toBe(true);
+      expect(isBlockedAt(area, h.x + st.x, h.y + st.z)).toBe(true);
+    }
+  });
+  it('tidak ada pohon, semak, atau batu di dalam tapak rumah', () => {
+    const nature =
+      area?.objects.filter(
+        (o) => o.kind === 'prop' && ['tree', 'pine', 'bamboo', 'banana', 'bush', 'rock'].includes(String(o.props.model)),
+      ) ?? [];
+    for (const h of houses) {
+      const w = Number(h.props.w);
+      const D = panggungDepth(Number(h.props.d));
+      expect(nature.filter((n) => Math.abs(n.x - h.x) < w / 2 + 0.5 && Math.abs(n.y - h.y) < D / 2 + 0.5)).toEqual([]);
+    }
   });
 });

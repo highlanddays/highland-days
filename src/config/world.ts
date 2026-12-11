@@ -368,8 +368,34 @@ export const HOUSE = {
   },
 } as const;
 
+export const NATURE = ['tree', 'pine', 'bamboo', 'banana', 'bush', 'rock'] as const;
+export const PANGGUNG = {
+  w: 6,
+  d: 4.4,
+  kolong: 0.9,
+  floor: 0.1,
+  wall: 2.3,
+  post: 0.15,
+  umpak: { w: 0.36, h: 0.3, embed: 0.04 },
+  beam: 0.12,
+  span: 2,
+  tepas: 1.4,
+  rail: { h: 0.78, bar: 0.06, slat: 0.04, gap: 0.16 },
+  over: 0.45,
+  pitch: 0.62,
+  stair: { w: 0.95, rise: 0.2, run: 0.27, stringer: 0.06, tread: 0.04 },
+  wood: '#7d5a3b',
+  beamWood: '#5c412b',
+  plank: '#d9bf9a',
+  stone: '#8d8a82',
+  tile: '#b5523c',
+  bilik: ['#d9be8a', '#efe6d2', '#c9a874'],
+  roofs: ['ijuk', 'genteng'],
+  stairs: ['depan', 'samping'],
+  thick: { ijuk: 0.26, genteng: 0.14 },
+} as const;
 export const SEAL = {
-  models: ['building', 'farmhouse', 'warung', 'pos_ronda'],
+  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung'],
   reach: 2,
   walk: 4,
   min: 0.15,
@@ -502,6 +528,7 @@ export const OCCLUSION = {
     'haystack',
     'sign',
     'street_lamp',
+    'rumah_panggung',
   ],
 } as const;
 export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
@@ -566,6 +593,7 @@ export const PROP_MODELS = [
   'vanity',
   'ruko',
   'minimarket',
+  'rumah_panggung',
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
 export const PROP_ASSETS = {

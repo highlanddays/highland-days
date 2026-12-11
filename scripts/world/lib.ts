@@ -1,4 +1,6 @@
 import { buildingDoorX, yardWalls, type Footprint } from '../../src/world/props/variety.ts';
+import { panggungDepth, stairFootprint, type PanggungSpec } from '../../src/world/props/panggung-plan.ts';
+import { NATURE } from '../../src/config/world.ts';
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
@@ -40,6 +42,13 @@ export function roundedRect(x: number, z: number, w: number, d: number, r: numbe
       return [cx + Math.cos(a) * r, cz + Math.sin(a) * r];
     }),
   );
+}
+
+interface Entry {
+  kind: string;
+  x: number;
+  y: number;
+  props: Props;
 }
 
 export class VectorBuilder {
@@ -128,6 +137,29 @@ export class VectorBuilder {
     if (door)
       this.object('door', x - 0.5 + (door.doorX ?? 0), y + d / 2, { targetArea: door.targetArea, targetSpawn: door.targetSpawn }, 1, 0.5);
     return this;
+  }
+
+  clearNature(x: number, y: number, w: number, h: number): this {
+    const within = (px: number, py: number) => px >= x && px <= x + w && py >= y && py <= y + h;
+    const natural = (o: Entry) => (o.kind === 'prop' && (NATURE as readonly unknown[]).includes(o.props.model)) || o.kind === 'decor';
+    const gone = (this.objects as Entry[]).filter((o) => natural(o) && within(o.x, o.y));
+    for (const o of gone) {
+      this.objects.splice(this.objects.indexOf(o), 1);
+      const hit = this.collisions.findIndex(
+        (c) => within(c.x + c.w / 2, c.y + c.h / 2) && Math.hypot(c.x + c.w / 2 - o.x, c.y + c.h / 2 - o.y) < 0.05,
+      );
+      if (hit >= 0) this.collisions.splice(hit, 1);
+    }
+    return this;
+  }
+
+  panggung(x: number, y: number, spec: Pick<PanggungSpec, 'w' | 'd' | 'stair' | 'mirror'> & Props): this {
+    const D = panggungDepth(spec.d);
+    const st = stairFootprint(spec);
+    this.clearNature(x - spec.w / 2 - 3.5, y - D / 2 - 1.5, spec.w + 7, D + 5);
+    this.prop('rumah_panggung', x, y, spec);
+    this.block(x - spec.w / 2, y - D / 2, spec.w, D);
+    return this.block(x + st.x - st.w / 2, y + st.z - st.d / 2, st.w, st.d);
   }
 
   turned(model: string, x: number, y: number, deg: number, rects: readonly Footprint[], props: Props = {}): this {

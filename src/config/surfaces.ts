@@ -10,7 +10,6 @@ export const SURFACE_NAMES = [
   'stone',
   'rock',
   'soil',
-  'grass',
   'asphalt',
   'paving',
   'curb',
@@ -19,6 +18,7 @@ export const SURFACE_NAMES = [
   'bambooCulm',
   'woodFine',
   'fabric',
+  'ijuk',
 ] as const;
 
 export type SurfaceName = (typeof SURFACE_NAMES)[number];
