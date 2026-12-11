@@ -381,7 +381,13 @@ function shed(g: Group, spec: BuildingSpec, top: number, tex: Texture, tint: str
   s.lineTo(spec.d / 2, 0);
   s.lineTo(-spec.d / 2, spec.d * k);
   s.closePath();
-  const mat = textured(WALL_TEX[spec.wall](), spec.d * 0.8, spec.d * k * 0.8, spec.wall === 'plaster' ? spec.wallColor : undefined, DoubleSide);
+  const mat = textured(
+    WALL_TEX[spec.wall](),
+    spec.d * 0.8,
+    spec.d * k * 0.8,
+    spec.wall === 'plaster' ? spec.wallColor : undefined,
+    DoubleSide,
+  );
   for (const x of [-spec.w / 2, spec.w / 2]) {
     const end = new Mesh(new ShapeGeometry(s), mat);
     end.position.set(x, top, 0);
@@ -389,7 +395,19 @@ function shed(g: Group, spec: BuildingSpec, top: number, tex: Texture, tint: str
     g.add(end);
   }
   const rise = spec.d * k;
-  g.add(texturedBox(spec.w, rise, 0.12, WALL_TEX[spec.wall](), 0.9, 0, top + rise / 2, spec.d / 2 - 0.06, spec.wall === 'plaster' ? spec.wallColor : undefined));
+  g.add(
+    texturedBox(
+      spec.w,
+      rise,
+      0.12,
+      WALL_TEX[spec.wall](),
+      0.9,
+      0,
+      top + rise / 2,
+      spec.d / 2 - 0.06,
+      spec.wall === 'plaster' ? spec.wallColor : undefined,
+    ),
+  );
   return g;
 }
 
@@ -436,7 +454,15 @@ function massesOf(spec: BuildingSpec, lay: Layout): Mass[] {
   if (lay.plan === 'ell') {
     const back = spec.d - inset;
     return [
-      { ...base, z: -inset / 2, d: back, span: { c: (-flip * wing) / 2, w: spec.w - wing }, upperDoor: false, gutter: false, roster: false },
+      {
+        ...base,
+        z: -inset / 2,
+        d: back,
+        span: { c: (-flip * wing) / 2, w: spec.w - wing },
+        upperDoor: false,
+        gutter: false,
+        roster: false,
+      },
       {
         ...base,
         x: flip * (spec.w / 2 - wing / 2),
@@ -459,7 +485,16 @@ function massesOf(spec: BuildingSpec, lay: Layout): Mass[] {
     const other = spec.w - split;
     const recess = HOUSE.twin.recess;
     return [
-      { ...base, x: -flip * (spec.w / 2 - split / 2), w: split, floors: Math.max(2, spec.floors), door: 0, span: { c: 0, w: split }, hidden: flip > 0 ? [0, 1] : [1, 0], gutter: false },
+      {
+        ...base,
+        x: -flip * (spec.w / 2 - split / 2),
+        w: split,
+        floors: Math.max(2, spec.floors),
+        door: 0,
+        span: { c: 0, w: split },
+        hidden: flip > 0 ? [0, 1] : [1, 0],
+        gutter: false,
+      },
       {
         ...base,
         x: flip * (spec.w / 2 - other / 2),
@@ -544,7 +579,8 @@ function mass(spec: BuildingSpec, m: Mass, house: boolean): Group {
     }
   if (house && m.door !== null) {
     if (m.roster) g.add(box(1, 0.22, 0.06, textured(TEX.roster(), 2, 0.5), m.door, BASE_H + 2.22, front + 0.03));
-    if (!spec.canopy && m.roster) for (const x of ground) g.add(box(0.9, 0.2, 0.06, textured(TEX.roster(), 2, 0.5), x, BASE_H + 2.12, front + 0.03));
+    if (!spec.canopy && m.roster)
+      for (const x of ground) g.add(box(0.9, 0.2, 0.06, textured(TEX.roster(), 2, 0.5), x, BASE_H + 2.12, front + 0.03));
     const meter = box(METER.w, METER.h, 0.12, color('#d9d6cc'), m.door + METER.offset, BASE_H + METER.y, front + 0.06);
     meter.name = 'meter';
     g.add(meter, box(0.18, 0.12, 0.02, color('#2f3a3f'), m.door + METER.offset, BASE_H + METER.y + 0.05, front + 0.13));
@@ -562,7 +598,17 @@ function notch(spec: BuildingSpec, lay: Layout): Group {
   const depth = lay.inset + 0.15;
   g.add(box(width + 0.15, slab, depth, color(spec.wallColor), cx - (lay.flip * 0.15) / 2, h + slab / 2, z0 + depth / 2));
   const edge = cx - (lay.flip * width) / 2;
-  g.add(box(column, h - BASE_H, column, color(spec.trim), edge + lay.flip * (column / 2 + 0.05), BASE_H + (h - BASE_H) / 2, spec.d / 2 - column / 2 - 0.05));
+  g.add(
+    box(
+      column,
+      h - BASE_H,
+      column,
+      color(spec.trim),
+      edge + lay.flip * (column / 2 + 0.05),
+      BASE_H + (h - BASE_H) / 2,
+      spec.d / 2 - column / 2 - 0.05,
+    ),
+  );
   return g;
 }
 
@@ -585,7 +631,8 @@ export function building(input: Partial<BuildingSpec> = {}): Group {
   if (lay.plan === 'ell') g.add(notch(spec, lay));
   if (teras) g.add(terrace(doorX, front, spec.wallColor, spec.trim));
   if (balkon) g.add(balcony(doorX, front, BASE_H + FLOOR_H, spec.wallColor, spec.trim));
-  if (spec.front === 'carport' && spec.gate !== '' && lay.plan === 'box') g.add(carport(carportX(spec.w, spec.mirror), front, HOUSE.yard.d));
+  if (spec.front === 'carport' && spec.gate !== '' && lay.plan === 'box')
+    g.add(carport(carportX(spec.w, spec.mirror), front, HOUSE.yard.d));
   if (spec.gate !== '') g.add(yard(spec.gate, spec.w, spec.d, doorX, spec.wallColor, spec.trim));
   if (house && !spec.porch && !teras && !balkon && lay.plan === 'box') {
     g.add(box(1.6, 0.08, 0.75, color('#d8d2c4'), doorX, BASE_H + 2.4, front + 0.38));

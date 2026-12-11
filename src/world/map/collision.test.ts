@@ -3,7 +3,8 @@ import { PLAYER } from '../../config/balance';
 import { stepMotion, type PlayerMotion } from '../../entities/player/logic';
 import { bakeVector } from '../vector/bake';
 import { readBaked } from '../vector/load';
-import { DOOR_STEP } from '../../config/world';
+import { DOOR_STEP, HOUSE } from '../../config/world';
+import { buildingDoorX } from '../props/variety';
 import {
   bodyBlocked,
   onStructure,
@@ -139,6 +140,26 @@ describe('tangga & undakan menapak (P1B-07a3a)', () => {
     expect(stepsOf(makeArea({ objects: [porch] }))).toHaveLength(2);
     expect(standHeight(makeArea({ objects: [porch] }), 1.5, 4 + DOOR_STEP.porch.d / 2)).toBeCloseTo(DOOR_STEP.porch.h);
     expect(stepsOf(makeArea({ objects: [turned] }))).toHaveLength(0);
+  });
+
+  it('teras/balkon rumah kit jadi pijakan selebar dek, undakan pintu denah L ikut pintu yang bergeser (P1B-25a)', () => {
+    const teras: MapObject = {
+      id: 2,
+      kind: 'prop',
+      name: '',
+      x: 3,
+      y: 1,
+      w: 0,
+      h: 0,
+      props: { model: 'building', w: 4, d: 2, front: 'teras' },
+    };
+    const area = makeArea({ objects: [teras] });
+    expect(stepsOf(area)).toEqual([{ x: 3 - HOUSE.teras.w / 2, y: 2, w: HOUSE.teras.w, h: HOUSE.teras.d, top: DOOR_STEP.porch.h }]);
+    expect(standHeight(area, 3, 2 + HOUSE.teras.d / 2)).toBeCloseTo(DOOR_STEP.porch.h);
+    const ell: MapObject = { ...teras, props: { model: 'building', w: 6, d: 2, plan: 'ell', front: 'teras' } };
+    const [step] = stepsOf(makeArea({ objects: [ell] }));
+    expect(step?.x).toBeCloseTo(3 + buildingDoorX({ plan: 'ell', w: 6, d: 2 }) - DOOR_STEP.building.w / 2);
+    expect(step?.top).toBeCloseTo(DOOR_STEP.building.h);
   });
 
   it('pemain berjalan naik ke undakan pintu tanpa tertahan (lebih rendah dari langkah maksimum)', () => {

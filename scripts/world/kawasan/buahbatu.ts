@@ -151,7 +151,16 @@ m.building(
     trim: '#f4f1ea',
     shutters: '#6b4223',
   })
-  .building(26, 27.3, 6, 4.5, { bars: true, wall: 'brick', roof: 'hip', roofColor: '#6b6f78', windows: 2, porch: true, trim: '#e8dcc2', window: 'kupu' })
+  .building(26, 27.3, 6, 4.5, {
+    bars: true,
+    wall: 'brick',
+    roof: 'hip',
+    roofColor: '#6b6f78',
+    windows: 2,
+    porch: true,
+    trim: '#e8dcc2',
+    window: 'kupu',
+  })
   .building(5.5, 21, 6, 4.5, {
     plan: 'ell',
     window: 'lebar',
@@ -174,7 +183,15 @@ m.building(
     window: 'lebar',
     canopy: true,
   })
-  .building(28, 21, 7, 4.5, { wall: 'planks', roof: 'hip', roofColor: '#2f4a5a', windows: 3, trim: '#f4f1ea', window: 'krepyak', doorColor: '#6b4223' })
+  .building(28, 21, 7, 4.5, {
+    wall: 'planks',
+    roof: 'hip',
+    roofColor: '#2f4a5a',
+    windows: 3,
+    trim: '#f4f1ea',
+    window: 'krepyak',
+    doorColor: '#6b4223',
+  })
   .building(37.5, 21, 6, 4.5, {
     plan: 'twin',
     mirror: true,

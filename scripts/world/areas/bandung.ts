@@ -212,7 +212,11 @@ for (const [k, [x0, z0, w0, h0]] of KAMPUNG.entries())
       if (rand() < 0.2 || !keep.free(cx, cz, Math.max(w, d) / 2 + 2)) continue;
       const seed = (Math.floor(rand() * 2 ** 30) ^ Math.floor(rand() * 2 ** 30)) >>> 0;
       const slot = `${String(k)}:${String(Math.round((x - x0) / 8.5))}`;
-      const look = distinctLook(random(seed), w, [left, above.get(slot)].filter((l) => l !== undefined));
+      const look = distinctLook(
+        random(seed),
+        w,
+        [left, above.get(slot)].filter((l) => l !== undefined),
+      );
       m.building(cx, cz, w, d, { ...look });
       keep.box(cx - w / 2, cz - d / 2, w, d + (look.gate === '' ? 0 : HOUSE.yard.d), 2.5);
       left = look;

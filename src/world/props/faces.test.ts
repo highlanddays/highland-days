@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { fightingPairs, solidBoxes, stubCanvas } from '../../../tests/support/faces';
 import { PROP_MODELS, type PropModel } from '../../config/world';
 import { ROOFS, building } from './buildings';
+import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { PROP_FACTORIES } from './registry';
 
 const FROM_FILES: ReadonlySet<PropModel> = new Set([
@@ -50,6 +51,28 @@ describe('tanpa permukaan sebidang yang saling menimpa (z-fighting / kedip)', ()
         { zinc: true, wall: 'brick' as const },
       ])
         expect(report(building({ roof, floors, ...extra }))).toEqual([]);
+    },
+  );
+
+  it.each(PLANS.flatMap((plan) => (['gable', 'hip', 'shed', 'flat'] as const).map((roof) => [plan, roof] as const)))(
+    'rumah denah %s atap %s: semua bagian depan, pagar, gaya jendela, cermin & kanopi (P1B-25a)',
+    (plan, roof) => {
+      let i = 0;
+      for (const front of FRONTS)
+        for (const gate of GATES) {
+          i++;
+          const look = {
+            plan,
+            roof,
+            front,
+            gate,
+            window: WINDOW_STYLES[i % WINDOW_STYLES.length],
+            floors: 1 + (i % 2),
+            mirror: i % 3 === 0,
+            canopy: i % 2 === 0,
+          };
+          expect(report(building({ w: 6.5, d: 4.5, ...look })), JSON.stringify(look)).toEqual([]);
+        }
     },
   );
 });

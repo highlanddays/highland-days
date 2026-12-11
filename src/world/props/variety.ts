@@ -52,13 +52,13 @@ export function allowedPlan(plan: Plan, w: number): Plan {
 }
 
 export function allowedFront(front: Front, look: Pick<HouseLook, 'plan' | 'floors' | 'gate'>, w: number): Front {
-  if (front === 'balkon' && (look.floors < 2 || look.plan === 'ell')) return 'teras';
-  if (front === 'carport' && (look.gate === '' || w < HOUSE.carport.minW || look.plan !== 'box')) return look.plan === 'ell' ? '' : 'teras';
-  if (front === 'teras' && look.plan === 'ell') return '';
+  if (look.plan === 'ell') return '';
+  if (front === 'balkon' && look.floors < 2) return 'teras';
+  if (front === 'carport' && (look.gate === '' || w < HOUSE.carport.minW || look.plan !== 'box')) return 'teras';
   return front;
 }
 
-export const carportDoor = (w: number, mirror: boolean): number => (mirror ? 1 : -1) * Math.round(((w - HOUSE.carport.w) / 2) * 4) / 4;
+export const carportDoor = (w: number, mirror: boolean): number => ((mirror ? 1 : -1) * Math.round(((w - HOUSE.carport.w) / 2) * 4)) / 4;
 
 export const carportX = (w: number, mirror: boolean): number => (mirror ? -1 : 1) * (w / 2 - HOUSE.carport.w / 2);
 

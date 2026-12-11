@@ -70,7 +70,17 @@ export function terrace(doorX: number, front: number, wallColor: string, trim: s
   g.add(box(w + 0.3, slab, d + 0.15, color(wallColor), doorX, h + slab / 2, front + (d + 0.15) / 2));
   g.add(box(w + 0.34, 0.06, 0.05, color(trim), doorX, h + slab / 2, front + d + 0.15 + 0.025));
   for (const side of [-1, 1])
-    g.add(box(column, h - 0.2, column, color(trim), doorX + side * (w / 2 - column / 2 - 0.05), 0.2 + (h - 0.2) / 2, front + d - column / 2 - 0.05));
+    g.add(
+      box(
+        column,
+        h - 0.2,
+        column,
+        color(trim),
+        doorX + side * (w / 2 - column / 2 - 0.05),
+        0.2 + (h - 0.2) / 2,
+        front + d - column / 2 - 0.05,
+      ),
+    );
   return g;
 }
 
@@ -90,7 +100,18 @@ export function balcony(x: number, front: number, y: number, wallColor: string, 
     g.add(box(0.025, rail - 0.025, 0.025, iron, bx, ry + (rail - 0.025) / 2, z0 + d - 0.05));
   }
   for (const side of [-1, 1]) g.add(box(0.025, rail - 0.025, 0.025, iron, x + side * (w / 2 - 0.05), ry + (rail - 0.025) / 2, z0 + d / 2));
-  for (const side of [-1, 1]) g.add(box(0.2, y - 0.2 - slab / 2 - 0.01, 0.2, color(trim), x + side * (w / 2 - 0.15), 0.2 + (y - 0.2 - slab / 2 - 0.01) / 2, z0 + d - 0.15));
+  for (const side of [-1, 1])
+    g.add(
+      box(
+        0.2,
+        y - 0.2 - slab / 2 - 0.01,
+        0.2,
+        color(trim),
+        x + side * (w / 2 - 0.15),
+        0.2 + (y - 0.2 - slab / 2 - 0.01) / 2,
+        z0 + d - 0.15,
+      ),
+    );
   return g;
 }
 

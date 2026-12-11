@@ -1,6 +1,7 @@
-import { Box3, Mesh, type Material, type Object3D } from 'three';
+import { Box3, Mesh, Vector3, type Material, type Object3D } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DOOR, WINDOW, building, doorUnit, glass, windowUnit } from './buildings';
+import { buildingDoorX } from './variety';
 
 const meshes = (root: Object3D): Mesh[] => {
   const out: Mesh[] = [];
@@ -78,5 +79,74 @@ describe('jendela, pintu & atap berdetail', () => {
               for (const win of wins) for (const block of blockers) expect(bump(win, block), tag).toBe(false);
               for (const [i, a] of wins.entries()) for (const other of wins.slice(i + 1)) expect(bump(a, other), tag).toBe(false);
             }
+  });
+});
+
+describe('kit rumah modular (P1B-25a)', () => {
+  beforeAll(() => {
+    const context = { fillStyle: '', fillRect: () => undefined };
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
+  });
+
+  const box3 = (o: Object3D) => new Box3().setFromObject(o);
+  const bump = (a: Box3, b: Box3) => a.clone().expandByScalar(-0.005).intersectsBox(b.clone().expandByScalar(-0.005));
+
+  it('denah L: sayap depan menonjol ke jalan, pintu di lekukan dengan teras dak, pagar besi bergerbang di depan pintu', () => {
+    const house = building({ w: 6, d: 4.5, plan: 'ell', gate: 'besi' });
+    house.updateMatrixWorld(true);
+    const door = house.getObjectByName('door');
+    if (!door) throw new Error('pintu hilang');
+    const at = door.getWorldPosition(new Vector3());
+    expect(at.x).toBeCloseTo(buildingDoorX({ plan: 'ell', w: 6, d: 4.5 }));
+    expect(at.z).toBeLessThan(2.25 - 1);
+    expect(house.getObjectByName('teras-dak')).toBeDefined();
+    const fence = house.getObjectByName('pagar-besi');
+    if (!fence) throw new Error('pagar hilang');
+    for (const part of meshes(fence)) {
+      const b = box3(part);
+      if (b.max.z > 3.5) expect(b.max.x < at.x - DOOR.w / 2 - 0.1 || b.min.x > at.x + DOOR.w / 2 + 0.1).toBe(true);
+    }
+  });
+
+  it('dua massa: massa pintu 2 lantai, sayap samping 1 lantai lebih rendah & mundur', () => {
+    const house = building({ w: 6.5, d: 4.5, plan: 'twin', roof: 'gable', floors: 2 });
+    house.updateMatrixWorld(true);
+    const masses = house.children.filter((c) =>
+      c.children.some((m) => m instanceof Mesh && (m.geometry as { parameters?: { height?: number } }).parameters?.height !== undefined),
+    );
+    const tops = masses.map((m) => box3(m).max.y).sort((a, b) => b - a);
+    expect(tops[0] ?? 0).toBeGreaterThan((tops[tops.length - 1] ?? 0) + 1.5);
+    expect(house.getObjectsByProperty('name', 'atap-miring').length).toBeGreaterThan(0);
+  });
+
+  it('teras, balkon, carport & kanopi muncul sesuai pilihan', () => {
+    expect(building({ w: 6, front: 'teras' }).getObjectByName('teras')).toBeDefined();
+    const balkon = building({ w: 6, floors: 2, front: 'balkon' });
+    expect(balkon.getObjectByName('balkon')).toBeDefined();
+    expect(balkon.getObjectByName('pintu-balkon')).toBeDefined();
+    expect(building({ w: 7, front: 'carport', gate: 'tembok', doorX: -2.25 }).getObjectByName('carport')).toBeDefined();
+    expect(building({ w: 6, canopy: true }).getObjectsByProperty('name', 'kanopi').length).toBeGreaterThan(1);
+    expect(building({ w: 6, window: 'krepyak' }).getObjectsByProperty('name', 'krepyak').length).toBeGreaterThan(10);
+  });
+
+  it('jendela & pintu tidak saling menabrak di semua denah, gaya jendela & cermin', () => {
+    for (const plan of ['box', 'ell', 'twin'] as const)
+      for (const window of ['nako', 'kupu', 'lebar', 'krepyak'] as const)
+        for (const mirror of [false, true])
+          for (const [w, windows] of [
+            [6, 2],
+            [7, 3],
+            [6.5, 1],
+          ] as const) {
+            const house = building({ w, d: 4.5, plan, window, mirror, windows, floors: 2, front: 'balkon' });
+            house.updateMatrixWorld(true);
+            const parts = [
+              ...house.getObjectsByProperty('name', 'window'),
+              ...house.getObjectsByProperty('name', 'door'),
+              ...house.getObjectsByProperty('name', 'pintu-balkon'),
+            ].map(box3);
+            const tag = JSON.stringify({ plan, window, mirror, w, windows });
+            for (const [i, a] of parts.entries()) for (const b of parts.slice(i + 1)) expect(bump(a, b), tag).toBe(false);
+          }
   });
 });
