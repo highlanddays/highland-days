@@ -117,4 +117,20 @@ describe('ruko berderet & minimarket (P1B-25b1)', () => {
     const shop = minimarket('WargaMart', 2);
     expect(sloped(shop)).toHaveLength(1);
   });
+
+  it('tidak ada bagian ruko yang menggantung di luar selasar (pilaster ujung ikut berpijak)', () => {
+    for (const units of [1, 3, 5]) {
+      const row = ruko({ units, floors: 3, d: RUKO.d, signs: [], seed: units });
+      const floor = meshes(row).find((m) =>
+        (Array.isArray(m.material) ? m.material : [m.material]).some((x) => x.name.startsWith('selasar:')),
+      );
+      expect(floor).toBeDefined();
+      const edge = floor ? new Box3().setFromObject(floor).max.x + 0.001 : 0;
+      for (const m of meshes(row)) {
+        const b = new Box3().setFromObject(m);
+        if (b.min.y > RUKO.base + 0.05) continue;
+        expect(Math.max(-b.min.x, b.max.x), m.name).toBeLessThanOrEqual(edge);
+      }
+    }
+  });
 });

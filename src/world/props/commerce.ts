@@ -138,10 +138,10 @@ export function ruko(spec: RukoSpec): Group {
   g.name = 'ruko';
   g.add(
     box(
-      W,
+      W + p.w,
       base,
       D + walk,
-      once(`selasar:${String(W)}:${String(D)}`, () => textured(TEX.stone(), W / 2, (D + walk) / 2)),
+      once(`selasar:${String(W)}:${String(D)}`, () => textured(TEX.stone(), (W + p.w) / 2, (D + walk) / 2)),
       0,
       base / 2,
       walk / 2,
@@ -191,7 +191,7 @@ export function ruko(spec: RukoSpec): Group {
   const cy = base + canopy.y;
   g.add(box(W + canopy.over * 2, canopy.slab, walk, color('#e9e5dc'), 0, cy + canopy.slab / 2, front + walk / 2));
   g.add(box(W + canopy.over * 2, 0.3, 0.08, trim, 0, cy + canopy.slab - 0.11, front + walk + 0.04));
-  const apron = { width: W, run: RUKO.curb + APRON.bite, top: base, bottom: -APRON.sink, thick: APRON.thick };
+  const apron = { width: W + p.w, run: RUKO.curb + APRON.bite, top: base, bottom: -APRON.sink, thick: APRON.thick };
   g.add(ramp(apron, color(APRON.color), front + walk));
   return g;
 }
