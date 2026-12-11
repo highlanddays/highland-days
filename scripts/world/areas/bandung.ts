@@ -1,4 +1,4 @@
-import { HOUSE, KAWASAN, KOS, MINIMARKET, PANGGUNG, RUKO } from '../../../src/config/world.ts';
+import { HOUSE, KAWASAN, KOS, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
 import { distinctLook, minimarketBlocks, rukoBlocks, rukoSize, type HouseLook } from '../../../src/world/props/variety.ts';
 import { kosExtent } from '../../../src/world/props/kos-plan.ts';
 import buahbatu from '../kawasan/buahbatu.ts';
@@ -378,6 +378,14 @@ m.clearNature(gang.x0, gang.z - gang.width, gang.x1 - gang.x0, gang.width * 2)
     width: gang.width,
     material: 'path',
   });
+
+const TENDA_SPOTS = [
+  [193.3, 204, -90, { label: 'sign.pecelLele', terpal: TENDA.terpal[0], mirror: false, seed: 41 }],
+  [193.3, 216.5, -90, { label: 'sign.nasiGoreng', terpal: TENDA.terpal[3], mirror: true, seed: 42 }],
+  [198.6, 281.4, -21, { label: 'sign.seafood', terpal: TENDA.terpal[1], mirror: false, seed: 43 }],
+  [206.2, 278.5, -21, { label: 'sign.esKelapa', terpal: TENDA.terpal[2], mirror: true, seed: 44 }],
+] as const;
+for (const [x, z, deg, spec] of TENDA_SPOTS) m.tenda(x, z, deg, spec);
 
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);

@@ -8,6 +8,8 @@ import { rumahPanggung } from './panggung';
 import { DEFAULT_PANGGUNG } from './panggung-plan';
 import { kos } from './kos';
 import { DEFAULT_KOS } from './kos-plan';
+import { warungTenda } from './tenda';
+import { DEFAULT_TENDA } from './tenda-plan';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { bulletinBoard } from './boards';
 import { farmhouse, stairs, strawberryPlot, teaRow } from './models';
@@ -123,6 +125,15 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
       mirror: p.mirror === true,
       seed: num(p.seed, seed),
     }),
+  warung_tenda: (p, seed) =>
+    warungTenda(
+      {
+        terpal: str(p.terpal, DEFAULT_TENDA.terpal),
+        mirror: p.mirror === true,
+        seed: num(p.seed, seed),
+      },
+      text(p.label),
+    ),
   ruko: (p, seed) =>
     ruko({
       units: num(p.units, 3),

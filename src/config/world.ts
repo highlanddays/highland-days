@@ -420,6 +420,25 @@ export const KOS = {
   ac: 0.35,
   jemuran: 0.5,
 } as const;
+export const TENDA = {
+  w: 4.2,
+  d: 3.2,
+  front: 2.45,
+  back: 2.15,
+  post: 0.03,
+  over: 0.25,
+  valance: 0.22,
+  curtain: 0.5,
+  terpal: ['#2f6fb3', '#e07a2e', '#3f8f4a', '#c0392b'],
+  stripe: '#f3ead6',
+  steel: '#a3aab1',
+  wood: '#8a6440',
+  table: { l: 2.4, w: 0.6, h: 0.74, top: 0.04 },
+  bench: { l: 2.4, w: 0.28, h: 0.44, top: 0.04, gap: 0.5 },
+  cart: { w: 1.5, d: 0.75, h: 0.85, glass: 0.55, wheel: 0.28, body: '#c9473d' },
+  tins: 2,
+  glow: 2.6,
+} as const;
 export const SEAL = {
   models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos'],
   reach: 2,
@@ -556,6 +575,7 @@ export const OCCLUSION = {
     'street_lamp',
     'rumah_panggung',
     'kos',
+    'warung_tenda',
   ],
 } as const;
 export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
@@ -622,6 +642,7 @@ export const PROP_MODELS = [
   'minimarket',
   'rumah_panggung',
   'kos',
+  'warung_tenda',
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
 export const PROP_ASSETS = {

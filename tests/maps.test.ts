@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APRON, AREA_IDS, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, TITLE_START } from '../src/config/world';
+import { APRON, AREA_IDS, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, TENDA, TITLE_START } from '../src/config/world';
 import { isI18nKey } from '../src/content/i18n';
 import { PLAYER } from '../src/config/balance';
 import { bodyBlocked, bridgesOf, elevation, isBlocked as isBlockedAt, tileIndex, tileLevel, walkLevel } from '../src/world/map/logic';
@@ -14,6 +14,7 @@ import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
 import { panggungDepth, stairFootprint, type PanggungStair } from '../src/world/props/panggung-plan';
 import { kosBlocks, kosExtent, kosSize } from '../src/world/props/kos-plan';
+import { tendaBlocks } from '../src/world/props/tenda-plan';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
@@ -334,6 +335,39 @@ describe('deretan kos 2–3 lantai di Dago (P1B-25b2b)', () => {
       const { D } = kosSize(spec);
       const { x0, x1 } = kosExtent(spec);
       expect(nature.filter((n) => n.x > o.x - x1 - 0.5 && n.x < o.x - x0 + 0.5 && Math.abs(n.y - o.y) < D / 2 + 0.5)).toEqual([]);
+    }
+  });
+});
+
+describe('warung tenda di simpang & pantai (P1B-25b2c)', () => {
+  const area = parsed.get('bandung')?.area;
+  const tents = area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'warung_tenda') ?? [];
+  const toWorld = (o: (typeof tents)[number], lx: number, lz: number): [number, number] => {
+    const a = (Number(o.props.rotation ?? 0) * Math.PI) / 180;
+    return [o.x + lx * Math.cos(a) - lz * Math.sin(a), o.y + lx * Math.sin(a) + lz * Math.cos(a)];
+  };
+  it('dua di simpang Buahbatu menghadap gang, dua di pasir pantai menghadap laut, spanduk berbeda', () => {
+    expect(tents).toHaveLength(4);
+    expect(new Set(tents.map((o) => o.props.label)).size).toBe(4);
+    expect(tents.every((o) => isI18nKey(o.props.label))).toBe(true);
+    const ahead = (o: (typeof tents)[number]) => {
+      const [fx, fz] = toWorld(o, 0, 6);
+      return area?.terrain[tileIndex(area, Math.floor(fx), Math.floor(fz))];
+    };
+    expect(tents.filter((o) => ['sand', 'water'].includes(String(ahead(o))))).toHaveLength(2);
+    expect(tents.filter((o) => Math.hypot(o.x - 197, o.y - 210) < 10)).toHaveLength(2);
+  });
+  it('gerobak & meja menghalangi, bagian depan tenda terbuka, tapak bersih dari alam', () => {
+    if (!area) return;
+    const nature = area.objects.filter((o) => o.kind === 'prop' && (NATURE as readonly unknown[]).includes(o.props.model));
+    for (const o of tents) {
+      for (const b of tendaBlocks({ mirror: o.props.mirror === true })) {
+        const [x, z] = toWorld(o, b.x, b.z);
+        expect(isBlockedAt(area, x, z)).toBe(true);
+      }
+      const [fx, fz] = toWorld(o, 0, TENDA.d / 2 + 0.6);
+      expect(isBlockedAt(area, fx, fz)).toBe(false);
+      expect(nature.filter((n) => Math.hypot(n.x - o.x, n.y - o.y) < Math.hypot(TENDA.w, TENDA.d) / 2)).toEqual([]);
     }
   });
 });

@@ -35,7 +35,7 @@ let lensMaterial: MeshStandardMaterial | null = null;
 
 let poolMaterial: MeshBasicMaterial | null = null;
 
-function lampPool(): MeshBasicMaterial {
+export function lampPool(): MeshBasicMaterial {
   if (poolMaterial) return poolMaterial;
   poolMaterial = markGlow(
     new MeshBasicMaterial({

@@ -1,7 +1,8 @@
 import { buildingDoorX, yardWalls, type Footprint } from '../../src/world/props/variety.ts';
 import { panggungDepth, stairFootprint, type PanggungSpec } from '../../src/world/props/panggung-plan.ts';
 import { kosBlocks, kosSize, type KosSpec } from '../../src/world/props/kos-plan.ts';
-import { NATURE } from '../../src/config/world.ts';
+import { tendaBlocks, type TendaSpec } from '../../src/world/props/tenda-plan.ts';
+import { NATURE, TENDA } from '../../src/config/world.ts';
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
@@ -173,6 +174,12 @@ export class VectorBuilder {
     this.prop('kos', x, y, turn < 0 ? { ...spec, rotation: 180 } : spec);
     for (const b of blocks) this.block(x + b.x - b.w / 2, y + b.z - b.d / 2, b.w, b.d);
     return this;
+  }
+
+  tenda(x: number, y: number, deg: number, spec: Pick<TendaSpec, 'mirror'> & Props): this {
+    const r = Math.hypot(TENDA.w, TENDA.d) / 2 + 1;
+    this.clearNature(x - r, y - r, r * 2, r * 2);
+    return this.turned('warung_tenda', x, y, deg, tendaBlocks(spec), spec);
   }
 
   turned(model: string, x: number, y: number, deg: number, rects: readonly Footprint[], props: Props = {}): this {
