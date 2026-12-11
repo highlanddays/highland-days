@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AREA_IDS, HILL, PROP_MODELS, TITLE_START } from '../src/config/world';
+import { APRON, AREA_IDS, HILL, MINIMARKET, PROP_MODELS, RUKO, TITLE_START } from '../src/config/world';
 import { isI18nKey } from '../src/content/i18n';
 import { PLAYER } from '../src/config/balance';
-import { bodyBlocked, bridgesOf, elevation, tileIndex, tileLevel, walkLevel } from '../src/world/map/logic';
+import { bodyBlocked, bridgesOf, elevation, isBlocked as isBlockedAt, tileIndex, tileLevel, walkLevel } from '../src/world/map/logic';
 import { pockets, reachFrom } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
 import { streamChunkSchema, streamIndexSchema } from '../src/world/vector/schema';
@@ -170,5 +170,72 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
       const keys = objects.filter((o) => o.kind === 'prop' && o.props.model === 'building').flatMap((o) => Object.keys(o.props));
       expect(keys.filter((k) => !known.has(k))).toEqual([]);
     });
+  });
+});
+
+describe('ruko berderet & minimarket di tepi jalan besar Cihampelas–Braga (P1B-25b1)', () => {
+  const area = parsed.get('bandung')?.area;
+  if (!area) throw new Error('peta bandung tidak ada');
+  const road = (Math.atan2(2, 40) * 180) / Math.PI;
+  const shops = area.objects.filter((o) => o.kind === 'prop' && (o.props.model === 'ruko' || o.props.model === 'minimarket'));
+  const facing = (o: (typeof shops)[number]) => {
+    const a = (Number(o.props.rotation) * Math.PI) / 180;
+    return { ax: Math.cos(a), az: Math.sin(a), fx: -Math.sin(a), fz: Math.cos(a) };
+  };
+
+  it('dua deret ruko saling berhadapan & satu minimarket, semuanya sejajar jalan (selisih < 0,1°)', () => {
+    expect(shops.map((o) => o.props.model).sort()).toEqual(['minimarket', 'ruko', 'ruko']);
+    for (const o of shops) {
+      const turn = (((Number(o.props.rotation) - road) % 180) + 180) % 180;
+      expect(Math.min(turn, 180 - turn)).toBeLessThan(0.1);
+    }
+    const rows = shops.filter((o) => o.props.model === 'ruko').map((o) => facing(o).fz);
+    expect(rows.some((z) => z > 0.99) && rows.some((z) => z < -0.99)).toBe(true);
+  });
+
+  it('badan bangunan menghalangi, selasar/teras di depannya bisa dilalui & menghadap jalan', () => {
+    for (const o of shops) {
+      const { ax, az, fx, fz } = facing(o);
+      expect(isBlockedAt(area, o.x, o.y)).toBe(true);
+      const depth = o.props.model === 'ruko' ? Number(o.props.d) : 8;
+      const out = depth / 2 + (o.props.model === 'ruko' ? 1 : 1.2);
+      for (const along of [-2, 0, 2]) {
+        const x = o.x + fx * out + ax * along;
+        const y = o.y + fz * out + az * along;
+        expect(bodyBlocked(area, x, y, walkLevel(area, x, y), PLAYER), `${String(o.props.model)} ${String(x)},${String(y)}`).toBe(false);
+      }
+      const ahead = { x: o.x + fx * (depth / 2 + 8), y: o.y + fz * (depth / 2 + 8) };
+      expect(Math.abs(ahead.y - (168 + (ahead.x - 126) * 0.05))).toBeLessThan(Math.abs(o.y - (168 + (o.x - 126) * 0.05)));
+    }
+  });
+
+  it('medan tidak menyembul di atas lantai, selasar, teras & parkir', () => {
+    const { w, d, base, teras, parking } = MINIMARKET;
+    for (const o of shops) {
+      const a = (Number(o.props.rotation) * Math.PI) / 180;
+      const lot = d / 2 + teras.d + parking.d;
+      const walk = RUKO.d / 2 + RUKO.walk;
+      const zones: [number, number, number, number, number][] =
+        o.props.model === 'ruko'
+          ? [
+              [(Number(o.props.units) * RUKO.unit) / 2, -RUKO.d / 2, walk, RUKO.base, RUKO.base],
+              [(Number(o.props.units) * RUKO.unit) / 2, walk, walk + RUKO.curb + APRON.bite, RUKO.base, -APRON.sink],
+            ]
+          : [
+              [w / 2, -d / 2, d / 2, base, base],
+              [w / 2 + 0.2, d / 2, d / 2 + teras.d, teras.slab, teras.slab],
+              [w / 2 + 0.2, d / 2 + teras.d, lot, parking.slab, parking.slab],
+              [w / 2 + 0.2, lot, lot + parking.gap + APRON.bite, parking.slab, -APRON.sink],
+            ];
+      for (const [half, z0, z1, from, to] of zones)
+        for (let lx = -half; lx <= half; lx += 0.25)
+          for (let lz = z0; lz <= z1; lz += 0.25) {
+            const top = from + ((to - from) * (lz - z0)) / (z1 - z0);
+            if (top < 0.02) continue;
+            const x = o.x + lx * Math.cos(a) - lz * Math.sin(a);
+            const y = o.y + lx * Math.sin(a) + lz * Math.cos(a);
+            expect(elevation(area, x, y), `${String(o.props.model)} ${x.toFixed(2)},${y.toFixed(2)}`).toBeLessThan(top - 0.005);
+          }
+    }
   });
 });

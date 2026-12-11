@@ -154,6 +154,15 @@ export const TEX = {
       for (let y = 2; y < 16; y += 3) px(1, y, 14, 1, '#3a6a44');
       px(0, 0, 16, 1, '#6aa874');
     }),
+  rolling: () =>
+    make('rolling', 16, (px, rnd) => {
+      px(0, 0, 16, 16, '#d4d8db');
+      for (let y = 0; y < 16; y += 4) {
+        px(0, y, 16, 1, '#f1f3f4');
+        px(0, y + 3, 16, 1, '#9ea4a8');
+      }
+      for (let i = 0; i < 5; i++) px(Math.floor(rnd() * 16), Math.floor(rnd() * 16), 2, 1, '#b8bdc0');
+    }),
   bark: () =>
     make('bark', 16, (px, rnd) => {
       px(0, 0, 16, 16, '#7a4b2a');

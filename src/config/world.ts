@@ -367,6 +367,49 @@ export const HOUSE = {
   },
 } as const;
 
+export const APRON = { bite: 0.3, thick: 0.06, sink: 0.02, color: '#b5b0a6' } as const;
+
+export const RUKO = {
+  unit: 4,
+  d: 9,
+  base: 0.1,
+  ground: 3.4,
+  upper: 3,
+  walk: 1.4,
+  curb: 1,
+  pilaster: { w: 0.3, d: 0.14, sink: 0.02 },
+  band: { h: 0.18, d: 0.09 },
+  canopy: { y: 3, slab: 0.14, over: 0.1 },
+  shutter: { w: 3.2, h: 2.6, depth: 0.05, box: 0.3, guide: 0.06 },
+  shelf: { rows: 3, depth: 0.3, goods: 5 },
+  parapets: [0.7, 1.1, 1.5],
+  cornice: { h: 0.12, d: 0.34 },
+  sign: { lift: 0.42, width: 3.3 },
+  looks: {
+    walls: ['#f3efe2', '#e9d9b8', '#cfe2f0', '#f6d2bf', '#dfe9d6', '#e4e2dc', '#f2d0a4', '#d9d4ee'],
+    shutters: ['#b9bfc4', '#8fa3ad', '#6f8f7a', '#9aa8b8', '#c9c2b0'],
+    accents: ['#c9473d', '#2f6f9a', '#2f7d4f', '#d08a1e', '#7a3f8a', '#1f5f6f'],
+    goods: ['#e04a5a', '#f2c94c', '#3f8f4a', '#3f7fc4', '#f08a4b', '#ffffff', '#8a5a36'],
+    fronts: { tutup: 3, buka: 5, teralis: 2 },
+    windows: ['lebar', 'nako', 'kupu', 'krepyak'],
+  },
+} as const;
+
+export const MINIMARKET = {
+  w: 10,
+  d: 8,
+  h: 3.8,
+  base: 0.06,
+  wall: 0.2,
+  glass: { h: 2.6, sill: 0.35, mullion: 1.6, frame: 0.07 },
+  door: { w: 1.8, h: 2.3 },
+  fascia: { h: 0.95, d: 0.32 },
+  teras: { d: 1.8, slab: 0.12, column: 0.24 },
+  parking: { d: 2.6, slab: 0.08, line: 0.08, slots: 6, stop: 0.12, gap: 0.5, color: '#8f9094' },
+  aisles: 3,
+  colors: { wall: '#f4f2ec', band: '#1f6f8b', stripe: '#f2a33a', floor: '#e8e4dc', shelf: '#d9dde0' },
+} as const;
+
 export const STREET_LAMP = {
   height: 4.8,
   base: 0.1,
@@ -428,6 +471,8 @@ export const OCCLUSION = {
   fade: [
     'farmhouse',
     'building',
+    'ruko',
+    'minimarket',
     'tree',
     'pine',
     'bamboo',
@@ -503,6 +548,8 @@ export const PROP_MODELS = [
   'fridge',
   'dining_table',
   'vanity',
+  'ruko',
+  'minimarket',
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
 export const PROP_ASSETS = {

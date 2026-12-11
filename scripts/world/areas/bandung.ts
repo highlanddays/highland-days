@@ -1,5 +1,5 @@
-import { HOUSE, KAWASAN } from '../../../src/config/world.ts';
-import { distinctLook, type HouseLook } from '../../../src/world/props/variety.ts';
+import { HOUSE, KAWASAN, MINIMARKET, RUKO } from '../../../src/config/world.ts';
+import { distinctLook, minimarketBlocks, rukoBlocks, rukoSize, type HouseLook } from '../../../src/world/props/variety.ts';
 import buahbatu from '../kawasan/buahbatu.ts';
 import lembang from '../kawasan/lembang.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
@@ -182,13 +182,39 @@ const HOUSES: [number, number, number, number, Look, { targetArea: string; targe
   [112, 152, 5, 4, { wall: 'plaster', wallColor: '#cfe2f0', roof: 'flat', roofColor: '#5a7f9a', windows: 2, awning: '#3f8f4a' }],
   [120, 153, 4.5, 4, { wall: 'brick', roof: 'gable', roofColor: '#8e2f2a', windows: 1, floors: 2 }],
   [182, 186, 5, 4, { wall: 'plaster', wallColor: '#f6e7b8', roof: 'hip', roofColor: '#a0522d', windows: 2 }],
-  [137, 157, 5, 4, { wall: 'plaster', wallColor: '#e8d8f0', roof: 'gable', roofColor: '#5a4a7a', windows: 2 }],
   [214, 274, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
   [192, 262, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
 ];
 for (const [x, z, w, d, look, door] of HOUSES) {
   m.building(x, z, w, d, look, door);
   keep.box(x - w / 2, z - d / 2, w, d, 2.5);
+}
+const MAIN: [Point, Point] = [
+  [126, 168],
+  [166, 170],
+];
+const roadside = (x: number, off: number): { at: Point; deg: number } => {
+  const [[ax, az], [bx, bz]] = MAIN;
+  const a = Math.atan2(bz - az, bx - ax);
+  const z = az + (x - ax) * Math.tan(a);
+  return { at: [x + off * Math.sin(a), z - off * Math.cos(a)], deg: (a * 180) / Math.PI };
+};
+const ROAD_HALF = 1.5;
+const RUKO_ROWS: [number, 1 | -1, number, number, number, string][] = [
+  [135.4, 1, 4, 3, 11, 'sign.fotokopi,sign.apotek,sign.bakso,sign.optik'],
+  [135.2, -1, 3, 2, 12, 'sign.tokoKain,sign.roti,sign.bangunan'],
+];
+for (const [x, side, units, floors, seed, signs] of RUKO_ROWS) {
+  const { at, deg } = roadside(x, side * (ROAD_HALF + RUKO.curb + RUKO.walk + RUKO.d / 2));
+  const { w } = rukoSize(units, floors);
+  m.turned('ruko', at[0], at[1], side > 0 ? deg : deg + 180, rukoBlocks(units, RUKO.d), { units, floors, d: RUKO.d, seed, signs });
+  keep.box(at[0] - w / 2, at[1] - RUKO.d / 2 - RUKO.walk, w, RUKO.d + RUKO.walk * 2, 2);
+}
+{
+  const { d, teras, parking } = MINIMARKET;
+  const { at, deg } = roadside(157, -(ROAD_HALF + parking.gap + parking.d + teras.d + d / 2));
+  m.turned('minimarket', at[0], at[1], deg + 180, minimarketBlocks(), { seed: 21 });
+  keep.box(at[0] - MINIMARKET.w / 2 - 0.2, at[1] - d / 2 - teras.d - parking.d, MINIMARKET.w + 0.4, d + teras.d + parking.d, 1.5);
 }
 const KAMPUNG: [number, number, number, number][] = [
   [50, 148, 30, 28],
@@ -289,23 +315,24 @@ const teaRows = (x0: number, z0: number, length: number, rows: number) => {
 teaRows(98, 66, 22, 5);
 teaRows(48, 220, 34, 9);
 teaRows(205, 64, 14, 4);
+const ground = random(4049);
 for (const [x, z] of scatter(
-  rand,
+  ground,
   320,
   (r) => [16 + r() * 288, 16 + r() * 288],
   ([x, z]) => keep.free(x, z, 1.4),
 )) {
   keep.circle(x, z, 1.4);
-  m.solid('bush', x, z, 0.9, { flowers: rand() < 0.35, scale: 0.8 + rand() * 0.5 });
+  m.solid('bush', x, z, 0.9, { flowers: ground() < 0.35, scale: 0.8 + ground() * 0.5 });
 }
 for (const [x, z] of scatter(
-  rand,
+  ground,
   45,
   (r) => [16 + r() * 288, 16 + r() * 288],
   ([x, z]) => keep.free(x, z, 1),
 )) {
   keep.circle(x, z, 1);
-  m.solid('rock', x, z, 0.8, { scale: 0.7 + rand() * 0.7 });
+  m.solid('rock', x, z, 0.8, { scale: 0.7 + ground() * 0.7 });
 }
 
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);

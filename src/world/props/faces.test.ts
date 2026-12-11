@@ -5,6 +5,7 @@ import { PROP_MODELS, type PropModel } from '../../config/world';
 import { ROOFS, building } from './buildings';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { PROP_FACTORIES } from './registry';
+import { minimarket, ruko } from './commerce';
 
 const FROM_FILES: ReadonlySet<PropModel> = new Set([
   'tree',
@@ -75,4 +76,16 @@ describe('tanpa permukaan sebidang yang saling menimpa (z-fighting / kedip)', ()
         }
     },
   );
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8].flatMap((seed) => [2, 3].map((floors) => [seed, floors] as const)))(
+    'ruko benih %i, %i lantai: semua jenis depan, papan & kelengkapan (P1B-25b1)',
+    (seed, floors) => {
+      const signs = ['Fotokopi', 'Apotek', 'Bakso', 'Optik', 'Toko Kain'];
+      expect(report(ruko({ units: 5, floors, d: 9, signs, seed }))).toEqual([]);
+    },
+  );
+
+  it.each([1, 2, 3])('minimarket benih %i (P1B-25b1)', (seed) => {
+    expect(report(minimarket('WargaMart', seed))).toEqual([]);
+  });
 });

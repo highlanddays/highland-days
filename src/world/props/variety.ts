@@ -1,4 +1,5 @@
-import { HOUSE } from '../../config/world.ts';
+import { HOUSE, MINIMARKET, RUKO } from '../../config/world.ts';
+import { nextFloat } from '../../core/rng.ts';
 
 export const PLANS = ['box', 'ell', 'twin'] as const;
 export const FRONTS = ['', 'teras', 'carport', 'balkon'] as const;
@@ -157,3 +158,77 @@ export function buildingDeck(p: PropsLike): { w: number; d: number } | null {
   if (p.front === 'teras' || p.front === 'balkon') return { w: HOUSE.teras.w, d: HOUSE.teras.d };
   return null;
 }
+
+export const RUKO_FRONTS = ['tutup', 'buka', 'teralis'] as const;
+export type RukoFront = (typeof RUKO_FRONTS)[number];
+export const RUKO_SIGN_STYLES = ['board', 'neon', 'painted', 'banner'] as const;
+export type RukoSignStyle = (typeof RUKO_SIGN_STYLES)[number];
+
+export interface RukoUnit {
+  wall: string;
+  shutter: string;
+  accent: string;
+  front: RukoFront;
+  window: WindowStyle;
+  parapet: number;
+  tank: boolean;
+  ac: boolean;
+  signStyle: RukoSignStyle;
+}
+
+export function seeded(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    const [value, next] = nextFloat(state);
+    state = next;
+    return value;
+  };
+}
+
+const other = <T>(list: readonly T[], avoid: T | undefined, roll: number): T => {
+  const options = list.filter((v) => v !== avoid);
+  return pick(options.length > 0 ? options : list, roll);
+};
+
+export function rukoUnits(rand: () => number, count: number): RukoUnit[] {
+  const { looks, parapets } = RUKO;
+  const units: RukoUnit[] = [];
+  for (let i = 0; i < count; i++) {
+    const prev = units[i - 1];
+    units.push({
+      wall: other(looks.walls, prev?.wall, rand()),
+      shutter: pick(looks.shutters, rand()),
+      accent: other(looks.accents, prev?.accent, rand()),
+      front: weighted(looks.fronts, rand()),
+      window: pick(looks.windows, rand()),
+      parapet: other(parapets, prev?.parapet, rand()),
+      tank: rand() < 0.5,
+      ac: rand() < 0.6,
+      signStyle: other(RUKO_SIGN_STYLES, prev?.signStyle, rand()),
+    });
+  }
+  const open = units.findIndex((u) => u.front === 'buka');
+  const first = units[0];
+  if (open < 0 && first) first.front = 'buka';
+  return units;
+}
+
+export interface Footprint {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+}
+
+export const rukoSize = (units: number, floors: number) => ({
+  w: Math.max(1, Math.round(units)) * RUKO.unit,
+  floors: Math.min(3, Math.max(2, Math.round(floors))),
+});
+
+export const rukoBlocks = (units: number, d: number): Footprint[] => {
+  const { w } = rukoSize(units, 2);
+  const reach = RUKO.shelf.depth + 0.1;
+  return Array.from({ length: w / RUKO.unit }, (_, i) => ({ x: -w / 2 + RUKO.unit * (i + 0.5), z: reach / 2, w: RUKO.unit, d: d + reach }));
+};
+
+export const minimarketBlocks = (): Footprint[] => [{ x: 0, z: 0, w: MINIMARKET.w, d: MINIMARKET.d }];

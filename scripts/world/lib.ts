@@ -1,4 +1,4 @@
-import { buildingDoorX, yardWalls } from '../../src/world/props/variety.ts';
+import { buildingDoorX, yardWalls, type Footprint } from '../../src/world/props/variety.ts';
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
@@ -127,6 +127,27 @@ export class VectorBuilder {
       for (const r of yardWalls(w, d, buildingDoorX({ ...props, w, d }))) this.block(x + r.x, y + r.z, r.w, r.h);
     if (door)
       this.object('door', x - 0.5 + (door.doorX ?? 0), y + d / 2, { targetArea: door.targetArea, targetSpawn: door.targetSpawn }, 1, 0.5);
+    return this;
+  }
+
+  turned(model: string, x: number, y: number, deg: number, rects: readonly Footprint[], props: Props = {}): this {
+    this.prop(model, x, y, { ...props, rotation: deg });
+    const c = Math.cos((deg * Math.PI) / 180);
+    const s = Math.sin((deg * Math.PI) / 180);
+    for (const r of rects) {
+      const xs: number[] = [];
+      const zs: number[] = [];
+      for (const sx of [-1, 1] as const)
+        for (const sz of [-1, 1] as const) {
+          const px = r.x + (sx * r.w) / 2;
+          const pz = r.z + (sz * r.d) / 2;
+          xs.push(x + px * c - pz * s);
+          zs.push(y + px * s + pz * c);
+        }
+      const x0 = Math.min(...xs);
+      const z0 = Math.min(...zs);
+      this.block(x0, z0, Math.max(...xs) - x0, Math.max(...zs) - z0);
+    }
     return this;
   }
 

@@ -48,6 +48,30 @@ export function box(w: number, h: number, d: number, material: Material | Materi
   return mesh;
 }
 
+export interface RampSpec {
+  width: number;
+  run: number;
+  top: number;
+  bottom: number;
+  thick: number;
+}
+
+export function ramp({ width, run, top, bottom, thick }: RampSpec, material: Material, z0: number): Mesh {
+  const rise = top - bottom;
+  const tilt = Math.atan2(rise, run);
+  const mesh = box(
+    width,
+    thick,
+    Math.hypot(run, rise),
+    material,
+    0,
+    bottom + rise / 2 - (thick / 2) * Math.cos(tilt),
+    z0 + run / 2 - (thick / 2) * Math.sin(tilt),
+  );
+  mesh.rotation.x = tilt;
+  return mesh;
+}
+
 export function texturedBox(w: number, h: number, d: number, texture: Texture, density: number, x = 0, y = 0, z = 0, tint?: string): Mesh {
   const side = (a: number, b: number) => textured(texture, a * density, b * density, tint);
   return box(w, h, d, [side(d, h), side(d, h), side(w, d), side(w, d), side(w, h), side(w, h)], x, y, z);

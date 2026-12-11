@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { PROP_MODELS, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
+import { PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
 import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
@@ -14,6 +14,7 @@ import { powerLine, powerPole, streetLamp } from './utility';
 import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './furniture';
 import { bench, foodCart, haystack } from './street';
 import { placeSign, streetSign } from './signs';
+import { minimarket, ruko } from './commerce';
 
 type Value = Props[string] | undefined;
 
@@ -99,6 +100,17 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   fridge: () => furnish('fridge'),
   dining_table: () => furnish('dining_table'),
   vanity: (p) => furnish('vanity', tintOf(p.color)),
+  ruko: (p, seed) =>
+    ruko({
+      units: num(p.units, 3),
+      floors: num(p.floors, 2),
+      d: num(p.d, RUKO.d),
+      signs: str(p.signs, '')
+        .split(',')
+        .map((key) => text(key)),
+      seed: num(p.seed, seed),
+    }),
+  minimarket: (p, seed) => minimarket(text(str(p.sign, 'sign.wargaMart')), num(p.seed, seed)),
 };
 
 export const isPropModel = (model: unknown): model is PropModel =>
