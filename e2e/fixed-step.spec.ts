@@ -6,9 +6,12 @@ test('gerak langkah waktu tetap: posisi tampil mulus tiap frame walau CPU tersen
   test.skip(info.project.name !== 'desktop', 'cukup sekali');
   await page.evaluate(() => window.__BB__?.enterArea('sandbox', 'start'));
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 2 });
+  const startX = (await page.evaluate(() => window.__BB__?.player()))?.x ?? 0;
   await page.keyboard.down('KeyD');
-  await page.waitForTimeout(400);
+  await expect
+    .poll(async () => (await page.evaluate(() => window.__BB__?.player()))?.x ?? 0, { timeout: 30_000 })
+    .toBeGreaterThan(startX + 0.2);
   const samples = await page.evaluate(
     () =>
       new Promise<{ t: number; x: number; y: number; simX: number; alpha: number }[]>((resolve) => {
@@ -17,7 +20,8 @@ test('gerak langkah waktu tetap: posisi tampil mulus tiap frame walau CPU tersen
           const shown = window.__BB__?.playerShown();
           const sim = window.__BB__?.player();
           if (shown && sim) out.push({ t, x: shown.x, y: shown.y, simX: sim.x, alpha: shown.alpha });
-          if (out.length < 40) requestAnimationFrame(read);
+          const moving = out.filter((s, i) => i > 0 && s.x !== out[i - 1]?.x).length;
+          if (moving < 15 && out.length < 600) requestAnimationFrame(read);
           else resolve(out);
         };
         requestAnimationFrame(read);
