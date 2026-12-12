@@ -29,7 +29,9 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('simpanan versi sekarang menyimpan pilihan lengkung', () => {
-    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true })).toContain(`"v":${String(GRAPHICS.storageVersion)}`);
+    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true })).toContain(
+      `"v":${String(GRAPHICS.storageVersion)}`,
+    );
     expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true })).curve).toBe('soft');
   });
 
