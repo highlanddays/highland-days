@@ -100,6 +100,9 @@ export const visibleCount = (total: number, density: number): number => Math.min
 export const distanceKeep = (distance: number, lod: typeof GRASS.lod = GRASS.lod): number =>
   1 - smoothstep(lod.near, lod.far, distance) * (1 - lod.keep);
 
+export const farKeep = (distance: number, far: number, lod: typeof GRASS.lod = GRASS.lod): number =>
+  1 - smoothstep(lod.near, lod.far, distance) * (1 - far);
+
 export interface Actor {
   x: number;
   z: number;

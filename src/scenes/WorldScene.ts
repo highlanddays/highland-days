@@ -307,8 +307,8 @@ export class WorldScene implements GameScene {
     setGrassTime(time);
     this.updateStream(focus, dt);
     this.environment.updateLamps(focus);
-    for (const f of this.flowers) setGrassDensity(f, profile().grass, focus);
-    for (const r of this.reeds) setGrassDensity(r, profile().grass, focus);
+    for (const f of this.flowers) setGrassDensity(f, profile().grass, focus, profile().grassFar);
+    for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
     this.falls.update(time);
     const { camera } = this.world;
     camera.position.set(...shot.at);
@@ -366,8 +366,8 @@ export class WorldScene implements GameScene {
     const focus = this.player ? { x: this.player.x, z: this.player.y } : null;
     this.updateStream(focus, dt);
     this.environment.updateLamps(focus);
-    for (const f of this.flowers) setGrassDensity(f, profile().grass, focus);
-    for (const r of this.reeds) setGrassDensity(r, profile().grass, focus);
+    for (const f of this.flowers) setGrassDensity(f, profile().grass, focus, profile().grassFar);
+    for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
     if (focus) setGrassActors([focus]);
     this.falls.update(time);
     for (const m of this.exitMarks) {

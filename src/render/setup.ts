@@ -2,10 +2,11 @@ import { BENCH, GRAPHICS, type Tier } from '../config/graphics';
 import { setDynamicScale, refreshView } from '../config/game';
 import type { Engine } from '../engine/engine';
 import { worldCurve } from './curve';
-import { setTier } from './look';
+import { profile, setRelief, setTier } from './look';
+import { ReliefGovernor, reliefLadder, type Relieved } from './relief';
 import { parseHour } from './lighting/logic';
 import { benchTier, measureBench, parseBench, type BenchResult } from './bench';
-import { DynamicResolution, fpsTarget, type DeviceInfo } from './quality';
+import { fpsTarget, type DeviceInfo } from './quality';
 import { parseStored, resolveGraphics, serialize, tierOf, type GraphicsSettings } from './settings';
 
 function readStored(key: string = GRAPHICS.storageKey): string | null {
@@ -36,7 +37,8 @@ export class GraphicsRuntime {
   private readonly targets: ProfileTarget[] = [];
   private readonly device: DeviceInfo;
   private readonly steady: boolean;
-  private dynamic = new DynamicResolution();
+  private ladder: Relieved[];
+  private governor: ReliefGovernor;
   private benchResult: BenchResult | null = null;
   private benchRuns = 0;
 
@@ -59,6 +61,8 @@ export class GraphicsRuntime {
     this.tierValue = resolved.tier;
     this.hour = parseHour(params.get('hour'));
     setTier(this.tierValue);
+    this.ladder = reliefLadder(GRAPHICS.tiers[this.tierValue]);
+    this.governor = new ReliefGovernor(this.ladder.length - 1);
     document.documentElement.dataset.gfx = this.tierValue;
     worldCurve.setMode(GRAPHICS.curve.bend[this.current.curve]);
     worldCurve.setFlat(false, true);
@@ -103,9 +107,8 @@ export class GraphicsRuntime {
     engine.fx = this.current.fx;
     engine.setFpsTarget(this.fps);
     engine.onFrame = (dt) => {
-      if (this.current.tier !== 'auto' || this.steady || !this.dynamic.push(dt)) return;
-      setDynamicScale(this.dynamic.scale);
-      refreshView();
+      if (this.current.tier !== 'auto' || this.steady || !this.governor.push(dt, this.fps)) return;
+      this.applyRelief();
     };
   }
 
@@ -127,10 +130,31 @@ export class GraphicsRuntime {
     this.tierValue = tier;
     setTier(tier);
     document.documentElement.dataset.gfx = tier;
-    this.dynamic = new DynamicResolution();
+    this.ladder = reliefLadder(GRAPHICS.tiers[tier]);
+    this.governor = new ReliefGovernor(this.ladder.length - 1);
     setDynamicScale(1);
     for (const target of this.targets) target.applyProfile();
     this.engine?.rebuildFx();
+    refreshView();
+  }
+
+  get relief(): { level: number; levels: number } {
+    return { level: this.governor.level, levels: this.ladder.length };
+  }
+
+  forceRelief(level: number): void {
+    this.governor.level = Math.max(0, Math.min(this.ladder.length - 1, Math.round(level)));
+    this.applyRelief();
+  }
+
+  private applyRelief(): void {
+    const step = this.ladder[this.governor.level] ?? this.ladder[0];
+    if (!step) return;
+    const ssao = profile().fx.ssao;
+    setRelief(this.governor.level === 0 ? null : step.profile);
+    setDynamicScale(step.scale);
+    for (const target of this.targets) target.applyProfile();
+    if (profile().fx.ssao !== ssao) this.engine?.rebuildFx();
     refreshView();
   }
 }

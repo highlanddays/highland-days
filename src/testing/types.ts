@@ -71,7 +71,10 @@ export interface TestApi {
     fpsTarget: number;
     bench: { gpu: string; gpuMs: number; cpuMs: number } | null;
     benchRuns: number;
+    relief: number;
+    reliefLevels: number;
   };
+  setRelief(level: number): Promise<void>;
   setGraphics(change: {
     tier?: 'auto' | 'low' | 'balanced' | 'high';
     fx?: boolean;
@@ -156,6 +159,8 @@ export interface TestApi {
     fog: number;
     exposure: number;
     shadowRadius: number;
+    shadowMap: number;
+    grass: number;
     sky: boolean;
     fogShown: number | null;
     fogRaw: number | null;

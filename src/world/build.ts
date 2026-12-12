@@ -14,7 +14,7 @@ import { profile } from '../render/look';
 import { GRASS, OCCLUSION, WATER } from '../config/world';
 import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
 import { inRegion } from './nature/decor';
-import { distanceKeep, visibleCount, type Actor } from './nature/grass';
+import { distanceKeep, farKeep, visibleCount, type Actor } from './nature/grass';
 import { mergeStatic, shadowProxy } from '../render/merge';
 import { bridgesOf, elevation, rampAt, type AreaData } from './map/logic';
 import { buildHorizon, tileHash, type TileRegion } from './map/terrain';
@@ -106,12 +106,12 @@ function decorGroup(data: DecorData): Group | null {
   return g;
 }
 
-export function setGrassDensity(grass: Object3D | null, density: number, focus: Actor | null): void {
+export function setGrassDensity(grass: Object3D | null, density: number, focus: Actor | null, far = 1): void {
   grass?.children.forEach((m) => {
     if (!(m instanceof InstancedMesh)) return;
     const c = m.boundingSphere?.center;
     const near = focus && c ? Math.max(0, Math.hypot(c.x - focus.x, c.z - focus.z) - GRASS.block * 0.5) : 0;
-    m.count = visibleCount(Number(m.userData.total), density * distanceKeep(near));
+    m.count = visibleCount(Number(m.userData.total), density * distanceKeep(near) * farKeep(near, far));
   });
 }
 

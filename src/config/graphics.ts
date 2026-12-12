@@ -17,9 +17,29 @@ export interface TierProfile {
   shadowRadius: number;
   fx: FxProfile;
   grass: number;
+  grassFar: number;
   texture: number;
   terrainRock: number;
   lamps: number;
+}
+
+export interface ReliefStep {
+  ssao?: FxProfile['ssao'];
+  scale?: number;
+  shadow?: number;
+  far?: number;
+}
+
+export interface ReliefRules {
+  window: number;
+  low: number;
+  high: number;
+  stable: number;
+  backoff: number;
+  maxStable: number;
+  bounce: number;
+  reference: number;
+  steps: readonly ReliefStep[];
 }
 
 export const GRAPHICS = {
@@ -30,6 +50,7 @@ export const GRAPHICS = {
       shadowRadius: 2,
       fx: { ssao: 'off', multisampling: 2, water: 'sky' },
       grass: 0.4,
+      grassFar: 1,
       texture: 512,
       terrainRock: 1,
       lamps: 2,
@@ -40,6 +61,7 @@ export const GRAPHICS = {
       shadowRadius: 4,
       fx: { ssao: 'half', multisampling: 4, water: 'refract' },
       grass: 0.7,
+      grassFar: 1,
       texture: 1024,
       terrainRock: 3,
       lamps: 4,
@@ -50,6 +72,7 @@ export const GRAPHICS = {
       shadowRadius: 5,
       fx: { ssao: 'full', multisampling: 4, water: 'mirror' },
       grass: 1,
+      grassFar: 1,
       texture: 2048,
       terrainRock: 3,
       lamps: 6,
@@ -59,7 +82,17 @@ export const GRAPHICS = {
   storageKey: 'bb.graphics',
   storageVersion: 2,
   pacing: { touchFps: 60, desktopFps: 0, window: 30, framesInFlight: 3 },
-  dynamic: { window: 2, lowFps: 40, highFps: 56, step: 0.1, minScale: 0.6, cooldown: 3 },
+  relief: {
+    window: 2,
+    low: 0.8,
+    high: 0.95,
+    stable: 8,
+    backoff: 2,
+    maxStable: 64,
+    bounce: 12,
+    reference: 60,
+    steps: [{ ssao: 'off' }, { scale: 0.9 }, { scale: 0.8 }, { shadow: 0.5 }, { far: 0.6 }, { scale: 0.7 }],
+  } satisfies ReliefRules,
   auto: { lowMemoryGb: 3, lowCores: 4 },
   curve: { default: 'off', bend: { strong: 0.016, soft: 0.007, off: 0 }, side: 0.25, ease: 4, step: 2 } satisfies {
     default: Curve;

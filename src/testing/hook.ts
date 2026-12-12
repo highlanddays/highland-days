@@ -209,7 +209,14 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
       fpsTarget: graphics.fps,
       bench: graphics.bench.result,
       benchRuns: graphics.bench.runs,
+      relief: graphics.relief.level,
+      reliefLevels: graphics.relief.levels,
     }),
+    async setRelief(level) {
+      graphics.forceRelief(level);
+      await engine.whenFxReady();
+      await nextFrame();
+    },
     async setGraphics(change) {
       graphics.update({ ...graphics.settings, ...change });
       uiStore.set({ graphics: graphics.settings });
@@ -419,6 +426,8 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
         fog: light.fog,
         exposure: light.exposure,
         shadowRadius: world.environment.sun.shadow.radius,
+        shadowMap: world.environment.sun.castShadow ? world.environment.sun.shadow.mapSize.x : 0,
+        grass: profile().grassFar,
         sky: world.world.scene.getObjectByName('sky')?.visible === true,
         fogShown: world.world.scene.fog?.color.getHex() ?? null,
         fogRaw: world.environment.grade.backdrop?.fog.raw.getHex() ?? null,

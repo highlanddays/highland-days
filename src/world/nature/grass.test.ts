@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GRASS } from '../../config/world';
 import type { AreaData, MapObject } from '../map/logic';
-import { clearings, distanceKeep, grassSway, layerWeight, visibleCount } from './grass';
+import { clearings, distanceKeep, farKeep, grassSway, layerWeight, visibleCount } from './grass';
 
 const grassy = (a: AreaData, x: number, z: number) => layerWeight(a, x, z, new Set<number>(), new Set(['grass', 'grass_flowers']));
 
@@ -78,6 +78,13 @@ describe('kerapatan hiasan', () => {
     expect(distanceKeep(0)).toBe(1);
     expect(distanceKeep(GRASS.lod.far + 5)).toBeCloseTo(GRASS.lod.keep);
     expect(distanceKeep((GRASS.lod.near + GRASS.lod.far) / 2)).toBeLessThan(1);
+  });
+
+  it('penyelamat kualitas hanya menipiskan hiasan jauh, dekat pemain tetap penuh', () => {
+    expect(farKeep(0, 0.6)).toBe(1);
+    expect(farKeep(GRASS.lod.near, 0.6)).toBe(1);
+    expect(farKeep(GRASS.lod.far + 5, 0.6)).toBeCloseTo(0.6);
+    expect(farKeep(GRASS.lod.far + 5, 1)).toBe(1);
   });
 });
 
