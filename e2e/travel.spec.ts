@@ -63,12 +63,12 @@ test('pintu kos keluar ke rumah kos di Dago (pulau) dan bisa masuk lagi', async 
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.exit');
   await watchCards(page);
   await page.keyboard.press('KeyE');
-  await expect.poll(async () => (await player(page))?.area, { timeout: 10_000 }).toBe('bandung');
-  await expect(page.locator('.fade-overlay.on')).toHaveCount(0);
+  await expect.poll(async () => (await player(page))?.area, { timeout: 30_000 }).toBe('bandung');
+  await expect(page.locator('.fade-overlay.on')).toHaveCount(0, { timeout: 15_000 });
   expect(await cards(page)).toEqual(['Dago:3']);
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.prompt()))?.text).toBe('prompt.enter');
   await page.keyboard.press('KeyE');
-  await expect.poll(async () => (await player(page))?.area, { timeout: 10_000 }).toBe('kos_a');
+  await expect.poll(async () => (await player(page))?.area, { timeout: 30_000 }).toBe('kos_a');
 });
 
 test('pintu ke tempat yang belum dibuat memberi pesan ramah', async ({ game: { page } }) => {

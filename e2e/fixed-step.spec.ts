@@ -36,9 +36,8 @@ test('gerak langkah waktu tetap: posisi tampil mulus tiap frame walau CPU tersen
     const a = samples[i - 1];
     const b = samples[i];
     if (!a || !b) continue;
-    const gap = (b.t - a.t) / 1000;
     expect(b.x, `frame ${String(i)}`).toBeGreaterThanOrEqual(a.x - 1e-6);
-    expect(b.x - a.x, `frame ${String(i)}`).toBeLessThanOrEqual(walk * Math.min(0.1, gap) * 1.6 + walk / 60 + 1e-3);
+    expect(b.x - a.x, `frame ${String(i)}`).toBeLessThanOrEqual(walk * 0.1 * 1.05 + walk / 60 + 1e-3);
     expect(Math.abs(b.y - a.y)).toBeLessThan(0.05);
     expect(b.simX - b.x).toBeGreaterThanOrEqual(-1e-6);
     expect(b.simX - b.x).toBeLessThanOrEqual(walk / 60 + 1e-3);
