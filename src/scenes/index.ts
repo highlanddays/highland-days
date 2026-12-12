@@ -7,8 +7,9 @@ import { WorldScene } from './WorldScene';
 export { SCENE, type SceneKey } from './keys';
 export type { WorldScene } from './WorldScene';
 
-export function createScenes(): { scenes: GameScene[]; world: WorldScene; title: TitleScene } {
+export function createScenes(): { scenes: GameScene[]; world: WorldScene; title: TitleScene; preload: PreloadScene } {
   const world = new WorldScene();
   const title = new TitleScene(world);
-  return { scenes: [new BootScene(), new PreloadScene(world), title, world], world, title };
+  const preload = new PreloadScene(world);
+  return { scenes: [new BootScene(), preload, title, world], world, title, preload };
 }

@@ -60,6 +60,26 @@ test('menu grafis di dunia: tombol tidak menggerakkan pemain, kualitas & efek be
   await expect(page.locator('.settings-panel')).toHaveCount(0);
 });
 
+test('batas FPS: Otomatis mengikuti perangkat, pilihan 30/60 berlaku langsung & tersimpan (P1B-22c1)', async ({ game: { page } }, info) => {
+  const auto = info.project.name === 'desktop' ? 0 : 60;
+  const target = async () => (await page.evaluate(() => window.__BB__?.pacing()))?.target;
+  await page.locator('.settings-button').click();
+  await expect(choice(page, 'fps', 'auto')).toHaveAttribute('aria-pressed', 'true');
+  expect(await target()).toBe(auto);
+  await choice(page, 'fps', '30').click();
+  await expect.poll(target).toBe(30);
+  expect(await page.evaluate(() => localStorage.getItem('bb.graphics'))).toContain('"fps":30');
+  await page.reload();
+  await page.waitForFunction(() => window.__BB__ !== undefined);
+  await page.evaluate(() => window.__BB__?.ready());
+  expect(await target()).toBe(30);
+  await page.locator('.settings-button').click();
+  await choice(page, 'fps', '60').click();
+  await expect.poll(target).toBe(60);
+  await choice(page, 'fps', 'auto').click();
+  await expect.poll(target).toBe(auto);
+});
+
 test('lengkung (dipilih Halus) otomatis datar di dalam rumah, kembali melengkung di luar', async ({ game: { page } }) => {
   await page.evaluate(async () => {
     await window.__BB__?.setGraphics({ curve: 'soft' });

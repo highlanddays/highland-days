@@ -1,4 +1,4 @@
-import { CURVES, GRAPHICS, type Curve, type Tier } from '../config/graphics';
+import { CURVES, FPS_CAPS, GRAPHICS, type Curve, type FpsCap, type Tier } from '../config/graphics';
 import { autoTier, chooseFx, isTier, type DeviceInfo } from './quality';
 
 export type TierChoice = Tier | 'auto';
@@ -7,6 +7,7 @@ export interface GraphicsSettings {
   tier: TierChoice;
   fx: boolean;
   curve: Curve;
+  fps: FpsCap;
 }
 
 export interface ResolvedGraphics {
@@ -16,6 +17,7 @@ export interface ResolvedGraphics {
 }
 
 export const isCurve = (value: unknown): value is Curve => typeof value === 'string' && (CURVES as readonly string[]).includes(value);
+export const isFpsCap = (value: unknown): value is FpsCap => (FPS_CAPS as readonly unknown[]).includes(value);
 export const isTierChoice = (value: unknown): value is TierChoice => value === 'auto' || isTier(value);
 
 export function parseStored(raw: string | null): Partial<GraphicsSettings> {
@@ -24,11 +26,12 @@ export function parseStored(raw: string | null): Partial<GraphicsSettings> {
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return {};
-    const { tier, fx, curve, v } = data as Record<string, unknown>;
+    const { tier, fx, curve, fps, v } = data as Record<string, unknown>;
     return {
       ...(isTierChoice(tier) ? { tier } : {}),
       ...(typeof fx === 'boolean' ? { fx } : {}),
       ...(v === GRAPHICS.storageVersion && isCurve(curve) ? { curve } : {}),
+      ...(isFpsCap(fps) ? { fps } : {}),
     };
   } catch {
     return {};
@@ -51,7 +54,7 @@ export function resolveGraphics(
   const fx = params.fx === 'on' || params.fx === 'off' ? chooseFx(params.fx, steady) : (stored.fx ?? chooseFx(null, steady));
   const curve: Curve = isCurve(params.curve) ? params.curve : (stored.curve ?? GRAPHICS.curve.default);
   return {
-    settings: { tier: tierChoice, fx, curve },
+    settings: { tier: tierChoice, fx, curve, fps: stored.fps ?? 'auto' },
     tier: tierOf(tierChoice, device),
     forced: tierChoice !== 'auto',
   };

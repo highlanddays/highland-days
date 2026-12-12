@@ -43,11 +43,14 @@ async function downloadCore(assets: readonly Asset[]): Promise<void> {
 export class PreloadScene implements GameScene {
   readonly key = SCENE.preload;
   private readonly target: WorldScene;
+  prepare: () => Promise<void> = () => Promise.resolve();
   constructor(world: WorldScene) {
     this.target = world;
   }
 
   async enter(engine: Engine): Promise<void> {
+    uiStore.set({ preparing: true });
+    await this.prepare();
     const plan = planDownload(
       __ASSET_MANIFEST__,
       pickFormat(),

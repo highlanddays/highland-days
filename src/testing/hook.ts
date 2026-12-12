@@ -201,7 +201,15 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
       world.setHour(hour);
       await nextFrame();
     },
-    graphics: () => ({ ...graphics.settings, tier: graphics.tier, choice: graphics.settings.tier, bend: worldCurve.bend }),
+    graphics: () => ({
+      ...graphics.settings,
+      tier: graphics.tier,
+      choice: graphics.settings.tier,
+      bend: worldCurve.bend,
+      fpsTarget: graphics.fps,
+      bench: graphics.bench.result,
+      benchRuns: graphics.bench.runs,
+    }),
     async setGraphics(change) {
       graphics.update({ ...graphics.settings, ...change });
       uiStore.set({ graphics: graphics.settings });

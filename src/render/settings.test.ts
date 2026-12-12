@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GRAPHICS } from '../config/graphics';
-import { bendAt, isCurve, parseStored, resolveGraphics, serialize, tierOf } from './settings';
+import { bendAt, isCurve, isFpsCap, parseStored, resolveGraphics, serialize, tierOf } from './settings';
 
 const desktop = { coarse: false };
 const none = { gfx: null, fx: null, curve: null };
@@ -11,7 +11,12 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('membaca JSON dan membuang nilai tidak dikenal', () => {
-    expect(parseStored(serialize({ tier: 'auto', fx: false, curve: 'strong' }))).toEqual({ tier: 'auto', fx: false, curve: 'strong' });
+    expect(parseStored(serialize({ tier: 'auto', fx: false, curve: 'strong', fps: 30 }))).toEqual({
+      tier: 'auto',
+      fx: false,
+      curve: 'strong',
+      fps: 30,
+    });
     expect(parseStored('{"tier":"ultra","fx":"ya","curve":"bulat"}')).toEqual({});
   });
 
@@ -23,8 +28,8 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('simpanan versi sekarang menyimpan pilihan lengkung', () => {
-    expect(serialize({ tier: 'auto', fx: true, curve: 'soft' })).toContain(`"v":${String(GRAPHICS.storageVersion)}`);
-    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft' })).curve).toBe('soft');
+    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto' })).toContain(`"v":${String(GRAPHICS.storageVersion)}`);
+    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto' })).curve).toBe('soft');
   });
 
   it('data rusak atau kosong diabaikan', () => {
@@ -43,7 +48,7 @@ describe('simpanan pengaturan grafis', () => {
 describe('resolveGraphics', () => {
   it('bawaan: otomatis, efek nyala, lengkung mati', () => {
     expect(resolveGraphics(none, {}, desktop, false)).toEqual({
-      settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default },
+      settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default, fps: 'auto' },
       tier: 'high',
       forced: false,
     });
@@ -57,7 +62,7 @@ describe('resolveGraphics', () => {
 
   it('parameter URL mengalahkan simpanan', () => {
     const r = resolveGraphics({ gfx: 'low', fx: 'off', curve: 'off' }, { tier: 'high', fx: true, curve: 'strong' }, desktop, false);
-    expect(r).toEqual({ settings: { tier: 'low', fx: false, curve: 'off' }, tier: 'low', forced: true });
+    expect(r).toEqual({ settings: { tier: 'low', fx: false, curve: 'off', fps: 'auto' }, tier: 'low', forced: true });
   });
 
   it('simpanan dipakai bila tanpa parameter', () => {
@@ -93,5 +98,20 @@ describe('rumus lengkung', () => {
 
   it('Kuat lebih melengkung dari Halus', () => {
     expect(bendAt(0, -20, dir, GRAPHICS.curve.bend.strong, 0.25)).toBeGreaterThan(bendAt(0, -20, dir, GRAPHICS.curve.bend.soft, 0.25));
+  });
+});
+
+describe('batas FPS', () => {
+  it('simpanan membaca 30/60/otomatis dan membuang nilai lain', () => {
+    expect(parseStored('{"fps":60}')).toEqual({ fps: 60 });
+    expect(parseStored('{"fps":"auto"}')).toEqual({ fps: 'auto' });
+    expect(parseStored('{"fps":45}')).toEqual({});
+    expect(isFpsCap(30)).toBe(true);
+    expect(isFpsCap('30')).toBe(false);
+  });
+
+  it('pilihan tersimpan dipakai, bawaan otomatis', () => {
+    expect(resolveGraphics(none, { fps: 30 }, desktop, false).settings.fps).toBe(30);
+    expect(resolveGraphics(none, {}, desktop, false).settings.fps).toBe('auto');
   });
 });

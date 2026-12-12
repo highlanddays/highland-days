@@ -50,7 +50,7 @@ export class Engine {
   private count = 0;
   private time = 0;
   private last = 0;
-  private readonly pacer = new FramePacer(
+  private pacer = new FramePacer(
     window.matchMedia('(pointer: coarse)').matches ? GRAPHICS.pacing.touchFps : GRAPHICS.pacing.desktopFps,
     GRAPHICS.pacing.window,
   );
@@ -76,6 +76,10 @@ export class Engine {
     this.view = view;
     this.resize(view);
     this.renderer.setAnimationLoop(this.tick);
+  }
+
+  setFpsTarget(fps: number): void {
+    if (fps !== this.pacer.targetFps) this.pacer = new FramePacer(fps, GRAPHICS.pacing.window);
   }
 
   get pacing(): { target: number; stride: number } {

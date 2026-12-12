@@ -1,23 +1,24 @@
-import { GRAPHICS, type Tier } from '../config/graphics';
+import { BENCH, GRAPHICS, type Tier } from '../config/graphics';
 import { setDynamicScale, refreshView } from '../config/game';
 import type { Engine } from '../engine/engine';
 import { worldCurve } from './curve';
 import { setTier } from './look';
 import { parseHour } from './lighting/logic';
-import { DynamicResolution, type DeviceInfo } from './quality';
+import { benchTier, measureBench, parseBench, type BenchResult } from './bench';
+import { DynamicResolution, fpsTarget, type DeviceInfo } from './quality';
 import { parseStored, resolveGraphics, serialize, tierOf, type GraphicsSettings } from './settings';
 
-function readStored(): string | null {
+function readStored(key: string = GRAPHICS.storageKey): string | null {
   try {
-    return localStorage.getItem(GRAPHICS.storageKey);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeStored(value: string): void {
+function writeStored(value: string, key: string = GRAPHICS.storageKey): void {
   try {
-    localStorage.setItem(GRAPHICS.storageKey, value);
+    localStorage.setItem(key, value);
   } catch {
     return;
   }
@@ -36,6 +37,8 @@ export class GraphicsRuntime {
   private readonly device: DeviceInfo;
   private readonly steady: boolean;
   private dynamic = new DynamicResolution();
+  private benchResult: BenchResult | null = null;
+  private benchRuns = 0;
 
   constructor() {
     const params = new URLSearchParams(location.search);
@@ -69,10 +72,36 @@ export class GraphicsRuntime {
     return this.tierValue;
   }
 
+  get fps(): number {
+    return fpsTarget(this.current.fps, this.device);
+  }
+
+  get bench(): { result: BenchResult | null; runs: number } {
+    return { result: this.benchResult, runs: this.benchRuns };
+  }
+
+  async calibrate(gpu: string): Promise<void> {
+    const forced = new URLSearchParams(location.search).get(BENCH.param) === '1';
+    if (this.steady && !forced) return;
+    let result = parseBench(readStored(BENCH.storageKey), gpu);
+    if (!result) {
+      await new Promise((resolve) => setTimeout(resolve, BENCH.paintMs));
+      result = measureBench(gpu);
+      if (!result) return;
+      this.benchRuns++;
+      writeStored(JSON.stringify(result), BENCH.storageKey);
+    }
+    this.benchResult = result;
+    this.device.bench = benchTier(result);
+    this.retier();
+    this.engine?.setFpsTarget(this.fps);
+  }
+
   attach(engine: Engine, targets: ProfileTarget[]): void {
     this.engine = engine;
     this.targets.push(...targets);
     engine.fx = this.current.fx;
+    engine.setFpsTarget(this.fps);
     engine.onFrame = (dt) => {
       if (this.current.tier !== 'auto' || this.steady || !this.dynamic.push(dt)) return;
       setDynamicScale(this.dynamic.scale);
@@ -85,17 +114,23 @@ export class GraphicsRuntime {
     this.current = next;
     writeStored(serialize(next));
     if (next.curve !== before.curve) worldCurve.setMode(GRAPHICS.curve.bend[next.curve]);
-    const tier = tierOf(next.tier, this.device);
-    if (tier !== this.tierValue) {
-      this.tierValue = tier;
-      setTier(tier);
-      document.documentElement.dataset.gfx = tier;
-      this.dynamic = new DynamicResolution();
-      setDynamicScale(1);
-      for (const target of this.targets) target.applyProfile();
-      this.engine?.rebuildFx();
-      refreshView();
+    this.retier();
+    if (this.engine) {
+      this.engine.fx = next.fx;
+      this.engine.setFpsTarget(this.fps);
     }
-    if (this.engine) this.engine.fx = next.fx;
+  }
+
+  private retier(): void {
+    const tier = tierOf(this.current.tier, this.device);
+    if (tier === this.tierValue) return;
+    this.tierValue = tier;
+    setTier(tier);
+    document.documentElement.dataset.gfx = tier;
+    this.dynamic = new DynamicResolution();
+    setDynamicScale(1);
+    for (const target of this.targets) target.applyProfile();
+    this.engine?.rebuildFx();
+    refreshView();
   }
 }

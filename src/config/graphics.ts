@@ -2,6 +2,8 @@ export const TIERS = ['low', 'balanced', 'high'] as const;
 export type Tier = (typeof TIERS)[number];
 export const CURVES = ['strong', 'soft', 'off'] as const;
 export type Curve = (typeof CURVES)[number];
+export const FPS_CAPS = ['auto', 30, 60] as const;
+export type FpsCap = (typeof FPS_CAPS)[number];
 
 export interface FxProfile {
   ssao: 'off' | 'half' | 'full';
@@ -89,6 +91,28 @@ export const STATIC_CELL = { size: 32, models: ['bush', 'rock', 'tea_row'] } as 
 export const FX = {
   ssao: { radius: 1.1, falloff: 0.8, intensity: 2.2, color: '#1c1830' },
   bloom: { threshold: 0.82, smoothing: 0.25, radius: 0.7 },
+} as const;
+
+export const BENCH = {
+  param: 'bench',
+  storageKey: 'bb.bench',
+  version: 1,
+  gpu: { size: 512, iterations: 48, warm: 2, runs: 9 },
+  cpu: { loop: 400_000, slots: 4096, runs: 5 },
+  gpuMs: { balanced: 3, low: 8 },
+  cpuMs: { balanced: 35, low: 70 },
+  weakGpu: [
+    'mali-g[1-5]\\d\\b',
+    'mali-t',
+    'adreno[^0-9]*[3-5]\\d\\d',
+    'adreno[^0-9]*6(0\\d|1[0-6])',
+    'powervr',
+    'swiftshader',
+    'llvmpipe',
+    'intel\\(r\\) hd graphics [2-5]\\d{3}',
+  ],
+  weakFps: 30,
+  paintMs: 50,
 } as const;
 
 export const PERF = { frames: 300, jankMs: 50, panelHz: 2, param: 'fps', percentile: 0.95 } as const;

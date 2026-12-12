@@ -47,6 +47,15 @@ const ROWS = [
       { value: 'off', label: 'settings.curve.off' },
     ],
   },
+  {
+    key: 'fps',
+    label: 'settings.fps',
+    choices: [
+      { value: 'auto', label: 'settings.fps.auto' },
+      { value: 30, label: 'settings.fps.cap30' },
+      { value: 60, label: 'settings.fps.cap60' },
+    ],
+  },
 ] as const satisfies readonly { key: keyof GraphicsSettings; label: I18nKey; choices: readonly Choice<unknown>[] }[];
 
 export function SettingsButton() {

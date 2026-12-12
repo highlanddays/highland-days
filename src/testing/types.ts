@@ -61,8 +61,23 @@ export interface TestApi {
     push: boolean;
   };
   setFx(on: boolean): Promise<void>;
-  graphics(): { tier: string; choice: string; fx: boolean; curve: string; bend: number };
-  setGraphics(change: { tier?: 'auto' | 'low' | 'balanced' | 'high'; fx?: boolean; curve?: 'strong' | 'soft' | 'off' }): Promise<void>;
+  graphics(): {
+    tier: string;
+    choice: string;
+    fx: boolean;
+    curve: string;
+    bend: number;
+    fps: number | 'auto';
+    fpsTarget: number;
+    bench: { gpu: string; gpuMs: number; cpuMs: number } | null;
+    benchRuns: number;
+  };
+  setGraphics(change: {
+    tier?: 'auto' | 'low' | 'balanced' | 'high';
+    fx?: boolean;
+    curve?: 'strong' | 'soft' | 'off';
+    fps?: 'auto' | 30 | 60;
+  }): Promise<void>;
   setHour(hour: number): Promise<void>;
   audio(): {
     settings: Record<'master' | 'music' | 'sfx' | 'ambience', { on: boolean; volume: number }>;
