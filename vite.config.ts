@@ -16,6 +16,7 @@ export default defineConfig({
   plugins: [preact()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __BUILD_ID__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 7) ?? 'lokal'),
     __ASSET_VERSION__: JSON.stringify(assetVersion(ASSET_MANIFEST)),
     __ASSET_MANIFEST__: JSON.stringify(ASSET_MANIFEST),
     __ASSET_ORIGIN__: JSON.stringify(process.env.VITE_ASSET_ORIGIN ?? ''),

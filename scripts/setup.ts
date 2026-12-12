@@ -13,6 +13,7 @@ import {
   GIT_HELPER,
   GITHUB_ACCOUNT,
   VERCEL_CONFIG_DIR,
+  findSupabase,
   findVercel,
   githubScopes,
   tryGithubToken,
@@ -20,6 +21,7 @@ import {
   type Cli,
 } from './platform.ts';
 import { installGitleaks } from './tools.ts';
+import { SupabaseApi, keysFrom, newDbPassword, projectEnv, waitReady, SUPABASE_PROJECT } from './lib/supabase.ts';
 
 export const REPO_NAME = 'highland-days';
 export const VERCEL_PROJECT = 'highland-days';
@@ -290,23 +292,32 @@ function stepVercelLink([command, prefix]: Cli): CheckResult {
   return step('Vercel project', { detail: `${detail}${saved.length ? ', ID disimpan ke .env.local' : ''}` });
 }
 
-function stepVercelEnv([command, prefix]: Cli): CheckResult {
+export const vercelEnvBody = (key: string, value: string) => ({
+  key,
+  value,
+  type: key.startsWith('VITE_') ? 'plain' : 'encrypted',
+  target: ['production', 'preview'],
+});
+
+async function stepVercelEnv(): Promise<CheckResult> {
   const values = env();
   const names = envsToSync(values);
-  if (names.length === 0) return step('Vercel env', { detail: 'belum ada nilai untuk disinkron (Supabase dibuat di P5-01)' });
-  const failed = names.flatMap((name) =>
-    ['production', 'preview']
-      .filter(
-        (target) =>
-          !sh(command, [...prefix, ...vercelArgs(values), 'env', 'add', name, target, '--force', '--yes'], {
-            input: values[name] ?? '',
-          }).ok,
-      )
-      .map((target) => `${name}@${target}`),
-  );
+  if (names.length === 0) return step('Vercel env', { detail: 'belum ada nilai untuk disinkron' });
+  const { VERCEL_TOKEN: token, VERCEL_PROJECT_ID: id, VERCEL_ORG_ID: org } = values;
+  if (!token || !id) return step('Vercel env', { status: 'fail', fix: 'butuh VERCEL_TOKEN & project ter-link' });
+  const team = org?.startsWith('team_') ? `&teamId=${org}` : '';
+  const failed: string[] = [];
+  for (const name of names) {
+    const response = await fetch(`https://api.vercel.com/v10/projects/${id}/env?upsert=true${team}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(vercelEnvBody(name, values[name] ?? '')),
+    });
+    if (!response.ok) failed.push(`${name} (HTTP ${String(response.status)})`);
+  }
   return failed.length
-    ? step('Vercel env', { status: 'fail', detail: `gagal: ${failed.join(', ')}`, fix: 'cek npm run doctor' })
-    : step('Vercel env', { detail: `${names.length} variabel × production & preview` });
+    ? step('Vercel env', { status: 'fail', detail: `gagal: ${failed.join(', ')}`, fix: 'cek izin VERCEL_TOKEN' })
+    : step('Vercel env', { detail: `${String(names.length)} variabel × production & preview` });
 }
 
 async function stepVercelToken(): Promise<CheckResult> {
@@ -402,17 +413,72 @@ function stepCiSecrets(): CheckResult {
   });
 }
 
+async function stepSupabase(): Promise<CheckResult[]> {
+  const name = 'Supabase project';
+  const token = env().SUPABASE_ACCESS_TOKEN;
+  if (!token) {
+    if (!isRequiredNow(now(), 'P5-01')) return [step(name, { status: 'later', detail: 'P5-01' })];
+    return [step(name, { status: 'fail', fix: 'isi SUPABASE_ACCESS_TOKEN (https://supabase.com/dashboard/account/tokens)' })];
+  }
+  const api = new SupabaseApi(token);
+  let { SUPABASE_PROJECT_REF: ref, SUPABASE_DB_PASSWORD: password } = env();
+  let detail = 'sudah ada';
+  if (!password) {
+    password = newDbPassword();
+    saveEnv({ SUPABASE_DB_PASSWORD: password });
+  }
+  if (!ref) {
+    const existing = (await api.projects()).find((p) => p.name === SUPABASE_PROJECT);
+    const org = [env().SUPABASE_ORG_ID, ...(await api.organizations()).map((o) => o.id)].find((id) => Boolean(id));
+    if (!existing && !org) return [step(name, { status: 'fail', fix: 'buat organisasi di dashboard Supabase' })];
+    ref = existing?.id ?? (await api.create(org ?? '', password)).id;
+    detail = existing ? 'ditemukan' : 'dibuat (Singapura)';
+    saveEnv({ SUPABASE_PROJECT_REF: ref, ...(org ? { SUPABASE_ORG_ID: org } : {}) });
+  }
+  if (!(await waitReady(api, ref)))
+    return [step(name, { status: 'fail', detail: 'belum siap setelah 10 menit', fix: 'ulangi npm run setup' })];
+  const keys = keysFrom(await api.keys(ref));
+  if (!keys) return [step(name, { status: 'fail', detail: 'kunci API tidak terbaca' })];
+  const saved = saveEnv(projectEnv(ref, keys), true);
+  const results = [step(name, { detail: `${detail}${saved.length ? ', kunci disimpan ke .env.local' : ''}` })];
+  const auth = await api.auth(ref);
+  if (auth.disable_signup !== true || auth.mailer_autoconfirm !== false) await api.closeSignup(ref);
+  results.push(step('Supabase auth', { detail: 'daftar langsung dari klien ditutup, konfirmasi email wajib' }));
+  const cli = findSupabase();
+  if (!cli) return [...results, step('Supabase migrasi', { status: 'fail', fix: 'npm install' })];
+  const [command, prefix] = cli;
+  const cliEnv = { env: { ...process.env, SUPABASE_ACCESS_TOKEN: token, SUPABASE_DB_PASSWORD: password, DO_NOT_TRACK: '1' } };
+  const linked = sh(command, [...prefix, 'link', '--project-ref', ref], cliEnv);
+  const pushed = linked.ok && sh(command, [...prefix, 'db', 'push', '--remote', '--yes'], cliEnv);
+  results.push(
+    pushed && pushed.ok
+      ? step('Supabase migrasi', { detail: 'supabase/migrations terpasang' })
+      : step('Supabase migrasi', {
+          status: 'fail',
+          detail: linked.ok ? 'db push gagal' : 'link gagal',
+          fix: 'node scripts/platform.ts supabase db push --remote',
+        }),
+  );
+  return results;
+}
+
 export async function runSetup(): Promise<CheckResult[]> {
-  const results = [stepEnvFile(), await stepTools(), stepGitLocal(), await stepGithub(), await stepGithubScopes()];
+  const results = [
+    stepEnvFile(),
+    await stepTools(),
+    stepGitLocal(),
+    await stepGithub(),
+    await stepGithubScopes(),
+    ...(await stepSupabase()),
+  ];
   const vercel = findVercel();
   if (!vercel) results.push(step('Vercel CLI', { status: 'fail', fix: 'npm install --global vercel' }));
   else {
     const login = await stepVercelLogin(vercel);
-    results.push(login, ...(login.status === 'ok' ? [stepVercelLink(vercel), stepVercelEnv(vercel)] : []));
+    results.push(login, ...(login.status === 'ok' ? [stepVercelLink(vercel), await stepVercelEnv()] : []));
   }
   const token = await stepVercelToken();
   results.push(token, ...(token.status === 'ok' ? [await stepVercelNode(), await stepVercelBypass(), stepCiSecrets()] : []));
-  results.push(step('Supabase (project, migrasi, akun tes)', { status: 'later', detail: 'P5-01' }));
   return results;
 }
 

@@ -11,11 +11,12 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('membaca JSON dan membuang nilai tidak dikenal', () => {
-    expect(parseStored(serialize({ tier: 'auto', fx: false, curve: 'strong', fps: 30 }))).toEqual({
+    expect(parseStored(serialize({ tier: 'auto', fx: false, curve: 'strong', fps: 30, report: false }))).toEqual({
       tier: 'auto',
       fx: false,
       curve: 'strong',
       fps: 30,
+      report: false,
     });
     expect(parseStored('{"tier":"ultra","fx":"ya","curve":"bulat"}')).toEqual({});
   });
@@ -28,8 +29,8 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('simpanan versi sekarang menyimpan pilihan lengkung', () => {
-    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto' })).toContain(`"v":${String(GRAPHICS.storageVersion)}`);
-    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto' })).curve).toBe('soft');
+    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true })).toContain(`"v":${String(GRAPHICS.storageVersion)}`);
+    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true })).curve).toBe('soft');
   });
 
   it('data rusak atau kosong diabaikan', () => {
@@ -48,7 +49,7 @@ describe('simpanan pengaturan grafis', () => {
 describe('resolveGraphics', () => {
   it('bawaan: otomatis, efek nyala, lengkung mati', () => {
     expect(resolveGraphics(none, {}, desktop, false)).toEqual({
-      settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default, fps: 'auto' },
+      settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default, fps: 'auto', report: true },
       tier: 'high',
       forced: false,
     });
@@ -62,7 +63,7 @@ describe('resolveGraphics', () => {
 
   it('parameter URL mengalahkan simpanan', () => {
     const r = resolveGraphics({ gfx: 'low', fx: 'off', curve: 'off' }, { tier: 'high', fx: true, curve: 'strong' }, desktop, false);
-    expect(r).toEqual({ settings: { tier: 'low', fx: false, curve: 'off', fps: 'auto' }, tier: 'low', forced: true });
+    expect(r).toEqual({ settings: { tier: 'low', fx: false, curve: 'off', fps: 'auto', report: true }, tier: 'low', forced: true });
   });
 
   it('simpanan dipakai bila tanpa parameter', () => {
@@ -113,5 +114,14 @@ describe('batas FPS', () => {
   it('pilihan tersimpan dipakai, bawaan otomatis', () => {
     expect(resolveGraphics(none, { fps: 30 }, desktop, false).settings.fps).toBe(30);
     expect(resolveGraphics(none, {}, desktop, false).settings.fps).toBe('auto');
+  });
+});
+
+describe('laporan performa di pengaturan', () => {
+  it('bawaan nyala, pilihan mati tersimpan, nilai asing diabaikan', () => {
+    expect(resolveGraphics(none, {}, desktop, false).settings.report).toBe(true);
+    expect(parseStored('{"report":false}')).toEqual({ report: false });
+    expect(parseStored('{"report":"ya"}')).toEqual({});
+    expect(resolveGraphics(none, { report: false }, desktop, false).settings.report).toBe(false);
   });
 });

@@ -93,6 +93,7 @@ function main(): never {
     const token = projectEnv().SUPABASE_ACCESS_TOKEN ?? fail('SUPABASE_ACCESS_TOKEN belum diisi di .env.local');
     return run(findSupabase() ?? fail('Supabase CLI belum terpasang. Jalankan: npm install'), args, {
       SUPABASE_ACCESS_TOKEN: token,
+      DO_NOT_TRACK: '1',
     });
   }
   return fail('Pemakaian: node scripts/platform.ts <gh|vercel|supabase> [argumen...]');

@@ -1,4 +1,5 @@
 import { PERF } from '../config/graphics';
+import { SessionStats } from './report';
 
 export const PERF_CAUSES = ['area', 'shader', 'other'] as const;
 export type PerfCause = (typeof PERF_CAUSES)[number];
@@ -34,6 +35,7 @@ export function percentileOf(sorted: ArrayLike<number>, count: number, p: number
 }
 
 export class PerfRecorder {
+  readonly session = new SessionStats();
   private readonly rules: PerfRules;
   private readonly gaps: Float64Array;
   private readonly works: Float64Array;
@@ -75,6 +77,7 @@ export class PerfRecorder {
     this.head = (this.head + 1) % this.rules.frames;
     this.size = Math.min(this.rules.frames, this.size + 1);
     this.frames++;
+    this.session.add(gapMs, gapMs > this.rules.jankMs ? cause : null);
     if (gapMs <= this.rules.jankMs) return;
     this.janks++;
     this.worst = Math.max(this.worst, gapMs);

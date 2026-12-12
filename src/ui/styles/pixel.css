@@ -489,6 +489,9 @@ textarea,
 .settings-panel {
   min-width: calc(var(--px) * 240);
   max-width: 92%;
+  max-height: calc(100% - var(--px) * 8);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: calc(var(--px) * 8) calc(var(--px) * 10);
   border-radius: calc(var(--px) * 6);
 }

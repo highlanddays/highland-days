@@ -31,6 +31,7 @@ import { downloadStats } from '../systems/download';
 import { waterTime, waterViewMode } from '../render/water';
 import { grassUniforms, isLeafMaterial, SWAY_ATTRIBUTE } from '../render/foliage';
 import { profile } from '../render/look';
+import type { PerfReporter } from '../debug/reporter';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import type { Flower, Lily, Reed, Rock } from '../world/nature/decor';
@@ -48,6 +49,7 @@ interface TestHookContext {
   worldClock: WorldClock;
   graphics: GraphicsRuntime;
   audio: AudioRuntime;
+  reporter: PerfReporter;
 }
 
 const nextFrame = () =>
@@ -92,7 +94,7 @@ function waitForTitle(): Promise<void> {
   });
 }
 
-function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: TestHookContext): TestApi {
+function createTestApi({ engine, runtime, world, graphics, audio, worldClock, reporter }: TestHookContext): TestApi {
   return {
     async ready() {
       await waitForTitle();
@@ -525,6 +527,14 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     grid: () => world.gridState(),
     player: () => (world.player && world.area ? { ...world.player, area: world.area.id } : null),
     playerShown: () => world.shown,
+    perfReport: () => reporter.preview(),
+    perfFeed: (frames, gapMs) => {
+      for (let i = 0; i < frames; i++) engine.perf.session.add(gapMs, null);
+    },
+    sendPerfReport: (url) => {
+      reporter.target = { url, key: 'kunci-tes' };
+      return { row: reporter.flush(), sent: reporter.sent };
+    },
     move: () => engine.input.move(),
     settle: () => world.settleStream(),
     async freeze(on) {
@@ -580,6 +590,7 @@ const QUERIES = new Set<keyof TestApi>([
   'drops',
   'player',
   'playerShown',
+  'perfReport',
   'move',
   'advance',
 ]);

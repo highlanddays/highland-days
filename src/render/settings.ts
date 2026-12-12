@@ -8,6 +8,7 @@ export interface GraphicsSettings {
   fx: boolean;
   curve: Curve;
   fps: FpsCap;
+  report: boolean;
 }
 
 export interface ResolvedGraphics {
@@ -26,12 +27,13 @@ export function parseStored(raw: string | null): Partial<GraphicsSettings> {
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return {};
-    const { tier, fx, curve, fps, v } = data as Record<string, unknown>;
+    const { tier, fx, curve, fps, report, v } = data as Record<string, unknown>;
     return {
       ...(isTierChoice(tier) ? { tier } : {}),
       ...(typeof fx === 'boolean' ? { fx } : {}),
       ...(v === GRAPHICS.storageVersion && isCurve(curve) ? { curve } : {}),
       ...(isFpsCap(fps) ? { fps } : {}),
+      ...(typeof report === 'boolean' ? { report } : {}),
     };
   } catch {
     return {};
@@ -54,7 +56,7 @@ export function resolveGraphics(
   const fx = params.fx === 'on' || params.fx === 'off' ? chooseFx(params.fx, steady) : (stored.fx ?? chooseFx(null, steady));
   const curve: Curve = isCurve(params.curve) ? params.curve : (stored.curve ?? GRAPHICS.curve.default);
   return {
-    settings: { tier: tierChoice, fx, curve, fps: stored.fps ?? 'auto' },
+    settings: { tier: tierChoice, fx, curve, fps: stored.fps ?? 'auto', report: stored.report ?? true },
     tier: tierOf(tierChoice, device),
     forced: tierChoice !== 'auto',
   };

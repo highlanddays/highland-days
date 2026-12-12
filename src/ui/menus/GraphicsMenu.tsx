@@ -56,6 +56,14 @@ const ROWS = [
       { value: 60, label: 'settings.fps.cap60' },
     ],
   },
+  {
+    key: 'report',
+    label: 'settings.report',
+    choices: [
+      { value: true, label: 'settings.fx.on' },
+      { value: false, label: 'settings.fx.off' },
+    ],
+  },
 ] as const satisfies readonly { key: keyof GraphicsSettings; label: I18nKey; choices: readonly Choice<unknown>[] }[];
 
 export function SettingsButton() {
@@ -206,6 +214,7 @@ export function GraphicsMenu() {
         <div role="tabpanel" aria-label={t(tab === 'audio' ? 'settings.tab.audio' : 'settings.tab.graphics')}>
           {tab === 'audio' && audio ? <AudioTab audio={audio} /> : <GraphicsTab graphics={graphics} />}
         </div>
+        {tab !== 'audio' && <p class="settings-note">{t('settings.report.note')}</p>}
         <p class="settings-note">{t('settings.saved')}</p>
         <button type="button" class="settings-close" onClick={close}>
           {t('settings.close')}

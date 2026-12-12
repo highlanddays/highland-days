@@ -149,3 +149,11 @@ export const BENCH = {
 } as const;
 
 export const PERF = { frames: 300, jankMs: 50, panelHz: 2, param: 'fps', percentile: 0.95 } as const;
+
+export const PERF_REPORT = {
+  table: 'perf_reports',
+  minSeconds: 30,
+  everyMs: 10 * 60_000,
+  maxBinMs: 1000,
+  text: { build: 40, area: 40, gpu: 120, screen: 24 },
+} as const;

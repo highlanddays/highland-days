@@ -8,6 +8,7 @@ import type { DownloadStats } from '../systems/download';
 import type { PropModel } from '../config/world';
 import type { Props } from '../world/map/logic';
 import type { PerfReading } from '../debug/perf';
+import type { PerfReportRow } from '../debug/report';
 
 export interface AreaInfo {
   id: string;
@@ -202,6 +203,9 @@ export interface TestApi {
   drops(): { shape: string; triangles: number; opacity: number; scales: number[] };
   player(): (PlayerMotion & { area: string }) | null;
   playerShown(): { x: number; y: number; alpha: number } | null;
+  perfReport(): PerfReportRow | null;
+  perfFeed(frames: number, gapMs: number): void;
+  sendPerfReport(url: string): { row: PerfReportRow | null; sent: number };
   placePlayer(x: number, y: number, facing: Direction): void;
   playerLook(look: 'A' | 'B' | Appearance): Promise<void>;
   move(): MoveVector;

@@ -10,7 +10,8 @@ import { installTouchFullscreen } from './ui/fullscreen';
 import { connectTouch } from './ui/touch/bridge';
 import { debugRequested } from './debug/logic';
 import { perfRequested } from './debug/perf';
-import { PERF } from './config/graphics';
+import { PERF, PERF_REPORT } from './config/graphics';
+import { PerfReporter, postReport, reportTarget } from './debug/reporter';
 import { GraphicsRuntime } from './render/setup';
 import { gpuName } from './render/bench';
 import { connectAudio, connectGraphics } from './ui/graphicsBridge';
@@ -62,6 +63,35 @@ world.rest = restPort(runtime, () => worldClock.shared.nowMs());
 title.sound = audio;
 connectAudio(audio);
 installTouchFullscreen();
+const reporter = new PerfReporter(
+  engine.perf.session,
+  import.meta.env.MODE === 'test' ? null : reportTarget(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY),
+  {
+    context: () => ({
+      build: `${__APP_VERSION__}+${__BUILD_ID__}`,
+      area: engine.scene === SCENE.world ? (world.area?.id ?? '-') : (engine.scene ?? '-'),
+      tier: graphics.tier,
+      relief: graphics.relief.level,
+      fpsCap: graphics.fps,
+      gpu: graphics.bench.result?.gpu ?? gpuName(engine.renderer.getContext()),
+      touch: window.matchMedia('(pointer: coarse)').matches,
+      width: window.innerWidth,
+      height: window.innerHeight,
+      ratio: engine.renderer.getPixelRatio(),
+    }),
+    enabled: () => graphics.settings.report,
+    send: (target, row) => postReport(target, row),
+  },
+);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') reporter.flush();
+});
+window.addEventListener('pagehide', () => {
+  reporter.flush();
+});
+setInterval(() => {
+  reporter.flush();
+}, PERF_REPORT.everyMs);
 if (perfRequested(location.search))
   setInterval(() => {
     uiStore.set({ perf: engine.perf.read() });
@@ -85,6 +115,6 @@ void engine.start(SCENE.boot);
 
 if (import.meta.env.MODE === 'test' || (import.meta.env.DEV && new URLSearchParams(location.search).has('test'))) {
   void import('./testing/hook').then(({ installTestHook }) => {
-    installTestHook({ engine, runtime, world, graphics, audio, worldClock });
+    installTestHook({ engine, runtime, world, graphics, audio, worldClock, reporter });
   });
 }
