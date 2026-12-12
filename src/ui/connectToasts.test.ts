@@ -41,6 +41,7 @@ function setup() {
     help: null,
     indoor: false,
     clock: null,
+    weather: null,
     energy: null,
     daySummary: null,
   });

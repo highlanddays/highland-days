@@ -114,8 +114,10 @@ export class SharedClock {
   }
 }
 
-export function weekdayOf(clock: { day: number; season: Season; year: number }, rules: TimeRules = TIME): Weekday {
+export function dayIndexOf(clock: { day: number; season: Season; year: number }, rules: TimeRules = TIME): number {
   const seasonIndex = Math.max(0, SEASONS.indexOf(clock.season));
-  const dayIndex = ((clock.year - 1) * rules.seasonsPerYear + seasonIndex) * rules.daysPerSeason + clock.day - 1;
-  return WEEKDAYS[mod(dayIndex, rules.daysPerWeek)] ?? 'monday';
+  return ((clock.year - 1) * rules.seasonsPerYear + seasonIndex) * rules.daysPerSeason + clock.day - 1;
 }
+
+export const weekdayOf = (clock: { day: number; season: Season; year: number }, rules: TimeRules = TIME): Weekday =>
+  WEEKDAYS[mod(dayIndexOf(clock, rules), rules.daysPerWeek)] ?? 'monday';

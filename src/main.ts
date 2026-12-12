@@ -19,7 +19,8 @@ import { AudioRuntime } from './systems/audio/runtime';
 import { uiStore } from './ui/uiState';
 import { setupKtx2 } from './render/ktx2';
 import { WorldClock, sameClock } from './systems/time/runtime';
-import { hourOf } from './systems/time/logic';
+import { dayIndexOf, hourOf } from './systems/time/logic';
+import { weatherOn } from './systems/weather/logic';
 import { LOCAL_PLAYER, energyView, restPort, sameEnergy } from './systems/needs/runtime';
 
 const graphics = new GraphicsRuntime();
@@ -28,6 +29,8 @@ const runtime = GameRuntime.create({ householdId: 'local', seed: hashSeed(create
 const worldClock = new WorldClock(runtime);
 runtime.subscribe((state) => {
   if (!sameClock(uiStore.get().clock, state.world.clock)) uiStore.set({ clock: { ...state.world.clock } });
+  const weather = weatherOn(state, { dayIndex: dayIndexOf(state.world.clock), season: state.world.clock.season });
+  if (uiStore.get().weather !== weather) uiStore.set({ weather });
   const energy = energyView(state.players[LOCAL_PLAYER].needs, state.world.clock.minute);
   if (!sameEnergy(uiStore.get().energy, energy)) uiStore.set({ energy });
 });

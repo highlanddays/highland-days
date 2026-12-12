@@ -7,6 +7,7 @@ import type { DaySummary } from '../systems/time/summary';
 import type { Toast } from './toasts';
 import type { Clock } from '../core/state';
 import type { PerfReading } from '../debug/perf';
+import type { Weather } from '../systems/weather/logic';
 
 export interface UiState {
   scene: SceneKey | null;
@@ -31,6 +32,7 @@ export interface UiState {
   help: 'auto' | 'open' | null;
   indoor: boolean;
   clock: Clock | null;
+  weather: Weather | null;
   energy: EnergyView | null;
   daySummary: DaySummary | null;
 }
@@ -97,6 +99,7 @@ export const uiStore = createStore<UiState>({
   help: null,
   indoor: false,
   clock: null,
+  weather: null,
   energy: null,
   daySummary: null,
 });

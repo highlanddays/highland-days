@@ -30,8 +30,7 @@ function main(): void {
   const from = base();
   const edits = [...lines('git', ['diff', '--name-only', from]), ...lines('git', ['ls-files', '-o', '--exclude-standard'])];
   const visual = visualPlan(edits, snapshots(), 'linux');
-  const mobile = new Set((visual?.mobile?.specs ?? []).flatMap((spec) => (visual?.mobile?.projects ?? []).map((p) => `${spec}|${p}`)));
-  const refreshed = refreshDevice((s) => s.project === 'desktop' || mobile.has(`e2e/${s.spec}|${s.project}`));
+  const refreshed = refreshDevice((s) => s.project === 'desktop');
   const changed = [...refreshed, ...edits];
   const specs = readdirSync(join(ROOT, 'e2e'))
     .filter((name) => name.endsWith('.spec.ts'))
@@ -46,15 +45,11 @@ function main(): void {
     console.log(`E2E desktop lengkap (perubahan infrastruktur tes: ${affected.reason})`);
     code = runE2E([PROJECT]);
   } else {
-    const desktop = [...new Set([...affected.specs, ...(visual?.desktop ?? [])])].sort();
+    const desktop = [...new Set([...affected.specs, ...(visual ?? [])])].sort();
     console.log(
       `E2E desktop terdampak (${String(desktop.length)} spec${visual ? ', termasuk semua spec ber-snapshot karena tampilan berubah' : ''}): ${desktop.join(' ')}`,
     );
     code = runE2E([PROJECT, ...desktop]);
-  }
-  if (visual?.mobile) {
-    console.log(`Snapshot khusus HP (${visual.mobile.projects.join(', ')}): ${visual.mobile.specs.join(' ')}`);
-    code = Math.max(code, runE2E([...visual.mobile.projects.map((p) => `--project=${p}`), ...visual.mobile.specs]));
   }
   process.exit(code);
 }

@@ -1165,16 +1165,12 @@ textarea,
   color: var(--color-wood);
 }
 
-.clock-hud::before {
-  content: '';
+.clock-weather {
   position: absolute;
-  top: calc(var(--px) * 6);
-  left: calc(var(--px) * 6);
-  width: calc(var(--px) * 8);
-  height: calc(var(--px) * 8);
-  border-radius: 50%;
-  background: var(--season-color, var(--color-leaf));
-  box-shadow: 0 0 0 calc(var(--px) * 1) rgb(92 58 34 / 35%);
+  top: calc(var(--px) * 4);
+  left: calc(var(--px) * 5);
+  width: calc(var(--px) * 14);
+  height: calc(var(--px) * 14);
 }
 
 .season-spring {

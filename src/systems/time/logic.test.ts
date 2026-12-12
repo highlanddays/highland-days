@@ -3,6 +3,7 @@ import { TIME } from '../../config/balance';
 import {
   SharedClock,
   clockOffset,
+  dayIndexOf,
   formatClock,
   gameMinutesAt,
   gameTimeAt,
@@ -113,6 +114,13 @@ describe('hari pekan dari jam di state', () => {
     for (const n of [0, 1, 6, 7, 27, 28, 113, 400]) {
       const t = timeFromMinutes(n * TIME.minutesPerDay + TIME.dayStartMinute);
       expect(weekdayOf(t), String(n)).toBe(t.weekday);
+    }
+  });
+
+  it('indeks hari dari jam di state sama dengan indeks dari menit total', () => {
+    for (const n of [0, 1, 27, 28, 111, 112, 113, 400]) {
+      const t = timeFromMinutes(n * TIME.minutesPerDay + TIME.dayStartMinute + 600);
+      expect(dayIndexOf(toClock(t)), String(n)).toBe(n);
     }
   });
 });

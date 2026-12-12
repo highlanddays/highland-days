@@ -187,18 +187,9 @@ describe('visualPlan', () => {
     expect(visualPlan(['scripts/sync.ts', 'docs/50-testing-deploy.md', 'src/systems/audio/logic.ts'], shots, os)).toBeNull();
   });
 
-  it('kode render/dunia: semua spec ber-snapshot desktop + snapshot khusus HP di proyek HP-nya', () => {
-    expect(visualPlan(['src\\render\\foliage.ts'], shots, os)).toEqual({
-      desktop: ['e2e/grass.spec.ts'],
-      mobile: {
-        projects: ['android-landscape', 'android-portrait', 'iphone-landscape'],
-        specs: ['e2e/orientation.spec.ts', 'e2e/touch.spec.ts'],
-      },
-    });
-  });
-
-  it('tanpa snapshot khusus HP: hanya desktop', () => {
-    expect(visualPlan(['public/a.png'], shots.slice(0, 2), os)).toEqual({ desktop: ['e2e/grass.spec.ts'], mobile: null });
+  it('kode render/dunia: semua spec ber-snapshot desktop, snapshot HP diuji di CI saja (ADR-062)', () => {
+    expect(visualPlan(['src\\render\\foliage.ts'], shots, os)).toEqual(['e2e/grass.spec.ts']);
+    expect(visualPlan(['public/a.png'], shots.slice(0, 2), os)).toEqual(['e2e/grass.spec.ts']);
   });
 });
 

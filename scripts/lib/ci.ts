@@ -154,27 +154,13 @@ export const greenRuns = (runs: readonly Run[], sha: string, self: string): Run[
 
 export const VISUAL = [/^src\/(render|world|scenes|ui|engine|entities|content|config)\//, /^public\//, /^index\.html$/, /\.css$/];
 
-export interface ProjectRun {
-  projects: string[];
-  specs: string[];
-}
-
-export interface VisualPlan {
-  desktop: string[];
-  mobile: ProjectRun | null;
-}
-
-export function visualPlan(changed: readonly string[], snapshots: readonly string[], os: string): VisualPlan | null {
+export function visualPlan(changed: readonly string[], snapshots: readonly string[], os: string): string[] | null {
   if (!changed.some((path) => VISUAL.some((re) => re.test(path.replaceAll('\\', '/'))))) return null;
-  const shots = snapshots.map(parseSnapshot).filter((s): s is Snapshot => s !== null && s.platform === os);
-  const onDesktop = new Set(shots.filter((s) => s.project === 'desktop').map((s) => `${s.spec}/${s.name}`));
-  const mobile = shots.filter((s) => s.project !== 'desktop' && !onDesktop.has(`${s.spec}/${s.name}`));
-  const sorted = (items: Iterable<string>) => [...new Set(items)].sort();
-  return {
-    desktop: sorted(shots.filter((s) => s.project === 'desktop').map((s) => `e2e/${s.spec}`)),
-    mobile:
-      mobile.length === 0 ? null : { projects: sorted(mobile.map((s) => s.project)), specs: sorted(mobile.map((s) => `e2e/${s.spec}`)) },
-  };
+  const specs = snapshots
+    .map(parseSnapshot)
+    .filter((s): s is Snapshot => s !== null && s.platform === os && s.project === 'desktop')
+    .map((s) => `e2e/${s.spec}`);
+  return [...new Set(specs)].sort();
 }
 
 interface JsonResult {

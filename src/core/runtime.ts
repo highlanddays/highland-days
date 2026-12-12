@@ -1,10 +1,11 @@
-import { CommandDispatcher, HANDLERS, type Command, type DispatchResult } from './commands';
+import { CommandDispatcher, HANDLERS, type Command, type DispatchResult, type StateListener } from './commands';
 import { EventBus } from './events';
 import { createInitialState, type GameState, type InitialStateOptions } from './state';
 
 export class GameRuntime {
   readonly bus: EventBus;
   private dispatcher: CommandDispatcher;
+  private readonly offs = new Map<StateListener, () => void>();
   constructor(initial: GameState, bus: EventBus = new EventBus()) {
     this.bus = bus;
     this.dispatcher = new CommandDispatcher(initial, bus, HANDLERS);
@@ -20,8 +21,14 @@ export class GameRuntime {
   }
   reset(state: GameState): void {
     this.dispatcher = new CommandDispatcher(state, this.bus, HANDLERS);
+    for (const listener of this.offs.keys()) this.offs.set(listener, this.dispatcher.subscribe(listener));
   }
-  subscribe(...args: Parameters<CommandDispatcher['subscribe']>): () => void {
-    return this.dispatcher.subscribe(...args);
+  subscribe(listener: StateListener): () => void {
+    this.offs.get(listener)?.();
+    this.offs.set(listener, this.dispatcher.subscribe(listener));
+    return () => {
+      this.offs.get(listener)?.();
+      this.offs.delete(listener);
+    };
   }
 }

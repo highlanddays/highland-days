@@ -18,7 +18,10 @@ test('HUD jam: jam, hari, tanggal, musim & tahun dari jam bersama (P2-02)', asyn
   expect(clock).toEqual({ day: 3, season: 'summer', year: 1, minute: 7 * 60 + 37 });
   await expect(hud.locator('.clock-time')).toHaveText('07:30');
   await expect(hud.locator('.clock-date')).toHaveText('Rabu, 3 Panas');
-  await expect(hud).toHaveAttribute('aria-label', 'Jam game: 07:30, Rabu, 3 Panas, Tahun 1');
+  await expect(hud).toHaveAttribute(
+    'aria-label',
+    /^Jam game: 07:30, Rabu, 3 Panas, Tahun 1, cuaca (Cerah|Berawan|Hujan|Badai|Berkabut|Berangin|Bersalju)$/,
+  );
   await page.evaluate(() => {
     const api = window.__BB__;
     api?.setWorldTime(api.worldTimeAt(31, 5, 50));
@@ -50,8 +53,42 @@ test('HUD jam tidak menutupi tombol pengaturan, bantuan, atau kontrol sentuh; ti
   }
 });
 
+test('HUD jam: titik musim diganti ikon cuaca hari ini, matahari/bulan ikut jam (P2-02b)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+  const icon = page.getByTestId('clock-hud').getByTestId('clock-weather');
+  const at = (day: number, hour: number) =>
+    page.evaluate(
+      ([d, h]) => {
+        const api = window.__BB__;
+        api?.setWorldTime(api.worldTimeAt(d, h, 0));
+      },
+      [day, hour] as const,
+    );
+  const seen = new Set<string>();
+  for (const day of [31, 32, 33, 34, 35, 36, 37, 38]) {
+    await at(day, 12);
+    await expect(icon).toBeVisible();
+    const noon = (await icon.getAttribute('data-glyph')) ?? '';
+    seen.add(noon);
+    expect(['sun', 'cloudSun', 'rain', 'storm', 'fog', 'windy', 'snow']).toContain(noon);
+    await at(day, 22);
+    const night = (await icon.getAttribute('data-glyph')) ?? '';
+    expect(night).toBe(noon === 'sun' ? 'moon' : noon === 'cloudSun' ? 'cloudMoon' : noon);
+  }
+  expect(seen.size).toBeGreaterThan(1);
+  const hud = await page.getByTestId('clock-hud').boundingBox();
+  const time = await page.locator('.clock-time').boundingBox();
+  const box = await icon.boundingBox();
+  expect(box && time && hud).toBeTruthy();
+  if (box && time && hud) {
+    expect(box.x).toBeGreaterThanOrEqual(hud.x);
+    expect(box.x + box.width).toBeLessThan(time.x);
+  }
+});
+
 test('snapshot HUD jam', async ({ game: { page } }) => {
   await page.evaluate(async () => {
+    window.__BB__?.setSeed(7);
     await window.__BB__?.enterArea('bandung', 'buahbatu');
     const api = window.__BB__;
     api?.setWorldTime(api.worldTimeAt(65, 18, 20));
