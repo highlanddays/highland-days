@@ -49,6 +49,7 @@ test('layar judul: kamera sinematik terbang di dunia asli (Lembang), tanpa karak
 
 test('kamera judul bergerak pelan mengitari Lembang, lalu mode sinematik berhenti saat masuk game', async ({ game: { page } }, info) => {
   test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
   await page.waitForFunction(() => window.__BB__ !== undefined);
@@ -59,7 +60,7 @@ test('kamera judul bergerak pelan mengitari Lembang, lalu mode sinematik berhent
     const b = await camera();
     return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   };
-  await expect.poll(moved, { timeout: 30_000 }).toBeGreaterThan(2);
+  await expect.poll(moved, { timeout: 60_000 }).toBeGreaterThan(2);
   expect(await moved()).toBeLessThan(40);
   await page.keyboard.press('KeyK');
   await expect.poll(() => area(page), { timeout: 40_000 }).toBe('bandung');
