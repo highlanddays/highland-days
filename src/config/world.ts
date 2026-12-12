@@ -23,7 +23,7 @@ export const WATER = {
     fresnel: { base: 0.02, strength: 1.6 },
     reflect: { min: 0.1, roughness: 0.08, strength: 2.5 },
     shore: { width: 0.07, bands: 2.2, speed: 0.9, noise: 0.45, amount: 0.45 },
-    sea: { reach: 0.6, bands: 3, speed: 0.22, amount: 0.7, abyss: [1.6, 2.5], horizon: 160, cell: 8, depth: 8 },
+    sea: { reach: 0.6, bands: 3, speed: 0.22, amount: 0.7, abyss: [1.6, 2.5], horizon: 480, fine: 160, cell: 8, coarse: 32, depth: 8 },
     sparkle: { cells: 1.3, rate: 0.1, speed: 2.2, strength: 0.6 },
   },
   view: { layer: 3, refract: 0.03, ssr: { steps: 24, step: 0.25, thickness: 0.8, strength: 2.2, edge: 0.08 } },
@@ -184,6 +184,20 @@ export const WORLD_CAMERA = {
   maxPan: 9,
   panPerPixel: 0.0018,
   edgeInset: 3,
+  low: {
+    fov: 50,
+    pitchDeg: 13,
+    pitchFarDeg: 34,
+    distance: 6.2,
+    lift: 1.25,
+    minZoom: 0.75,
+    maxZoom: 2.2,
+    clearance: 0.6,
+    margin: 0.35,
+    near: 0.6,
+    solid: 1.5,
+    ease: 3,
+  },
   chase: {
     delay: 0.35,
     response: 1.6,
@@ -197,6 +211,30 @@ export const WORLD_CAMERA = {
   },
 } as const;
 export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, parallel: 2, drop: 10 } as const;
+export const FAR_VIEW = {
+  cell: 2,
+  quantum: 0.05,
+  skirt: 3,
+  sink: 0.06,
+  noWater: -128,
+  fog: { near: 70, far: 300 },
+  cameraFar: 460,
+  detail: { terrain: 28, step: 2 },
+  shapes: {
+    houses: ['building', 'ruko', 'minimarket', 'farmhouse', 'kos', 'rumah_panggung', 'warung', 'warung_tenda', 'pos_ronda'],
+    trees: {
+      pine: { kind: 'cone', width: 0.45, leaves: '#3d7448' },
+      tree: { kind: 'blob', width: 0.8, leaves: '#5c9a45' },
+      bamboo: { kind: 'blob', width: 0.45, leaves: '#6f9a45' },
+      banana: { kind: 'blob', width: 0.9, leaves: '#6aa84f' },
+    },
+    bark: '#5e4232',
+    wall: '#e9dcc3',
+    roof: '#8f3f32',
+    eave: 0.68,
+    sink: 0.1,
+  },
+} as const;
 export const DEFAULT_AREA = 'sandbox';
 export const KAWASAN = {
   lembang: { area: 'bandung', x: 140, z: 72, w: 48, h: 36, lift: 2 },

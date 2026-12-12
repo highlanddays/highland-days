@@ -385,13 +385,13 @@ export function buildWater(
 
 export function buildHorizon(
   area: Pick<AreaData, 'width' | 'height'>,
-  rules: { horizon: number; cell: number; depth: number } = WATER.look.sea,
+  rules: { horizon: number; fine: number; cell: number; coarse: number; depth: number } = WATER.look.sea,
 ): WaterMesh {
   const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], seas: [], indices: [] };
   const axis = (size: number) => {
-    const out = new Set<number>([0, size]);
-    for (let v = -rules.horizon; v <= size + rules.horizon; v += rules.cell) out.add(v);
-    out.add(size + rules.horizon);
+    const out = new Set<number>([0, size, -rules.horizon, size + rules.horizon]);
+    for (let v = -rules.fine; v <= size + rules.fine; v += rules.cell) out.add(v);
+    for (let v = rules.fine + rules.coarse; v < rules.horizon; v += rules.coarse) out.add(-v).add(size + v);
     return [...out].sort((a, b) => a - b);
   };
   const xs = axis(area.width);

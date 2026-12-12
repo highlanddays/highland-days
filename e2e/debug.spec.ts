@@ -52,7 +52,7 @@ test('overlay ikut dibangun ulang saat pindah area', async ({ game: { page } }) 
 });
 
 test('snapshot mode debug', async ({ game: { page } }) => {
-  await open(page, '?debug=1');
+  await open(page, '?debug=1&camera=fixed');
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(14.5, 22.5, 's');

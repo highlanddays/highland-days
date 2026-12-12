@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { cameraOffset, clampToBounds, NEUTRAL, rotateVec, stepCamera, type CameraContext, type CameraInput } from './logic';
+import {
+  cameraOffset,
+  clampToBounds,
+  clearReach,
+  lowView,
+  NEUTRAL,
+  rotateVec,
+  stepCamera,
+  type CameraContext,
+  type CameraInput,
+} from './logic';
 
 const rules = {
   minZoom: 0.5,
@@ -87,5 +97,38 @@ describe('cameraOffset', () => {
     expect(o.z).toBeCloseTo(13 * Math.SQRT1_2);
     expect(o.y).toBeCloseTo(13 * Math.SQRT1_2);
     expect(cameraOffset({ yaw: 0, zoom: 0.5 }, 13, Math.PI / 4).y).toBeCloseTo(6.5 * Math.SQRT1_2);
+  });
+});
+
+describe('kamera rendah ala GTA SA (P1B-31b1)', () => {
+  const low = { pitchDeg: 13, pitchFarDeg: 34, lift: 1.25, maxZoom: 2.2 };
+
+  it('zoom normal tetap rendah membidik dada; zoom keluar menaikkan kamera; mode Tetap memakai pitch klasik', () => {
+    const near = lowView(low, { pitchDeg: 40 }, 0.8);
+    const mid = lowView(low, { pitchDeg: 40 }, 1.6);
+    const far = lowView(low, { pitchDeg: 40 }, 2.2);
+    expect(near.pitch).toBeCloseTo((13 * Math.PI) / 180, 6);
+    expect(lowView(low, { pitchDeg: 40 }, 1).pitch).toBeCloseTo(near.pitch, 6);
+    expect(mid.pitch).toBeGreaterThan(near.pitch);
+    expect(far.pitch).toBeCloseTo((34 * Math.PI) / 180, 6);
+    expect(near.lift).toBe(1.25);
+    expect(lowView(null, { pitchDeg: 40 }, 1)).toEqual({ pitch: (40 * Math.PI) / 180, lift: 0 });
+  });
+
+  it('kamera ditarik mendekat saat bangunan menghalangi garis pemain → kamera', () => {
+    const wall = [{ x: 4, y: -2, w: 2, h: 4 }];
+    expect(clearReach({ x: 0, y: 0 }, { x: 10, y: 0 }, wall, 0)).toBeCloseTo(0.4, 6);
+    expect(clearReach({ x: 0, y: 0 }, { x: 10, y: 0 }, wall, 0.5)).toBeCloseTo(0.35, 6);
+    expect(clearReach({ x: 0, y: 0 }, { x: 0, y: 10 }, wall, 0.5)).toBe(1);
+    expect(clearReach({ x: 0, y: 0 }, { x: 3, y: 0 }, wall, 0)).toBe(1);
+  });
+
+  it('bangunan tempat pemain berdiri (teras, dalam batas) tidak menarik kamera', () => {
+    const porch = [{ x: -1, y: -1, w: 2, h: 2 }];
+    expect(clearReach({ x: 0, y: 0 }, { x: 10, y: 0 }, porch, 0.3)).toBe(1);
+  });
+
+  it('garis sejajar sisi kotak di luar kotak tidak dianggap menabrak', () => {
+    expect(clearReach({ x: 0, y: 5 }, { x: 10, y: 5 }, [{ x: 4, y: -2, w: 2, h: 4 }], 0)).toBe(1);
   });
 });

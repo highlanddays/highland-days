@@ -98,3 +98,54 @@ export function viewReach(rules: ViewRules, aspect: number, drop = 0): number {
   const ahead = (Math.cos(pitch) + Math.sin(pitch) * t) * s - back;
   return Math.hypot(ahead, t * aspect * s) + rules.maxPan;
 }
+
+export interface LowRules {
+  pitchDeg: number;
+  pitchFarDeg: number;
+  lift: number;
+  maxZoom: number;
+}
+
+export function lowView(low: LowRules | null, top: { pitchDeg: number }, zoom: number): { pitch: number; lift: number } {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  if (!low) return { pitch: rad(top.pitchDeg), lift: 0 };
+  const t = Math.min(1, Math.max(0, (zoom - 1) / Math.max(1e-6, low.maxZoom - 1)));
+  return { pitch: rad(low.pitchDeg + (low.pitchFarDeg - low.pitchDeg) * t), lift: low.lift };
+}
+
+export interface Box2 {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function clearReach(from: Vec2, to: Vec2, boxes: readonly Box2[], margin: number): number {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  let reach = 1;
+  for (const b of boxes) {
+    const x0 = b.x - margin;
+    const y0 = b.y - margin;
+    const x1 = b.x + b.w + margin;
+    const y1 = b.y + b.h + margin;
+    if (from.x > x0 && from.x < x1 && from.y > y0 && from.y < y1) continue;
+    let enter = 0;
+    let leave = 1;
+    for (const [o, d, lo, hi] of [
+      [from.x, dx, x0, x1],
+      [from.y, dy, y0, y1],
+    ] as const) {
+      if (Math.abs(d) < 1e-9) {
+        if (o <= lo || o >= hi) leave = -1;
+        continue;
+      }
+      const a = (lo - o) / d;
+      const c = (hi - o) / d;
+      enter = Math.max(enter, Math.min(a, c));
+      leave = Math.min(leave, Math.max(a, c));
+    }
+    if (enter < leave && enter < reach) reach = enter;
+  }
+  return reach;
+}

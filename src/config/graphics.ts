@@ -23,6 +23,9 @@ export interface TierProfile {
   texture: number;
   terrainRock: number;
   lamps: number;
+  reach: number;
+  decor: number;
+  farStride: number;
 }
 
 export interface ReliefStep {
@@ -56,6 +59,9 @@ export const GRAPHICS = {
       texture: 512,
       terrainRock: 1,
       lamps: 2,
+      reach: 6,
+      decor: 12,
+      farStride: 2,
     },
     balanced: {
       maxDpr: 1.5,
@@ -67,6 +73,9 @@ export const GRAPHICS = {
       texture: 1024,
       terrainRock: 3,
       lamps: 4,
+      reach: 24,
+      decor: 28,
+      farStride: 1,
     },
     high: {
       maxDpr: 2,
@@ -78,6 +87,9 @@ export const GRAPHICS = {
       texture: 2048,
       terrainRock: 3,
       lamps: 6,
+      reach: 64,
+      decor: 48,
+      farStride: 1,
     },
   } satisfies Record<Tier, TierProfile>,
   maxAspect: 640 / 240,
@@ -121,7 +133,7 @@ export const TIER_BUDGET = {
 export const RENDER_BUDGET = { calls: TIER_BUDGET.balanced.calls, triangles: TIER_BUDGET.balanced.triangles } as const;
 export const SHADOW_PROXY = { cell: 32 } as const;
 export const TERRAIN_PIECE = 32;
-export const STATIC_CELL = { size: 32, models: ['bush', 'rock', 'tea_row'] } as const;
+export const STATIC_CELL = { size: 32 } as const;
 
 export const FX = {
   ssao: { radius: 1.1, falloff: 0.8, intensity: 2.2, color: '#1c1830' },

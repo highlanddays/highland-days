@@ -1,0 +1,315 @@
+import { FAR_VIEW, HEIGHT_STEP, WATER } from '../../config/world';
+import { layerIndex } from '../map/blend';
+import { normalAt, type Heightfield } from '../map/height';
+import { tileIndex, type AreaData } from '../map/logic';
+import { lerpWeights, rockAmount, splatBlend, steepQuads, withLayer, type TerrainMesh, type WaterMesh } from '../map/terrain';
+import { fromBase64, toBase64 } from '../vector/codec';
+import type { FarData } from '../vector/schema';
+
+export interface FarField {
+  field: Heightfield;
+  splat: Uint8Array;
+  water: Int8Array;
+}
+
+export interface FarRegion {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
+type Source = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'> & { field: Heightfield; splat: Uint8Array };
+
+export function bakeFar(area: Source, cell: number = FAR_VIEW.cell): FarData {
+  const src = area.field;
+  const step = Math.max(1, Math.round(cell / src.cell));
+  const cols = Math.floor(src.cols / step);
+  const rows = Math.floor(src.rows / step);
+  const heights = new Int32Array((cols + 1) * (rows + 1));
+  const splat = new Uint8Array(heights.length);
+  for (let j = 0; j <= rows; j++)
+    for (let i = 0; i <= cols; i++) {
+      const k = j * (cols + 1) + i;
+      const from = j * step * (src.cols + 1) + i * step;
+      heights[k] = Math.round((src.data[from] ?? 0) / FAR_VIEW.quantum);
+      const w = area.splat[from * 3 + 2] ?? 0;
+      splat[k] = (w < 128 ? area.splat[from * 3] : area.splat[from * 3 + 1]) ?? 0;
+    }
+  const meters = step * src.cell;
+  const water = new Int8Array(cols * rows).fill(FAR_VIEW.noWater);
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++)
+      for (let ty = Math.floor(j * meters); ty < Math.ceil((j + 1) * meters); ty++)
+        for (let tx = Math.floor(i * meters); tx < Math.ceil((i + 1) * meters); tx++) {
+          if (tx >= area.width || ty >= area.height) continue;
+          const t = tileIndex(area, tx, ty);
+          if (area.terrain[t] !== 'water') continue;
+          const k = j * cols + i;
+          water[k] = Math.max(water[k] ?? FAR_VIEW.noWater, area.heights[t] ?? 0);
+        }
+  return { cell: meters, cols, rows, heights: toBase64(packDeltas(heights)), splat: toBase64(splat), water: toBase64(packRuns(water)) };
+}
+
+export function packDeltas(values: Iterable<number>): Uint8Array {
+  const out: number[] = [];
+  let last = 0;
+  for (const v of values) {
+    let z = v - last >= 0 ? (v - last) * 2 : (last - v) * 2 - 1;
+    last = v;
+    while (z >= 128) {
+      out.push((z & 127) | 128);
+      z = Math.floor(z / 128);
+    }
+    out.push(z);
+  }
+  return Uint8Array.from(out);
+}
+
+export function unpackDeltas(bytes: Uint8Array, count: number): Int32Array {
+  const out = new Int32Array(count);
+  let last = 0;
+  let at = 0;
+  for (let i = 0; i < count; i++) {
+    let z = 0;
+    let scale = 1;
+    for (;;) {
+      const b = bytes[at++] ?? 0;
+      z += (b & 127) * scale;
+      scale *= 128;
+      if (b < 128) break;
+    }
+    last += z % 2 === 0 ? z / 2 : -(z + 1) / 2;
+    out[i] = last;
+  }
+  return out;
+}
+
+export function packRuns(values: Int8Array): Uint8Array {
+  const out: number[] = [];
+  for (let i = 0; i < values.length;) {
+    const v = values[i] ?? 0;
+    let n = 1;
+    while (n < 255 && values[i + n] === v) n++;
+    out.push(v + 128, n);
+    i += n;
+  }
+  return Uint8Array.from(out);
+}
+
+export function unpackRuns(bytes: Uint8Array, count: number): Int8Array {
+  const out = new Int8Array(count);
+  let at = 0;
+  for (let i = 0; i + 1 < bytes.length && at < count; i += 2) out.fill((bytes[i] ?? 128) - 128, at, (at += bytes[i + 1] ?? 0));
+  return out;
+}
+
+export function decodeFar(d: FarData): FarField {
+  const count = (d.cols + 1) * (d.rows + 1);
+  const heights = unpackDeltas(fromBase64(d.heights), count);
+  const layer = fromBase64(d.splat);
+  const splat = new Uint8Array(count * 3);
+  for (let k = 0; k < count; k++) splat[k * 3] = splat[k * 3 + 1] = layer[k] ?? 0;
+  return {
+    field: { cols: d.cols, rows: d.rows, cell: d.cell, data: Float32Array.from(heights, (h) => h * FAR_VIEW.quantum) },
+    splat,
+    water: unpackRuns(fromBase64(d.water), d.cols * d.rows),
+  };
+}
+
+const span = (far: FarField, r: FarRegion) => {
+  const { cell, cols, rows } = far.field;
+  const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v / cell)));
+  return { i0: clamp(r.x0, cols), j0: clamp(r.z0, rows), i1: clamp(r.x1, cols), j1: clamp(r.z1, rows) };
+};
+
+const heightOf = (hf: Heightfield, i: number, j: number) => hf.data[j * (hf.cols + 1) + i] ?? 0;
+
+const UNIT: { u: number; v: number }[] = [
+  { u: 0, v: 0 },
+  { u: 1, v: 0 },
+  { u: 0, v: 1 },
+  { u: 1, v: 1 },
+];
+
+export function farTerrain(far: FarField, region: FarRegion): TerrainMesh {
+  const mesh: TerrainMesh = {
+    positions: [],
+    normals: [],
+    uvs: [],
+    colors: [],
+    layers: [],
+    weights: [],
+    indices: [],
+    quads: { top: 0, rock: 0 },
+  };
+  const hf = far.field;
+  const s = span(far, region);
+  const steep = steepQuads(hf, { i0: s.i0 - 1, j0: s.j0 - 1, i1: s.i1 + 1, j1: s.j1 + 1 });
+  const cliff = layerIndex('cliff');
+  const push = (x: number, y: number, z: number, normal: readonly number[], layers: readonly number[], weights: readonly number[]) => {
+    mesh.positions.push(x, y, z);
+    mesh.normals.push(...normal);
+    mesh.uvs.push(x, z);
+    mesh.colors.push(1, 1, 1);
+    mesh.layers.push(...layers);
+    mesh.weights.push(...weights);
+  };
+  const blendAt = (i: number, j: number) => {
+    const painted = splatBlend(far.splat, hf, i, j);
+    const corners = [
+      rockAmount(hf, steep, i, j),
+      rockAmount(hf, steep, i, j + 1),
+      rockAmount(hf, steep, i + 1, j + 1),
+      rockAmount(hf, steep, i + 1, j),
+    ];
+    return withLayer(painted.layers, painted.weights, corners, cliff);
+  };
+  for (let j = s.j0; j < s.j1; j++)
+    for (let i = s.i0; i < s.i1; i++) {
+      const blend = blendAt(i, j);
+      const base = mesh.positions.length / 3;
+      for (const { u, v } of UNIT)
+        push(
+          (i + u) * hf.cell,
+          heightOf(hf, i + u, j + v) - FAR_VIEW.sink,
+          (j + v) * hf.cell,
+          normalAt(hf, i + u, j + v),
+          blend.layers,
+          lerpWeights(blend.weights, u, v),
+        );
+      mesh.indices.push(base, base + 2, base + 3, base, base + 3, base + 1);
+      if (steep[j * hf.cols + i] === 1) mesh.quads.rock++;
+      else mesh.quads.top++;
+    }
+  const edge = (i: number, j: number, di: number, dj: number, qi: number, qj: number) => {
+    const blend = blendAt(qi, qj);
+    const weight = (a: number, b: number) => lerpWeights(blend.weights, a - qi, b - qj);
+    const base = mesh.positions.length / 3;
+    for (const [a, b] of [
+      [i, j],
+      [i + di, j + dj],
+    ] as const) {
+      const y = heightOf(hf, a, b) - FAR_VIEW.sink;
+      const n = normalAt(hf, a, b);
+      push(a * hf.cell, y, b * hf.cell, n, blend.layers, weight(a, b));
+      push(a * hf.cell, y - FAR_VIEW.skirt, b * hf.cell, n, blend.layers, weight(a, b));
+    }
+    mesh.indices.push(base, base + 1, base + 3, base, base + 3, base + 2, base, base + 3, base + 1, base, base + 2, base + 3);
+  };
+  for (let i = s.i0; i < s.i1; i++) {
+    edge(i, s.j0, 1, 0, i, s.j0);
+    edge(i, s.j1, 1, 0, i, s.j1 - 1);
+  }
+  for (let j = s.j0; j < s.j1; j++) {
+    edge(s.i0, j, 0, 1, s.i0, j);
+    edge(s.i1, j, 0, 1, s.i1 - 1, j);
+  }
+  return mesh;
+}
+
+export function farWater(far: FarField, region: FarRegion): WaterMesh {
+  const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], seas: [], indices: [] };
+  const hf = far.field;
+  const s = span(far, region);
+  for (let j = s.j0; j < s.j1; j++)
+    for (let i = s.i0; i < s.i1; i++) {
+      const level = far.water[j * hf.cols + i] ?? FAR_VIEW.noWater;
+      if (level === FAR_VIEW.noWater) continue;
+      const surface = level * HEIGHT_STEP + WATER.surface;
+      const base = mesh.positions.length / 3;
+      for (const { u, v } of UNIT) {
+        const x = (i + u) * hf.cell;
+        const z = (j + v) * hf.cell;
+        mesh.positions.push(x, surface, z);
+        mesh.uvs.push(x, -z);
+        mesh.flows.push(0, 0);
+        mesh.depths.push(Math.max(0, surface - heightOf(hf, i + u, j + v)));
+        mesh.seas.push(level === 0 ? 1 : 0);
+      }
+      mesh.indices.push(base, base + 2, base + 3, base, base + 3, base + 1);
+    }
+  return mesh;
+}
+
+export interface Span {
+  start: number;
+  end: number;
+}
+
+export interface MergedFar {
+  terrain: TerrainMesh;
+  water: WaterMesh;
+  spans: Map<string, { terrain: Span; water: Span }>;
+}
+
+export function mergeFar(parts: readonly { key: string; terrain: TerrainMesh; water: WaterMesh }[]): MergedFar {
+  const terrain: TerrainMesh = {
+    positions: [],
+    normals: [],
+    uvs: [],
+    colors: [],
+    layers: [],
+    weights: [],
+    indices: [],
+    quads: { top: 0, rock: 0 },
+  };
+  const water: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], seas: [], indices: [] };
+  const spans = new Map<string, { terrain: Span; water: Span }>();
+  const append = (into: number[], from: readonly number[]) => {
+    for (const v of from) into.push(v);
+  };
+  for (const p of parts) {
+    const t0 = terrain.positions.length / 3;
+    const w0 = water.positions.length / 3;
+    const ti = terrain.indices.length;
+    const wi = water.indices.length;
+    append(terrain.positions, p.terrain.positions);
+    append(terrain.normals, p.terrain.normals);
+    append(terrain.uvs, p.terrain.uvs);
+    append(terrain.colors, p.terrain.colors);
+    append(terrain.layers, p.terrain.layers);
+    append(terrain.weights, p.terrain.weights);
+    for (const i of p.terrain.indices) terrain.indices.push(i + t0);
+    terrain.quads.top += p.terrain.quads.top;
+    terrain.quads.rock += p.terrain.quads.rock;
+    append(water.positions, p.water.positions);
+    append(water.uvs, p.water.uvs);
+    append(water.flows, p.water.flows);
+    append(water.depths, p.water.depths);
+    append(water.seas, p.water.seas);
+    for (const i of p.water.indices) water.indices.push(i + w0);
+    spans.set(p.key, { terrain: { start: ti, end: terrain.indices.length }, water: { start: wi, end: water.indices.length } });
+  }
+  return { terrain, water, spans };
+}
+
+export function pickIndices(all: ArrayLike<number>, spans: readonly Span[]): Uint32Array {
+  const out = new Uint32Array(spans.reduce((n, s) => n + s.end - s.start, 0));
+  let at = 0;
+  for (const s of spans) for (let i = s.start; i < s.end; i++) out[at++] = all[i] ?? 0;
+  return out;
+}
+
+export function coarsen(far: FarField, k: number): FarField {
+  if (k <= 1) return far;
+  const { cols, rows, cell, data } = far.field;
+  const c = Math.floor(cols / k);
+  const r = Math.floor(rows / k);
+  const heights = new Float32Array((c + 1) * (r + 1));
+  const splat = new Uint8Array(heights.length * 3);
+  for (let j = 0; j <= r; j++)
+    for (let i = 0; i <= c; i++) {
+      const to = j * (c + 1) + i;
+      const from = j * k * (cols + 1) + i * k;
+      heights[to] = data[from] ?? 0;
+      splat.set(far.splat.subarray(from * 3, from * 3 + 3), to * 3);
+    }
+  const water = new Int8Array(c * r).fill(FAR_VIEW.noWater);
+  for (let j = 0; j < r; j++)
+    for (let i = 0; i < c; i++)
+      for (let b = 0; b < k; b++)
+        for (let a = 0; a < k; a++)
+          water[j * c + i] = Math.max(water[j * c + i] ?? FAR_VIEW.noWater, far.water[(j * k + b) * cols + i * k + a] ?? FAR_VIEW.noWater);
+  return { field: { cols: c, rows: r, cell: cell * k, data: heights }, splat, water };
+}

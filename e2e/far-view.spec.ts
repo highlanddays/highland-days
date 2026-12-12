@@ -1,0 +1,100 @@
+import type { Page } from '@playwright/test';
+import { TIER_BUDGET, TIERS } from '../src/config/graphics';
+import { manual, step } from './clock';
+import { expect, test } from './fixtures';
+
+test.use({ camera: 'follow' });
+
+const sight = (page: Page) => page.evaluate(() => window.__BB__?.sight() ?? null);
+
+async function look(page: Page, x: number, y: number, yaw: number, facing: 'n' | 's' = 'n') {
+  await manual(page);
+  await page.evaluate(
+    async ([px, py, turn, face]) => {
+      const api = window.__BB__;
+      await api?.enterArea('bandung');
+      api?.placePlayer(px, py, face);
+      api?.setCamera({ yaw: turn, zoom: 1 });
+      api?.setWorldTime(api.worldTimeAt(2, 10, 0));
+      await api?.settle();
+    },
+    [x, y, yaw, facing] as const,
+  );
+  await step(page, 0.2);
+}
+
+test('kamera rendah ala GTA SA memandang cakrawala: medan jauh mengisi seluruh pulau tanpa lubang (P1B-31b1)', async ({
+  game: { page },
+}) => {
+  await look(page, 172, 168, 0);
+  const s = await sight(page);
+  const near = (await page.evaluate(() => window.__BB__?.stream()?.meshes)) ?? [];
+  expect(s?.low).toBe(true);
+  expect(s?.fov).toBe(50);
+  expect(s?.far).toBeGreaterThanOrEqual(400);
+  expect(s?.fog).toBeGreaterThanOrEqual(250);
+  expect(s?.above).toBeGreaterThan(0.5);
+  expect(s?.inside).toBe(false);
+  expect(new Set([...near, ...(s?.shown ?? [])]).size).toBe(25);
+  await page.evaluate(() => window.__BB__?.freeze(true));
+  await expect(page).toHaveScreenshot('cakrawala-braga.png');
+});
+
+test('memandang ke laut dari pantai: laut menyambung sampai cakrawala, kamera di atas air (P1B-31b1)', async ({ game: { page } }) => {
+  await look(page, 208, 284, Math.PI, 's');
+  expect((await sight(page))?.above).toBeGreaterThan(0.5);
+  await page.evaluate(() => window.__BB__?.freeze(true));
+  await expect(page).toHaveScreenshot('cakrawala-laut.png');
+});
+
+test('membelakangi bangunan: kamera ditarik mendekat, tidak masuk ke dalam dinding (P1B-31b1)', async ({ game: { page } }) => {
+  await look(page, 196, 149.6, Math.PI, 's');
+  const s = await sight(page);
+  expect(s?.inside).toBe(false);
+  expect(s?.above).toBeGreaterThan(0.5);
+});
+
+test('mode Kamera: Tetap kembali ke tampilan atas klasik tanpa medan jauh (P1B-31b1)', async ({ game: { page } }) => {
+  await page.locator('.settings-button').click();
+  await page.locator('[data-setting="camera"][data-value="fixed"]').click();
+  await page.keyboard.press('Escape');
+  await look(page, 172, 168, 0);
+  const s = await sight(page);
+  expect(s?.low).toBe(false);
+  expect(s?.fov).toBe(30);
+  expect(s?.shown).toEqual([]);
+});
+
+test('kamera rendah tetap di anggaran draw call & segitiga tiap tingkat kualitas (P1B-31b1)', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+  test.setTimeout(360_000);
+  await manual(page);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
+  for (const tier of TIERS)
+    for (const [x, y, yaw] of [
+      [168, 176, 0.6],
+      [150, 120, 0.6],
+      [120, 230, 0.6],
+      [200, 280, 0.6],
+      [228, 213, 0.6],
+      [160, 92, 0.6],
+      [168, 176, Math.PI],
+    ] as const) {
+      await page.evaluate(
+        async ([t, px, py, turn]) => {
+          await window.__BB__?.setGraphics({ tier: t });
+          window.__BB__?.placePlayer(px, py, 's');
+          window.__BB__?.setCamera({ yaw: turn, zoom: 1 });
+        },
+        [tier, x, y, yaw] as const,
+      );
+      for (let i = 0; i < 12; i++) await step(page, 0.1);
+      await page.evaluate(() => window.__BB__?.settle());
+      await step(page, 0.1);
+      const stats = await page.evaluate(() => window.__BB__?.renderStats());
+      const where = `${tier} di ${String(x)},${String(y)}`;
+      expect(stats?.triangles, where).toBeGreaterThan(0);
+      expect(stats?.triangles, where).toBeLessThanOrEqual(TIER_BUDGET[tier].triangles);
+      expect(stats?.calls, where).toBeLessThanOrEqual(TIER_BUDGET[tier].calls);
+    }
+});

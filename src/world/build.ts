@@ -17,7 +17,7 @@ import { inRegion } from './nature/decor';
 import { distanceKeep, farKeep, visibleCount, type Actor } from './nature/grass';
 import { mergeStatic, shadowProxy } from '../render/merge';
 import { bridgesOf, elevation, rampAt, type AreaData } from './map/logic';
-import { buildHorizon, tileHash, type TileRegion } from './map/terrain';
+import { buildHorizon, tileHash, type TerrainMesh, type TileRegion, type WaterMesh } from './map/terrain';
 import { buildSkirt } from './map/skirt';
 import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
@@ -67,6 +67,13 @@ function groundMesh(data: GroundArrays, ground: GroundTextures, name: string): M
   mesh.name = name;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+export function farMeshes(terrain: TerrainMesh, water: WaterMesh, ground: GroundTextures): { terrain: Mesh; water: Mesh | null } {
+  return {
+    terrain: groundMesh(packGround(terrain), ground, 'far-terrain'),
+    water: water.indices.length > 0 ? waterOf(packWater(water), 'far-water') : null,
+  };
 }
 
 export const skirtMesh = (area: AreaData, ground: GroundTextures): Mesh =>
@@ -161,7 +168,7 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region:
   }
   const cells = new Map<string, Group>();
   const cellOf = (child: Object3D): Group => {
-    const celled = STATIC_CELL.models.some((m) => child.name === `prop:${m}`);
+    const celled = child.name.startsWith('prop:');
     const c = celled ? child.getWorldPosition(new Vector3()) : null;
     const key = c ? `${String(Math.floor(c.x / STATIC_CELL.size))}:${String(Math.floor(c.z / STATIC_CELL.size))}` : 'all';
     let g = cells.get(key);

@@ -1,3 +1,4 @@
+import type { ViewState } from '../scenes/WorldScene';
 import type { Command, DispatchResult } from '../core/commands';
 import type { GameEvent } from '../core/events';
 import type { GameState } from '../core/state';
@@ -35,6 +36,7 @@ export interface TestApi {
   occluding(): string[];
   travel(): { travelling: boolean; trips: number; preloaded: string[] };
   stream(): { meshes: string[]; data: number; pending: number; built: number; dropped: number } | null;
+  sight(): ViewState;
   showcase(): { active: boolean; area: string | null; camera: readonly [number, number, number]; player: boolean };
   travelCard(area: string | null): void;
   ground(x: number, y: number): number | null;

@@ -3,7 +3,11 @@ import {
   DoubleSide,
   Group,
   IcosahedronGeometry,
+  InstancedMesh,
+  Matrix4,
   Mesh,
+  Quaternion,
+  Vector3,
   MeshBasicMaterial,
   MeshLambertMaterial,
   PlaneGeometry,
@@ -17,12 +21,17 @@ import { foamPuffs, ringPhase, waterfallsOf, type Waterfall } from './logic';
 
 interface Live {
   maps: Texture[];
-  puffs: Mesh[];
+  puffs: InstancedMesh | null;
+  puffY: number;
   rings: { mesh: Mesh; material: MeshBasicMaterial }[];
   foam: Texture;
 }
 
 const puffGeometry = new IcosahedronGeometry(WATERFALL.puffSize, 0);
+const PUFF = new Matrix4();
+const AT = new Vector3();
+const SIZE = new Vector3();
+const STILL = new Quaternion();
 const ringGeometry = new RingGeometry(0.55, 0.7, 20);
 
 function curtain(w: Waterfall, width: number, live: Live): Group {
@@ -70,15 +79,16 @@ function base(w: Waterfall, width: number, live: Live): Group {
   mist.renderOrder = 4;
   g.add(sheet, mist);
   const puffMaterial = new MeshLambertMaterial({ color: WATERFALL.colors.foam, flatShading: true });
-  for (let i = 0; i < WATERFALL.puffs; i++) {
-    const p = new Mesh(puffGeometry, puffMaterial);
-    p.position.y = y;
-    live.puffs.push(p);
-    g.add(p);
-  }
+  const puffs = new InstancedMesh(puffGeometry, puffMaterial, WATERFALL.puffs);
+  puffs.name = SPRAY;
+  puffs.frustumCulled = false;
+  live.puffs = puffs;
+  live.puffY = y;
+  g.add(puffs);
   for (let i = 0; i < WATERFALL.rings; i++) {
     const material = new MeshBasicMaterial({ color: WATERFALL.colors.foam, transparent: true, depthWrite: false, side: DoubleSide });
     const mesh = new Mesh(ringGeometry, material);
+    mesh.name = SPRAY;
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(0, y + 0.01, WATERFALL.foamRadius * 0.6);
     mesh.renderOrder = 2;
@@ -87,6 +97,8 @@ function base(w: Waterfall, width: number, live: Live): Group {
   }
   return g;
 }
+
+export const SPRAY = 'waterfall-spray';
 
 export class WaterfallView {
   readonly object = new Group();
@@ -98,7 +110,7 @@ export class WaterfallView {
     this.object.name = 'waterfalls';
     for (const w of waterfallsOf(area)) {
       const width = Math.hypot(w.to.x - w.from.x, w.to.z - w.from.z);
-      const live: Live = { maps: [], puffs: [], rings: [], foam: TEX.foam() };
+      const live: Live = { maps: [], puffs: null, puffY: 0, rings: [], foam: TEX.foam() };
       const g = new Group();
       g.name = 'waterfall';
       g.add(curtain(w, width, live), base(w, width, live));
@@ -118,13 +130,13 @@ export class WaterfallView {
     for (const l of this.live) {
       for (const m of l.maps) m.offset.y = time * WATERFALL.flow;
       l.foam.offset.set(Math.sin(time * 0.7) * 0.1, -time * 0.25);
-      foamPuffs(l.puffs.length, time, WATERFALL.foamRadius).forEach((p, i) => {
-        const mesh = l.puffs[i];
-        if (!mesh) return;
-        mesh.position.x = p.x;
-        mesh.position.z = p.z * 0.9 + 0.15;
-        mesh.scale.setScalar(p.s);
-      });
+      const puffs = l.puffs;
+      if (puffs) {
+        foamPuffs(puffs.count, time, WATERFALL.foamRadius).forEach((p, i) => {
+          puffs.setMatrixAt(i, PUFF.compose(AT.set(p.x, l.puffY, p.z * 0.9 + 0.15), STILL, SIZE.setScalar(p.s)));
+        });
+        puffs.instanceMatrix.needsUpdate = true;
+      }
       l.rings.forEach((r, i) => {
         const k = ringPhase(i, l.rings.length, time, WATERFALL.ringLife);
         r.mesh.scale.setScalar(0.6 + k * 1.4);

@@ -160,7 +160,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         const key = sourceOf(node);
         const geometry = node.geometry as BufferGeometry;
         const groups = Array.isArray(node.material) ? Math.max(1, geometry.groups.length) : 1;
-        const count = (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+        const count = Math.min(geometry.index?.count ?? geometry.getAttribute('position').count, geometry.drawRange.count) / 3;
         const entry = (out[key] ??= { calls: 0, triangles: 0 });
         entry.calls += groups;
         entry.triangles += count * (node instanceof InstancedMesh ? node.count : 1);
@@ -482,6 +482,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     dialog: () => world.dialog.snapshot(),
     travel: () => world.travelState(),
     stream: () => world.streamState(),
+    sight: () => world.viewState(),
     showcase: () => world.showcaseState(),
     travelCard(area) {
       uiStore.set({ fade: area !== null, place: area === null ? null : placeKey(area) });

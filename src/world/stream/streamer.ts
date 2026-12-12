@@ -47,6 +47,10 @@ export class ChunkStreamer {
     this.root.matrixAutoUpdate = false;
   }
 
+  get chunkSize(): number {
+    return this.grid.size;
+  }
+
   get builtTotal(): number {
     return this.built;
   }

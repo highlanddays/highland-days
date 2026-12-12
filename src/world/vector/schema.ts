@@ -118,12 +118,23 @@ export type BakedArea = z.infer<typeof bakedAreaSchema>;
 
 const gridSchema = bakedAreaSchema.shape.grid;
 
+export const farSchema = z.object({
+  cell: z.number().positive(),
+  cols: z.number().int().positive(),
+  rows: z.number().int().positive(),
+  heights: z.string(),
+  splat: z.string(),
+  water: z.string(),
+});
+
 export const streamIndexSchema = bakedAreaSchema.omit({ version: true, grid: true, chunks: true }).extend({
   version: z.literal(2),
+  far: farSchema.optional(),
   chunks: z.array(z.object({ cx: z.number().int().nonnegative(), cz: z.number().int().nonnegative() })).min(1),
 });
 
 export const streamChunkSchema = chunkSchema.extend({ grid: gridSchema });
 
 export type StreamIndex = z.infer<typeof streamIndexSchema>;
+export type FarData = z.infer<typeof farSchema>;
 export type StreamChunk = z.infer<typeof streamChunkSchema>;

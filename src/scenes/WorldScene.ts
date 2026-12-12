@@ -1,12 +1,18 @@
 import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { ChunkStreamer } from '../world/stream/streamer';
+import { decodeFar } from '../world/far/logic';
+import { FarView } from '../world/far/view';
+import { chunkAt, gridOf, keyOf, parseKey, ring } from '../world/stream/logic';
+import { centerOf } from '../render/bounds';
+import { chunkDetail, rectGap, within } from '../world/far/detail';
 import { startChunkWorker } from '../world/stream/workerClient';
-import { Group, Mesh, PerspectiveCamera, Scene, Vector3, type Material, type Object3D, type WebGLRenderer } from 'three';
+import { Fog, Group, Mesh, PerspectiveCamera, Scene, Vector3, type Material, type Object3D, type WebGLRenderer } from 'three';
 import { PLAYER, SIM } from '../config/balance';
 import {
   CINEMATIC,
   DEBUG,
   DEFAULT_AREA,
+  FAR_VIEW,
   INTERACTION,
   STREAM,
   SLEEP,
@@ -21,7 +27,7 @@ import {
 import { OcclusionFader } from '../world/occlusion';
 import { applyGlow, glowMaterials } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
-import { WaterfallView } from '../world/water/mesh';
+import { SPRAY, WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
 import { doorById, neighbours, placeKey } from '../world/travel/logic';
 import type { I18nKey } from '../content/i18n';
@@ -33,7 +39,17 @@ import { bookOf } from '../systems/dialog/logic';
 import { dialogFiles } from '../systems/dialog/content';
 import { t } from '../content/i18n';
 import { CHASE_IDLE, steer, stepChase, type ChaseState, type SteerLock } from '../world/camera/chase';
-import { NEUTRAL, cameraOffset, rotateVec, stepCamera, type CameraInput, type CameraRig, type Vec2 } from '../world/camera/logic';
+import {
+  NEUTRAL,
+  cameraOffset,
+  clearReach,
+  lowView,
+  rotateVec,
+  stepCamera,
+  type CameraInput,
+  type CameraRig,
+  type Vec2,
+} from '../world/camera/logic';
 import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entities/player/wet';
 import { logger } from '../core/logger';
 import { assetUrl } from '../core/assetUrl';
@@ -87,6 +103,7 @@ import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
 import { profile } from '../render/look';
+import { STATIC_CELL } from '../config/graphics';
 import { LIGHTING, NIGHT_GLOW } from '../config/lighting';
 import { shotAt, streamFocus, type Track, type Vec3 } from '../systems/cutscene/logic';
 
@@ -95,6 +112,16 @@ const wait = (ms: number) =>
   new Promise<void>((done) => {
     uiClock.setTimeout(done, ms);
   });
+export interface ViewState {
+  low: boolean;
+  fov: number;
+  far: number;
+  fog: number;
+  above: number;
+  shown: string[];
+  inside: boolean;
+}
+
 export interface WaterState {
   inWater: boolean;
   swimming: boolean;
@@ -174,6 +201,11 @@ export class WorldScene implements GameScene {
   private chase: ChaseState = CHASE_IDLE;
   private lock: SteerLock | null = null;
   private trail: Vec2 | null = null;
+  private far: FarView | null = null;
+  private low: boolean | null = null;
+  private pull = 1;
+  private detailAt: Vec2 | null = null;
+  private detailReach = 0;
   private nearby: Interactable | null = null;
   private debug: { overlay: DebugOverlay; meter: FpsMeter; publishIn: number } | null = null;
   readonly dialog = new DialogController(bookOf(dialogFiles()));
@@ -342,8 +374,7 @@ export class WorldScene implements GameScene {
     this.flight = null;
     if (!flight.ready) return;
     this.environment.setHour(flight.hour);
-    this.setFov(WORLD_CAMERA.fov);
-    if (this.area) this.applySettings(this.area);
+    this.applyView(true);
   }
 
   private setFov(fov: number): void {
@@ -701,6 +732,7 @@ export class WorldScene implements GameScene {
     this.playerView.setWet(0);
     this.streamer?.root.removeFromParent();
     this.streamer = null;
+    this.far = null;
     if (this.root) disposeTree(this.root);
     if (stream) {
       const at = primeAt ?? (spawnId ? area.spawns[spawnId] : undefined) ?? area.spawns.start ?? { x: 0, y: 0 };
@@ -752,6 +784,17 @@ export class WorldScene implements GameScene {
       this.root.add(this.streamer.root);
       const horizon = horizonMesh(area);
       if (horizon) this.root.add(horizon);
+      if (stream.index.far) {
+        this.far = new FarView(
+          decodeFar(stream.index.far),
+          gridOf(area.width, area.height, stream.index.chunk),
+          ground,
+          area.objects,
+          STATIC_CELL.size,
+        );
+        this.root.add(this.far.root);
+        this.syncFar();
+      }
       this.lastFocus = { x: at.x, z: at.y };
     } else this.root = buildArea(area, ground);
     freezeStatic(this.root);
@@ -819,6 +862,7 @@ export class WorldScene implements GameScene {
     this.builtSeen = built;
     this.applyData();
     this.flushChunks();
+    this.applyDetail();
   }
 
   private applyData(): void {
@@ -835,8 +879,98 @@ export class WorldScene implements GameScene {
   private flushChunks(): void {
     if (this.chunksDirty && this.root) {
       this.chunksDirty = false;
+      this.syncFar();
       this.refreshNodes();
     }
+  }
+
+  private syncFar(): void {
+    this.detailAt = null;
+    this.applyDetail();
+  }
+
+  private applyDetail(): void {
+    const s = this.streamer;
+    const area = this.area;
+    const p = this.player;
+    if (!s || !area) return;
+    const at = p ? { x: p.x, y: p.y } : this.lastFocus ? { x: this.lastFocus.x, y: this.lastFocus.z } : null;
+    if (!at) return;
+    const { reach: props, decor } = profile();
+    if (this.detailAt && props === this.detailReach && Math.hypot(at.x - this.detailAt.x, at.y - this.detailAt.y) < FAR_VIEW.detail.step)
+      return;
+    this.detailAt = at;
+    this.detailReach = props;
+    const low = this.follows();
+    const size = s.chunkSize;
+    const grid = gridOf(area.width, area.height, size);
+    const near = new Set(ring(grid, chunkAt(grid, at.x, at.y), STREAM.radius).map(keyOf));
+    const coarse = new Map<string, boolean>();
+    const rules = FAR_VIEW.detail;
+    const reach = (n: Object3D, max: number) => {
+      const c = centerOf(n);
+      return within(low, at.x, at.y, c.x, c.z, c.r, max);
+    };
+    const cell = STATIC_CELL.size;
+    const shown = new Set<string>();
+    for (const chunk of s.root.children) {
+      const key = chunk.name.slice('chunk:'.length);
+      const { cx, cz } = parseKey(key);
+      const d = chunkDetail(low, near.has(key), rectGap(at.x, at.y, cx * size, cz * size, (cx + 1) * size, (cz + 1) * size), {
+        terrain: rules.terrain,
+        props,
+      });
+      chunk.visible = d.show;
+      coarse.set(key, d.far);
+      if (d.show) shown.add(key);
+    }
+    const cellShown = (key: string) => {
+      if (!low) return true;
+      const { cx, cz } = parseKey(key);
+      const owner = keyOf(chunkAt(grid, (cx + 0.5) * cell, (cz + 0.5) * cell));
+      return shown.has(owner) && rectGap(at.x, at.y, cx * cell, cz * cell, (cx + 1) * cell, (cz + 1) * cell) <= props;
+    };
+    const cellAt = (n: Object3D) => {
+      const c = centerOf(n);
+      return keyOf({ cx: Math.floor(c.x / cell), cz: Math.floor(c.z / cell) });
+    };
+    for (const chunk of s.root.children) {
+      if (!chunk.visible) continue;
+      const fine = coarse.get(chunk.name.slice('chunk:'.length)) !== true;
+      for (const n of chunk.children)
+        if (n.name === 'terrain' || n.name === 'field-beds' || n.name === 'water') n.visible = fine;
+        else if (n.name === 'decor')
+          for (const kind of n.children) {
+            if (kind.children.length === 0) kind.visible = reach(kind, decor);
+            else for (const block of kind.children) block.visible = reach(block, decor);
+          }
+        else if (n.name.startsWith('statics:') && n.name !== 'statics:all') n.visible = cellShown(n.name.slice('statics:'.length));
+        else if (n.name.startsWith('prop:')) n.visible = cellShown(cellAt(n));
+    }
+    for (const fall of this.falls.object.children) {
+      const near = reach(fall, decor);
+      fall.traverse((n) => {
+        if (n.name === SPRAY) n.visible = near;
+      });
+    }
+    this.far?.setStride(profile().farStride);
+    this.far?.sync(
+      low,
+      (key) => coarse.get(key) ?? true,
+      (key) => !cellShown(key),
+    );
+  }
+
+  private applyView(force = false): void {
+    const low = this.follows();
+    if (!force && low === this.low) return;
+    this.low = low;
+    const { camera } = this.world;
+    camera.fov = low ? WORLD_CAMERA.low.fov : WORLD_CAMERA.fov;
+    camera.far = low ? FAR_VIEW.cameraFar : WORLD_CAMERA.far;
+    camera.updateProjectionMatrix();
+    this.syncFar();
+    if (this.area) this.applySettings(this.area);
   }
 
   async settleStream(): Promise<void> {
@@ -845,6 +979,23 @@ export class WorldScene implements GameScene {
     if (s && p) await s.prime(p.x, p.y);
     this.applyData();
     this.flushChunks();
+  }
+
+  viewState(): ViewState {
+    const { camera } = this.world;
+    const area = this.area;
+    const ground = area ? standHeight(area, camera.position.x, camera.position.z) : 0;
+    return {
+      low: this.low === true,
+      fov: camera.fov,
+      far: camera.far,
+      fog: this.world.scene.fog instanceof Fog ? this.world.scene.fog.far : 0,
+      above: Math.round((camera.position.y - ground) * 100) / 100,
+      shown: this.far?.shown() ?? [],
+      inside: (area?.collisions ?? []).some(
+        (b) => camera.position.x > b.x && camera.position.x < b.x + b.w && camera.position.z > b.y && camera.position.z < b.y + b.h,
+      ),
+    };
   }
 
   streamState(): { meshes: string[]; data: number; pending: number; building: number; built: number; dropped: number } | null {
@@ -857,6 +1008,7 @@ export class WorldScene implements GameScene {
   private applySettings({ settings }: AreaData, fogOverride?: { near: number; far: number }): void {
     const num = (v: unknown, d: number) => (typeof v === 'number' ? v : d);
     const indoor = settings.interior === true;
+    const outdoor = this.follows() ? FAR_VIEW.fog : WORLD_FOG;
     const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
     const fog = text(settings.fog);
     worldCurve.setFlat(indoor, true);
@@ -864,8 +1016,8 @@ export class WorldScene implements GameScene {
     this.environment.setAtmosphere({
       sky: text(settings.sky),
       fog,
-      near: fogOverride?.near ?? num(settings.fogNear, indoor ? INTERIOR.fogNear : WORLD_FOG.near),
-      far: fogOverride?.far ?? num(settings.fogFar, indoor ? INTERIOR.fogFar : WORLD_FOG.far),
+      near: fogOverride?.near ?? num(settings.fogNear, indoor ? INTERIOR.fogNear : outdoor.near),
+      far: fogOverride?.far ?? num(settings.fogFar, indoor ? INTERIOR.fogFar : outdoor.far),
       indoor: indoor ? { background: text(settings.sky) ?? INTERIOR.background, fog: fog ?? INTERIOR.background } : undefined,
     });
   }
@@ -959,6 +1111,14 @@ export class WorldScene implements GameScene {
     this.rig = { ...this.rig, yaw: next.yaw };
   }
 
+  private pullIn(focus: Vec2, o: { x: number; z: number }, low: typeof WORLD_CAMERA.low, dt: number | null): number {
+    const boxes = (this.area?.collisions ?? []).filter((b) => Math.min(b.w, b.h) >= low.solid);
+    const free = clearReach(focus, { x: focus.x + o.x, y: focus.y + o.z }, boxes, low.margin);
+    const want = Math.max(Math.min(1, low.near / Math.max(1e-6, Math.hypot(o.x, o.z))), free);
+    this.pull = !dt || want < this.pull ? want : this.pull + (want - this.pull) * (1 - Math.exp(-low.ease * dt));
+    return this.pull;
+  }
+
   private placeCamera(player: PlayerMotion, dt: number | null, input: CameraInput): void {
     if (!this.area) return;
     const { settings, width, height } = this.area;
@@ -966,16 +1126,24 @@ export class WorldScene implements GameScene {
     const target = indoor ? { x: width / 2, y: height / 2 - INTERIOR.lookBack } : { x: player.x, y: player.y };
     const distance =
       typeof settings.cameraDistance === 'number' ? settings.cameraDistance : indoor ? INTERIOR.cameraDistance : WORLD_CAMERA.distance;
-    const pitch = (WORLD_CAMERA.pitchDeg * Math.PI) / 180;
-    const rules = indoor ? { ...WORLD_CAMERA, minZoom: INTERIOR.minZoom, maxZoom: INTERIOR.maxZoom } : WORLD_CAMERA;
-    const ctx = { target, moving: player.anim !== 'idle', bounds: { width, height }, locked: indoor, distance };
+    this.applyView();
+    const low = this.low === true ? WORLD_CAMERA.low : null;
+    const zooms = indoor ? INTERIOR : (low ?? WORLD_CAMERA);
+    const rules = { ...WORLD_CAMERA, minZoom: zooms.minZoom, maxZoom: zooms.maxZoom };
+    const reach = low?.distance ?? distance;
+    const ctx = { target, moving: player.anim !== 'idle', bounds: { width, height }, locked: indoor, distance: reach };
     this.rig = stepCamera(this.rig, input, ctx, dt, rules);
     if (!indoor) this.chaseCamera(player, dt, input);
     const { focus } = this.rig;
-    const y = standHeight(this.area, focus.x, focus.y);
-    const o = cameraOffset(this.rig, distance, pitch);
+    const aim = lowView(low, WORLD_CAMERA, this.rig.zoom);
+    const y = standHeight(this.area, focus.x, focus.y) + aim.lift;
+    const o = cameraOffset(this.rig, reach, aim.pitch);
+    const k = low ? this.pullIn(focus, o, low, dt) : 1;
     const { camera } = this.world;
-    camera.position.set(focus.x + o.x, y + o.y, focus.y + o.z);
+    const cx = focus.x + o.x * k;
+    const cz = focus.y + o.z * k;
+    const floor = low ? Math.max(standHeight(this.area, cx, cz), waterSurface(this.area, cx, cz)) + low.clearance : -Infinity;
+    camera.position.set(cx, Math.max(y + o.y * k, floor), cz);
     camera.lookAt(focus.x, y, focus.y);
     this.environment.aim(focus.x, y, focus.y);
     worldCurve.focus(focus.x, focus.y, -o.x, -o.z);
