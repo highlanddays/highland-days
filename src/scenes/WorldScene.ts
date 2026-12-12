@@ -729,7 +729,8 @@ export class WorldScene implements GameScene {
     const renderer = this.engine?.renderer;
     if (!renderer) return;
     try {
-      await renderer.compileAsync(target, this.world.camera, this.world.scene);
+      if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(target, this.world.camera, this.world.scene);
+      else renderer.compile(target, this.world.camera, this.world.scene);
     } catch (error) {
       logger.warn(error);
     }
