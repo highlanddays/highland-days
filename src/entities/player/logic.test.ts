@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../config/balance';
 import { SWIM } from '../../config/world';
-import { bodyHeight, facingOf, jumpHeight, stepJump, stepMotion, swimPose, yawOf, type PlayerMotion } from './logic';
+import { blendMotion, bodyHeight, facingOf, jumpHeight, stepJump, stepMotion, swimPose, yawOf, type PlayerMotion } from './logic';
 
 const start: PlayerMotion = { x: 5, y: 5, facing: 's', anim: 'idle', animTime: 0 };
 const bounds = { width: 10, height: 8 };
@@ -139,5 +139,33 @@ describe('berenang (P1B-06c)', () => {
     expect(bodyHeight('tread', -0.5, 0, SWIM)).toBe(-0.5);
     expect(bodyHeight('walk', -0.3, 0, SWIM)).toBe(-0.3);
     expect(SWIM.tread).toBeLessThan(1.6 * 0.8);
+  });
+});
+
+describe('blendMotion (interpolasi tampilan langkah tetap)', () => {
+  const a: PlayerMotion = { x: 0, y: 0, facing: 's', anim: 'walk', animTime: 1, air: 0.1 };
+  const b: PlayerMotion = { x: 2, y: -4, facing: 'e', anim: 'walk', animTime: 1.5, air: 0.3 };
+
+  it('posisi, waktu animasi & tinggi lompat di antara dua langkah; arah ikut langkah terbaru', () => {
+    const m = blendMotion(a, b, 0.25);
+    expect(m.x).toBeCloseTo(0.5);
+    expect(m.y).toBeCloseTo(-1);
+    expect(m.animTime).toBeCloseTo(1.125);
+    expect(m.air).toBeCloseTo(0.15);
+    expect(m.facing).toBe('e');
+  });
+
+  it('t = 1 atau langkah sama memakai langkah terbaru apa adanya', () => {
+    expect(blendMotion(a, b, 1)).toBe(b);
+    expect(blendMotion(b, b, 0.3)).toBe(b);
+  });
+
+  it('animasi berganti atau lompatan baru mulai tidak dicampur', () => {
+    const run: PlayerMotion = { ...b, anim: 'run', animTime: 0.05, air: undefined };
+    const m = blendMotion(a, run, 0.5);
+    expect(m.animTime).toBe(0.05);
+    expect(m.air).toBeUndefined();
+    const again = blendMotion({ ...a, air: 0.5 }, { ...b, air: 0.02 }, 0.5);
+    expect(again.air).toBe(0.02);
   });
 });

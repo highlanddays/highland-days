@@ -115,3 +115,18 @@ export function bodyHeight(anim: PlayerAnim, ground: number, surface: number, ru
   if (anim === 'tread') return Math.max(ground, surface - rules.tread);
   return ground;
 }
+
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+export function blendMotion(a: PlayerMotion, b: PlayerMotion, t: number): PlayerMotion {
+  if (t >= 1 || a === b) return b;
+  const k = Math.max(0, t);
+  const sameAnim = a.anim === b.anim && b.animTime >= a.animTime;
+  return {
+    ...b,
+    x: mix(a.x, b.x, k),
+    y: mix(a.y, b.y, k),
+    animTime: sameAnim ? mix(a.animTime, b.animTime, k) : b.animTime,
+    air: a.air !== undefined && b.air !== undefined && b.air >= a.air ? mix(a.air, b.air, k) : b.air,
+  };
+}

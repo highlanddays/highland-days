@@ -24,6 +24,8 @@ export const RELATIONSHIP = {
   meterMax: 100,
 } as const;
 
+export const SIM = { step: 1 / 60, maxSteps: 6, snap: 1 } as const;
+
 export const PLAYER = {
   walkSpeed: 3.2,
   runSpeed: 5.6,

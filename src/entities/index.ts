@@ -2,6 +2,7 @@ export { PlayerView } from './player/Player';
 export { APPEARANCE, type Appearance } from './player/appearance';
 export {
   DIRECTIONS,
+  blendMotion,
   facingOf,
   jumpHeight,
   stepJump,

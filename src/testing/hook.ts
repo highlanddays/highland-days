@@ -524,6 +524,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
     },
     grid: () => world.gridState(),
     player: () => (world.player && world.area ? { ...world.player, area: world.area.id } : null),
+    playerShown: () => world.shown,
     move: () => engine.input.move(),
     settle: () => world.settleStream(),
     async freeze(on) {
@@ -578,6 +579,7 @@ const QUERIES = new Set<keyof TestApi>([
   'water',
   'drops',
   'player',
+  'playerShown',
   'move',
   'advance',
 ]);

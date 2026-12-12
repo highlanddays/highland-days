@@ -201,6 +201,7 @@ export interface TestApi {
   };
   drops(): { shape: string; triangles: number; opacity: number; scales: number[] };
   player(): (PlayerMotion & { area: string }) | null;
+  playerShown(): { x: number; y: number; alpha: number } | null;
   placePlayer(x: number, y: number, facing: Direction): void;
   playerLook(look: 'A' | 'B' | Appearance): Promise<void>;
   move(): MoveVector;

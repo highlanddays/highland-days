@@ -2,7 +2,7 @@ import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { ChunkStreamer } from '../world/stream/streamer';
 import { startChunkWorker } from '../world/stream/workerClient';
 import { Group, Mesh, PerspectiveCamera, Scene, Vector3, type Material, type Object3D, type WebGLRenderer } from 'three';
-import { PLAYER } from '../config/balance';
+import { PLAYER, SIM } from '../config/balance';
 import {
   CINEMATIC,
   DEBUG,
@@ -37,9 +37,11 @@ import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entit
 import { logger } from '../core/logger';
 import { assetUrl } from '../core/assetUrl';
 import type { Engine, GameScene } from '../engine/engine';
+import { FixedStepper, PressLatch } from '../engine/fixedStep';
 import {
   APPEARANCE,
   PlayerView,
+  blendMotion,
   bodyHeight,
   jumpHeight,
   stepJump,
@@ -151,6 +153,9 @@ export class WorldScene implements GameScene {
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
   private engine: Engine | null = null;
   private climb = 1;
+  private readonly stepper = new FixedStepper(SIM.step, SIM.maxSteps);
+  private readonly latch = new PressLatch<'jump'>();
+  private blend: { from: PlayerMotion; to: PlayerMotion } | null = null;
   private held: HeldKind | null = null;
   private readonly grid = new GridOverlay();
   private readonly playerView = new PlayerView();
@@ -385,9 +390,43 @@ export class WorldScene implements GameScene {
       this.showPlayer(dt, this.cameraInput(engine));
       return;
     }
+    this.latch.note('jump', engine.input.justPressed('jump'));
+    const steps = this.stepper.advance(dt);
+    let current = player;
+    for (let i = 0; i < steps; i++) {
+      const before = current;
+      current = this.simulate(area, current, engine, talking, this.stepper.step);
+      this.blend = { from: before, to: current };
+    }
+    this.player = current;
+    this.cueSound(area, player, current, dt, engine.input.isDown('run'));
+    this.warnSea(area, this.intent(area, current, engine, talking));
+    if (this.travelling) return;
+    if (!talking && engine.input.justPressed('interact') && this.nearby?.kind === 'door') {
+      const door = doorById(area, this.nearby.id);
+      if (door) void this.travel(door.area, door.spawn, door.place);
+    }
+    if (!talking && engine.input.justPressed('interact') && this.nearby) {
+      this.done = [...this.done.slice(-19), { id: this.nearby.id, kind: this.nearby.kind, action: this.nearby.action, area: area.id }];
+      const id = dialogFor(this.nearby.action);
+      if (id && this.dialog.has(id)) this.dialog.start(id, { player: t('player.defaultName') });
+      if (this.nearby.action === 'bed') this.lieDown(area, this.nearby);
+    }
+    if (!talking && engine.input.justPressed('decor')) this.held = this.held === 'decor' ? null : 'decor';
+    this.grid.update(area, this.player, this.held);
+    this.splashAndDrip(area, this.player, dt);
+    this.showPlayer(dt, this.cameraInput(engine, dt));
+  }
+
+  private intent(area: AreaData, player: PlayerMotion, engine: Engine, talking: boolean): { x: number; y: number } {
+    if (talking) return { x: 0, y: 0 };
     const tired = walkFactor(this.rest.energy());
     const dir = rotateVec(engine.input.move(), this.rig.yaw);
-    const raw = talking ? { x: 0, y: 0 } : bridgeGuide(area, player.x, player.y, { x: dir.x * tired, y: dir.y * tired });
+    return bridgeGuide(area, player.x, player.y, { x: dir.x * tired, y: dir.y * tired });
+  }
+
+  private simulate(area: AreaData, player: PlayerMotion, engine: Engine, talking: boolean, dt: number): PlayerMotion {
+    const raw = this.intent(area, player, engine, talking);
     const medium = this.medium(area, player.x, player.y);
     const wade = medium === 'none' ? 1 : medium === 'deep' ? PLAYER.swimFactor : PLAYER.wadeFactor;
     const climb = bridgeAt(area, player.x, player.y)
@@ -404,25 +443,22 @@ export class WorldScene implements GameScene {
       PLAYER,
       (x, y, fx, fy) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER, lift),
     );
-    const jumped = stepJump(moved, !talking && medium !== 'deep' && engine.input.justPressed('jump'), dt, PLAYER);
-    this.player = swimPose(player, jumped, this.medium(area, jumped.x, jumped.y) === 'deep', dt);
-    this.cueSound(area, player, this.player, dt, engine.input.isDown('run'));
-    this.warnSea(area, raw);
-    if (this.travelling) return;
-    if (!talking && engine.input.justPressed('interact') && this.nearby?.kind === 'door') {
-      const door = doorById(area, this.nearby.id);
-      if (door) void this.travel(door.area, door.spawn, door.place);
-    }
-    if (!talking && engine.input.justPressed('interact') && this.nearby) {
-      this.done = [...this.done.slice(-19), { id: this.nearby.id, kind: this.nearby.kind, action: this.nearby.action, area: area.id }];
-      const id = dialogFor(this.nearby.action);
-      if (id && this.dialog.has(id)) this.dialog.start(id, { player: t('player.defaultName') });
-      if (this.nearby.action === 'bed') this.lieDown(area, this.nearby);
-    }
-    if (!talking && engine.input.justPressed('decor')) this.held = this.held === 'decor' ? null : 'decor';
-    this.grid.update(area, this.player, this.held);
-    this.splashAndDrip(area, this.player, dt);
-    this.showPlayer(dt, this.cameraInput(engine, dt));
+    const jump = this.latch.take('jump') && !talking && medium !== 'deep';
+    const jumped = stepJump(moved, jump, dt, PLAYER);
+    return swimPose(player, jumped, this.medium(area, jumped.x, jumped.y) === 'deep', dt);
+  }
+
+  get shown(): { x: number; y: number; alpha: number } | null {
+    const s = this.shownPlayer();
+    return s ? { x: s.x, y: s.y, alpha: this.stepper.alpha } : null;
+  }
+
+  private shownPlayer(): PlayerMotion | null {
+    const p = this.player;
+    if (!p || this.engine?.manualTime !== false || this.blend?.to !== p) return p;
+    const { from } = this.blend;
+    if (Math.hypot(p.x - from.x, p.y - from.y) > SIM.snap) return p;
+    return blendMotion(from, p, this.stepper.alpha);
   }
 
   private cameraInput(engine: Engine, dt = 0): CameraInput {
@@ -859,18 +895,14 @@ export class WorldScene implements GameScene {
   }
 
   private showPlayer(dt: number | null, input: CameraInput = STILL): void {
-    if (!this.area || !this.player) return;
-    this.playerView.apply(
-      this.player,
-      this.bodyAt(this.area, this.player),
-      dt,
-      jumpHeight(this.player, PLAYER) + (this.bed ? SLEEP.lift : 0),
-    );
-    this.placeCamera(this.player, dt, input);
-    const h = standHeight(this.area, this.player.x, this.player.y);
+    const shown = this.shownPlayer();
+    if (!this.area || !this.player || !shown) return;
+    this.playerView.apply(shown, this.bodyAt(this.area, shown), dt, jumpHeight(shown, PLAYER) + (this.bed ? SLEEP.lift : 0));
+    this.placeCamera(shown, dt, input);
+    const h = standHeight(this.area, shown.x, shown.y);
     this.occlusion.update(
       this.world.camera,
-      OCCLUSION_POINTS.map((dy) => new Vector3(this.player?.x ?? 0, h + dy, this.player?.y ?? 0)),
+      OCCLUSION_POINTS.map((dy) => new Vector3(shown.x, h + dy, shown.y)),
       dt,
     );
     this.updatePrompt(this.area, this.player);
