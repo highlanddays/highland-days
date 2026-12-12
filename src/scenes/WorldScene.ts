@@ -753,16 +753,19 @@ export class WorldScene implements GameScene {
     const built = s.builtTotal;
     this.engine?.perf.mark('area', Math.max(0, built - this.builtSeen));
     this.builtSeen = built;
-    const area = this.area;
-    if (this.dataDirty && area) {
-      this.dataDirty = false;
-      const falls = area.objects.filter((o) => o.kind === 'waterfall');
-      const bodies = waterBodies(area, falls);
-      this.waterZones = { stream: bodies.flowing, still: bodies.still, falls };
-      this.falls.build(area);
-      this.debug?.overlay.build(area);
-    }
+    this.applyData();
     this.flushChunks();
+  }
+
+  private applyData(): void {
+    const area = this.area;
+    if (!this.dataDirty || !area) return;
+    this.dataDirty = false;
+    const falls = area.objects.filter((o) => o.kind === 'waterfall');
+    const bodies = waterBodies(area, falls);
+    this.waterZones = { stream: bodies.flowing, still: bodies.still, falls };
+    this.falls.build(area);
+    this.debug?.overlay.build(area);
   }
 
   private flushChunks(): void {
@@ -777,6 +780,7 @@ export class WorldScene implements GameScene {
     const s = this.streamer;
     const p = this.player;
     if (s && p) await s.prime(p.x, p.y);
+    this.applyData();
     this.flushChunks();
   }
 
