@@ -110,6 +110,71 @@ export function nearest(x: number, y: number, boxes: readonly Box[]): number {
   return best;
 }
 
+export class BoxIndex {
+  readonly size: number;
+  private readonly cell: number;
+  private readonly x0: number;
+  private readonly y0: number;
+  private readonly cols: number;
+  private readonly rows: number;
+  private readonly cells: Box[][];
+
+  constructor(boxes: readonly Box[], cell: number) {
+    this.size = boxes.length;
+    this.cell = cell;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const b of boxes) {
+      x0 = Math.min(x0, b.x);
+      y0 = Math.min(y0, b.y);
+      x1 = Math.max(x1, b.x + b.w);
+      y1 = Math.max(y1, b.y + b.h);
+    }
+    this.x0 = boxes.length > 0 ? x0 : 0;
+    this.y0 = boxes.length > 0 ? y0 : 0;
+    this.cols = boxes.length > 0 ? Math.max(1, Math.ceil((x1 - x0) / cell)) : 1;
+    this.rows = boxes.length > 0 ? Math.max(1, Math.ceil((y1 - y0) / cell)) : 1;
+    this.cells = Array.from({ length: this.cols * this.rows }, (): Box[] => []);
+    for (const b of boxes) {
+      const i0 = this.col(b.x);
+      const i1 = this.col(b.x + b.w);
+      const j0 = this.row(b.y);
+      const j1 = this.row(b.y + b.h);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.cells[j * this.cols + i]?.push(b);
+    }
+  }
+
+  private col(x: number): number {
+    return Math.min(this.cols - 1, Math.max(0, Math.floor((x - this.x0) / this.cell)));
+  }
+
+  private row(y: number): number {
+    return Math.min(this.rows - 1, Math.max(0, Math.floor((y - this.y0) / this.cell)));
+  }
+
+  nearest(x: number, y: number): number {
+    if (this.size === 0) return Infinity;
+    const ci = this.col(x);
+    const cj = this.row(y);
+    let best = Infinity;
+    const reach = Math.max(this.cols, this.rows);
+    for (let r = 0; r <= reach; r++) {
+      for (let j = cj - r; j <= cj + r; j++) {
+        if (j < 0 || j >= this.rows) continue;
+        const edge = j === cj - r || j === cj + r;
+        for (let i = ci - r; i <= ci + r; i += edge ? 1 : 2 * r) {
+          if (i >= 0 && i < this.cols) for (const b of this.cells[j * this.cols + i] ?? []) best = Math.min(best, distanceToBox(x, y, b));
+          if (r === 0) break;
+        }
+      }
+      if (best <= r * this.cell) break;
+    }
+    return best;
+  }
+}
+
 export function waterBoxes(area: { width: number; terrain: readonly string[] }): Box[] {
   const boxes: Box[] = [];
   area.terrain.forEach((t, i) => {

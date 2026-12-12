@@ -16,7 +16,7 @@ export const AUDIO = {
     ambience: { on: true, volume: 0.7 },
   } satisfies AudioSettings,
   step: { walk: 0.42, run: 0.29, minSpeed: 0.4 },
-  water: { near: 2.5, far: 14, fallsNear: 4, fallsFar: 22, stillNear: 1, stillFar: 6 },
+  water: { near: 2.5, far: 14, fallsNear: 4, fallsFar: 22, stillNear: 1, stillFar: 6, cell: 8 },
   fade: 0.25,
   music: { crossfade: 1.6, evening: 16.5, night: 19, morning: 6 },
   formats: [

@@ -1,5 +1,6 @@
 import { Group } from 'three';
 import { logger } from '../../core/logger';
+import { freezeStatic } from '../../render/freeze';
 import type { AreaData } from '../map/logic';
 import { applyChunk, type StreamedArea } from '../vector/load';
 import { chunkFile } from '../vector/stream';
@@ -43,6 +44,7 @@ export class ChunkStreamer {
     this.rule = rule;
     this.grid = gridOf(stream.index.width, stream.index.height, stream.index.chunk);
     this.root.name = `stream:${stream.index.id}`;
+    this.root.matrixAutoUpdate = false;
   }
 
   get builtTotal(): number {
@@ -116,10 +118,10 @@ export class ChunkStreamer {
   }
 
   private attach(key: string, group: Group): void {
-    group.updateMatrixWorld(true);
     this.meshes.set(key, group);
     this.used.set(key, this.clock);
     this.root.add(group);
+    freezeStatic(group);
     this.built++;
   }
 

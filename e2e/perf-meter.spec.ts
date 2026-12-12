@@ -43,3 +43,22 @@ test('tanpa ?fps=1 panel tidak tampil, tetapi pengukur tetap mencatat bangun are
   const causes = perf?.causes ?? { area: 0, shader: 0, other: 0 };
   expect(causes.area + causes.shader + causes.other).toBe(perf?.janks);
 });
+
+test('objek diam area tidak dihitung ulang tiap frame, termasuk potongan yang baru dimuat; panah pintu keluar tetap bergerak (P1B-22b2)', async ({
+  game: { page },
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  const census = () => page.evaluate(() => window.__BB__?.sceneCensus() ?? []);
+  const areaOf = async (id: string) => (await census()).find((c) => c.name === `area:${id}`);
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
+  await page.evaluate(() => window.__BB__?.placePlayer(60, 60, 's'));
+  await page.evaluate(() => window.__BB__?.settle());
+  const city = await areaOf('bandung');
+  expect(city?.nodes).toBeGreaterThan(1000);
+  expect(city?.perFrame).toBe(0);
+  expect((await census()).find((c) => c.name === 'player')?.perFrame).toBeGreaterThan(0);
+  await page.evaluate(() => window.__BB__?.enterArea('kos_a', 'pintu'));
+  const room = await areaOf('kos_a');
+  expect(room?.perFrame).toBeGreaterThan(0);
+  expect(room?.perFrame).toBeLessThan((room?.nodes ?? 0) / 4);
+});

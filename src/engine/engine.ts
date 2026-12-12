@@ -63,6 +63,7 @@ export class Engine {
   constructor(parent: HTMLElement, scenes: GameScene[], view: ViewResult, input: InputState) {
     this.input = input;
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer.debug.checkShaderErrors = import.meta.env.MODE !== 'production';
     this.renderer.setPixelRatio(view.ratio);
     this.renderer.toneMapping = AgXToneMapping;
     this.renderer.shadowMap.enabled = true;

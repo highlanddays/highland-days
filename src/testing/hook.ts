@@ -131,6 +131,21 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock }: 
       return (performance.now() - start) / Math.max(1, frames);
     },
     perf: () => engine.perf.read(),
+    sceneCensus: () => {
+      const count = (node: Object3D, force: boolean): { nodes: number; perFrame: number } => {
+        const computes = force || node.matrixAutoUpdate;
+        let nodes = 1;
+        let perFrame = computes ? 1 : 0;
+        for (const c of node.children) {
+          const r = count(c, computes);
+          nodes += r.nodes;
+          perFrame += r.perFrame;
+        }
+        return { nodes, perFrame };
+      };
+      const scene = world.world.scene;
+      return scene.children.map((c) => ({ name: c.name || c.type, ...count(c, scene.matrixAutoUpdate) }));
+    },
     renderBreakdown: () => {
       const { scene, camera } = world.world;
       camera.updateMatrixWorld();
@@ -518,6 +533,7 @@ const QUERIES = new Set<keyof TestApi>([
   'ground',
   'renderStats',
   'renderBreakdown',
+  'sceneCensus',
   'textureMemory',
   'glow',
   'setWorldTime',

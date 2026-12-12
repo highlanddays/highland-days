@@ -67,7 +67,8 @@ import {
   type AreaData,
 } from '../world/map/logic';
 import { climbFactor, gradeAlong } from '../world/map/height';
-import { moodAt, nearest, stepClock, waterBodies, type Box, type StepClock } from '../systems/audio/logic';
+import { AUDIO } from '../config/audio';
+import { BoxIndex, moodAt, type Box, stepClock, waterBodies, type StepClock } from '../systems/audio/logic';
 import type { SoundCues } from '../systems/audio/runtime';
 import { SCENE } from './keys';
 import { DebugOverlay } from '../debug/overlay';
@@ -77,6 +78,7 @@ import { EXIT_MARK } from '../world/props/furniture';
 import { lampHead } from '../world/props/utility';
 import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
+import { freezeStatic } from '../render/freeze';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
@@ -119,6 +121,12 @@ const worldJson = async (file: string): Promise<unknown> => {
   if (!r.ok) throw new Error(`chunk ${file} tidak ditemukan (${String(r.status)})`);
   return r.json();
 };
+
+const waterZonesOf = (stream: readonly Box[], still: readonly Box[], falls: readonly Box[]) => ({
+  stream: new BoxIndex(stream, AUDIO.water.cell),
+  still: new BoxIndex(still, AUDIO.water.cell),
+  falls: new BoxIndex(falls, AUDIO.water.cell),
+});
 
 export class WorldScene implements GameScene {
   readonly key = SCENE.world;
@@ -168,7 +176,7 @@ export class WorldScene implements GameScene {
   rest: RestPort = AWAKE;
   private bed: { from: PlayerMotion; area: string } | null = null;
   private steps: StepClock = { left: 0 };
-  private waterZones: { stream: Box[]; still: Box[]; falls: Box[] } = { stream: [], still: [], falls: [] };
+  private waterZones = waterZonesOf([], [], []);
   private flight: { track: Track; hour: number; ready: boolean } | null = null;
   private queue: Promise<void> = Promise.resolve();
   private hourSource: (() => number) | null = null;
@@ -178,6 +186,7 @@ export class WorldScene implements GameScene {
 
   constructor() {
     const scene = new Scene();
+    scene.matrixAutoUpdate = false;
     this.environment = new Environment(scene, WORLD_FOG, true);
     this.world = {
       scene,
@@ -623,7 +632,7 @@ export class WorldScene implements GameScene {
       });
     }
     const z = this.waterZones;
-    this.sound.water(nearest(after.x, after.y, z.stream), nearest(after.x, after.y, z.falls), nearest(after.x, after.y, z.still));
+    this.sound.water(z.stream.nearest(after.x, after.y), z.falls.nearest(after.x, after.y), z.still.nearest(after.x, after.y));
   }
 
   exit(): void {
@@ -642,7 +651,7 @@ export class WorldScene implements GameScene {
     this.sound.silence();
     const falls = area.objects.filter((o) => o.kind === 'waterfall');
     const bodies = waterBodies(area, falls);
-    this.waterZones = { stream: bodies.flowing, still: bodies.still, falls };
+    this.waterZones = waterZonesOf(bodies.flowing, bodies.still, falls);
     const ground = await groundTextures();
     this.occlusion.clear();
     this.fx.clear();
@@ -671,9 +680,11 @@ export class WorldScene implements GameScene {
               };
               if (!worker) return local();
               return worker.build({ id: a.id, cx, cz, size, rock: profile().terrainRock }).then(
-                (data) => {
+                async (data) => {
+                  const group = buildChunk(a, ground, cx, cz, size, data);
+                  await this.warm(group);
                   this.chunksDirty = true;
-                  return buildChunk(a, ground, cx, cz, size, data);
+                  return group;
                 },
                 (error: unknown) => {
                   logger.warn(error);
@@ -701,7 +712,7 @@ export class WorldScene implements GameScene {
       if (horizon) this.root.add(horizon);
       this.lastFocus = { x: at.x, z: at.y };
     } else this.root = buildArea(area, ground);
-    this.root.updateMatrixWorld(true);
+    freezeStatic(this.root);
     this.refreshNodes();
     this.falls.build(area);
     this.grid.reset();
@@ -709,8 +720,19 @@ export class WorldScene implements GameScene {
     this.area = area;
     this.debug?.overlay.build(area);
     this.applySettings(area);
+    await this.warm(this.world.scene);
     this.engine?.restartPerf();
     void this.preloadNeighbours(area);
+  }
+
+  private async warm(target: Object3D): Promise<void> {
+    const renderer = this.engine?.renderer;
+    if (!renderer) return;
+    try {
+      await renderer.compileAsync(target, this.world.camera, this.world.scene);
+    } catch (error) {
+      logger.warn(error);
+    }
   }
 
   private refreshNodes(): void {
@@ -722,7 +744,6 @@ export class WorldScene implements GameScene {
     this.exitMarks = [];
     const lamps: { x: number; y: number; z: number }[] = [];
     const head = lampHead();
-    root?.updateMatrixWorld(true);
     root?.traverse((n) => {
       if (n.name === 'prop:street_lamp') {
         const at = n.localToWorld(new Vector3(head.x, head.y, head.z));
@@ -763,7 +784,7 @@ export class WorldScene implements GameScene {
     this.dataDirty = false;
     const falls = area.objects.filter((o) => o.kind === 'waterfall');
     const bodies = waterBodies(area, falls);
-    this.waterZones = { stream: bodies.flowing, still: bodies.still, falls };
+    this.waterZones = waterZonesOf(bodies.flowing, bodies.still, falls);
     this.falls.build(area);
     this.debug?.overlay.build(area);
   }
@@ -771,7 +792,6 @@ export class WorldScene implements GameScene {
   private flushChunks(): void {
     if (this.chunksDirty && this.root) {
       this.chunksDirty = false;
-      this.root.updateMatrixWorld(true);
       this.refreshNodes();
     }
   }

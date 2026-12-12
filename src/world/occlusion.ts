@@ -98,6 +98,7 @@ function fade(owner: Owner): Faded {
     copy.receiveShadow = part.mesh.receiveShadow;
     copy.castShadow = false;
     part.mesh.parent?.add(copy);
+    copy.updateMatrixWorld(true);
     f.copies.push(copy);
     f.clones.push(material);
     f.saved.push({ part, positions: collapse(part) });
@@ -131,6 +132,26 @@ export function ownersOf(merged: readonly Mesh[]): Map<Object3D, Part[]> {
   return out;
 }
 
+const partBoxes = new WeakMap<Mesh, Map<number, Box3>>();
+
+function partBox(part: Part): Box3 {
+  let byStart = partBoxes.get(part.mesh);
+  if (!byStart) {
+    byStart = new Map();
+    partBoxes.set(part.mesh, byStart);
+  }
+  const known = byStart.get(part.start);
+  if (known) return known;
+  const box = new Box3();
+  const v = new Vector3();
+  part.mesh.updateWorldMatrix(true, false);
+  const pos = positionsOf(part);
+  for (let i = part.start; i < part.start + part.count; i++)
+    box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(part.mesh.matrixWorld));
+  byStart.set(part.start, box);
+  return box;
+}
+
 export class OcclusionFader {
   private readonly ray = new Raycaster();
   private readonly faded = new Map<Object3D, Faded>();
@@ -148,13 +169,7 @@ export class OcclusionFader {
       const own = parts.get(root);
       if (!own) return [];
       const box = new Box3();
-      const v = new Vector3();
-      for (const part of own) {
-        part.mesh.updateWorldMatrix(true, false);
-        const pos = positionsOf(part);
-        for (let i = part.start; i < part.start + part.count; i++)
-          box.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(part.mesh.matrixWorld));
-      }
+      for (const part of own) box.union(partBox(part));
       return [{ root, parts: own, box }];
     });
   }

@@ -49,6 +49,7 @@ export interface TestApi {
   frameTime(frames: number): number;
   perf(): PerfReading;
   renderBreakdown(): Record<string, { calls: number; triangles: number }>;
+  sceneCensus(): { name: string; nodes: number; perFrame: number }[];
   frames(): number;
   pacing(): { target: number; stride: number };
   shutdown(): void;

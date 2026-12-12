@@ -44,6 +44,7 @@ describe('ChunkStreamer (P1B-09b)', { timeout: 60_000 }, () => {
     expect(data).toHaveLength(25);
     expect(streamer.loadedMeshes()).toEqual(['1:1', '1:2', '1:3', '2:1', '2:2', '2:3', '3:1', '3:2', '3:3']);
     expect(streamer.root.children).toHaveLength(9);
+    expect(streamer.root.children.every((g) => !g.matrixAutoUpdate && g.userData.frozen === true)).toBe(true);
     const braga = stream.area.terrain[176 * stream.area.width + 168];
     expect(braga).toBe('paving');
   });

@@ -64,12 +64,14 @@ export class WorldCurve {
   }
 
   attach(root: Object3D): void {
-    root.traverse((node) => {
-      if (!(node instanceof Mesh) && !(node instanceof Points)) return;
-      const material = node.material as Material | Material[];
+    if (root.userData.curved === true) return;
+    if (root instanceof Mesh || root instanceof Points) {
+      const material = root.material as Material | Material[];
       const list = Array.isArray(material) ? material : [material];
       for (const material of list) this.patch(material);
-    });
+    }
+    for (const child of root.children) this.attach(child);
+    if (root.userData.frozen === true) root.userData.curved = true;
   }
 
   private patch(material: Material): void {
