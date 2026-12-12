@@ -32,7 +32,8 @@ import { DialogController } from '../systems/dialog/controller';
 import { bookOf } from '../systems/dialog/logic';
 import { dialogFiles } from '../systems/dialog/content';
 import { t } from '../content/i18n';
-import { NEUTRAL, cameraOffset, rotateVec, stepCamera, type CameraInput, type CameraRig } from '../world/camera/logic';
+import { CHASE_IDLE, steer, stepChase, type ChaseState, type SteerLock } from '../world/camera/chase';
+import { NEUTRAL, cameraOffset, rotateVec, stepCamera, type CameraInput, type CameraRig, type Vec2 } from '../world/camera/logic';
 import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entities/player/wet';
 import { logger } from '../core/logger';
 import { assetUrl } from '../core/assetUrl';
@@ -170,6 +171,9 @@ export class WorldScene implements GameScene {
   private trips = 0;
   private manifest: Promise<Set<string>> | null = null;
   private rig: CameraRig = NEUTRAL;
+  private chase: ChaseState = CHASE_IDLE;
+  private lock: SteerLock | null = null;
+  private trail: Vec2 | null = null;
   private nearby: Interactable | null = null;
   private debug: { overlay: DebugOverlay; meter: FpsMeter; publishIn: number } | null = null;
   readonly dialog = new DialogController(bookOf(dialogFiles()));
@@ -421,7 +425,9 @@ export class WorldScene implements GameScene {
   private intent(area: AreaData, player: PlayerMotion, engine: Engine, talking: boolean): { x: number; y: number } {
     if (talking) return { x: 0, y: 0 };
     const tired = walkFactor(this.rest.energy());
-    const dir = rotateVec(engine.input.move(), this.rig.yaw);
+    const move = engine.input.move();
+    this.lock = this.follows() ? steer(this.lock, move, this.rig.yaw, WORLD_CAMERA.chase) : null;
+    const dir = rotateVec(move, this.lock?.yaw ?? this.rig.yaw);
     return bridgeGuide(area, player.x, player.y, { x: dir.x * tired, y: dir.y * tired });
   }
 
@@ -936,6 +942,23 @@ export class WorldScene implements GameScene {
       uiStore.set({ prompt: next });
   }
 
+  private follows(): boolean {
+    return uiStore.get().graphics?.camera !== 'fixed' && this.area?.settings.interior !== true;
+  }
+
+  private chaseCamera(player: PlayerMotion, dt: number | null, input: CameraInput): void {
+    const from = this.trail;
+    this.trail = { x: player.x, y: player.y };
+    const manual = input.rotate !== 0 || input.twist !== 0;
+    if (manual) this.lock = null;
+    if (!dt || !from || !this.follows()) return;
+    const moved = { x: (player.x - from.x) / dt, y: (player.y - from.y) / dt };
+    const jump = Math.hypot(moved.x, moved.y) * dt > WORLD_CAMERA.chase.teleport;
+    const next = stepChase(this.rig.yaw, this.chase, jump ? null : moved, manual, dt, WORLD_CAMERA.chase);
+    this.chase = next.state;
+    this.rig = { ...this.rig, yaw: next.yaw };
+  }
+
   private placeCamera(player: PlayerMotion, dt: number | null, input: CameraInput): void {
     if (!this.area) return;
     const { settings, width, height } = this.area;
@@ -947,6 +970,7 @@ export class WorldScene implements GameScene {
     const rules = indoor ? { ...WORLD_CAMERA, minZoom: INTERIOR.minZoom, maxZoom: INTERIOR.maxZoom } : WORLD_CAMERA;
     const ctx = { target, moving: player.anim !== 'idle', bounds: { width, height }, locked: indoor, distance };
     this.rig = stepCamera(this.rig, input, ctx, dt, rules);
+    if (!indoor) this.chaseCamera(player, dt, input);
     const { focus } = this.rig;
     const y = standHeight(this.area, focus.x, focus.y);
     const o = cameraOffset(this.rig, distance, pitch);

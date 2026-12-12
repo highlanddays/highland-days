@@ -184,6 +184,17 @@ export const WORLD_CAMERA = {
   maxPan: 9,
   panPerPixel: 0.0018,
   edgeInset: 3,
+  chase: {
+    delay: 0.35,
+    response: 1.6,
+    maxTurn: 2.2,
+    backAngle: 2.4,
+    backFactor: 0.3,
+    pause: 2.5,
+    minSpeed: 0.6,
+    relock: 0.45,
+    teleport: 2,
+  },
 } as const;
 export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, parallel: 2, drop: 10 } as const;
 export const DEFAULT_AREA = 'sandbox';

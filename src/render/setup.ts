@@ -52,7 +52,7 @@ export class GraphicsRuntime {
       cores: this.steady ? undefined : nav.hardwareConcurrency || undefined,
     };
     const resolved = resolveGraphics(
-      { gfx: params.get('gfx'), fx: params.get('fx'), curve: params.get('curve') },
+      { gfx: params.get('gfx'), fx: params.get('fx'), curve: params.get('curve'), camera: params.get('camera') },
       parseStored(readStored()),
       this.device,
       this.steady,

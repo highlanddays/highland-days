@@ -91,7 +91,7 @@ test('lengkung (dipilih Halus) otomatis datar di dalam rumah, kembali melengkung
 });
 
 test.describe('di atas layar judul sinematik', () => {
-  test.use({ cinematic: true });
+  test.use({ cinematic: true, camera: 'follow' });
 
   test('snapshot menu pengaturan grafis', async ({ game: { page } }) => {
     await page.locator('.settings-button').click();

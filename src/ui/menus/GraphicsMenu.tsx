@@ -57,6 +57,14 @@ const ROWS = [
     ],
   },
   {
+    key: 'camera',
+    label: 'settings.camera',
+    choices: [
+      { value: 'follow', label: 'settings.camera.follow' },
+      { value: 'fixed', label: 'settings.camera.fixed' },
+    ],
+  },
+  {
     key: 'report',
     label: 'settings.report',
     choices: [

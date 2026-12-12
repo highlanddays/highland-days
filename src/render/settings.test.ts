@@ -11,14 +11,18 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('membaca JSON dan membuang nilai tidak dikenal', () => {
-    expect(parseStored(serialize({ tier: 'auto', fx: false, curve: 'strong', fps: 30, report: false }))).toEqual({
+    expect(parseStored(serialize({ tier: 'auto', fx: false, curve: 'strong', fps: 30, report: false, camera: 'fixed' }))).toEqual({
       tier: 'auto',
       fx: false,
       curve: 'strong',
       fps: 30,
       report: false,
+      camera: 'fixed',
     });
-    expect(parseStored('{"tier":"ultra","fx":"ya","curve":"bulat"}')).toEqual({});
+    expect(parseStored('{"tier":"ultra","fx":"ya","curve":"bulat","camera":"putar"}')).toEqual({});
+    expect(resolveGraphics(none, {}, desktop, false).settings.camera).toBe('follow');
+    expect(resolveGraphics({ ...none, camera: 'fixed' }, { camera: 'follow' }, desktop, false).settings.camera).toBe('fixed');
+    expect(resolveGraphics({ ...none, camera: 'miring' }, { camera: 'fixed' }, desktop, false).settings.camera).toBe('fixed');
   });
 
   it('simpanan lama tanpa versi: lengkung ikut bawaan baru (Mati), pilihan lain tetap', () => {
@@ -29,10 +33,12 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('simpanan versi sekarang menyimpan pilihan lengkung', () => {
-    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true })).toContain(
+    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true, camera: 'follow' })).toContain(
       `"v":${String(GRAPHICS.storageVersion)}`,
     );
-    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true })).curve).toBe('soft');
+    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true, camera: 'follow' })).curve).toBe(
+      'soft',
+    );
   });
 
   it('data rusak atau kosong diabaikan', () => {
@@ -51,7 +57,7 @@ describe('simpanan pengaturan grafis', () => {
 describe('resolveGraphics', () => {
   it('bawaan: otomatis, efek nyala, lengkung mati', () => {
     expect(resolveGraphics(none, {}, desktop, false)).toEqual({
-      settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default, fps: 'auto', report: true },
+      settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default, fps: 'auto', report: true, camera: 'follow' },
       tier: 'high',
       forced: false,
     });
@@ -65,7 +71,11 @@ describe('resolveGraphics', () => {
 
   it('parameter URL mengalahkan simpanan', () => {
     const r = resolveGraphics({ gfx: 'low', fx: 'off', curve: 'off' }, { tier: 'high', fx: true, curve: 'strong' }, desktop, false);
-    expect(r).toEqual({ settings: { tier: 'low', fx: false, curve: 'off', fps: 'auto', report: true }, tier: 'low', forced: true });
+    expect(r).toEqual({
+      settings: { tier: 'low', fx: false, curve: 'off', fps: 'auto', report: true, camera: 'follow' },
+      tier: 'low',
+      forced: true,
+    });
   });
 
   it('simpanan dipakai bila tanpa parameter', () => {

@@ -4,6 +4,8 @@ export const CURVES = ['strong', 'soft', 'off'] as const;
 export type Curve = (typeof CURVES)[number];
 export const FPS_CAPS = ['auto', 30, 60] as const;
 export type FpsCap = (typeof FPS_CAPS)[number];
+export const CAMERA_MODES = ['follow', 'fixed'] as const;
+export type CameraMode = (typeof CAMERA_MODES)[number];
 
 export interface FxProfile {
   ssao: 'off' | 'half' | 'full';
