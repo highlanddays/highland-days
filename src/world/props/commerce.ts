@@ -1,6 +1,6 @@
 import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, type Material } from 'three';
 import { NIGHT_GLOW } from '../../config/lighting';
-import { APRON, MINIMARKET, RUKO, SHOP_SIGNS } from '../../config/world';
+import { APRON, MINIMARKET, PAVING, RUKO, SHOP_SIGNS } from '../../config/world';
 import { markGlow } from '../../render/glow';
 import { glass, windowUnit } from './buildings';
 import { box, color, metal, ramp, textured } from './kit';
@@ -141,7 +141,9 @@ export function ruko(spec: RukoSpec): Group {
       W + p.w,
       base,
       D + walk,
-      once(`selasar:${String(W)}:${String(D)}`, () => textured(TEX.stone(), (W + p.w) / 2, (D + walk) / 2)),
+      once(`selasar:${String(W)}:${String(D)}`, () =>
+        textured(TEX.paving(), (W + p.w) / PAVING.surfaceMeters, (D + walk) / PAVING.surfaceMeters),
+      ),
       0,
       base / 2,
       walk / 2,
@@ -280,10 +282,10 @@ export function minimarket(sign: string, seed: number): Group {
     g.add(board);
   }
   const pz = front + teras.d + parking.d / 2;
-  const asphalt = color(parking.color);
-  g.add(box(outside, parking.slab, parking.d, asphalt, 0, parking.slab / 2, pz));
+  const tile = PAVING.surfaceMeters;
+  g.add(box(outside, parking.slab, parking.d, textured(TEX.paving(), outside / tile, parking.d / tile), 0, parking.slab / 2, pz));
   const lip = { width: outside, run: parking.gap + APRON.bite, top: parking.slab, bottom: -APRON.sink, thick: APRON.thick };
-  g.add(ramp(lip, asphalt, pz + parking.d / 2));
+  g.add(ramp(lip, textured(TEX.paving(), outside / tile, lip.run / tile), pz + parking.d / 2));
   for (let k = 0; k <= parking.slots; k++)
     g.add(
       box(

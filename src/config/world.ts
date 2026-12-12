@@ -275,6 +275,7 @@ export const DOOR_STEP = {
   farmhouse: { w: 1.8, d: 0.9, h: 0.2, gap: 0.11, depth: 4.6 },
 } as const;
 export const STAIRS = { footing: 0.4, perMeter: 4, nosing: 0.04, slab: 0.07, jitter: 0.012, density: 1.6 } as const;
+export const PAVING = { across: 0.2, joint: 0.005, bevel: 0.016, surfaceMeters: 1, maxStretch: 0.05 } as const;
 export const SIGNS = {
   text: { px: 96, pad: 40, roughness: 0.7, font: { family: '"Nunito", sans-serif', weight: 800 } },
   place: { height: 0.36, depth: 0.07, post: 0.55, margin: 0.14, maxWidth: 1.9, stain: '#8a5a36', trim: '#5a3a22', ink: '#f6ecd2' },
@@ -492,7 +493,7 @@ export const MINIMARKET = {
   door: { w: 1.8, h: 2.3 },
   fascia: { h: 0.95, d: 0.32 },
   teras: { d: 1.8, slab: 0.12, column: 0.24 },
-  parking: { d: 2.6, slab: 0.08, line: 0.08, slots: 6, stop: 0.12, gap: 0.5, color: '#8f9094' },
+  parking: { d: 2.6, slab: 0.08, line: 0.08, slots: 6, stop: 0.12, gap: 0.5 },
   aisles: 3,
   colors: { wall: '#f4f2ec', band: '#1f6f8b', stripe: '#f2a33a', floor: '#e8e4dc', shelf: '#d9dde0' },
 } as const;

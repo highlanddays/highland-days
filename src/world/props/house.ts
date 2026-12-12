@@ -1,5 +1,5 @@
 import { CylinderGeometry, Group, Mesh } from 'three';
-import { HOUSE } from '../../config/world';
+import { HOUSE, PAVING } from '../../config/world';
 import { box, color, metal, texturedBox } from './kit';
 import { TEX } from './textures';
 import { yardWalls, type Gate } from './variety';
@@ -132,7 +132,7 @@ export function carport(x: number, front: number, depth: number): Group {
   sheet.rotation.x = Math.atan2(0.3, reach + 0.3);
   sheet.name = 'atap-carport';
   g.add(sheet);
-  g.add(box(w - 0.2, 0.04, reach - 0.1, color('#8d8f8c'), x, 0.02, front + 0.05 + (reach - 0.1) / 2));
+  g.add(texturedBox(w - 0.2, 0.04, reach - 0.1, TEX.paving(), 1 / PAVING.surfaceMeters, x, 0.02, front + 0.05 + (reach - 0.1) / 2));
   return g;
 }
 

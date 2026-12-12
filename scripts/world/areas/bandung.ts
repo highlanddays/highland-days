@@ -143,7 +143,7 @@ for (const p of PATHS) m.shape({ kind: 'path', ...p });
 m.shape({ kind: 'patch', points: roundedRect(158, 162, 20, 16, 3), material: 'paving' }).shape({
   kind: 'patch',
   points: roundedRect(92, 158, 16, 12, 2),
-  material: 'stone',
+  material: 'paving',
 });
 for (const [x, y, w, h] of FIELDS) m.shape({ kind: 'field', x, y, w, h });
 for (const [x, z, rx, rz, seed] of [

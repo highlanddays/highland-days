@@ -3,7 +3,9 @@ import type { GroundLayer } from '../../src/config/ground.ts';
 import { clamp01, fbm, hash2, smoothstep } from './noise.ts';
 import { bambooCulm } from '../models/trees/procedural.ts';
 import type { PhotoSpec } from './photo.ts';
-import { GROUND_PAINTERS, blocks, hex, mix, shade, stretched, type Painter, type PainterSpec } from './paint.ts';
+import { PAVING } from '../../src/config/world.ts';
+import { hexPaver } from './pavers.ts';
+import { GROUND_PAINTERS, blocks, pavers, hex, mix, shade, stretched, type Painter, type PainterSpec } from './paint.ts';
 
 const plaster = (seed: number, a: string, b: string): Painter => {
   const ca = hex(a);
@@ -172,7 +174,7 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   rock: GROUND_PAINTERS.cliff,
   soil: GROUND_PAINTERS.dirt,
   asphalt: GROUND_PAINTERS.asphalt,
-  paving: GROUND_PAINTERS.paving,
+  paving: { paint: pavers(43, PAVING.surfaceMeters, hexPaver), normal: 4 },
   curb: { paint: curb(38), normal: 1.8 },
   water: { paint: ripples(39), normal: 6 },
   andesite: { paint: andesite(40), normal: 2.4 },

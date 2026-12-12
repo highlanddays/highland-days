@@ -1,5 +1,7 @@
-import type { GroundLayer } from '../../src/config/ground.ts';
-import { clamp01, fbm, hash2, smoothstep, voronoi } from './noise.ts';
+import { GROUND, type GroundLayer } from '../../src/config/ground.ts';
+import { PAVING } from '../../src/config/world.ts';
+import { hexPaver, type PaverCell } from './pavers.ts';
+import { clamp01, fbm, hash2, smoothstep, valueNoise, voronoi } from './noise.ts';
 
 export interface Layer {
   albedo: Uint8ClampedArray;
@@ -228,6 +230,47 @@ export const blocks = (
   };
 };
 
+export type PaverPattern = (u: number, v: number, meters: number) => PaverCell;
+
+export const pavers = (seed: number, meters: number, pattern: PaverPattern): Painter => {
+  const joint = PAVING.joint / PAVING.across;
+  const bevel = PAVING.bevel / PAVING.across;
+  const n = Math.round(meters);
+  const tones = [hex('#b3b0aa'), hex('#a9a59e'), hex('#bcb9b2'), hex('#a09c95'), hex('#b1aca3'), hex('#aeaca8')];
+  const dust = hex('#d2cfc8');
+  const sand = hex('#6f6656');
+  const moss = hex('#5f6447');
+  const grime = hex('#6f6a62');
+  return (u, v) => {
+    const cell = pattern(u, v, meters);
+    const r1 = hash2(cell.id, 1, seed);
+    const r2 = hash2(cell.id, 2, seed);
+    const r3 = hash2(cell.id, 3, seed);
+    const r4 = hash2(cell.id, 4, seed);
+    const tone = tones[Math.floor(r1 * tones.length)] ?? sand;
+    const stain = fbm(u, v, 2 * n, 4, seed + 9);
+    const grain = fbm(u, v, 48 * n, 2, seed + 3);
+    const fleck = valueNoise(u * 160 * n, v * 160 * n, 160 * n, seed + 5);
+    const pebble = voronoi(u, v, 70 * n, seed + 7, 0.9);
+    const t = clamp01((cell.edge - joint) / bevel);
+    const round = Math.sqrt(1 - (1 - t) * (1 - t));
+    const tilt = (cell.dx * (r2 - 0.5) + cell.dy * (r3 - 0.5)) * 0.16;
+    if (cell.edge < joint) {
+      const fill = fbm(u, v, 40 * n, 3, seed + 11);
+      const green = smoothstep(0.55, 0.8, fbm(u, v, 6 * n, 3, seed + 13));
+      const color = shade(mix(mix(sand, grime, fill * 0.6), moss, green * 0.75), 0.6 + fill * 0.2);
+      return { color, height: 0.05 + fill * 0.04, rough: 0.97 };
+    }
+    let color = shade(tone, 0.9 + (r4 - 0.5) * 0.2 + grain * 0.1 + (fleck - 0.5) * 0.08);
+    if (pebble.distance < 0.18 && hash2(pebble.id, 9, seed) > 0.6) color = shade(color, 0.86 + hash2(pebble.id, 10, seed) * 0.3);
+    color = mix(color, grime, smoothstep(0.55, 0.85, stain) * 0.3);
+    color = mix(color, dust, smoothstep(0.45, 0.8, fbm(u, v, 12 * n, 4, seed + 17)) * 0.35 * (1 - round * 0.4));
+    color = shade(color, 0.7 + 0.3 * round);
+    const height = 0.55 + round * 0.35 + (r4 - 0.5) * 0.06 + tilt + stain * 0.03;
+    return { color, height, rough: 0.86 + (1 - round) * 0.08 - smoothstep(0.6, 0.9, stain) * 0.08 };
+  };
+};
+
 export const planks = (seed: number): Painter => {
   const tones = [hex('#b07a46'), hex('#a46f3e'), hex('#ba8650'), hex('#9f6a3b')];
   const seam = hex('#5e3a20');
@@ -275,10 +318,7 @@ export const GROUND_PAINTERS: Record<GroundLayer, PainterSpec> = {
   wood_floor: { paint: planks(19), normal: 2 },
   cliff: { paint: cliff(20), normal: 3.6 },
   asphalt: { paint: asphalt(21), normal: 1.4 },
-  paving: {
-    paint: blocks(4, 8, true, 0.03, 22, [hex('#b9aea0'), hex('#aea392'), hex('#c4baad')], hex('#8a8075'), 0.68, 0.05),
-    normal: 2.6,
-  },
+  paving: { paint: pavers(22, GROUND.worldScale, hexPaver), normal: 5.5 },
   ceramic: {
     paint: blocks(4, 4, false, 0.012, 23, [hex('#ece8e0'), hex('#f2efe8'), hex('#e6e1d7')], hex('#cbc4b7'), 0.22, 0.02),
     normal: 1.6,

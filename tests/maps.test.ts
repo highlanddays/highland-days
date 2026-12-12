@@ -371,3 +371,16 @@ describe('warung tenda di simpang & pantai (P1B-25b2c)', () => {
     }
   });
 });
+
+describe('paving segi enam di seluruh pulau (P1B-07c)', () => {
+  const island = parsed.get('bandung')?.area;
+  it('plaza ujung jalan memakai paving & tidak ada lantai keramik/batu kali di luar ruangan', () => {
+    expect(island).toBeDefined();
+    if (!island) return;
+    const count = (name: string) => island.terrain.filter((t) => t === name).length;
+    expect(island.terrain[tileIndex(island, 95, 168)]).toBe('paving');
+    expect(count('paving')).toBeGreaterThan(500);
+    expect(count('ceramic')).toBe(0);
+    expect(count('stone')).toBe(0);
+  });
+});
