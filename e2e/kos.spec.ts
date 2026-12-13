@@ -54,3 +54,58 @@ for (const [name, x, y, hour, yaw, zoom] of [
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);
   });
+
+const RUMAH = { x: 251, gang: 141.3, front: 146.4, fence: 143 } as const;
+
+test('rumah dijadikan kos: masuk lewat gerbang ke halaman, badan rumah menghalangi (P1B-32b)', async ({ game: { page } }) => {
+  await manual(page);
+  await page.evaluate(
+    async ([x, z]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, z, 's');
+    },
+    [RUMAH.x, RUMAH.gang] as const,
+  );
+  const kinds = await page.evaluate(() => window.__BB__?.trees().kinds ?? {});
+  expect(kinds.kos_rumah).toBeGreaterThan(0);
+  await hold(page, ['KeyS'], 2.5);
+  const p = await page.evaluate(() => window.__BB__?.player() ?? null);
+  expect(p?.y).toBeGreaterThan(RUMAH.fence);
+  expect(p?.y).toBeLessThan(RUMAH.front);
+});
+
+test('anggaran render di depan rumah dijadikan kos tetap dalam batas HP (P1B-32b)', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  await page.evaluate(
+    async ([x, z]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, z, 's');
+      window.__BB__?.setCamera({ yaw: Math.PI - 0.5, zoom: 2 });
+    },
+    [RUMAH.x, RUMAH.gang] as const,
+  );
+  await page.waitForTimeout(500);
+  const stats = await page.evaluate(() => window.__BB__?.renderStats());
+  expect(stats?.calls).toBeLessThanOrEqual(RENDER_BUDGET.calls);
+  expect(stats?.triangles).toBeLessThanOrEqual(RENDER_BUDGET.triangles);
+});
+
+for (const [name, x, y, hour, yaw, zoom] of [
+  ['kos-rumah', 251, 144.5, 10, Math.PI - 0.5, 2],
+  ['kos-rumah-samping', 257.5, 149, 10, 1.4, 1.6],
+  ['kos-rumah-malam', 251, 144.5, 20, Math.PI, 2],
+] as const)
+  test(`snapshot ${name} (P1B-32b)`, async ({ game: { page } }) => {
+    await page.evaluate(
+      async ([px, py, h, cy, cz]) => {
+        const api = window.__BB__;
+        await api?.enterArea('bandung');
+        api?.setWorldTime(api.worldTimeAt(2, h, 0));
+        api?.placePlayer(px, py, 's');
+        api?.setCamera({ yaw: cy, zoom: cz });
+      },
+      [x, y, hour, yaw, zoom] as const,
+    );
+    await page.evaluate(() => window.__BB__?.freeze(true));
+    await expect(page).toHaveScreenshot(`${name}.png`);
+  });

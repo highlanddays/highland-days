@@ -25,9 +25,9 @@ export interface Dressing {
   mat: string | null;
 }
 
-const pick = <T>(list: readonly T[], roll: number): T => list[Math.min(list.length - 1, Math.floor(roll * list.length))] as T;
+export const pick = <T>(list: readonly T[], roll: number): T => list[Math.min(list.length - 1, Math.floor(roll * list.length))] as T;
 
-const VEHICLE_WEIGHTS = Object.fromEntries(Object.entries(VEHICLES).map(([id, v]) => [id, v.weight])) as Record<VehicleKey, number>;
+export const VEHICLE_WEIGHTS = Object.fromEntries(Object.entries(VEHICLES).map(([id, v]) => [id, v.weight])) as Record<VehicleKey, number>;
 
 export function kosLifePlan(spec: Pick<KosSpec, 'rooms' | 'floors' | 'seed'>): { slots: Slot[]; dressing: Dressing[] } {
   const rand = seeded(spec.seed * 7919 + 13);

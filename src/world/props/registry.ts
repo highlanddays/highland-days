@@ -1,5 +1,5 @@
 import type { Object3D } from 'three';
-import { KOS, PANGGUNG, PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
+import { KOS, KOS_RUMAH, PANGGUNG, PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
 import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
@@ -8,6 +8,8 @@ import { rumahPanggung } from './panggung';
 import { DEFAULT_PANGGUNG } from './panggung-plan';
 import { kos } from './kos';
 import { DEFAULT_KOS } from './kos-plan';
+import { rumahKos } from './kos-rumah';
+import { DEFAULT_RUMAH_KOS } from './kos-rumah-plan';
 import { warungTenda } from './tenda';
 import { DEFAULT_TENDA } from './tenda-plan';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
@@ -122,6 +124,20 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
       roof: oneOf(KOS.roofs, p.roof, DEFAULT_KOS.roof),
       wall: str(p.wall, DEFAULT_KOS.wall),
       door: str(p.door, DEFAULT_KOS.door),
+      mirror: p.mirror === true,
+      seed: num(p.seed, seed),
+      sign: text(p.sign),
+    }),
+  kos_rumah: (p, seed) =>
+    rumahKos({
+      w: num(p.w, DEFAULT_RUMAH_KOS.w),
+      d: num(p.d, DEFAULT_RUMAH_KOS.d),
+      floors: num(p.floors, DEFAULT_RUMAH_KOS.floors),
+      roof: oneOf(KOS_RUMAH.roofs, p.roof, DEFAULT_RUMAH_KOS.roof),
+      wall: str(p.wall, DEFAULT_RUMAH_KOS.wall),
+      roofColor: str(p.roofColor, DEFAULT_RUMAH_KOS.roofColor),
+      door: str(p.door, DEFAULT_RUMAH_KOS.door),
+      window: oneOf(KOS_RUMAH.windows, p.window, DEFAULT_RUMAH_KOS.window),
       mirror: p.mirror === true,
       seed: num(p.seed, seed),
       sign: text(p.sign),

@@ -109,8 +109,8 @@ export interface Rect {
   h: number;
 }
 
-export function yardWalls(w: number, d: number, doorX: number, thick = 0.3): Rect[] {
-  const { d: depth, gate } = HOUSE.yard;
+export function yardWalls(w: number, d: number, doorX: number, thick = 0.3, depth: number = HOUSE.yard.d): Rect[] {
+  const { gate } = HOUSE.yard;
   const line = d / 2 + depth;
   const left = doorX - gate / 2;
   const right = doorX + gate / 2;

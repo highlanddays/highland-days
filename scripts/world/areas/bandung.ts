@@ -1,6 +1,7 @@
-import { HOUSE, KAWASAN, KOS, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
+import { HOUSE, KAWASAN, KOS, KOS_RUMAH, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
 import { distinctLook, minimarketBlocks, rukoBlocks, rukoSize, type HouseLook } from '../../../src/world/props/variety.ts';
 import { kosExtent } from '../../../src/world/props/kos-plan.ts';
+import { DEFAULT_RUMAH_KOS } from '../../../src/world/props/kos-rumah-plan.ts';
 import buahbatu from '../kawasan/buahbatu.ts';
 import lembang from '../kawasan/lembang.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
@@ -354,7 +355,7 @@ m.clearNature(path.x0, path.z - path.width, path.x1 - path.x0, path.width * 2).s
   material: 'path',
 });
 
-const KOS_ROW = { z: 145.85, left: 201, gap: 2.4, gang: { z: 141.3, x0: 183, x1: 244.6, width: 3 }, link: { x: 243.6, z: 127.9 } } as const;
+const KOS_ROW = { z: 145.85, left: 201, gap: 2.4, gang: { z: 141.3, x0: 183, x1: 257, width: 3 }, link: { x: 243.6, z: 127.9 } } as const;
 let kosLeft: number = KOS_ROW.left;
 for (const spec of [
   { rooms: 3, floors: 2, roof: 'genteng', wall: KOS.walls[0], door: KOS.doors[0], mirror: false, seed: 31, sign: 'sign.kosPutri' },
@@ -365,6 +366,24 @@ for (const spec of [
   m.kos(kosLeft + x1, KOS_ROW.z, spec, 'utara');
   kosLeft += x1 - x0 + KOS_ROW.gap;
 }
+m.rumahKos(
+  251,
+  KOS_ROW.gang.z + KOS_ROW.gang.width / 2 + 0.2 + KOS_RUMAH.yard + DEFAULT_RUMAH_KOS.d / 2,
+  {
+    w: DEFAULT_RUMAH_KOS.w,
+    d: DEFAULT_RUMAH_KOS.d,
+    floors: 2,
+    roof: 'gable',
+    wall: KOS_RUMAH.walls[1],
+    roofColor: KOS_RUMAH.roofColors[0],
+    door: KOS.doors[1],
+    window: 'kupu',
+    mirror: false,
+    seed: 34,
+    sign: 'sign.kosPutri',
+  },
+  'utara',
+);
 const { gang, link } = KOS_ROW;
 m.clearNature(gang.x0, gang.z - gang.width, gang.x1 - gang.x0, gang.width * 2)
   .clearNature(link.x - gang.width, link.z, gang.width * 2, gang.z - link.z)
@@ -374,6 +393,15 @@ m.clearNature(gang.x0, gang.z - gang.width, gang.x1 - gang.x0, gang.width * 2)
       [gang.x0, gang.z],
       [link.x, gang.z],
       [link.x, link.z],
+    ],
+    width: gang.width,
+    material: 'path',
+  })
+  .shape({
+    kind: 'path',
+    points: [
+      [link.x, gang.z],
+      [gang.x1, gang.z],
     ],
     width: gang.width,
     material: 'path',

@@ -136,7 +136,15 @@ export function carport(x: number, front: number, depth: number): Group {
   return g;
 }
 
-export function yard(gate: Exclude<Gate, ''>, w: number, d: number, doorX: number, wallColor: string, trim: string): Group {
+export function yard(
+  gate: Exclude<Gate, ''>,
+  w: number,
+  d: number,
+  doorX: number,
+  wallColor: string,
+  trim: string,
+  depth: number = HOUSE.yard.d,
+): Group {
   const g = new Group();
   g.name = `pagar-${gate}`;
   const { post } = HOUSE.yard;
@@ -145,7 +153,7 @@ export function yard(gate: Exclude<Gate, ''>, w: number, d: number, doorX: numbe
   const plaster = color(wallColor);
   const cap = color(trim);
   const pillars = new Set<string>();
-  for (const r of yardWalls(w, d, doorX)) {
+  for (const r of yardWalls(w, d, doorX, 0.3, depth)) {
     const along = r.w >= r.h;
     const thick = 0.16;
     const length = along ? r.w : r.h - thick / 2;

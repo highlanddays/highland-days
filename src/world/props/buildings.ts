@@ -16,7 +16,7 @@ import {
   type Texture,
   Vector3,
 } from 'three';
-import { DOOR_STEP, HOUSE, SHOP_SIGNS, type ShopSignStyle } from '../../config/world';
+import { DOOR_STEP, HOUSE, SHOP_SIGNS, STOREY, type ShopSignStyle } from '../../config/world';
 import { balcony, canopy, carport, casement, louvres, terrace, wideFrame, yard } from './house';
 import { carportX, layoutOf, type Front, type Gate, type Layout, type Plan, type WindowStyle } from './variety';
 import { box, color, metal, textured, texturedBox } from './kit';
@@ -86,8 +86,8 @@ export const DEFAULT_BUILDING: BuildingSpec = {
   canopy: false,
 };
 
-const FLOOR_H = 2.4;
-const BASE_H = 0.3;
+const FLOOR_H = STOREY.floor;
+const BASE_H = STOREY.base;
 const WALL_TEX: Record<BuildingSpec['wall'], () => Texture> = {
   planks: TEX.planks,
   plaster: TEX.plasterWhite,

@@ -221,7 +221,7 @@ export const FAR_VIEW = {
   cameraFar: 460,
   detail: { terrain: 28, step: 2 },
   shapes: {
-    houses: ['building', 'ruko', 'minimarket', 'farmhouse', 'kos', 'rumah_panggung', 'warung', 'warung_tenda', 'pos_ronda'],
+    houses: ['building', 'ruko', 'minimarket', 'farmhouse', 'kos', 'kos_rumah', 'rumah_panggung', 'warung', 'warung_tenda', 'pos_ronda'],
     trees: {
       pine: { kind: 'cone', width: 0.45, leaves: '#3d7448' },
       tree: { kind: 'blob', width: 0.8, leaves: '#5c9a45' },
@@ -493,6 +493,8 @@ export const KOS = {
     crate: { file: 'kos/crate_plastic', h: 0.3, yaw: 0 },
     trash: { file: 'kos/trash_can', h: 0.62, yaw: 0 },
     broom: { file: 'kos/broom', h: 1.15, yaw: 0 },
+    bench: { file: 'kos/bench', h: 0.45, yaw: 0 },
+    hose: { file: 'kos/hose', h: 0.4, yaw: 0, shadow: false },
   },
   extras: { gallon: 3, lpg: 2, chair: 3, crate: 1, trash: 1, broom: 1 },
   meter: { y: 1.45, x: -0.04, conduit: 0.03 },
@@ -501,6 +503,27 @@ export const KOS = {
   gutter: { w: 0.14, h: 0.11 },
   sign: { w: 1.7, h: 0.5, d: 0.04, ink: '#b3261e', paper: '#fbf8f0' },
   grime: { base: 0.42, streak: 0.9, opacity: 0.5 },
+} as const;
+export const STOREY = { floor: 2.4, base: 0.3 } as const;
+export const KOS_RUMAH = {
+  w: { min: 7.5, max: 9.5 },
+  d: { min: 6.5, max: 8 },
+  floors: [2, 3],
+  roofs: ['gable', 'hip'],
+  walls: ['#f1e4c9', '#e6ece0', '#f3dccb', '#e4e2da', '#efe3b8'],
+  roofColors: ['#a8473a', '#8a5a3c', '#5b6470', '#b05a3a'],
+  windows: ['kupu', 'nako'],
+  roomsPerFloor: 3,
+  yard: 3.4,
+  motors: { min: 3, max: 5, gap: 0.9, edge: 0.55, back: 0.35, jitter: 0.1 },
+  meters: { y: 1.35, gap: 0.3, from: 0.9 },
+  sideDoor: 1.4,
+  step: { plinth: 0.1, depth: 0.45 },
+  gate: { rail: 0.03, slide: 0.62 },
+  tower: { file: 'kos/toren_tower', lift: 1.4, back: 0.4, ratio: 0.46, block: 0.5 },
+  hose: { y: 0.75, from: 2.6 },
+  bench: 0.55,
+  sign: { y: 0.18 },
 } as const;
 export const VEHICLES = {
   scooter_vario: { file: 'vehicles/scooter_vario', kind: 'matic', length: 1.92, weight: 30 },
@@ -530,7 +553,7 @@ export const TENDA = {
   glow: 2.6,
 } as const;
 export const SEAL = {
-  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos'],
+  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos', 'kos_rumah'],
   reach: 2,
   walk: 4,
   min: 0.15,
@@ -665,6 +688,7 @@ export const OCCLUSION = {
     'street_lamp',
     'rumah_panggung',
     'kos',
+    'kos_rumah',
     'warung_tenda',
   ],
 } as const;
@@ -732,9 +756,32 @@ export const PROP_MODELS = [
   'minimarket',
   'rumah_panggung',
   'kos',
+  'kos_rumah',
   'warung_tenda',
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
+const KOS_ASSETS = [
+  'kos/power_box',
+  'kos/wall_lamp',
+  'kos/ac_outdoor',
+  'kos/potted_plant_01',
+  'kos/potted_plant_02',
+  'kos/chair_monobloc',
+  'kos/gallon',
+  'kos/lpg_small',
+  'kos/crate_plastic',
+  'kos/trash_can',
+  'kos/broom',
+  'kos/bench',
+  'kos/hose',
+  'kos/toren_tower',
+  'vehicles/scooter_vario',
+  'vehicles/scooter_pcx',
+  'vehicles/scooter_vino',
+  'vehicles/bebek_supra',
+  'vehicles/sport_rxking',
+  'vehicles/scooter_classic',
+] as const;
 export const PROP_ASSETS = {
   tree: ['trees/mango#mango_1', 'trees/mango#mango_2', 'trees/mango#mango_3', 'trees/ketapang#ketapang_1', 'trees/ketapang#ketapang_2'],
   pine: ['trees/pine#pine_1', 'trees/pine#pine_2', 'trees/pine#pine_3'],
@@ -751,25 +798,8 @@ export const PROP_ASSETS = {
     'polyhaven/rock_07',
   ],
   pot: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
-  kos: [
-    'kos/power_box',
-    'kos/wall_lamp',
-    'kos/ac_outdoor',
-    'kos/potted_plant_01',
-    'kos/potted_plant_02',
-    'kos/chair_monobloc',
-    'kos/gallon',
-    'kos/lpg_small',
-    'kos/crate_plastic',
-    'kos/trash_can',
-    'kos/broom',
-    'vehicles/scooter_vario',
-    'vehicles/scooter_pcx',
-    'vehicles/scooter_vino',
-    'vehicles/bebek_supra',
-    'vehicles/sport_rxking',
-    'vehicles/scooter_classic',
-  ],
+  kos: KOS_ASSETS,
+  kos_rumah: KOS_ASSETS,
 } as const satisfies Partial<Record<PropModel, readonly string[]>>;
 export interface FurniturePart {
   file: string;

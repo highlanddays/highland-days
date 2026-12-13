@@ -1,6 +1,7 @@
 import { buildingDoorX, yardWalls, type Footprint } from '../../src/world/props/variety.ts';
 import { panggungDepth, stairFootprint, type PanggungSpec } from '../../src/world/props/panggung-plan.ts';
 import { kosBlocks, kosSize, type KosSpec } from '../../src/world/props/kos-plan.ts';
+import { rumahKosBlocks, type RumahKosSpec } from '../../src/world/props/kos-rumah-plan.ts';
 import { tendaBlocks, type TendaSpec } from '../../src/world/props/tenda-plan.ts';
 import { NATURE, TENDA } from '../../src/config/world.ts';
 type Value = string | number | boolean;
@@ -172,6 +173,24 @@ export class VectorBuilder {
     const x1 = Math.max(...blocks.map((b) => b.x + b.w / 2));
     this.clearNature(x + x0 - 1.5, y - D / 2 - 1.5, x1 - x0 + 3, D + 3);
     this.prop('kos', x, y, turn < 0 ? { ...spec, rotation: 180 } : spec);
+    for (const b of blocks) this.block(x + b.x - b.w / 2, y + b.z - b.d / 2, b.w, b.d);
+    return this;
+  }
+
+  rumahKos(
+    x: number,
+    y: number,
+    spec: Pick<RumahKosSpec, 'w' | 'd' | 'floors' | 'mirror'> & Props,
+    facing: 'selatan' | 'utara' = 'selatan',
+  ): this {
+    const turn = facing === 'utara' ? -1 : 1;
+    const blocks = rumahKosBlocks(spec).map((b) => ({ ...b, x: b.x * turn, z: b.z * turn }));
+    const x0 = Math.min(...blocks.map((b) => b.x - b.w / 2));
+    const x1 = Math.max(...blocks.map((b) => b.x + b.w / 2));
+    const z0 = Math.min(...blocks.map((b) => b.z - b.d / 2));
+    const z1 = Math.max(...blocks.map((b) => b.z + b.d / 2));
+    this.clearNature(x + x0 - 1, y + z0 - 1, x1 - x0 + 2, z1 - z0 + 2);
+    this.prop('kos_rumah', x, y, turn < 0 ? { ...spec, rotation: 180 } : spec);
     for (const b of blocks) this.block(x + b.x - b.w / 2, y + b.z - b.d / 2, b.w, b.d);
     return this;
   }

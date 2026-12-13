@@ -137,20 +137,30 @@ function rooms(g: Group, spec: KosSpec): void {
   }
 }
 
+export function kosBoard(text: string): Group {
+  const s = KOS.sign;
+  const g = new Group();
+  const board = box(s.w, s.h, s.d, color(s.paper), 0, 0, 0);
+  board.name = 'papan-kos';
+  g.add(board, box(s.w + 0.04, 0.03, s.d + 0.01, color(s.ink), 0, s.h / 2 - 0.015, 0));
+  const { mesh } = lettering(text, { ink: s.ink }, s.h * 0.62, s.w * 0.9);
+  mesh.position.set(0, -0.02, s.d / 2 + 0.004);
+  g.add(mesh);
+  return g;
+}
+
 function sign(g: Group, spec: KosSpec): void {
   if (spec.sign === '') return;
   const { W, D } = kosSize(spec);
   const s = KOS.sign;
   const side = stairLayout(spec).side;
-  const x = side * (W / 2 - s.w / 2 - 0.35);
-  const y = levelY(1) + KOS.rail.h / 2 + 0.05;
-  const z = D / 2 - 0.08 + KOS.rail.pipe / 2 + s.d / 2 + 0.005;
-  const board = box(s.w, s.h, s.d, color(s.paper), x, y, z);
-  board.name = 'papan-kos';
-  g.add(board, box(s.w + 0.04, 0.03, s.d + 0.01, color(s.ink), x, y + s.h / 2 - 0.015, z));
-  const { mesh } = lettering(spec.sign, { ink: s.ink }, s.h * 0.62, s.w * 0.9);
-  mesh.position.set(x, y - 0.02, z + s.d / 2 + 0.004);
-  g.add(mesh);
+  const board = kosBoard(spec.sign);
+  board.position.set(
+    side * (W / 2 - s.w / 2 - 0.35),
+    levelY(1) + KOS.rail.h / 2 + 0.05,
+    D / 2 - 0.08 + KOS.rail.pipe / 2 + s.d / 2 + 0.005,
+  );
+  g.add(board);
 }
 
 function downpipe(g: Group, x: number, z: number, top: number): void {
