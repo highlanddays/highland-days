@@ -45,6 +45,7 @@ export const AVATAR_PIPELINE = {
   source: 'assets-src/avatars',
   output: 'avatars',
   cap: 1024,
+  triangles: { 512: 10_000 } as Readonly<Partial<Record<number, number>>>,
   bones: [
     'hips',
     'spine',

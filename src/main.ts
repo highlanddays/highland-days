@@ -56,7 +56,7 @@ setupKtx2(engine.renderer);
 world.useClock(() => hourOf(worldClock.shared.nowMs()));
 if (graphics.hour !== null) world.setHour(graphics.hour);
 installViewScaling(engine);
-graphics.attach(engine, [world.environment]);
+graphics.attach(engine, [world.environment, world]);
 preload.prepare = () => graphics.calibrate(gpuName(engine.renderer.getContext()));
 connectGraphics(graphics);
 const audio = new AudioRuntime();

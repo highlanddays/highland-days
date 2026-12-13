@@ -223,6 +223,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     async setGraphics(change) {
       graphics.update({ ...graphics.settings, ...change });
       uiStore.set({ graphics: graphics.settings });
+      await world.whenLookReady();
       await engine.whenFxReady();
       await nextFrame();
     },

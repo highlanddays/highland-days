@@ -1064,6 +1064,14 @@ export class WorldScene implements GameScene {
     return this.playerView.avatar();
   }
 
+  applyProfile(): void {
+    if (this.lookReady && this.playerView.stale) void this.setLook(this.look);
+  }
+
+  whenLookReady(): Promise<void> {
+    return this.lookReady ?? Promise.resolve();
+  }
+
   async setLook(look: Appearance): Promise<void> {
     this.look = look;
     this.lookReady = this.playerView.setLook(look);

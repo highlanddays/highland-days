@@ -142,14 +142,14 @@ const avatarDir = join(root, AVATAR_PIPELINE.source);
 const avatars = existsSync(avatarDir) ? readdirSync(avatarDir).filter((f) => MODEL_FILE.test(f)) : [];
 for (const file of avatars.filter((f) => !only || f.includes(only))) {
   const stem = `${AVATAR_PIPELINE.output}/${file.replace(MODEL_FILE, '')}`;
-  const job: Job = {
-    stem,
-    simplify: undefined,
-    triangles: undefined,
-    source: statSync(join(avatarDir, file)).size,
-    load: () => io.read(join(avatarDir, file)),
-  };
   for (const size of modelSizes(AVATAR_PIPELINE.cap, tiers)) {
+    const job: Job = {
+      stem,
+      simplify: undefined,
+      triangles: AVATAR_PIPELINE.triangles[size ?? AVATAR_PIPELINE.cap],
+      source: statSync(join(avatarDir, file)).size,
+      load: () => io.read(join(avatarDir, file)),
+    };
     const bytes = addHumanoid(await build(job, size ?? AVATAR_PIPELINE.cap), AVATAR_PIPELINE.meta, AVATAR_PIPELINE.bones);
     const out = outputName(stem, size);
     mkdirSync(dirname(join(outputDir, out)), { recursive: true });

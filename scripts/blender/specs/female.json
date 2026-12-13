@@ -1,7 +1,7 @@
 {
   "source": "docs/maskot/meshy/cewek.glb",
   "height": 1.11,
-  "faces": 30000,
+  "faces": 16000,
   "apose": 0.75,
   "joints": {
     "hips": [0, -0.06, 0.36],
