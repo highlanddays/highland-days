@@ -357,9 +357,9 @@ m.clearNature(path.x0, path.z - path.width, path.x1 - path.x0, path.width * 2).s
 const KOS_ROW = { z: 145.85, left: 201, gap: 2.4, gang: { z: 141.3, x0: 183, x1: 244.6, width: 3 }, link: { x: 243.6, z: 127.9 } } as const;
 let kosLeft: number = KOS_ROW.left;
 for (const spec of [
-  { rooms: 3, floors: 2, roof: 'genteng', wall: KOS.walls[0], door: KOS.doors[0], mirror: false, seed: 31 },
-  { rooms: 4, floors: 3, roof: 'datar', wall: KOS.walls[1], door: KOS.doors[1], mirror: true, seed: 32 },
-  { rooms: 3, floors: 2, roof: 'datar', wall: KOS.walls[2], door: KOS.doors[2], mirror: false, seed: 33 },
+  { rooms: 3, floors: 2, roof: 'genteng', wall: KOS.walls[0], door: KOS.doors[0], mirror: false, seed: 31, sign: 'sign.kosPutri' },
+  { rooms: 4, floors: 3, roof: 'datar', wall: KOS.walls[1], door: KOS.doors[1], mirror: true, seed: 32, sign: 'sign.kosKosong' },
+  { rooms: 3, floors: 2, roof: 'datar', wall: KOS.walls[2], door: KOS.doors[2], mirror: false, seed: 33, sign: 'sign.kosPutra' },
 ] as const) {
   const { x0, x1 } = kosExtent(spec);
   m.kos(kosLeft + x1, KOS_ROW.z, spec, 'utara');

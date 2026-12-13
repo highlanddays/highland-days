@@ -38,6 +38,7 @@ test('anggaran render di depan deretan kos tetap dalam batas HP (P1B-25b2b)', as
 for (const [name, x, y, hour, yaw, zoom] of [
   ['kos-deret', 214, 141.2, 10, 2.75, 1.7],
   ['kos-tangga-sore', 231, 141, 17, -2.7, 1.3],
+  ['kos-malam', 218, 141.5, 20, 2.9, 1],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     await page.evaluate(

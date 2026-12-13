@@ -124,6 +124,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
       door: str(p.door, DEFAULT_KOS.door),
       mirror: p.mirror === true,
       seed: num(p.seed, seed),
+      sign: text(p.sign),
     }),
   warung_tenda: (p, seed) =>
     warungTenda(

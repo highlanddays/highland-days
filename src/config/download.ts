@@ -3,6 +3,6 @@ export const DOWNLOAD = {
   concurrency: 4,
   retries: 2,
   backoffMs: 500,
-  later: [/^audio\/music\/(?!title\.)/, /^world\/[a-z0-9_]+\//],
-  budgetMb: { low: 20, balanced: 40, high: 60 },
+  later: [/^audio\/music\/(?!title\.)/, /^world\/[a-z0-9_]+\//, /^models\/(kos|vehicles)\//],
+  budgetMb: { low: 20, balanced: 42, high: 60 },
 } as const;

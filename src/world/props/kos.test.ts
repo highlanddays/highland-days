@@ -1,9 +1,10 @@
-import { Box3, Mesh, type Object3D } from 'three';
+﻿import { Box3, Mesh, type Object3D } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fightingPairs, solidBoxes, stubCanvas } from '../../../tests/support/faces';
-import { KOS } from '../../config/world';
+import { KOS, VEHICLES } from '../../config/world';
 import { kos } from './kos';
 import { kosBlocks, kosSize, levelY, stairLayout, type KosSpec } from './kos-plan';
+import { kosLifePlan } from './kos-life-plan';
 
 const VARIANTS: Partial<KosSpec>[] = KOS.roofs.flatMap((roof) =>
   KOS.floors.flatMap((floors) =>
@@ -61,6 +62,7 @@ describe('model kos (P1B-25b2b)', () => {
     expect(named(root, 'anak-tangga')).toHaveLength(flights.reduce((n, f) => n + f.steps - 1, 0));
     expect(Math.min(...named(root, 'ibu-tangga').map((b) => b.min.y))).toBeLessThan(0.05);
     expect(named(root, 'bordes')).toHaveLength(flights.length);
+    expect(named(root, 'ibu-tangga')).toHaveLength(flights.length);
   });
 
   it('atap datar ber-toren air, atap genteng berbubungan', () => {
@@ -80,5 +82,72 @@ describe('model kos (P1B-25b2b)', () => {
     };
     expect(count(11)).toEqual(count(11));
     expect(new Set([1, 2, 3, 4, 5].map((s) => count(s).join(':'))).size).toBeGreaterThan(1);
+  });
+
+  it.each(KOS.floors)('%i lantai: tiap kamar punya pipa kabel & sorot lampu teras, plint tanpa memotong pintu (P1B-32a)', (floors) => {
+    const rooms = 4;
+    const root = kos({ rooms, floors, seed: 5 });
+    expect(named(root, 'cahaya-teras')).toHaveLength(rooms * floors);
+    expect(named(root, 'plint')).toHaveLength(rooms * floors * 2);
+    expect(named(root, 'pipa-kabel').length).toBe(rooms * floors + floors);
+  });
+
+  it('papan Terima Kos hanya bila diisi; atap datar ber-pipa talang, atap genteng bertalang depan-belakang (P1B-32a)', () => {
+    expect(named(kos({ sign: '' }), 'papan-kos')).toHaveLength(0);
+    expect(named(kos({ sign: 'Terima Kos Putri' }), 'papan-kos')).toHaveLength(1);
+    const flat = kos({ roof: 'datar' });
+    expect(named(flat, 'pipa-talang')).toHaveLength(1);
+    expect(named(flat, 'talang')).toHaveLength(0);
+    const tiled = kos({ roof: 'genteng' });
+    expect(named(tiled, 'talang')).toHaveLength(2);
+    expect(named(tiled, 'pipa-talang')).toHaveLength(1);
+    expect(Math.min(...named(tiled, 'pipa-talang').map((b) => b.min.y))).toBeLessThan(0.15);
+  });
+
+  it('tanpa aset termuat (tes unit) kos tetap utuh: gorden & keset kode tetap ada (P1B-32a)', () => {
+    const root = kos({ rooms: 6, floors: 3, seed: 9 });
+    for (const name of ['gorden', 'keset']) expect(named(root, name).length).toBeGreaterThan(0);
+  });
+});
+
+describe('rencana detail hidup kos dengan aset 3D (P1B-32a)', () => {
+  it('tiap kamar di tiap lantai: meteran & lampu dinding menempel dinding depan', () => {
+    const spec = { rooms: 5, floors: 3, seed: 4 };
+    const { slots } = kosLifePlan(spec);
+    const { front } = kosSize(spec);
+    for (const item of ['meter', 'lamp'] as const) {
+      const hits = slots.filter((s) => s.item === item);
+      expect(hits).toHaveLength(15);
+      for (const s of hits) {
+        expect(s.wall).toBe(true);
+        expect(s.z).toBeCloseTo(front);
+      }
+    }
+  });
+
+  it('motor hanya di teras lantai dasar, di dalam selasar, tidak bertabrakan dengan kursi', () => {
+    const { D, front } = kosSize({ rooms: 6 });
+    for (let seed = 1; seed <= 20; seed++) {
+      const { slots } = kosLifePlan({ rooms: 6, floors: 3, seed });
+      for (const s of slots.filter((x) => x.item === 'motor')) {
+        expect(s.floor).toBe(0);
+        expect(s.z).toBeGreaterThan(front + 0.3);
+        expect(s.z).toBeLessThan(D / 2 - 0.3);
+        expect(slots.some((x) => x.item === 'chair' && x.floor === 0 && x.room === s.room)).toBe(false);
+      }
+    }
+  });
+
+  it('motor khas Indonesia: matic mayoritas, Vespa jarang; tetap per seed', () => {
+    const counts: Record<string, number> = {};
+    for (let seed = 1; seed <= 400; seed++)
+      for (const s of kosLifePlan({ rooms: 6, floors: 2, seed }).slots)
+        if (s.vehicle) counts[VEHICLES[s.vehicle].kind] = (counts[VEHICLES[s.vehicle].kind] ?? 0) + 1;
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    expect((counts.matic ?? 0) / total).toBeGreaterThan(0.5);
+    expect((counts.vespa ?? 0) / total).toBeLessThan(0.1);
+    expect(counts.bebek ?? 0).toBeGreaterThan(0);
+    expect(counts.sport ?? 0).toBeGreaterThan(0);
+    expect(kosLifePlan({ rooms: 4, floors: 2, seed: 3 })).toEqual(kosLifePlan({ rooms: 4, floors: 2, seed: 3 }));
   });
 });

@@ -9,7 +9,7 @@ import { treeJobs } from '../scripts/models/trees/species';
 import { PROP_ASSETS } from '../src/config/world';
 import { assetFile, assetNode } from '../src/world/props/logic';
 import { GRAPHICS, TIERS } from '../src/config/graphics';
-import { MODEL_PIPELINE } from '../src/config/models';
+import { MODEL_PIPELINE, MODEL_SOURCES } from '../src/config/models';
 import { TEXTURE_BUDGET } from '../src/config/textures';
 import { forTextureSize } from '../src/systems/download/logic';
 
@@ -30,6 +30,8 @@ const sources = models(SOURCE, SOURCE_FILE);
 const outputs = models(OUTPUT, /\.glb$/);
 const generated = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map((j) => j.stem);
 const stemOf = (out: string) => out.replace(/(-\d+)?\.glb$/, '');
+const fetched = Object.keys(MODEL_SOURCES);
+const local = sources.filter((s) => !fetched.includes(s.replace(SOURCE_FILE, '')));
 
 describe('rencana pipeline model', () => {
   it('jenis tekstur dari slot glTF: normal → UASTC, warna sRGB → ETC1S sRGB, sisanya data linear', () => {
@@ -56,7 +58,9 @@ describe('rencana pipeline model', () => {
 describe('model hasil npm run assets', () => {
   it('setiap model sumber punya hasil, dan tidak ada hasil tanpa sumber', () => {
     expect(sources.length).toBeGreaterThan(0);
-    expect([...new Set(outputs.map(stemOf))]).toEqual([...sources.map((s) => s.replace(SOURCE_FILE, '')), ...generated].sort());
+    expect([...new Set(outputs.map(stemOf))]).toEqual(
+      [...new Set([...sources.map((s) => s.replace(SOURCE_FILE, '')), ...fetched, ...generated])].sort(),
+    );
   });
 
   it.each(outputs)('%s: meshopt, tekstur hanya KTX2 tertanam', (out) => {
@@ -97,8 +101,8 @@ describe('model hasil npm run assets', () => {
 
   it('total model lebih kecil dari sumbernya', () => {
     const size = (dir: string, files: string[]) => files.reduce((s, f) => s + statSync(join(dir, f)).size, 0);
-    const converted = outputs.filter((o) => !generated.includes(stemOf(o)));
-    expect(size(OUTPUT, converted)).toBeLessThan(size(SOURCE, sources) * 0.6);
+    const converted = outputs.filter((o) => !generated.includes(stemOf(o)) && !fetched.includes(stemOf(o)));
+    expect(size(OUTPUT, converted)).toBeLessThan(size(SOURCE, local) * 0.6);
   });
 
   it.each(TIERS)('tekstur model tingkat %s: satu ukuran per model & memori GPU muat anggaran', (tier) => {

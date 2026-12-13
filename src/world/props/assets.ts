@@ -6,6 +6,7 @@ import {
   LOD,
   Mesh,
   MeshLambertMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Vector3,
   type BufferGeometry,
@@ -59,7 +60,12 @@ function prepare(scene: Object3D): Object3D {
 const realistic = (source: Material, geometry: BufferGeometry): source is MeshStandardMaterial =>
   source instanceof MeshStandardMaterial && (source.normalMap !== null || geometry.hasAttribute(SWAY_ATTRIBUTE));
 
-function look(source: Material, tint: Tint, geometry: BufferGeometry, brush: boolean): Material {
+function look(source: Material, tint: Tint, geometry: BufferGeometry, brush: boolean, keep = false): Material {
+  if (keep) {
+    if (source instanceof MeshPhysicalMaterial) source.transmission = 0;
+    source.userData.shared = true;
+    return source;
+  }
   if (!realistic(source, geometry)) return lambert(source, tint);
   const sway = geometry.hasAttribute(SWAY_ATTRIBUTE);
   if (isLeafMaterial(source)) return leaf(source, sway, brush);
@@ -114,14 +120,14 @@ function lambert(source: Material, tint: Tint): Material {
   return created;
 }
 
-function dress(source: Object3D, tint: Tint, brush: boolean): Object3D {
+function dress(source: Object3D, tint: Tint, brush: boolean, keep = false): Object3D {
   const model = source.clone(true);
   model.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     const geometry = node.geometry as BufferGeometry;
     node.material = Array.isArray(node.material)
-      ? node.material.map((m: Material) => look(m, tint, geometry, brush))
-      : look(node.material as Material, tint, geometry, brush);
+      ? node.material.map((m: Material) => look(m, tint, geometry, brush, keep))
+      : look(node.material as Material, tint, geometry, brush, keep);
     node.userData.shared = true;
   });
   return model;
@@ -138,6 +144,8 @@ function lodModel(levels: Object3D[], tint: Tint, brush: boolean): LOD {
   return lod;
 }
 
+export const assetReady = (file: string): boolean => loaded.has(assetFile(file));
+
 export function asset(file: string, tint: Tint = {}): Group {
   const scene = loaded.get(assetFile(file));
   if (!scene) throw new Error(`aset ${file} belum dimuat`);
@@ -148,7 +156,12 @@ export function asset(file: string, tint: Tint = {}): Group {
   const brush = (BRUSH.assets as readonly string[]).includes(assetFile(file));
   const model =
     lods.length === 0
-      ? dress(source, tint, brush)
+      ? dress(
+          source,
+          tint,
+          brush,
+          ASSET_LOOK.keep.some((p) => file.startsWith(p)),
+        )
       : lodModel([source, ...lods.map((name) => scene.getObjectByName(name) ?? source)], tint, brush);
   const box = bounds(model);
   const center = box.getCenter(new Vector3());

@@ -3,6 +3,7 @@ import { KOS } from '../../config/world';
 import { darker, doorUnit, roofCap, windowUnit } from './buildings';
 import { DEFAULT_KOS, kosFloors, kosRooms, kosSize, levelY, stairLayout, type Flight, type KosSpec } from './kos-plan';
 import { box, color, metal, textured, texturedBox } from './kit';
+import { kosLife } from './kos-life';
 import { TEX } from './textures';
 import { seeded } from './variety';
 
@@ -11,16 +12,25 @@ interface Kit {
   concrete: Material;
   trim: Material;
   iron: Material;
-  tread: Material;
 }
 
 const kitOf = (spec: KosSpec, W: number, H: number): Kit => ({
   wall: textured(TEX.plasterWhite(), W / 2, H / 2, spec.wall),
-  concrete: textured(TEX.stone(), 1, 1, KOS.concrete),
+  concrete: textured(TEX.plaster(), 1, 1, KOS.concrete),
   trim: color(KOS.trim),
   iron: metal(KOS.iron, 0.55, 0.6),
-  tread: color(darker(KOS.concrete, 0.92)),
 });
+
+const CONCRETE_SPAN = 2;
+
+const concreteFace = (a: number, b: number): Material => textured(TEX.plaster(), a / CONCRETE_SPAN, b / CONCRETE_SPAN, KOS.concrete);
+const ceramicFace = (a: number, b: number): Material => textured(TEX.ceramic(), a / KOS.ceramic, b / KOS.ceramic, KOS.tileTint);
+
+export function tiled(w: number, h: number, d: number, x: number, y: number, z: number, riser?: 1 | -1): Mesh {
+  const faces = [concreteFace(d, h), concreteFace(d, h), ceramicFace(w, d), concreteFace(w, d), concreteFace(w, h), concreteFace(w, h)];
+  if (riser !== undefined) faces[riser > 0 ? 4 : 5] = ceramicFace(w, h);
+  return box(w, h, d, faces, x, y, z);
+}
 
 const ALONG = new Vector3(0, 0, 1);
 
@@ -54,7 +64,7 @@ function body(g: Group, spec: KosSpec, k: Kit, rand: () => number): void {
   const { W, D, front } = kosSize(spec);
   const floors = kosFloors(spec.floors);
   const top = levelY(floors);
-  g.add(box(W, KOS.base, D, k.concrete, 0, KOS.base / 2, 0));
+  g.add(tiled(W, KOS.base, D, 0, KOS.base / 2, 0));
   const shell = box(W, top - KOS.base, KOS.d, k.wall, 0, (top + KOS.base) / 2, (front - D / 2) / 2);
   shell.name = 'badan-kos';
   g.add(shell);
@@ -64,12 +74,21 @@ function body(g: Group, spec: KosSpec, k: Kit, rand: () => number): void {
   for (let f = 0; f < floors; f++) {
     const y = f === 0 ? KOS.base : levelY(f);
     if (f > 0) {
-      const slab = box(W, KOS.slab, KOS.selasar, k.concrete, 0, y - KOS.slab / 2, (front + D / 2) / 2);
+      const slab = tiled(W, KOS.slab, KOS.selasar, 0, y - KOS.slab / 2, (front + D / 2) / 2);
       slab.name = 'selasar';
       g.add(slab, box(W + 0.04, 0.16, 0.05, k.trim, 0, y - 0.1, D / 2 + 0.025));
     }
     for (let r = 0; r < rooms; r++) {
       const cx = -W / 2 + KOS.room * (r + 0.5);
+      const { h: ph, d: pd } = KOS.plint;
+      for (const [x0, x1] of [
+        [cx - KOS.room / 2 + 0.07, cx - 1.31],
+        [cx - 0.19, cx + KOS.room / 2 - 0.07],
+      ] as const) {
+        const plint = box(x1 - x0, ph, pd, color(KOS.plint.color), (x0 + x1) / 2, y + ph / 2, front + pd / 2);
+        plint.name = 'plint';
+        g.add(plint);
+      }
       const door = doorUnit(spec.door, KOS.trim);
       door.position.set(cx - 0.75, y, front);
       door.name = 'pintu-kamar';
@@ -78,14 +97,6 @@ function body(g: Group, spec: KosSpec, k: Kit, rand: () => number): void {
       g.add(door, win);
       const vent = box(0.7, 0.45, 0.04, k.trim, cx, y + 1.85, -D / 2 - 0.02);
       g.add(vent, box(0.56, 0.32, 0.03, color('#3b4146'), cx, y + 1.85, -D / 2 - 0.045));
-      if (rand() < KOS.ac) {
-        const unit = box(0.75, 0.5, 0.3, color('#ecebe6'), cx + 0.7, y + 2.35, front + 0.17);
-        unit.name = 'ac';
-        const fan = new Mesh(new CylinderGeometry(0.17, 0.17, 0.02, 12), color('#4a4f55'));
-        fan.rotation.x = Math.PI / 2;
-        fan.position.set(cx + 0.6, y + 2.35, front + 0.33);
-        g.add(unit, fan);
-      }
       if (f > 0 && rand() < KOS.jemuran) {
         const pieces = 2 + Math.floor(rand() * 2);
         for (let c = 0; c < pieces; c++) {
@@ -133,35 +144,16 @@ function flight(g: Group, k: Kit, f: Flight, x: number, open: number): void {
   const length = Math.abs(f.z1 - f.z0);
   const dir = Math.sign(f.z1 - f.z0);
   const rise = f.y1 - f.y0;
-  const slope = Math.hypot(length, rise);
   const tilt = Math.atan2(rise, length);
-  for (const edge of [-1, 1]) {
-    const stringer = box(
-      s.stringer,
-      0.2,
-      slope,
-      k.concrete,
-      x + edge * (s.w / 2 - s.stringer / 2),
-      (f.y0 + f.y1) / 2 - 0.08,
-      (f.z0 + f.z1) / 2,
-    );
-    stringer.rotation.x = -dir * tilt;
-    stringer.name = 'ibu-tangga';
-    g.add(stringer);
-  }
+  const waist = box(s.w, s.waist, Math.hypot(length, rise), concreteFace(s.w, length), x, 0, (f.z0 + f.z1) / 2);
+  waist.position.y = (f.y0 + f.y1) / 2 - s.waist / 2 / Math.cos(tilt);
+  waist.rotation.x = -dir * tilt;
+  waist.name = 'ibu-tangga';
+  g.add(waist);
   const step = rise / f.steps;
   for (let i = 1; i < f.steps; i++) {
-    const solid = f.y0 === 0 && i === 1;
-    const h = solid ? step : s.tread;
-    const tread = box(
-      s.w - s.stringer * 2 - 0.01,
-      h,
-      s.run - 0.02,
-      k.tread,
-      x,
-      f.y0 + i * step - h / 2,
-      f.z0 + dir * (i * s.run - s.run / 2),
-    );
+    const h = step + 0.02;
+    const tread = tiled(s.w - s.inset * 2, h, s.run, x, f.y0 + i * step - h / 2, f.z0 + dir * (i * s.run - s.run / 2), dir > 0 ? -1 : 1);
     tread.name = 'anak-tangga';
     g.add(tread);
   }
@@ -174,6 +166,13 @@ function flight(g: Group, k: Kit, f: Flight, x: number, open: number): void {
     [f.y1, f.z1],
   ] as const)
     holder.add(box(KOS.rail.post, KOS.rail.h, KOS.rail.post, k.iron, rx, y + KOS.rail.h / 2, z));
+  const n = Math.max(1, Math.round(length / 0.9));
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const baluster = box(0.02, KOS.rail.h, 0.02, k.iron, rx, f.y0 + rise * t + KOS.rail.h / 2, f.z0 + (f.z1 - f.z0) * t);
+    baluster.name = 'jeruji-tangga';
+    holder.add(baluster);
+  }
 }
 
 function stairs(g: Group, spec: KosSpec, k: Kit): void {
@@ -187,14 +186,14 @@ function stairs(g: Group, spec: KosSpec, k: Kit): void {
   for (const f of lay.flights) {
     const y = f.y1;
     if (f.lane === 'dalam') {
-      const landing = box(lay.zone, KOS.slab, s.landing, k.concrete, cx, y - KOS.slab / 2, (lay.back.z0 + lay.back.z1) / 2);
+      const landing = tiled(lay.zone, KOS.slab, s.landing, cx, y - KOS.slab / 2, (lay.back.z0 + lay.back.z1) / 2);
       landing.name = 'bordes';
       g.add(landing);
       const zb = lay.back.z0 + 0.08;
       rail(g, k, new Vector3(lay.side * (W / 2 + 0.04), y, zb), new Vector3(outerEdge, y, zb));
       rail(g, k, new Vector3(outerEdge, y, zb + KOS.rail.pipe / 2), new Vector3(outerEdge, y, f.z1), { start: false, end: false });
     } else {
-      const landing = box(lay.zone, KOS.slab, KOS.selasar, k.concrete, cx, y - KOS.slab / 2, (front + D / 2) / 2);
+      const landing = tiled(lay.zone, KOS.slab, KOS.selasar, cx, y - KOS.slab / 2, (front + D / 2) / 2);
       landing.name = 'bordes';
       g.add(landing);
       rail(g, k, new Vector3(outerEdge, y, f.z1), new Vector3(outerEdge, y, zf - KOS.rail.pipe / 2), { start: false });
@@ -276,5 +275,6 @@ export function kos(input: Partial<KosSpec> = {}): Group {
   body(g, spec, k, rand);
   stairs(g, spec, k);
   roof(g, spec, k, rand);
+  kosLife(g, spec);
   return g;
 }

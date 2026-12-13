@@ -10,6 +10,7 @@ export interface KosSpec {
   door: string;
   mirror: boolean;
   seed: number;
+  sign: string;
 }
 
 export const DEFAULT_KOS: KosSpec = {
@@ -20,6 +21,7 @@ export const DEFAULT_KOS: KosSpec = {
   door: KOS.doors[0],
   mirror: false,
   seed: 1,
+  sign: '',
 };
 
 export interface Footprint {

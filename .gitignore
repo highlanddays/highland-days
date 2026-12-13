@@ -33,3 +33,6 @@ snapshots-linux/
 e2e-shard.txt
 e2e-timing/
 .cache/
+
+assets-src/models/kos/
+assets-src/models/vehicles/

@@ -182,6 +182,7 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   woodFine: GROUND_PAINTERS.wood_floor,
   fabric: GROUND_PAINTERS.carpet,
   ijuk: { paint: ijuk(42), normal: 3.4 },
+  ceramic: GROUND_PAINTERS.ceramic,
 };
 
 export const SURFACE_PHOTOS: Partial<Record<SurfaceName, PhotoSpec>> = {
@@ -194,6 +195,7 @@ export const SURFACE_PHOTOS: Partial<Record<SurfaceName, PhotoSpec>> = {
   zinc: { id: 'CorrugatedSteel005', tiles: 1, rough: [0.25, 0.85] },
   woodFine: { id: 'Wood049', tiles: 1, normal: 0.5 },
   fabric: { id: 'Fabric030', tiles: 1, gray: 0.8, normal: 0 },
+  ceramic: { id: 'Tiles105', tiles: 1 },
 };
 
 export const GROUND_PHOTOS: Partial<Record<GroundLayer, PhotoSpec>> = {

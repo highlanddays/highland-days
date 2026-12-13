@@ -292,6 +292,15 @@ export const TEX = {
       for (let x = 0; x < 16; x++) px(x, 0, 1, 16, rnd() > 0.5 ? '#3a2f24' : '#1b1815');
       for (let y = 0; y < 16; y += 4) px(0, y, 16, 1, '#141210');
     }),
+  ceramic: () =>
+    surfaceTexture('ceramic') ??
+    make('ceramic', 32, (px) => {
+      px(0, 0, 32, 32, '#f1eee8');
+      for (let k = 0; k < 32; k += 4) {
+        px(0, k, 32, 1, '#c9c4ba');
+        px(k, 0, 1, 32, '#c9c4ba');
+      }
+    }),
 };
 
 export const awning = (a: string, b: string): Texture =>
@@ -307,3 +316,16 @@ export function repeated(texture: Texture, repeatX: number, repeatY: number): Te
   t.needsUpdate = true;
   return t;
 }
+
+export const grime = (kind: 'streak' | 'splash'): Texture =>
+  make(`grime:${kind}`, 64, (px, rnd) => {
+    for (let x = 0; x < 64; x++) {
+      const reach = (kind === 'streak' ? 0.25 + 0.75 * rnd() ** 2 : 0.45 + 0.55 * rnd()) * 64;
+      const depth = 0.55 + 0.45 * rnd();
+      for (let d = 0; d < reach; d += 2) {
+        const a = (depth * (1 - d / reach) ** 1.6).toFixed(3);
+        const y = kind === 'streak' ? d : 62 - d;
+        px(x, y, 1, 2, kind === 'streak' ? `rgba(54,50,44,${a})` : `rgba(58,62,42,${a})`);
+      }
+    }
+  });

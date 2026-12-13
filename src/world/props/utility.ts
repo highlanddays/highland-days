@@ -53,7 +53,7 @@ export function lampPool(): MeshBasicMaterial {
   return poolMaterial;
 }
 
-function lampLens(): MeshStandardMaterial {
+export function lampLens(): MeshStandardMaterial {
   if (lensMaterial) return lensMaterial;
   lensMaterial = markGlow(new MeshStandardMaterial({ color: STREET_LAMP.lens, roughness: 0.3, metalness: 0 }), NIGHT_GLOW.lamp);
   lensMaterial.name = 'lamp:lens';

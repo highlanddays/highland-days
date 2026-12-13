@@ -81,6 +81,7 @@ describe('foto tekstur PBR ambientCG', () => {
     }
     expect(Object.keys(SURFACE_PHOTOS).sort()).toEqual([
       'brick',
+      'ceramic',
       'fabric',
       'planks',
       'plaster',
