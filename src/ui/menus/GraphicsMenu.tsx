@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { t, type I18nKey } from '../../content/i18n';
 import type { AudioSettings } from '../../config/audio';
-import type { GraphicsSettings } from '../../render/settings';
+import { curveLocked, type GraphicsSettings } from '../../render/settings';
 import { Icon } from '../touch/icons';
 import { uiStore } from '../uiState';
 import { useStore } from '../useStore';
@@ -110,28 +110,37 @@ function GraphicsTab({ graphics }: { graphics: GraphicsSettings }) {
   };
   return (
     <>
-      {ROWS.map((row) => (
-        <div class="settings-row" key={row.key} role="group" aria-label={t(row.label)}>
-          <span class="settings-label">{t(row.label)}</span>
-          <div class="settings-choices">
-            {row.choices.map((c) => (
-              <button
-                type="button"
-                key={String(c.value)}
-                class="settings-choice"
-                data-setting={row.key}
-                data-value={String(c.value)}
-                aria-pressed={graphics[row.key] === c.value}
-                onClick={() => {
-                  pick(row.key, c.value);
-                }}
-              >
-                {t(c.label)}
-              </button>
-            ))}
+      {ROWS.map((row) => {
+        const locked = row.key === 'curve' && curveLocked(graphics);
+        return (
+          <div class="settings-row" key={row.key} role="group" aria-label={t(row.label)}>
+            <span class="settings-label">{t(row.label)}</span>
+            <div class="settings-choices">
+              {row.choices.map((c) => (
+                <button
+                  type="button"
+                  key={String(c.value)}
+                  class="settings-choice"
+                  data-setting={row.key}
+                  data-value={String(c.value)}
+                  aria-pressed={graphics[row.key] === c.value}
+                  disabled={locked}
+                  onClick={() => {
+                    pick(row.key, c.value);
+                  }}
+                >
+                  {t(c.label)}
+                </button>
+              ))}
+            </div>
+            {locked && (
+              <p class="settings-hint" data-hint="curve">
+                {t('settings.curve.locked')}
+              </p>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </>
   );
 }

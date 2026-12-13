@@ -112,3 +112,19 @@ for (const curve of ['strong', 'off'] as const)
     }, curve);
     await expect(page).toHaveScreenshot(`lembang-lengkung-${curve}.png`);
   });
+
+test('mode kamera Ikuti arah mematikan lengkung otomatis, pilihan semula kembali di mode Tetap (P1B-31c)', async ({ game: { page } }) => {
+  await page.locator('.settings-button').click();
+  await choice(page, 'curve', 'strong').click();
+  await expect.poll(async () => (await graphics(page))?.bend ?? 0, { timeout: 15_000 }).toBeGreaterThan(0.012);
+  await expect(page.locator('[data-hint="curve"]')).toHaveCount(0);
+  await choice(page, 'camera', 'follow').click();
+  await expect.poll(async () => (await graphics(page))?.bend ?? 1, { timeout: 15_000 }).toBe(0);
+  await expect(choice(page, 'curve', 'strong')).toBeDisabled();
+  await expect(choice(page, 'curve', 'strong')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-hint="curve"]')).toHaveText('Mati otomatis di mode kamera Ikuti arah.');
+  expect(await page.evaluate(() => localStorage.getItem('bb.graphics'))).toContain('"curve":"strong"');
+  await choice(page, 'camera', 'fixed').click();
+  await expect(choice(page, 'curve', 'off')).toBeEnabled();
+  await expect.poll(async () => (await graphics(page))?.bend ?? 0, { timeout: 15_000 }).toBeGreaterThan(0.012);
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GRAPHICS } from '../config/graphics';
-import { bendAt, isCurve, isFpsCap, parseStored, resolveGraphics, serialize, tierOf } from './settings';
+import { CURVES } from '../config/graphics';
+import { bendAt, curveLocked, effectiveCurve, isCurve, isFpsCap, parseStored, resolveGraphics, serialize, tierOf } from './settings';
 
 const desktop = { coarse: false };
 const none = { gfx: null, fx: null, curve: null };
@@ -135,5 +136,21 @@ describe('laporan performa di pengaturan', () => {
     expect(parseStored('{"report":false}')).toEqual({ report: false });
     expect(parseStored('{"report":"ya"}')).toEqual({});
     expect(resolveGraphics(none, { report: false }, desktop, false).settings.report).toBe(false);
+  });
+});
+
+describe('lengkung dunia per mode kamera (P1B-31c)', () => {
+  it('mode Ikuti arah memaksa lengkung Mati apa pun pilihannya; mode Tetap memakai pilihan pemain', () => {
+    for (const curve of CURVES) {
+      expect(effectiveCurve({ curve, camera: 'follow' })).toBe('off');
+      expect(effectiveCurve({ curve, camera: 'fixed' })).toBe(curve);
+    }
+    expect(curveLocked({ camera: 'follow' })).toBe(true);
+    expect(curveLocked({ camera: 'fixed' })).toBe(false);
+  });
+
+  it('pilihan lengkung tetap tersimpan walau sedang terkunci di mode Ikuti arah', () => {
+    const raw = serialize(resolveGraphics({ ...none, camera: 'follow' }, { curve: 'strong' }, desktop, false).settings);
+    expect(parseStored(raw).curve).toBe('strong');
   });
 });

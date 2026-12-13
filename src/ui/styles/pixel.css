@@ -583,6 +583,24 @@ textarea,
   color: var(--color-cream);
 }
 
+.settings-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.settings-row:has(.settings-hint) {
+  flex-wrap: wrap;
+  row-gap: calc(var(--px) * 2);
+}
+
+.settings-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-s);
+  text-align: right;
+  opacity: 0.75;
+}
+
 .settings-choice:focus-visible,
 .settings-close:focus-visible,
 .settings-button:focus-visible {

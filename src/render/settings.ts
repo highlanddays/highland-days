@@ -23,6 +23,11 @@ export const isFpsCap = (value: unknown): value is FpsCap => (FPS_CAPS as readon
 export const isCameraMode = (value: unknown): value is CameraMode => (CAMERA_MODES as readonly unknown[]).includes(value);
 export const isTierChoice = (value: unknown): value is TierChoice => value === 'auto' || isTier(value);
 
+export const curveLocked = (settings: Pick<GraphicsSettings, 'camera'>): boolean => settings.camera === 'follow';
+
+export const effectiveCurve = (settings: Pick<GraphicsSettings, 'curve' | 'camera'>): Curve =>
+  curveLocked(settings) ? 'off' : settings.curve;
+
 export function parseStored(raw: string | null): Partial<GraphicsSettings> {
   if (raw === null) return {};
   if (isTier(raw)) return { tier: raw };

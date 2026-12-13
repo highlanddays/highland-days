@@ -7,7 +7,7 @@ import { ReliefGovernor, reliefLadder, type Relieved } from './relief';
 import { parseHour } from './lighting/logic';
 import { benchTier, measureBench, parseBench, type BenchResult } from './bench';
 import { fpsTarget, type DeviceInfo } from './quality';
-import { parseStored, resolveGraphics, serialize, tierOf, type GraphicsSettings } from './settings';
+import { effectiveCurve, parseStored, resolveGraphics, serialize, tierOf, type GraphicsSettings } from './settings';
 
 function readStored(key: string = GRAPHICS.storageKey): string | null {
   try {
@@ -64,7 +64,7 @@ export class GraphicsRuntime {
     this.ladder = reliefLadder(GRAPHICS.tiers[this.tierValue]);
     this.governor = new ReliefGovernor(this.ladder.length - 1);
     document.documentElement.dataset.gfx = this.tierValue;
-    worldCurve.setMode(GRAPHICS.curve.bend[this.current.curve]);
+    worldCurve.setMode(GRAPHICS.curve.bend[effectiveCurve(this.current)]);
     worldCurve.setFlat(false, true);
   }
 
@@ -116,7 +116,7 @@ export class GraphicsRuntime {
     const before = this.current;
     this.current = next;
     writeStored(serialize(next));
-    if (next.curve !== before.curve) worldCurve.setMode(GRAPHICS.curve.bend[next.curve]);
+    if (effectiveCurve(next) !== effectiveCurve(before)) worldCurve.setMode(GRAPHICS.curve.bend[effectiveCurve(next)]);
     this.retier();
     if (this.engine) {
       this.engine.fx = next.fx;

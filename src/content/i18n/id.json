@@ -80,6 +80,7 @@
   "settings.curve.strong": "Kuat",
   "settings.curve.soft": "Halus",
   "settings.curve.off": "Mati",
+  "settings.curve.locked": "Mati otomatis di mode kamera Ikuti arah.",
   "settings.fps": "Batas FPS",
   "settings.fps.auto": "Otomatis",
   "settings.fps.cap30": "30",
