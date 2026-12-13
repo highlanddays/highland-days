@@ -15,15 +15,15 @@ export const WATER = {
   deep: 0.35,
   look: {
     subdiv: 2,
-    range: 0.5,
+    range: 1.2,
     exitProbe: 1.5,
-    shallow: '#7fb8a8',
+    shallow: '#6cc0b6',
     deep: '#1f5a66',
-    clear: 0.22,
+    clear: 0.28,
     fresnel: { base: 0.02, strength: 1.6 },
     reflect: { min: 0.1, roughness: 0.08, strength: 2.5 },
     shore: { width: 0.07, bands: 2.2, speed: 0.9, noise: 0.45, amount: 0.45 },
-    sea: { reach: 0.6, bands: 3, speed: 0.22, amount: 0.7, abyss: [1.6, 2.5], horizon: 480, fine: 160, cell: 8, coarse: 32, depth: 8 },
+    sea: { reach: 0.6, bands: 3, speed: 0.22, amount: 0.7, abyss: [1.2, 2.6], horizon: 480, fine: 160, cell: 8, coarse: 32, depth: 8 },
     sparkle: { cells: 1.3, rate: 0.1, speed: 2.2, strength: 0.6 },
   },
   view: { layer: 3, refract: 0.03, ssr: { steps: 24, step: 0.25, thickness: 0.8, strength: 2.2, edge: 0.08 } },
@@ -309,7 +309,7 @@ export const INTERACT_PROMPTS = {
   exit: 'prompt.exit',
   use: 'prompt.use',
 } as const;
-export const HILL = { flat: 0.35, flatTolerance: 0.05, maxGrade: 0.9, solidMin: 1.5 } as const;
+export const HILL = { flat: 0.35, flatTolerance: 0.05, maxGrade: 0.9, solidMin: 1.5, shore: 16 } as const;
 export const ROAD = {
   dash: 1.1,
   gap: 0.9,

@@ -32,6 +32,7 @@ test.describe('laut sebagai batas pulau (P1B-09c1)', () => {
   for (const [name, x, y, zoom] of [
     ['laut-pantai-ombak', 208, 282, 1],
     ['laut-cakrawala', 160, 314, 1.7],
+    ['laut-pantai-bukit', 60, 252, 1.6],
   ] as const)
     test(`snapshot ${name}`, async ({ game: { page } }, info) => {
       test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');

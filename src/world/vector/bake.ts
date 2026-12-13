@@ -63,6 +63,7 @@ export interface WaterBody {
   river: boolean;
   shore: string;
   shoreWidth: number;
+  level: number;
   hit(x: number, z: number): WaterHit | null;
 }
 
@@ -76,6 +77,7 @@ export function watersOf(area: VectorArea): WaterBody[] {
     river: false,
     shore: p.shore ?? 'sand',
     shoreWidth: p.shoreWidth ?? P.shore,
+    level: 0,
     hit: (x, z) => ({ inside: signedDistance(p.points, x, z), slope: P.slope, depth: p.depth ?? P.depth, dx: 0, dz: 0 }),
   }));
   const rivers = only(area, 'river').map((r): WaterBody => {
@@ -86,13 +88,14 @@ export function watersOf(area: VectorArea): WaterBody[] {
       const h = riverHit(path, x, z, reach);
       return h ? { ...h, slope: Math.min(P.slope, h.half * WORLD_VECTOR.river.bank) } : null;
     };
-    return { river: true, shore: r.shore ?? 'sand', shoreWidth, hit };
+    return { river: true, shore: r.shore ?? 'sand', shoreWidth, level: 0, hit };
   });
   const { coast: C } = WORLD_VECTOR;
   const seas = only(area, 'coast').map((c): WaterBody => ({
     river: false,
     shore: 'sand',
     shoreWidth: c.beach ?? C.beach,
+    level: Math.max(c.beach ?? C.beach, HILL.shore),
     hit: (x, z) => ({ inside: -signedDistance(c.points, x, z), slope: c.shelf ?? C.shelf, depth: c.depth ?? C.depth, dx: 0, dz: 0 }),
   }));
   const out = [...ponds, ...rivers, ...seas];
@@ -126,11 +129,19 @@ export function baseHeight(area: VectorArea, x: number, z: number): number {
   return h;
 }
 
-export const hillLift = (area: VectorArea, x: number, z: number): number =>
-  only(area, 'hill').reduce(
+const dryness = (area: VectorArea, x: number, z: number): number =>
+  watersOf(area).reduce((dry, w) => {
+    const d = w.hit(x, z)?.inside;
+    return d === undefined || w.level <= 0 ? dry : Math.min(dry, 1 - smoothstep(-w.level, 0, d));
+  }, 1);
+
+export const hillLift = (area: VectorArea, x: number, z: number): number => {
+  const lift = only(area, 'hill').reduce(
     (sum, hl) => sum + hl.height * hillShape(Math.hypot((x - hl.x) / hl.rx, (z - hl.z) / hl.rz), hl.flat ?? HILL.flat),
     0,
   );
+  return lift === 0 ? 0 : lift * dryness(area, x, z);
+};
 
 type Surface = Shape<'patch'> | Shape<'path'>;
 

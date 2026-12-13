@@ -147,20 +147,25 @@ const sand = (seed: number): Painter => {
   };
 };
 
-const riverbed = (seed: number): Painter => {
-  const a = hex('#6f9a91');
-  const b = hex('#8fb3a6');
-  const stone = pebbles(seed + 2, 16, 0.38, 0.6, hex('#5f7f7b'), hex('#a7c1b6'));
+const seabed = (seed: number): Painter => {
+  const a = hex('#b09c70');
+  const b = hex('#c8b688');
+  const patch = hex('#97895f');
+  const stone = pebbles(seed + 2, 40, 0.16, 0.05, hex('#8a8070'), hex('#cfc4ad'));
   return (u, v) => {
-    const n = fbm(u, v, 4, 4, seed);
-    let color = mix(a, b, n);
-    let height = n * 0.3;
+    const n = fbm(u, v, 3, 4, seed);
+    const blot = smoothstep(0.55, 0.75, fbm(u, v, 2, 3, seed + 7));
+    const ripple = 0.5 + 0.5 * Math.sin((v + fbm(u, v, 2, 3, seed + 3) * 0.3) * Math.PI * 2 * 6);
+    const grain = fbm(u, v, 40, 2, seed + 5);
+    let color = shade(mix(a, b, n * 0.6 + ripple * 0.4), 0.94 + grain * 0.12);
+    color = mix(color, patch, blot * 0.35);
+    let height = ripple * 0.3 + n * 0.2 + grain * 0.08;
     const p = stone(u, v);
     if (p) {
-      color = mix(color, p.color, smoothstep(0, 0.3, p.dome));
-      height += p.dome * 0.7;
+      color = mix(color, p.color, smoothstep(0, 0.4, p.dome) * 0.7);
+      height += p.dome * 0.25;
     }
-    return { color, height, rough: 0.55 };
+    return { color, height, rough: 0.7 };
   };
 };
 
@@ -313,7 +318,7 @@ export const GROUND_PAINTERS: Record<GroundLayer, PainterSpec> = {
   path: { paint: earth(14, '#d1b07f', '#e3c99d', ['#b59a74', '#ead6b1'], 0.9, true, 0.18), normal: 1.8 },
   tilled: { paint: tilled(15), normal: 3.2 },
   sand: { paint: sand(16), normal: 1.6 },
-  water: { paint: riverbed(17), normal: 2.4 },
+  water: { paint: seabed(17), normal: 1.4 },
   stone: { paint: cobbles(18), normal: 3.4 },
   wood_floor: { paint: planks(19), normal: 2 },
   cliff: { paint: cliff(20), normal: 3.6 },

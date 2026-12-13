@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND_LAYERS, type GroundLayer } from '../../config/ground';
-import { BRIDGE, HEIGHT_STEP, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
+import { BRIDGE, HEIGHT_STEP, HILL, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
 import { buildWater, steepQuads } from '../map/terrain';
 import {
@@ -124,6 +124,16 @@ describe('tinggi dari bentuk vektor', () => {
     expect(hillLift(a, 15, 10)).toBeCloseTo(1.2);
     expect(hillLift(a, 20, 10)).toBe(0);
     expect(hillLift(parsed({ shapes: [{ kind: 'hill', x: 15, z: 10, rx: 4, rz: 3, height: -0.8 }] }), 15, 10)).toBeCloseTo(-0.8);
+  });
+  it('bukit tidak mengangkat dasar laut: memudar ke nol menuju garis pantai, kolam & sungai tetap (P1B-34a)', () => {
+    const hill = { kind: 'hill', x: 15, z: 10, rx: 40, rz: 40, height: 2 } as const;
+    const a = parsed({ shapes: [hill, { kind: 'coast', points: rect(-30, -30, 45, 80) }] });
+    expect(hillLift(a, 17, 10)).toBe(0);
+    expect(hillLift(a, 15, 10)).toBe(0);
+    expect(hillLift(a, 15 - HILL.shore - 0.5, 10)).toBeCloseTo(hillLift(parsed({ shapes: [hill] }), 15 - HILL.shore - 0.5, 10));
+    expect(hillLift(a, 13, 10)).toBeLessThan(hillLift(a, 5, 10));
+    const pond = parsed({ shapes: [hill, { kind: 'pond', points: rect(15, 6, 8, 8) }] });
+    expect(hillLift(pond, 19, 10)).toBeCloseTo(hillLift(parsed({ shapes: [hill] }), 19, 10));
   });
 });
 
