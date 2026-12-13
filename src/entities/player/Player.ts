@@ -1,7 +1,7 @@
 import { Group } from 'three';
 import { CHARACTER, SLEEP, SWIM, WATER_FX } from '../../config/world';
 import { profile } from '../../render/look';
-import type { Appearance } from './appearance';
+import type { Appearance, RegionColors } from './appearance';
 import { createCharacter, type Character } from './character';
 import { calmTime } from './pose';
 import { yawOf, type PlayerMotion } from './logic';
@@ -10,7 +10,8 @@ export interface AvatarInfo {
   body: string;
   vrm: boolean;
   materials: number;
-  outlines: number;
+  regions: number;
+  accessories: string[];
   meshes: number;
   height: number;
   apose: number;
@@ -63,6 +64,10 @@ export class PlayerView {
 
   get stale(): boolean {
     return this.texture !== null && this.texture !== profile().texture;
+  }
+
+  setColors(colors: RegionColors): void {
+    this.character?.setColors(colors);
   }
 
   avatar(): AvatarInfo | null {

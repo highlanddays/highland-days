@@ -1,0 +1,102 @@
+{
+  "accessories": [
+    {
+      "id": "caping",
+      "model": "accessories/caping",
+      "slot": "head",
+      "fit": {
+        "male": {
+          "at": [0, 0.02, 1],
+          "scale": 0.92,
+          "turn": [-0.22, 0, 0]
+        },
+        "female": {
+          "at": [0, 0.02, 1.02],
+          "scale": 0.98,
+          "turn": [-0.22, 0, 0]
+        }
+      }
+    },
+    {
+      "id": "topi-jerami",
+      "model": "accessories/topi-jerami",
+      "slot": "head",
+      "fit": {
+        "male": {
+          "at": [0, 0.02, 0.98],
+          "scale": 1,
+          "turn": [-0.24, 0, 0]
+        },
+        "female": {
+          "at": [0, 0.02, 1],
+          "scale": 1.06,
+          "turn": [-0.24, 0, 0]
+        }
+      }
+    },
+    {
+      "id": "topi-pet",
+      "model": "accessories/topi-pet",
+      "slot": "head",
+      "fit": {
+        "male": {
+          "at": [0, 0, 0.98],
+          "scale": 1.25,
+          "turn": [-0.12, 0, 0]
+        },
+        "female": {
+          "at": [0, 0, 1],
+          "scale": 1.32,
+          "turn": [-0.12, 0, 0]
+        }
+      }
+    },
+    {
+      "id": "bando",
+      "model": "accessories/bando",
+      "slot": "head",
+      "fit": {
+        "male": {
+          "at": [0, 0.02, 0.88],
+          "scale": 1
+        },
+        "female": {
+          "at": [0, 0.02, 0.85],
+          "scale": 1.15
+        }
+      }
+    },
+    {
+      "id": "kacamata",
+      "model": "accessories/kacamata",
+      "slot": "face",
+      "fit": {
+        "male": {
+          "at": [0, -0.2, 0.79],
+          "scale": 1
+        },
+        "female": {
+          "at": [0, -0.21, 0.79],
+          "scale": 1.05
+        }
+      }
+    },
+    {
+      "id": "jepit-bunga",
+      "model": "accessories/jepit-bunga",
+      "slot": "hair",
+      "fit": {
+        "male": {
+          "at": [0.215, -0.1, 0.84],
+          "scale": 1.5,
+          "turn": [0, 1.4, 0]
+        },
+        "female": {
+          "at": [0.235, -0.1, 0.84],
+          "scale": 1.5,
+          "turn": [0, 1.4, 0]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "regions": {
+    "hair": [
+      { "id": "hitam", "color": "#1d1716" },
+      { "id": "cokelat-tua", "color": "#3b2419" },
+      { "id": "cokelat", "color": "#6b4226" },
+      { "id": "pirang", "color": "#c9a060" },
+      { "id": "merah-bata", "color": "#8a3a22" },
+      { "id": "abu", "color": "#8d8a86" }
+    ],
+    "skin": [
+      { "id": "terang", "color": "#fbdcc0" },
+      { "id": "kuning-langsat", "color": "#f3cfa6" },
+      { "id": "sawo-matang", "color": "#d6a27a" },
+      { "id": "cokelat", "color": "#a8724e" },
+      { "id": "gelap", "color": "#7a4d33" }
+    ],
+    "top": [
+      { "id": "krem", "color": "#f6eedc" },
+      { "id": "biru-muda", "color": "#bcd6ea" },
+      { "id": "kuning", "color": "#f3dc8a" },
+      { "id": "merah-muda", "color": "#efc2c4" },
+      { "id": "hijau-muda", "color": "#cfe3b8" }
+    ],
+    "outer": [
+      { "id": "zaitun", "color": "#6f6736" },
+      { "id": "biru-tua", "color": "#2f4a6b" },
+      { "id": "merah-marun", "color": "#6e2a2a" },
+      { "id": "cokelat-susu", "color": "#8a6a48" },
+      { "id": "hijau-teh", "color": "#4f6b3a" },
+      { "id": "abu-tua", "color": "#4a4a4c" }
+    ],
+    "bottom": [
+      { "id": "cokelat", "color": "#6f4a2e" },
+      { "id": "biru-dongker", "color": "#2b3550" },
+      { "id": "krem", "color": "#d8c7a4" },
+      { "id": "hijau-tua", "color": "#3e4f30" },
+      { "id": "abu", "color": "#5d5d60" }
+    ],
+    "bag": [
+      { "id": "cokelat", "color": "#8c5227" },
+      { "id": "kuning-mustard", "color": "#c08a2c" },
+      { "id": "hijau-army", "color": "#5a6034" },
+      { "id": "biru", "color": "#3f5f86" },
+      { "id": "merah", "color": "#9a3a2a" }
+    ],
+    "accent": [
+      { "id": "merah-bata", "color": "#cb4528" },
+      { "id": "biru-laut", "color": "#2f6fa8" },
+      { "id": "kuning", "color": "#e8b53a" },
+      { "id": "hijau", "color": "#4f9a5a" },
+      { "id": "ungu", "color": "#7a5aa8" },
+      { "id": "merah-muda", "color": "#e07a96" }
+    ],
+    "socks": [
+      { "id": "putih", "color": "#fbf4e6" },
+      { "id": "abu", "color": "#b9b6b0" },
+      { "id": "hitam", "color": "#2a2a2c" }
+    ],
+    "shoes": [
+      { "id": "cokelat", "color": "#724a2e" },
+      { "id": "hitam", "color": "#2a2422" },
+      { "id": "merah", "color": "#8e3526" },
+      { "id": "krem", "color": "#cdb894" }
+    ]
+  }
+}

@@ -9,6 +9,7 @@ interface GltfJson {
   nodes?: { name?: string }[];
   extensionsUsed?: string[];
   extensions?: Record<string, unknown>;
+  extras?: Record<string, unknown>;
 }
 
 const MAGIC = 0x46546c67;
@@ -99,3 +100,11 @@ export function addHumanoid(bytes: Uint8Array, meta: HumanoidMeta, bones: readon
   };
   return join(json, bin);
 }
+
+export function addExtras(bytes: Uint8Array, extras: Record<string, unknown>): Uint8Array {
+  const { json, bin } = split(bytes);
+  json.extras = { ...json.extras, ...extras };
+  return join(json, bin);
+}
+
+export const extrasOf = (bytes: Uint8Array): Record<string, unknown> => split(bytes).json.extras ?? {};
