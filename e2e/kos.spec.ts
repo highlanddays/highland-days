@@ -8,7 +8,7 @@ test('deretan kos di Dago: badan & tangga menghalangi, gang depan kos bisa dilal
   await manual(page);
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(221, 141.3, 's');
+    window.__BB__?.placePlayer(207.6, 141.3, 's');
   });
   const kinds = await page.evaluate(() => window.__BB__?.trees().kinds ?? {});
   expect(kinds.kos).toBeGreaterThan(0);
@@ -167,3 +167,102 @@ for (const [name, x, y, hour, yaw, zoom] of [
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);
   });
+
+const GANG_KOS = { gate: 215.25, gang: 141.3, fence: 143, court: { from: 151.4, to: 153.6 }, x: 218.6 } as const;
+
+test('kos bergang: masuk lewat lorong samping sampai pelataran, deret kamar menghalangi (P1B-32d)', async ({ game: { page } }) => {
+  await page.evaluate(
+    async ([x, z]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, z, 's');
+      await window.__BB__?.settle();
+    },
+    [GANG_KOS.gate, GANG_KOS.gang] as const,
+  );
+  await manual(page);
+  const kinds = await page.evaluate(() => window.__BB__?.trees().kinds ?? {});
+  expect(kinds.kos_gang).toBeGreaterThan(0);
+  await hold(page, ['KeyS'], 5);
+  const p = await page.evaluate(() => window.__BB__?.player() ?? null);
+  expect(p?.y).toBeGreaterThan(GANG_KOS.court.from);
+  expect(p?.y).toBeLessThan(GANG_KOS.court.to);
+});
+
+test('kos bergang: gang beratap fiber bisa disusuri, atap tembus pandang tidak memudarkan bangunan (P1B-32d)', async ({
+  game: { page },
+}) => {
+  await page.evaluate(
+    async ([x, z]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, z, 's');
+      window.__BB__?.setCamera({ yaw: Math.PI, zoom: 2.2 });
+      await window.__BB__?.settle();
+    },
+    [GANG_KOS.x, (GANG_KOS.court.from + GANG_KOS.court.to) / 2] as const,
+  );
+  await manual(page);
+  await hold(page, ['KeyW'], 2);
+  const p = await page.evaluate(() => window.__BB__?.player() ?? null);
+  expect(p?.y).toBeGreaterThan(GANG_KOS.court.to + 2);
+  expect(Math.abs((p?.x ?? 0) - GANG_KOS.x)).toBeLessThan(0.5);
+  await expect.poll(() => page.evaluate(() => window.__BB__?.occluding() ?? [])).not.toContain('prop:kos_gang');
+});
+
+test('anggaran render di depan & di dalam kos bergang tetap dalam batas HP (P1B-32d)', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  for (const [x, z, yaw, zoom] of [
+    [216.5, 141.6, Math.PI - 0.5, 2.2],
+    [GANG_KOS.x, 157.5, Math.PI, 2.2],
+  ] as const) {
+    await page.evaluate(
+      async ([px, pz, cy, cz]) => {
+        await window.__BB__?.enterArea('bandung');
+        window.__BB__?.placePlayer(px, pz, 's');
+        window.__BB__?.setCamera({ yaw: cy, zoom: cz });
+        await window.__BB__?.settle();
+      },
+      [x, z, yaw, zoom] as const,
+    );
+    await page.waitForTimeout(500);
+    const stats = await page.evaluate(() => window.__BB__?.renderStats());
+    expect(stats?.calls).toBeLessThanOrEqual(RENDER_BUDGET.calls);
+    expect(stats?.triangles).toBeLessThanOrEqual(RENDER_BUDGET.triangles);
+  }
+});
+
+const GANG_VIEWS = [
+  ['kos-gang-depan', 216.5, 141.6, 10, Math.PI - 0.5, 2.2],
+  ['kos-gang-lorong', 215.3, 147, 10, Math.PI, 2.6],
+  ['kos-gang', GANG_KOS.x, 157.5, 10, Math.PI, 2.2],
+  ['kos-gang-malam', GANG_KOS.x, 157.5, 20, Math.PI, 2.2],
+] as const;
+
+const DAGO_FOLLOW = [
+  ['kos-dago-ikuti', 222, 140.2, 10, Math.PI, 1.6],
+  ['kos-gang-ikuti', GANG_KOS.x, 156, 10, Math.PI, 1.6],
+] as const;
+
+function snapshot(name: string, x: number, y: number, hour: number, yaw: number, zoom: number): void {
+  test(`snapshot ${name} (P1B-32d)`, async ({ game: { page } }) => {
+    await page.evaluate(
+      async ([px, py, h, cy, cz]) => {
+        const api = window.__BB__;
+        await api?.enterArea('bandung');
+        api?.setWorldTime(api.worldTimeAt(2, h, 0));
+        api?.placePlayer(px, py, 's');
+        api?.setCamera({ yaw: cy, zoom: cz });
+        await api?.settle();
+      },
+      [x, y, hour, yaw, zoom] as const,
+    );
+    await page.evaluate(() => window.__BB__?.freeze(true));
+    await expect(page).toHaveScreenshot(`${name}.png`);
+  });
+}
+
+for (const [name, x, y, hour, yaw, zoom] of GANG_VIEWS) snapshot(name, x, y, hour, yaw, zoom);
+
+test.describe('kamera Ikuti arah (P1B-32d)', () => {
+  test.use({ camera: 'follow' });
+  for (const [name, x, y, hour, yaw, zoom] of DAGO_FOLLOW) snapshot(name, x, y, hour, yaw, zoom);
+});

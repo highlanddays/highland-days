@@ -193,7 +193,7 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region:
       const cell = cellOf(child);
       for (const m of meshes) {
         cell.attach(m);
-        if (fades) owners.set(m, child);
+        if (fades && m.userData.seeThrough !== true) owners.set(m, child);
       }
     }
   }

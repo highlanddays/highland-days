@@ -14,6 +14,7 @@ import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
 import { panggungDepth, stairFootprint, type PanggungStair } from '../src/world/props/panggung-plan';
 import { kosBlocks, kosExtent, kosSize } from '../src/world/props/kos-plan';
+import { kosGangShape } from '../src/world/props/kos-gang-plan';
 import { tendaBlocks } from '../src/world/props/tenda-plan';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
@@ -294,6 +295,8 @@ describe('rumah panggung Sunda di kaki bukit timur (P1B-25b2a)', () => {
   });
 });
 
+const KOS_TYPES = ['kos', 'kos_gang', 'kos_rumah', 'kos_minimalis'];
+
 describe('deretan kos 2–3 lantai di Dago (P1B-25b2b)', () => {
   const area = parsed.get('bandung')?.area;
   const rows = area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'kos') ?? [];
@@ -302,14 +305,37 @@ describe('deretan kos 2–3 lantai di Dago (P1B-25b2b)', () => {
     floors: Number(o.props.floors),
     mirror: o.props.mirror === true,
   });
-  it('tiga kos sederet menghadap gang, variasi lantai, atap, warna & sisi tangga', () => {
-    expect(rows).toHaveLength(3);
+  const lots = area?.objects.filter((o) => o.kind === 'prop' && KOS_TYPES.includes(String(o.props.model))) ?? [];
+  it('deret Dago diisi campuran 4 tipe kos, semua menghadap gang (P1B-32d)', () => {
+    expect(new Set(lots.map((o) => o.props.model))).toEqual(new Set(KOS_TYPES));
+    expect(lots.every((o) => o.props.rotation === 180)).toBe(true);
+    expect(rows).toHaveLength(2);
     expect(new Set(rows.map((o) => o.y)).size).toBe(1);
-    expect(rows.every((o) => o.props.rotation === 180)).toBe(true);
     expect(new Set(rows.map((o) => o.props.floors))).toEqual(new Set([2, 3]));
     expect(new Set(rows.map((o) => o.props.roof))).toEqual(new Set(['datar', 'genteng']));
-    expect(new Set(rows.map((o) => o.props.wall)).size).toBe(3);
+    expect(new Set(rows.map((o) => o.props.wall)).size).toBe(2);
     expect(new Set(rows.map((o) => o.props.mirror)).size).toBe(2);
+    const xs = lots.map((o) => o.x).sort((p, q) => p - q);
+    for (let i = 1; i < xs.length; i++) expect((xs[i] ?? 0) - (xs[i - 1] ?? 0)).toBeGreaterThan(8);
+  });
+  it('kos bergang: lorong samping → pelataran → gang kamar bisa dilalui, rumah & deret kamar menghalangi (P1B-32d)', () => {
+    const lot = lots.find((o) => o.props.model === 'kos_gang');
+    expect(lot).toBeTruthy();
+    if (!area || !lot) return;
+    const s = kosGangShape({ d: Number(lot.props.d), rooms: Number(lot.props.rooms), mirror: lot.props.mirror === true });
+    const at = (lx: number, lz: number): boolean => isBlockedAt(area, lot.x - lx, lot.y - lz);
+    for (const [lx, lz] of [
+      [s.gateX, s.line + 0.5],
+      [s.lorongX, s.front - 1],
+      [s.lorongX, (s.back + s.court) / 2],
+      [0, (s.back + s.court) / 2],
+      [0, s.court - 1],
+      [0, s.end + 0.4],
+    ] as const)
+      expect(at(lx, lz), `${lx.toFixed(2)},${lz.toFixed(2)}`).toBe(false);
+    expect(at(s.houseX, 0)).toBe(true);
+    expect(at(s.rowX, s.court - 1)).toBe(true);
+    expect(at(-s.rowX, s.court - 1)).toBe(true);
   });
   it('badan & tangga menghalangi, gang di depan kos bebas dilalui sampai jalan raya', () => {
     if (!area) return;
@@ -325,7 +351,7 @@ describe('deretan kos 2–3 lantai di Dago (P1B-25b2b)', () => {
     if (!first) return;
     const gang = first.y - kosSize(specOf(first)).D / 2 - 1.55;
     const shut: number[] = [];
-    for (let x = 186; x <= 243; x += 0.5) if (isBlockedAt(area, x, gang)) shut.push(x);
+    for (let x = 186; x <= 276; x += 0.5) if (isBlockedAt(area, x, gang)) shut.push(x);
     expect(shut).toEqual([]);
   });
   it('tidak ada pohon, semak, atau batu di dalam tapak kos', () => {

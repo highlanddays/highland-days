@@ -1,8 +1,9 @@
-import { HOUSE, KAWASAN, KOS, KOS_MINIMALIS, KOS_RUMAH, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
+import { HOUSE, KAWASAN, KOS, KOS_GANG, KOS_MINIMALIS, KOS_RUMAH, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
 import { distinctLook, minimarketBlocks, rukoBlocks, rukoSize, type HouseLook } from '../../../src/world/props/variety.ts';
 import { kosExtent } from '../../../src/world/props/kos-plan.ts';
 import { DEFAULT_RUMAH_KOS } from '../../../src/world/props/kos-rumah-plan.ts';
 import { DEFAULT_KOS_MINIMALIS } from '../../../src/world/props/kos-minimalis-plan.ts';
+import { DEFAULT_KOS_GANG, kosGangShape } from '../../../src/world/props/kos-gang-plan.ts';
 import buahbatu from '../kawasan/buahbatu.ts';
 import lembang from '../kawasan/lembang.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
@@ -358,15 +359,32 @@ m.clearNature(path.x0, path.z - path.width, path.x1 - path.x0, path.width * 2).s
 
 const KOS_ROW = { z: 145.85, left: 201, gap: 2.4, gang: { z: 141.3, x0: 183, x1: 277, width: 3 }, link: { x: 243.6, z: 127.9 } } as const;
 let kosLeft: number = KOS_ROW.left;
-for (const spec of [
-  { rooms: 3, floors: 2, roof: 'genteng', wall: KOS.walls[0], door: KOS.doors[0], mirror: false, seed: 31, sign: 'sign.kosPutri' },
-  { rooms: 4, floors: 3, roof: 'datar', wall: KOS.walls[1], door: KOS.doors[1], mirror: true, seed: 32, sign: 'sign.kosKosong' },
-  { rooms: 3, floors: 2, roof: 'datar', wall: KOS.walls[2], door: KOS.doors[2], mirror: false, seed: 33, sign: 'sign.kosPutra' },
-] as const) {
+const fence = KOS_ROW.gang.z + KOS_ROW.gang.width / 2 + 0.2;
+const deret = (spec: Parameters<typeof m.kos>[2]): void => {
   const { x0, x1 } = kosExtent(spec);
   m.kos(kosLeft + x1, KOS_ROW.z, spec, 'utara');
   kosLeft += x1 - x0 + KOS_ROW.gap;
-}
+};
+deret({ rooms: 3, floors: 2, roof: 'genteng', wall: KOS.walls[0], door: KOS.doors[0], mirror: false, seed: 31, sign: 'sign.kosPutri' });
+const gangKos = { d: DEFAULT_KOS_GANG.d, rooms: 3, mirror: false } as const;
+const gangHalf = kosGangShape(gangKos).w / 2 + 0.08;
+m.kosGang(
+  kosLeft + gangHalf,
+  fence + kosGangShape(gangKos).line,
+  {
+    ...gangKos,
+    roof: 'hip',
+    cover: 'fiber',
+    wall: KOS_GANG.walls[1],
+    roofColor: '#7a3a2a',
+    door: KOS.doors[2],
+    seed: 36,
+    sign: 'sign.kosPutra',
+  },
+  'utara',
+);
+kosLeft += gangHalf * 2 + KOS_ROW.gap;
+deret({ rooms: 4, floors: 3, roof: 'datar', wall: KOS.walls[1], door: KOS.doors[1], mirror: true, seed: 32, sign: 'sign.kosKosong' });
 m.rumahKos(
   251,
   KOS_ROW.gang.z + KOS_ROW.gang.width / 2 + 0.2 + KOS_RUMAH.yard + DEFAULT_RUMAH_KOS.d / 2,

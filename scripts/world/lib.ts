@@ -3,6 +3,7 @@ import { panggungDepth, stairFootprint, type PanggungSpec } from '../../src/worl
 import { kosBlocks, kosSize, type KosSpec } from '../../src/world/props/kos-plan.ts';
 import { rumahKosBlocks, type RumahKosSpec } from '../../src/world/props/kos-rumah-plan.ts';
 import { kosMinimalisBlocks, kosMinimalisShape, type KosMinimalisSpec } from '../../src/world/props/kos-minimalis-plan.ts';
+import { kosGangBlocks, kosGangShape, type KosGangSpec } from '../../src/world/props/kos-gang-plan.ts';
 import { tendaBlocks, type TendaSpec } from '../../src/world/props/tenda-plan.ts';
 import { NATURE, TENDA } from '../../src/config/world.ts';
 type Value = string | number | boolean;
@@ -198,6 +199,15 @@ export class VectorBuilder {
     const [za, zb] = [y + turn * s.front, y + turn * s.line];
     this.shape({ kind: 'patch', points: roundedRect(x - s.w / 2, Math.min(za, zb), s.w, Math.abs(zb - za), 0.05), material: 'paving' });
     return this.lot('kos_minimalis', x, y, kosMinimalisBlocks(spec), spec, facing);
+  }
+
+  kosGang(x: number, y: number, spec: Pick<KosGangSpec, 'd' | 'rooms' | 'mirror'> & Props, facing: 'selatan' | 'utara' = 'selatan'): this {
+    const s = kosGangShape(spec);
+    const turn = facing === 'utara' ? -1 : 1;
+    const [za, zb] = [y + turn * s.rear, y + turn * s.line];
+    this.clearNature(x - s.w / 2 - 2, Math.min(za, zb) - 2, s.w + 4, Math.abs(zb - za) + 4);
+    this.shape({ kind: 'patch', points: roundedRect(x - s.w / 2, Math.min(za, zb), s.w, Math.abs(zb - za), 0.05), material: 'paving' });
+    return this.lot('kos_gang', x, y, kosGangBlocks(spec), spec, facing);
   }
 
   lot(model: string, x: number, y: number, local: readonly Footprint[], spec: Props, facing: 'selatan' | 'utara'): this {

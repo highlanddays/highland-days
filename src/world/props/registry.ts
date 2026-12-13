@@ -1,5 +1,16 @@
 import type { Object3D } from 'three';
-import { KOS, KOS_MINIMALIS, KOS_RUMAH, PANGGUNG, PROP_MODELS, RUKO, SHOP_SIGN_STYLES, SIGNS, type PropModel } from '../../config/world';
+import {
+  KOS,
+  KOS_GANG,
+  KOS_MINIMALIS,
+  KOS_RUMAH,
+  PANGGUNG,
+  PROP_MODELS,
+  RUKO,
+  SHOP_SIGN_STYLES,
+  SIGNS,
+  type PropModel,
+} from '../../config/world';
 import { isI18nKey, t } from '../../content/i18n';
 import type { Props } from '../map/logic';
 import { DEFAULT_BUILDING, ROOFS, WALLS, building, type BuildingSpec } from './buildings';
@@ -12,6 +23,8 @@ import { rumahKos } from './kos-rumah';
 import { DEFAULT_RUMAH_KOS } from './kos-rumah-plan';
 import { kosMinimalis } from './kos-minimalis';
 import { DEFAULT_KOS_MINIMALIS } from './kos-minimalis-plan';
+import { kosGang } from './kos-gang';
+import { DEFAULT_KOS_GANG } from './kos-gang-plan';
 import { warungTenda } from './tenda';
 import { DEFAULT_TENDA } from './tenda-plan';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
@@ -153,6 +166,19 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
       frame: str(p.frame, DEFAULT_KOS_MINIMALIS.frame),
       wood: str(p.wood, DEFAULT_KOS_MINIMALIS.wood),
       cladding: oneOf(KOS_MINIMALIS.claddings, p.cladding, DEFAULT_KOS_MINIMALIS.cladding),
+      mirror: p.mirror === true,
+      seed: num(p.seed, seed),
+      sign: text(p.sign),
+    }),
+  kos_gang: (p, seed) =>
+    kosGang({
+      d: num(p.d, DEFAULT_KOS_GANG.d),
+      rooms: num(p.rooms, DEFAULT_KOS_GANG.rooms),
+      roof: oneOf(KOS_GANG.house.roofs, p.roof, DEFAULT_KOS_GANG.roof),
+      cover: oneOf(KOS_GANG.covers, p.cover, DEFAULT_KOS_GANG.cover),
+      wall: str(p.wall, DEFAULT_KOS_GANG.wall),
+      roofColor: str(p.roofColor, DEFAULT_KOS_GANG.roofColor),
+      door: str(p.door, DEFAULT_KOS_GANG.door),
       mirror: p.mirror === true,
       seed: num(p.seed, seed),
       sign: text(p.sign),

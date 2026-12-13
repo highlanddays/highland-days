@@ -229,6 +229,7 @@ export const FAR_VIEW = {
       'kos',
       'kos_rumah',
       'kos_minimalis',
+      'kos_gang',
       'rumah_panggung',
       'warung',
       'warung_tenda',
@@ -548,6 +549,28 @@ export const KOS_MINIMALIS = {
   tank: { r: 0.55, h: 1.1, stand: 0.45, color: '#2f63a8', inset: 1 },
   step: { d: 0.5, over: 0.3 },
 } as const;
+export const KOS_GANG = {
+  house: { d: { min: 5.5, max: 7 }, roofs: ['gable', 'hip'] },
+  rooms: { min: 2, max: 4 },
+  room: { w: 3, d: 3.2, h: 2.75, wall: 0.12 },
+  gang: 1.6,
+  lorong: 1.3,
+  court: 2.2,
+  bath: { d: 1.8, h: 2.4 },
+  yard: 2.4,
+  walls: ['#f1e9d8', '#e6ece1', '#efe1d2', '#e4e7ea'],
+  covers: ['fiber', 'seng'],
+  cover: { lift: 0.35, sheet: 0.03, fiber: '#d8e6df', opacity: 0.5, purlin: 0.06, post: 1.5 },
+  roof: { over: 0.3, fall: 0.35, sheet: 0.04 },
+  gate: { h: 1.5, bar: 0.025, open: 0.12 },
+  step: { d: 0.25, w: 1 },
+  door: { at: 0.75 },
+  window: { at: 2.1, y: 1.45 },
+  line: { y: 2.35, wire: 0.012, min: 4, max: 7 },
+  tank: { r: 0.5, h: 1, stand: 0.4, inset: 0.8, colors: ['#2f63a8', '#e07a2e'] },
+  sign: { y: 0.12, gap: 0.3 },
+  motors: { min: 2, max: 4, gap: 0.85 },
+} as const;
 export const KOS_RUMAH = {
   w: { min: 7.5, max: 9.5 },
   d: { min: 6.5, max: 8 },
@@ -596,7 +619,7 @@ export const TENDA = {
   glow: 2.6,
 } as const;
 export const SEAL = {
-  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos', 'kos_rumah', 'kos_minimalis'],
+  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos', 'kos_rumah', 'kos_minimalis', 'kos_gang'],
   reach: 2,
   walk: 4,
   min: 0.15,
@@ -733,6 +756,7 @@ export const OCCLUSION = {
     'kos',
     'kos_rumah',
     'kos_minimalis',
+    'kos_gang',
     'warung_tenda',
   ],
 } as const;
@@ -802,6 +826,7 @@ export const PROP_MODELS = [
   'kos',
   'kos_rumah',
   'kos_minimalis',
+  'kos_gang',
   'warung_tenda',
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
@@ -846,6 +871,7 @@ export const PROP_ASSETS = {
   kos: KOS_ASSETS,
   kos_rumah: KOS_ASSETS,
   kos_minimalis: KOS_ASSETS,
+  kos_gang: KOS_ASSETS,
 } as const satisfies Partial<Record<PropModel, readonly string[]>>;
 export interface FurniturePart {
   file: string;
