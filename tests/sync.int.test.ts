@@ -49,8 +49,10 @@ describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
   mkdirSync(seed);
   git(seed, 'init', '-q');
   cpSync(join(process.cwd(), 'scripts'), join(seed, 'scripts'), { recursive: true });
-  writeFileSync(join(seed, 'TODO.md'), '- [ ] **T-01** contoh\n');
-  writeFileSync(join(seed, '.gitignore'), 'node_modules/\n.env.local\n');
+  writeFileSync(
+    join(seed, '.gitignore'),
+    'node_modules/\n.env.local\n/docs/\n/TODO.md\n/CHANGELOG.md\n/PROMPT.md\n/AGENTS.md\n/CLAUDE.md\n',
+  );
   git(seed, 'add', '-A');
   git(seed, 'commit', '-q', '-m', 'awal');
   git(tmp, 'clone', '-q', '--bare', seed, join(tmp, 'origin.git'));
@@ -108,6 +110,34 @@ describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
     laptop.run();
     expect(readFileSync(join(mine, 'b.md'), 'utf8')).toContain('dari PC');
   });
+  it(
+    'dokumen rencana: dibuat di laptop → ada di PC tanpa masuk repo game; ubahan & hapusan ikut; bentrok tidak menimpa',
+    { timeout: 300_000 },
+    () => {
+      const doc = (d: string) => join(d, 'docs', '10-dunia.md');
+      mkdirSync(join(laptop.dir, 'docs'), { recursive: true });
+      writeFileSync(doc(laptop.dir), 'rencana 1\n');
+      laptop.run();
+      expect(git(laptop.dir, 'status', '--porcelain')).not.toContain('docs');
+      expect(existsSync(join(tmp, 'laptop', 'rahasia', 'rencana', 'docs', '10-dunia.md'))).toBe(true);
+      expect(pc.run()).toContain('file rencana diperbarui');
+      expect(readFileSync(doc(pc.dir), 'utf8')).toBe('rencana 1\n');
+      expect(readFileSync(join(pc.dir, 'TODO.md'), 'utf8')).toContain('T-01');
+      writeFileSync(doc(pc.dir), 'rencana 2\n');
+      pc.run();
+      laptop.run();
+      expect(readFileSync(doc(laptop.dir), 'utf8')).toBe('rencana 2\n');
+      rmSync(doc(laptop.dir));
+      laptop.run();
+      pc.run();
+      expect(existsSync(doc(pc.dir))).toBe(false);
+      writeFileSync(join(laptop.dir, 'CHANGELOG.md'), 'laptop\n');
+      laptop.run();
+      writeFileSync(join(pc.dir, 'CHANGELOG.md'), 'pc\n');
+      expect(pc.run()).toContain('CHANGELOG.md di perangkat ini & di GitHub sama-sama berubah');
+      expect(readFileSync(join(pc.dir, 'CHANGELOG.md'), 'utf8')).toBe('pc\n');
+    },
+  );
   it(
     '.env.local: dari laptop otomatis ke PC, ubahan di PC kembali ke laptop (meski ukuran & waktu ubah sama), bentrok tidak menimpa apa pun',
     { timeout: 90_000 },

@@ -25,6 +25,7 @@
     "setup": "node scripts/setup.ts",
     "sync": "node scripts/sync.ts",
     "sync:save": "node scripts/sync.ts save",
+    "sync:rencana": "node scripts/sync.ts rencana",
     "world": "node scripts/world/index.ts",
     "textures": "node scripts/textures/build.ts",
     "build:test": "node scripts/build-test.ts",

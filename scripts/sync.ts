@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import {
   ENV_FILE,
   MAIN,
   MEMORY_REPO,
+  PLAN_DIR,
+  PLAN_PATHS,
   SECRETS_REPO,
   WIP_MESSAGE,
   activeTasks,
@@ -14,6 +16,7 @@ import {
   envAction,
   memoryPath,
   memorySlug,
+  mirrorAction,
   type RepoState,
 } from './lib/sync.ts';
 import { ROOT, errorMessage, isMain, sh, type ShResult } from './lib/proc.ts';
@@ -124,15 +127,71 @@ function privateGuard(url: string): () => string | null {
     if (!url.startsWith('https://github.com/')) return null;
     const slug = url.replace('https://github.com/', '').replace(/\.git$/, '');
     const r = sh('gh', ['api', `repos/${slug}`, '--jq', '.private'], { env: { ...process.env, GH_TOKEN: tryGithubToken() ?? '' }, ...NET });
-    return r.ok && r.out === 'true' ? null : `❗ Repo ${slug} tidak terbukti private: .env.local TIDAK di-push`;
+    return r.ok && r.out === 'true' ? null : `❗ Repo ${slug} tidak terbukti private: .env.local & dokumen rencana TIDAK di-push`;
   };
 }
 
 const hashOf = (path: string): string | null => (existsSync(path) ? createHash('sha256').update(readFileSync(path)).digest('hex') : null);
 
+function planFiles(base: string): string[] {
+  const found: string[] = [];
+  const walk = (rel: string) => {
+    const full = join(base, rel);
+    if (!existsSync(full)) return;
+    if (statSync(full).isDirectory()) for (const name of readdirSync(full)) walk(`${rel}/${name}`);
+    else found.push(rel);
+  };
+  for (const path of PLAN_PATHS) walk(path);
+  return found;
+}
+
+function place(from: string, to: string): void {
+  if (!existsSync(from)) {
+    rmSync(to, { force: true });
+    return;
+  }
+  mkdirSync(dirname(to), { recursive: true });
+  copyFileSync(from, to);
+}
+
+function mirrorPlan(dir: string): string[] {
+  const repo = join(dir, PLAN_DIR);
+  const lastFile = join(dir, '.git', 'bb-plan-last.json');
+  const last = existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, 'utf8')) as Record<string, string>) : {};
+  const next: Record<string, string> = {};
+  const notes: string[] = [];
+  let pulled = 0;
+  for (const rel of new Set([...planFiles(ROOT), ...planFiles(repo)])) {
+    const project = join(ROOT, rel);
+    const copy = join(repo, rel);
+    const before = last[rel] ?? null;
+    const action = mirrorAction(hashOf(project), hashOf(copy), before);
+    if (action === 'conflict') {
+      notes.push(`❗ ${rel} di perangkat ini & di GitHub sama-sama berubah: tidak ada yang ditimpa, perlu dipilih manual`);
+      if (before) next[rel] = before;
+      continue;
+    }
+    if (action === 'toProject') {
+      place(copy, project);
+      pulled++;
+    } else if (action === 'toRepo') place(project, copy);
+    const now = hashOf(copy);
+    if (now) next[rel] = now;
+  }
+  writeFileSync(lastFile, JSON.stringify(next));
+  if (pulled > 0) notes.push(`📄 ${String(pulled)} file rencana diperbarui dari GitHub`);
+  return notes;
+}
+
 export function syncSecrets(): string[] {
   const dir = secretsDir();
-  const store: Store = { dir, url: SECRETS_URL, label: 'Rahasia (.env.local)', message: 'env', guard: privateGuard(SECRETS_URL) };
+  const store: Store = {
+    dir,
+    url: SECRETS_URL,
+    label: 'Rahasia (.env.local & rencana)',
+    message: 'rahasia',
+    guard: privateGuard(SECRETS_URL),
+  };
   const project = join(ROOT, '.env.local');
   const copy = join(dir, ENV_FILE);
   const lastFile = join(dir, '.git', 'bb-env-last');
@@ -148,6 +207,7 @@ export function syncSecrets(): string[] {
       storeGit(['rm', '--cached', '-q', '--ignore-unmatch', '--', ENV_FILE], dir);
     } else if (action === 'conflict')
       notes.push('❗ .env.local di perangkat ini & di GitHub sama-sama berubah: tidak ada yang ditimpa, perlu dipilih manual');
+    if (existsSync(join(dir, '.git'))) notes.push(...mirrorPlan(dir));
   });
   const final = hashOf(copy);
   if (final && existsSync(join(dir, '.git'))) writeFileSync(lastFile, final);
@@ -210,11 +270,11 @@ export function start(): string[] {
   if (!git(['fetch', '-q', '--prune', 'origin']).ok)
     notes.push('⚠️ Tidak bisa menghubungi GitHub (offline?): repo lokal belum dicek terhadap versi terbaru');
   else notes.push(...apply(decide(state())));
+  notes.push(...syncMemory(), ...syncSecrets());
   const todo = join(ROOT, 'TODO.md');
   const tasks = existsSync(todo) ? activeTasks(readFileSync(todo, 'utf8')) : [];
   const branch = out(['rev-parse', '--abbrev-ref', 'HEAD']);
   notes.push(`📍 Branch ${branch}${tasks.length ? ` · task sedang dikerjakan: ${tasks.join(', ')}` : ' · tidak ada task [~]'}`);
-  notes.push(...syncMemory(), ...syncSecrets());
   return notes;
 }
 
@@ -257,7 +317,7 @@ function memoryHook(): string[] {
 if (isMain(import.meta.url)) {
   const command = process.argv[2] ?? 'start';
   try {
-    const notes = command === 'save' ? save() : command === 'memory' ? memoryHook() : start();
+    const notes = command === 'save' ? save() : command === 'memory' ? memoryHook() : command === 'rencana' ? syncSecrets() : start();
     if (notes.length) console.log(`🔄 Sinkron 2 perangkat\n${notes.map((n) => `- ${n}`).join('\n')}`);
   } catch (error) {
     console.log(`⚠️ Sinkron gagal: ${errorMessage(error)}`);

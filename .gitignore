@@ -32,3 +32,10 @@ e2e-timing/
 
 assets-src/models/kos/
 assets-src/models/vehicles/
+
+/docs/
+/TODO.md
+/CHANGELOG.md
+/PROMPT.md
+/AGENTS.md
+/CLAUDE.md

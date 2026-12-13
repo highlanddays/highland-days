@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deviceSlug, lastChanged, parseSnapshot, snapshotOs, staleDevice } from '../scripts/lib/ci.ts';
-import { activeTasks, decide, envAction, memoryPath, memorySlug, type RepoState } from '../scripts/lib/sync.ts';
+import { activeTasks, decide, envAction, memoryPath, memorySlug, mirrorAction, type RepoState } from '../scripts/lib/sync.ts';
 
 const base: RepoState = { branch: 'main', dirty: 0, upstream: { ahead: 0, behind: 0 }, merged: true, mainBehind: 0, wip: [] };
 const kinds = (s: Partial<RepoState>) =>
@@ -110,5 +110,20 @@ describe('envAction (.env.local 2 perangkat)', () => {
     expect(envAction('b', 'a', 'a')).toBe('toRepo');
     expect(envAction('b', 'c', 'a')).toBe('conflict');
     expect(envAction('b', 'c', null)).toBe('conflict');
+  });
+});
+
+describe('mirrorAction (dokumen rencana di repo private, P0-19)', () => {
+  it('file baru, ubahan & hapusan ikut sisi yang berubah sejak sinkron terakhir; dua-duanya berubah → bentrok', () => {
+    expect(mirrorAction('a', 'a', null)).toBe('none');
+    expect(mirrorAction('a', null, null)).toBe('toRepo');
+    expect(mirrorAction(null, 'a', null)).toBe('toProject');
+    expect(mirrorAction('a', 'b', 'a')).toBe('toProject');
+    expect(mirrorAction('b', 'a', 'a')).toBe('toRepo');
+    expect(mirrorAction(null, 'a', 'a')).toBe('toRepo');
+    expect(mirrorAction('a', null, 'a')).toBe('toProject');
+    expect(mirrorAction('b', 'c', 'a')).toBe('conflict');
+    expect(mirrorAction(null, 'c', 'a')).toBe('conflict');
+    expect(mirrorAction('b', 'c', null)).toBe('conflict');
   });
 });

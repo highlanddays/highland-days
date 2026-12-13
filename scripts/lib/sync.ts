@@ -79,3 +79,15 @@ export function envAction(project: string | null, repo: string | null, last: str
   if (repo === last) return 'toRepo';
   return 'conflict';
 }
+
+export const PLAN_PATHS = ['docs', 'TODO.md', 'CHANGELOG.md', 'PROMPT.md', 'AGENTS.md', 'CLAUDE.md'] as const;
+export const PLAN_DIR = 'rencana';
+
+export function mirrorAction(project: string | null, repo: string | null, last: string | null): EnvAction {
+  if (project === repo) return 'none';
+  if (last !== null && project === last) return 'toProject';
+  if (last !== null && repo === last) return 'toRepo';
+  if (last === null && repo === null) return 'toRepo';
+  if (last === null && project === null) return 'toProject';
+  return 'conflict';
+}
