@@ -59,7 +59,7 @@ export const GRAPHICS = {
       texture: 512,
       terrainRock: 1,
       lamps: 2,
-      reach: 6,
+      reach: 16,
       decor: 12,
       farStride: 2,
     },

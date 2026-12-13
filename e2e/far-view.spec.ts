@@ -98,3 +98,39 @@ test('kamera rendah tetap di anggaran draw call & segitiga tiap tingkat kualitas
       expect(stats?.calls, where).toBeLessThanOrEqual(TIER_BUDGET[tier].calls);
     }
 });
+
+test('benda dekat muncul dengan pudar halus saat berjalan, bukan tiba-tiba; teleport tanpa transisi (P1B-31c2)', async ({
+  game: { page },
+}) => {
+  await manual(page);
+  await page.evaluate(async () => {
+    const api = window.__BB__;
+    await api?.setGraphics({ tier: 'low' });
+    await api?.enterArea('bandung');
+    api?.placePlayer(196, 141.3, 'e');
+    api?.setCamera({ yaw: -Math.PI / 2, zoom: 1 });
+    await api?.settle();
+  });
+  await step(page, 0.5);
+  const before = await page.evaluate(() => window.__BB__?.reveals() ?? null);
+  await page.evaluate(() => window.__BB__?.placePlayer(150, 120, 's'));
+  await step(page, 0.5);
+  const jumped = await page.evaluate(() => window.__BB__?.reveals() ?? null);
+  expect(jumped?.started).toBe(before?.started);
+  expect(jumped?.active).toBe(0);
+  await page.evaluate(() => window.__BB__?.placePlayer(196, 141.3, 'e'));
+  await step(page, 0.5);
+  const start = (await page.evaluate(() => window.__BB__?.reveals() ?? null))?.started ?? 0;
+  let fading = 0;
+  await page.keyboard.down('KeyW');
+  for (let i = 0; i < 60; i++) {
+    await step(page, 0.1);
+    fading = Math.max(fading, (await page.evaluate(() => window.__BB__?.reveals().active)) ?? 0);
+  }
+  await page.keyboard.up('KeyW');
+  const walked = await page.evaluate(() => window.__BB__?.reveals() ?? null);
+  expect(walked?.started ?? 0).toBeGreaterThan(start);
+  expect(fading).toBeGreaterThan(0);
+  await step(page, 1);
+  expect((await page.evaluate(() => window.__BB__?.reveals() ?? null))?.active).toBe(0);
+});

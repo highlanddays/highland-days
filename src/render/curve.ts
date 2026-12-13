@@ -18,7 +18,23 @@ mvPosition = viewMatrix * bbWorld;
 gl_Position = projectionMatrix * mvPosition;
 `;
 
+const DITHER = `
+#include <clipping_planes_fragment>
+if ( bbFade < 1.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) >= bbFade ) discard;
+`;
+
 const MARK = 'bbCurve';
+
+const fades = new WeakMap<Material, { value: number }>();
+
+export function fadeOf(material: Material): { value: number } {
+  let fade = fades.get(material);
+  if (!fade) {
+    fade = { value: 1 };
+    fades.set(material, fade);
+  }
+  return fade;
+}
 
 export class WorldCurve {
   private readonly uniforms = {
@@ -80,8 +96,12 @@ export class WorldCurve {
     if (material.customProgramCacheKey().includes(MARK)) return;
     const previous = material.onBeforeCompile.bind(material);
     const uniforms = this.uniforms;
-    material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms, renderer) => {
+    material.onBeforeCompile = function (this: Material, shader: WebGLProgramParametersWithUniforms, renderer) {
       previous(shader, renderer);
+      if (shader.fragmentShader.includes('#include <clipping_planes_fragment>')) {
+        shader.uniforms.bbFade = fadeOf(this);
+        shader.fragmentShader = `uniform float bbFade;\n${shader.fragmentShader.replace('#include <clipping_planes_fragment>', DITHER)}`;
+      }
       if (!shader.vertexShader.includes('#include <project_vertex>')) return;
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = `uniform vec4 ${MARK};\nuniform vec4 bbBend;\n${shader.vertexShader.replace('#include <project_vertex>', CHUNK)}`;

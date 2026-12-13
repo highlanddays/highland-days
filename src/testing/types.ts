@@ -44,6 +44,7 @@ export interface TestApi {
   materials(): string[];
   propTriangles(model: PropModel, props?: Props): number;
   renderStats(): { calls: number; triangles: number };
+  reveals(): { active: number; started: number };
   textureMemory(): number;
   glow(): { level: number; materials: number; hour: number; neon: number[] };
   lamps(): { lights: number; lit: number; heads: number; active: boolean };

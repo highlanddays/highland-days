@@ -1,6 +1,7 @@
 import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { ChunkStreamer } from '../world/stream/streamer';
 import { decodeFar } from '../world/far/logic';
+import { Reveal } from '../world/far/reveal';
 import { FarView } from '../world/far/view';
 import { chunkAt, gridOf, keyOf, parseKey, ring } from '../world/stream/logic';
 import { centerOf } from '../render/bounds';
@@ -206,6 +207,9 @@ export class WorldScene implements GameScene {
   private pull = 1;
   private detailAt: Vec2 | null = null;
   private detailReach = 0;
+  private readonly reveal = new Reveal(FAR_VIEW.reveal.duration);
+  private revealed = new Map<Object3D, string>();
+  private revealAt: Vec2 | null = null;
   private nearby: Interactable | null = null;
   private debug: { overlay: DebugOverlay; meter: FpsMeter; publishIn: number } | null = null;
   readonly dialog = new DialogController(bookOf(dialogFiles()));
@@ -727,6 +731,9 @@ export class WorldScene implements GameScene {
     this.waterZones = waterZonesOf(bodies.flowing, bodies.still, falls);
     const ground = await groundTextures();
     this.occlusion.clear();
+    this.reveal.clear();
+    this.revealed = new Map();
+    this.revealAt = null;
     this.fx.clear();
     this.wet = DRY;
     this.playerView.setWet(0);
@@ -862,6 +869,7 @@ export class WorldScene implements GameScene {
     this.builtSeen = built;
     this.applyData();
     this.flushChunks();
+    if (this.reveal.update(dt).some((key) => key !== '')) this.detailAt = null;
     this.applyDetail();
   }
 
@@ -934,6 +942,11 @@ export class WorldScene implements GameScene {
       const c = centerOf(n);
       return keyOf({ cx: Math.floor(c.x / cell), cz: Math.floor(c.z / cell) });
     };
+    const now = new Map<Object3D, string>();
+    const mark = (n: Object3D, visible: boolean, key: string) => {
+      n.visible = visible;
+      if (visible) now.set(n, key);
+    };
     for (const chunk of s.root.children) {
       if (!chunk.visible) continue;
       const fine = coarse.get(chunk.name.slice('chunk:'.length)) !== true;
@@ -941,12 +954,18 @@ export class WorldScene implements GameScene {
         if (n.name === 'terrain' || n.name === 'field-beds' || n.name === 'water') n.visible = fine;
         else if (n.name === 'decor')
           for (const kind of n.children) {
-            if (kind.children.length === 0) kind.visible = reach(kind, decor);
-            else for (const block of kind.children) block.visible = reach(block, decor);
+            if (kind.children.length === 0) mark(kind, reach(kind, decor), '');
+            else for (const block of kind.children) mark(block, reach(block, decor), '');
           }
-        else if (n.name.startsWith('statics:') && n.name !== 'statics:all') n.visible = cellShown(n.name.slice('statics:'.length));
-        else if (n.name.startsWith('prop:')) n.visible = cellShown(cellAt(n));
+        else if (n.name.startsWith('statics:') && n.name !== 'statics:all') {
+          const key = n.name.slice('statics:'.length);
+          mark(n, cellShown(key), key);
+        } else if (n.name.startsWith('prop:')) {
+          const key = cellAt(n);
+          mark(n, cellShown(key), key);
+        }
     }
+    this.revealChanges(at, now);
     for (const fall of this.falls.object.children) {
       const near = reach(fall, decor);
       fall.traverse((n) => {
@@ -957,8 +976,22 @@ export class WorldScene implements GameScene {
     this.far?.sync(
       low,
       (key) => coarse.get(key) ?? true,
-      (key) => !cellShown(key),
+      (key) => !cellShown(key) || this.reveal.busy(key),
     );
+  }
+
+  private revealChanges(at: Vec2, now: Map<Object3D, string>): void {
+    const from = this.revealAt;
+    const smooth = from !== null && Math.hypot(at.x - from.x, at.y - from.y) <= FAR_VIEW.reveal.jump;
+    this.revealAt = at;
+    if (!smooth) this.reveal.stopAll();
+    for (const n of this.revealed.keys()) if (!now.has(n)) this.reveal.stop(n);
+    if (smooth) for (const [n, key] of now) if (!this.revealed.has(n)) this.reveal.start(n, key);
+    this.revealed = now;
+  }
+
+  revealState(): { active: number; started: number } {
+    return { active: this.reveal.active, started: this.reveal.started };
   }
 
   private applyView(force = false): void {
@@ -979,6 +1012,10 @@ export class WorldScene implements GameScene {
     if (s && p) await s.prime(p.x, p.y);
     this.applyData();
     this.flushChunks();
+    this.applyDetail();
+    this.reveal.stopAll();
+    this.detailAt = null;
+    this.applyDetail();
   }
 
   viewState(): ViewState {

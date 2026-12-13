@@ -112,6 +112,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     },
     scene: () => uiStore.get().scene,
     view: () => ({ ...engine.view }),
+    reveals: () => world.revealState(),
     renderStats: () => {
       engine.renderNow();
       return { ...engine.stats };
@@ -561,6 +562,7 @@ const QUERIES = new Set<keyof TestApi>([
   'travel',
   'ground',
   'renderStats',
+  'reveals',
   'renderBreakdown',
   'sceneCensus',
   'textureMemory',

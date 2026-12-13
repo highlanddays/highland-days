@@ -220,6 +220,7 @@ export const FAR_VIEW = {
   fog: { near: 70, far: 300 },
   cameraFar: 460,
   detail: { terrain: 28, step: 2 },
+  reveal: { duration: 0.45, jump: 8 },
   shapes: {
     houses: [
       'building',
