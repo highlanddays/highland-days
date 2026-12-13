@@ -4,6 +4,19 @@ import type { Appearance } from './appearance';
 import { createCharacter, type Character } from './character';
 import { yawOf, type PlayerMotion } from './logic';
 
+export interface AvatarInfo {
+  body: string;
+  vrm: boolean;
+  materials: number;
+  outlines: number;
+  meshes: number;
+  height: number;
+  apose: number;
+  anim: string | null;
+  thigh: number;
+  knee: number;
+}
+
 export class PlayerView {
   readonly object = new Group();
   private character: Character | null = null;
@@ -40,7 +53,11 @@ export class PlayerView {
     root.rotation.order = 'YXZ';
     root.rotation.set(this.tilt, this.yaw, 0);
     root.position.set(-Math.sin(this.yaw) * back, SWIM.hip * (1 - Math.cos(this.tilt)), -Math.cos(this.yaw) * back);
-    this.character.play(motion.anim, motion.animTime);
+    this.character.play(motion.anim, motion.animTime, dt);
+  }
+
+  avatar(): AvatarInfo | null {
+    return this.character?.info() ?? null;
   }
 
   get pitch(): number {

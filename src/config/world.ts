@@ -762,6 +762,19 @@ export const OCCLUSION = {
   ],
 } as const;
 export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
+export const AVATAR = {
+  height: { female: 1.3, male: 1.36 },
+  blend: 0.16,
+  rest: { arm: 1.12, forward: 0.1, elbow: 0.38, fingers: 0.45, thumb: 0.25 },
+  idle: { period: 3.6, chest: 0.03, arm: 0.03, head: 0.025, sway: 7.2, hip: 0.035, knee: 0.16, stance: 0.05, tilt: 0.05 },
+  gait: {
+    walk: { cycle: 1.6, leg: 0.48, knee: 0.75, plant: 0.12, arm: 0.42, elbow: 0.3, bob: 0.035, lean: 0.05, twist: 0.09 },
+    run: { cycle: 2.6, leg: 0.72, knee: 1.35, plant: 0.35, arm: 0.75, elbow: 1.25, bob: 0.055, lean: 0.2, twist: 0.13 },
+  },
+  jump: { crouch: 0.35, tuck: 0.95, knee: 1.55, arms: 0.95, reach: 0.45 },
+  swim: { period: 1.3, kick: 0.28, kickRate: 3, neck: 0.55, spread: 1.45 },
+  tread: { period: 2.2, arm: 0.95, scull: 0.45, leg: 0.45, knee: 0.7, cycle: 0.3 },
+} as const;
 export const SWIM = { tread: 1.12, lie: 0.2, hip: 0.75, pitch: 0.95, blend: 7 } as const;
 export const SLEEP = { pitch: -Math.PI / 2, lift: -0.05, along: 0.1, facing: 's' } as const;
 export const WORLD_FOG = { near: 30, far: 70 } as const;

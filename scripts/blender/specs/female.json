@@ -1,0 +1,61 @@
+{
+  "source": "docs/maskot/meshy/cewek.glb",
+  "height": 1.11,
+  "faces": 30000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.06, 0.36],
+    "spine": [0, -0.06, 0.43],
+    "chest": [0, -0.06, 0.51],
+    "neck": [0, -0.05, 0.645],
+    "head": [0, -0.045, 0.685],
+    "headTop": [0, -0.045, 1.11],
+    "leftUpperLeg": [0.065, -0.05, 0.34],
+    "leftLowerLeg": [0.095, -0.05, 0.2],
+    "leftFoot": [0.105, -0.06, 0.12],
+    "leftToes": [0.105, -0.2, 0.03],
+    "leftUpperArm": [0.1, -0.06, 0.53],
+    "leftLowerArm": [0.188, -0.065, 0.46],
+    "leftHand": [0.235, -0.07, 0.4],
+    "leftHandTip": [0.275, -0.075, 0.37]
+  },
+  "reassign": [
+    {
+      "to": "hips",
+      "from": ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand"],
+      "min": [-1, -1, -1],
+      "max": [1, 1, 0.33]
+    },
+    {
+      "to": "hips",
+      "from": ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand"],
+      "min": [-0.185, -1, 0.33],
+      "max": [0.185, 1, 0.4]
+    },
+    {
+      "to": "hips",
+      "from": ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand"],
+      "min": [-0.14, -1, 0.4],
+      "max": [0.14, 1, 0.45]
+    },
+    {
+      "to": "chest",
+      "from": ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand"],
+      "min": [-1, 0.02, 0.33],
+      "max": [1, 1, 0.7]
+    },
+    {
+      "to": "head",
+      "from": ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand", "chest", "spine", "neck"],
+      "min": [0.16, 0, 0.47],
+      "max": [0.35, 0.3, 0.75]
+    },
+    {
+      "to": "hips",
+      "from": ["leftUpperLeg", "rightUpperLeg", "leftLowerLeg", "rightLowerLeg"],
+      "amount": 0.55,
+      "min": [-0.3, -1, 0.24],
+      "max": [0.3, 1, 0.37]
+    }
+  ]
+}

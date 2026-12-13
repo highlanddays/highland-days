@@ -1,0 +1,7 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Model 3D karakter maskot (cowok & cewek) di Highland Days: Back to Bandung dibuat dengan Meshy (https://www.meshy.ai)
+dari gambar desain milik proyek ini, memakai paket gratis Meshy yang hasilnya berlisensi CC BY 4.0.
+Model diubah: segitiga disederhanakan, diberi tulang & bobot kulit, tekstur dikompres KTX2.
+Meshy tidak berafiliasi dengan game ini.

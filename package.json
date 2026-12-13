@@ -41,6 +41,7 @@
     "assets": "node scripts/models/build.ts"
   },
   "dependencies": {
+    "@pixiv/three-vrm": "3.6.1",
     "@supabase/supabase-js": "^2.119.2",
     "easystarjs": "^0.4.4",
     "idb-keyval": "^6.3.0",

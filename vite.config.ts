@@ -32,7 +32,13 @@ export default defineConfig({
       output: {
         entryFileNames: (chunk) => (chunk.name === 'sw' ? 'sw.js' : '_app/[name]-[hash].js'),
         manualChunks: (id) =>
-          id.includes('node_modules/three/examples') ? 'three-addons' : id.includes('node_modules/three') ? 'three' : undefined,
+          id.includes('node_modules/@pixiv/')
+            ? 'vrm'
+            : id.includes('node_modules/three/examples')
+              ? 'three-addons'
+              : id.includes('node_modules/three')
+                ? 'three'
+                : undefined,
       },
     },
   },

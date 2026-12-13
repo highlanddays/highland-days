@@ -454,6 +454,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     async playerLook(look) {
       await world.setLook(typeof look === 'string' ? APPEARANCE[look] : look);
     },
+    avatar: () => world.avatar(),
     placePlayer(x, y, facing) {
       world.place(x, y, facing);
     },
@@ -539,10 +540,10 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     },
     move: () => engine.input.move(),
     settle: () => world.settleStream(),
-    async freeze(on) {
+    async freeze(on, poseTime = 0) {
       if (on) {
         await world.settleStream();
-        world.resetPose();
+        world.resetPose(poseTime);
         engine.freezeAt(0);
       } else engine.wake();
       uiClock.hold(on);

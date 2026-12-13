@@ -5,7 +5,7 @@ import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-t
 import { dedup, getTextureColorSpace, listTextureSlots, prune, reorder, simplify, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { GRAPHICS, TIERS } from '../../src/config/graphics.ts';
-import { MODEL_PIPELINE, MODEL_SOURCES, textureCapOf } from '../../src/config/models.ts';
+import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES, textureCapOf } from '../../src/config/models.ts';
 import { decodeImage, resize, type Rgba } from '../lib/image.ts';
 import { encodeKtx2 } from '../lib/ktx.ts';
 import { levelsFrom, mipChain } from '../textures/mips.ts';
@@ -13,6 +13,7 @@ import { bakeTiny, dropTransmission, paletteOf, pickNodes, repairMaterials, slop
 import { MIP_KIND, isPow2Square, modelSizes, outputName, textureKind } from './plan.ts';
 import { treeDocument } from './trees/document.ts';
 import { treeJobs } from './trees/species.ts';
+import { addHumanoid } from './humanoid.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const sourceDir = join(root, MODEL_PIPELINE.source);
@@ -45,7 +46,6 @@ async function toKtx2(texture: Texture, limit: number | null, exact = false): Pr
 
 interface Job {
   stem: string;
-  drop: boolean;
   simplify: number | undefined;
   triangles: number | undefined;
   source: number;
@@ -78,10 +78,9 @@ async function build(job: Job, limit: number | null): Promise<Uint8Array> {
   }
   const textures = doc.getRoot().listTextures();
   for (const texture of textures) {
-    if (job.drop) texture.dispose();
-    else await toKtx2(texture, limit, !original.has(texture));
+    await toKtx2(texture, limit, !original.has(texture));
   }
-  if (!job.drop && textures.length > 0) doc.createExtension(KHRTextureBasisu).setRequired(true);
+  if (textures.length > 0) doc.createExtension(KHRTextureBasisu).setRequired(true);
   await doc.transform(dedup(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   return io.writeBinary(doc);
@@ -100,7 +99,6 @@ const sourceJobs: Job[] = listModels(sourceDir).map((rel) => {
   const stem = rel.replace(MODEL_FILE, '');
   return {
     stem,
-    drop: (MODEL_PIPELINE.dropTextures as readonly string[]).includes(rel.split('/')[0] ?? ''),
     simplify: (MODEL_PIPELINE.simplify as Partial<Record<string, number>>)[stem],
     triangles: (MODEL_PIPELINE.triangles as Partial<Record<string, number>>)[stem],
     source: statSync(join(sourceDir, rel)).size,
@@ -110,7 +108,6 @@ const sourceJobs: Job[] = listModels(sourceDir).map((rel) => {
 
 const generatedJobs: Job[] = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map(({ stem, name, kind }) => ({
   stem,
-  drop: false,
   simplify: undefined,
   triangles: undefined,
   source: 0,
@@ -122,15 +119,13 @@ const written = new Set<string>();
 let before = 0;
 let after = 0;
 for (const job of [...sourceJobs, ...generatedJobs].filter((j) => !only || j.stem.includes(only))) {
-  const largest = job.drop
-    ? 0
-    : Math.max(
-        0,
-        ...(await job.load())
-          .getRoot()
-          .listTextures()
-          .map((t) => decode(t).width),
-      );
+  const largest = Math.max(
+    0,
+    ...(await job.load())
+      .getRoot()
+      .listTextures()
+      .map((t) => decode(t).width),
+  );
   const cap = textureCapOf(job.stem);
   for (const size of modelSizes(cap === null ? largest : Math.min(largest, cap), tiers)) {
     const bytes = await build(job, size ?? cap);
@@ -143,7 +138,30 @@ for (const job of [...sourceJobs, ...generatedJobs].filter((j) => !only || j.ste
     console.log(`${out} ${(job.source / 1024).toFixed(0)} → ${(bytes.length / 1024).toFixed(0)} kB`);
   }
 }
+const avatarDir = join(root, AVATAR_PIPELINE.source);
+const avatars = existsSync(avatarDir) ? readdirSync(avatarDir).filter((f) => MODEL_FILE.test(f)) : [];
+for (const file of avatars.filter((f) => !only || f.includes(only))) {
+  const stem = `${AVATAR_PIPELINE.output}/${file.replace(MODEL_FILE, '')}`;
+  const job: Job = {
+    stem,
+    simplify: undefined,
+    triangles: undefined,
+    source: statSync(join(avatarDir, file)).size,
+    load: () => io.read(join(avatarDir, file)),
+  };
+  for (const size of modelSizes(AVATAR_PIPELINE.cap, tiers)) {
+    const bytes = addHumanoid(await build(job, size ?? AVATAR_PIPELINE.cap), AVATAR_PIPELINE.meta, AVATAR_PIPELINE.bones);
+    const out = outputName(stem, size);
+    mkdirSync(dirname(join(outputDir, out)), { recursive: true });
+    writeFileSync(join(outputDir, out), bytes);
+    written.add(out);
+    before += job.source;
+    after += bytes.length;
+    console.log(`${out} ${(job.source / 1024).toFixed(0)} → ${(bytes.length / 1024).toFixed(0)} kB`);
+  }
+}
 const fetchedElsewhere = (out: string): boolean => {
+  if (out.startsWith(`${AVATAR_PIPELINE.output}/`)) return avatars.length === 0;
   const stem = out.replace(/(-\d+)?\.glb$/, '');
   return stem in MODEL_SOURCES && !existsSync(join(sourceDir, `${stem}.glb`));
 };

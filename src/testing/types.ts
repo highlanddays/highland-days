@@ -2,7 +2,7 @@ import type { ViewState } from '../scenes/WorldScene';
 import type { Command, DispatchResult } from '../core/commands';
 import type { GameEvent } from '../core/events';
 import type { GameState } from '../core/state';
-import type { Appearance, Direction, PlayerMotion } from '../entities';
+import type { Appearance, AvatarInfo, Direction, PlayerMotion } from '../entities';
 import type { Action, MoveVector } from '../input';
 import type { SceneKey } from '../scenes/keys';
 import type { DownloadStats } from '../systems/download';
@@ -25,7 +25,7 @@ export interface TestApi {
   setSeed(seed: number): void;
   emit(event: GameEvent): void;
   scene(): SceneKey | null;
-  freeze(on: boolean): Promise<void>;
+  freeze(on: boolean, poseTime?: number): Promise<void>;
   settle(): Promise<void>;
   view(): { width: number; height: number; zoom: number; pixelScale: number; ratio: number };
   enterArea(id: string, spawn?: string): Promise<AreaInfo | null>;
@@ -211,6 +211,7 @@ export interface TestApi {
   sendPerfReport(url: string): { row: PerfReportRow | null; sent: number };
   placePlayer(x: number, y: number, facing: Direction): void;
   playerLook(look: 'A' | 'B' | Appearance): Promise<void>;
+  avatar(): AvatarInfo | null;
   move(): MoveVector;
 }
 

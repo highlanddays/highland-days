@@ -32,6 +32,8 @@ e2e-timing/
 
 assets-src/models/kos/
 assets-src/models/vehicles/
+assets-src/avatars/
+__pycache__/
 
 /docs/
 /TODO.md

@@ -4,7 +4,6 @@ export const MODEL_PIPELINE = {
   source: 'assets-src/models',
   output: 'public/assets/models',
   generated: { dir: 'trees', kinds: ['mango', 'ketapang', 'pine', 'bamboo', 'banana', 'shrub'] as readonly string[] },
-  dropTextures: ['characters'],
   simplify: {
     'polyhaven/rock_moss_set_01': 0.045,
     'polyhaven/rock_07': 0.04,
@@ -40,6 +39,28 @@ export const MODEL_PIPELINE = {
   palette: { prefixes: ['vehicles/', 'kos/'] as readonly string[], blockSize: 4, min: 2 },
   repairRoughness: 0.45,
   textureCap: { 'kos/': 512, 'vehicles/': 1024 } as Readonly<Record<string, number>>,
+} as const;
+
+export const AVATAR_PIPELINE = {
+  source: 'assets-src/avatars',
+  output: 'avatars',
+  cap: 1024,
+  bones: [
+    'hips',
+    'spine',
+    'chest',
+    'neck',
+    'head',
+    ...(['left', 'right'] as const).flatMap((side) =>
+      (['UpperLeg', 'LowerLeg', 'Foot', 'UpperArm', 'LowerArm', 'Hand'] as const).map((limb) => `${side}${limb}`),
+    ),
+  ] as readonly string[],
+  meta: {
+    name: 'Highland Days',
+    authors: ['Highland Days', 'Meshy (dibuat dengan Meshy)'],
+    otherLicenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+    creditNotation: 'required',
+  },
 } as const;
 
 export const textureCapOf = (stem: string): number | null =>

@@ -66,6 +66,7 @@ import {
   stepMotion,
   swimPose,
   type Appearance,
+  type AvatarInfo,
   type Direction,
   type PlayerMotion,
 } from '../entities';
@@ -1059,6 +1060,10 @@ export class WorldScene implements GameScene {
     });
   }
 
+  avatar(): AvatarInfo | null {
+    return this.playerView.avatar();
+  }
+
   async setLook(look: Appearance): Promise<void> {
     this.look = look;
     this.lookReady = this.playerView.setLook(look);
@@ -1066,9 +1071,9 @@ export class WorldScene implements GameScene {
     this.showPlayer(null);
   }
 
-  resetPose(): void {
+  resetPose(time = 0): void {
     if (!this.player) return;
-    this.player = { ...this.player, animTime: 0 };
+    this.player = { ...this.player, animTime: time };
     this.showPlayer(null);
   }
 

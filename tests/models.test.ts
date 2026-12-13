@@ -9,7 +9,8 @@ import { treeJobs } from '../scripts/models/trees/species';
 import { PROP_ASSETS } from '../src/config/world';
 import { assetFile, assetNode } from '../src/world/props/logic';
 import { GRAPHICS, TIERS } from '../src/config/graphics';
-import { MODEL_PIPELINE, MODEL_SOURCES } from '../src/config/models';
+import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES } from '../src/config/models';
+import { REQUIRED_BONES, humanBones } from '../scripts/models/humanoid';
 import { TEXTURE_BUDGET } from '../src/config/textures';
 import { forTextureSize } from '../src/systems/download/logic';
 
@@ -27,7 +28,10 @@ const models = (dir: string, pattern: RegExp): string[] =>
 
 const SOURCE_FILE = /\.(glb|gltf)$/;
 const sources = models(SOURCE, SOURCE_FILE);
-const outputs = models(OUTPUT, /\.glb$/);
+const allOutputs = models(OUTPUT, /\.glb$/);
+const isAvatar = (out: string) => out.startsWith(`${AVATAR_PIPELINE.output}/`);
+const outputs = allOutputs.filter((o) => !isAvatar(o));
+const avatars = allOutputs.filter(isAvatar);
 const generated = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map((j) => j.stem);
 const stemOf = (out: string) => out.replace(/(-\d+)?\.glb$/, '');
 const fetched = Object.keys(MODEL_SOURCES);
@@ -72,10 +76,29 @@ describe('model hasil npm run assets', () => {
       expect(image.bytes && ktx2Info(image.bytes).levels).toBeGreaterThan(1);
     }
     if (info.images.length > 0) expect(info.extensionsRequired).toContain('KHR_texture_basisu');
-    if (out.startsWith('characters/')) expect(info.images).toHaveLength(0);
-    if (out.startsWith('characters/')) expect(info.animations).toBeGreaterThan(0);
-    if (out.startsWith('characters/')) expect(info.attributes).toEqual(expect.arrayContaining(['TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']));
     if (generated.includes(stemOf(out))) expect(info.attributes).toEqual(expect.arrayContaining(['COLOR_0', 'TEXCOORD_0', SWAY_ATTRIBUTE]));
+  });
+
+  it('karakter maskot: cowok & cewek per ukuran tingkat (P1B-08a1)', () => {
+    expect(avatars).toEqual([
+      'avatars/base-female-1024.glb',
+      'avatars/base-female-512.glb',
+      'avatars/base-male-1024.glb',
+      'avatars/base-male-512.glb',
+    ]);
+  });
+
+  it.each(avatars)('%s: VRM 1.0 bertulang lengkap, kredit CC BY, tekstur KTX2, ≤ 2,5 MB', (out) => {
+    const bytes = readFileSync(join(OUTPUT, out));
+    expect(bytes.length).toBeLessThan(2.5 * MB);
+    const info = glbInfo(bytes);
+    expect(info.extensionsUsed).toContain('VRMC_vrm');
+    expect(info.extensionsRequired).toEqual(expect.arrayContaining(['EXT_meshopt_compression', 'KHR_texture_basisu']));
+    expect(info.images.every((i) => i.mimeType === 'image/ktx2')).toBe(true);
+    expect(info.attributes).toEqual(expect.arrayContaining(['TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0']));
+    const bones = humanBones(bytes);
+    expect(Object.keys(bones).sort()).toEqual([...AVATAR_PIPELINE.bones].sort());
+    for (const bone of REQUIRED_BONES) expect(info.nodes[bones[bone] ?? -1], bone).toBe(bone);
   });
 
   it('setiap rujukan varian di PROP_ASSETS (file#bagian) ada di semua ukuran file-nya', () => {
@@ -102,7 +125,7 @@ describe('model hasil npm run assets', () => {
   it('total model lebih kecil dari sumbernya', () => {
     const size = (dir: string, files: string[]) => files.reduce((s, f) => s + statSync(join(dir, f)).size, 0);
     const converted = outputs.filter((o) => !generated.includes(stemOf(o)) && !fetched.includes(stemOf(o)));
-    expect(size(OUTPUT, converted)).toBeLessThan(size(SOURCE, local) * 0.6);
+    expect(size(OUTPUT, converted)).toBeLessThan(size(SOURCE, local) * 0.8);
   });
 
   it.each(TIERS)('tekstur model tingkat %s: satu ukuran per model & memori GPU muat anggaran', (tier) => {

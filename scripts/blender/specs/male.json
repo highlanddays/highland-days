@@ -1,0 +1,44 @@
+{
+  "source": "docs/maskot/meshy/cowok.glb",
+  "height": 1.11,
+  "faces": 30000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.055, 0.36],
+    "spine": [0, -0.055, 0.43],
+    "chest": [0, -0.055, 0.51],
+    "neck": [0, -0.045, 0.64],
+    "head": [0, -0.04, 0.68],
+    "headTop": [0, -0.04, 1.11],
+    "leftUpperLeg": [0.065, -0.045, 0.34],
+    "leftLowerLeg": [0.085, -0.045, 0.21],
+    "leftFoot": [0.1, -0.058, 0.12],
+    "leftToes": [0.1, -0.19, 0.03],
+    "leftUpperArm": [0.11, -0.065, 0.52],
+    "leftLowerArm": [0.19, -0.07, 0.47],
+    "leftHand": [0.235, -0.075, 0.4],
+    "leftHandTip": [0.275, -0.08, 0.36]
+  },
+  "reassign": [
+    {
+      "to": "hips",
+      "from": ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand"],
+      "min": [-1, -1, -1],
+      "max": [1, 1, 0.33]
+    },
+    {
+      "to": "hips",
+      "from": ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperArm", "rightLowerArm", "rightHand"],
+      "min": [-0.17, -1, 0.33],
+      "max": [0.17, 1, 0.45]
+    }
+  ],
+  "capsules": [
+    {
+      "bone": "UpperArm",
+      "radius": 0.065,
+      "ramp": [-0.1, 0.35],
+      "from": ["chest", "spine", "neck", "hips"]
+    }
+  ]
+}
