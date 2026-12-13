@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { installHooks } from './hooks.ts';
 import { openUrl, pickDeviceCode, pickLoginUrl } from './lib/browser.ts';
-import { readEnvFile, upsertEnv, type Env } from './lib/env.ts';
+import { envTemplate, readEnvFile, upsertEnv, type Env } from './lib/env.ts';
 import { ROOT, errorMessage, isMain, sh } from './lib/proc.ts';
 import { exitCode, formatReport, type CheckResult } from './lib/report.ts';
 import { currentTask, isRequiredNow } from './lib/tasks.ts';
@@ -80,7 +80,10 @@ const step = (name: string, rest: Partial<CheckResult> = {}): CheckResult => ({
 const git = (args: string[]) => sh('git', args);
 const env = (): Env => readEnvFile(ENV_FILE);
 const loginProfile = () => env().LOGIN_CHROME_PROFILE ?? process.env.LOGIN_CHROME_PROFILE;
-const now = () => currentTask(readFileSync(join(ROOT, 'TODO.md'), 'utf8'));
+const now = () => {
+  const todo = join(ROOT, 'TODO.md');
+  return currentTask(existsSync(todo) ? readFileSync(todo, 'utf8') : '');
+};
 const activeGhUser = () => sh('gh', ['api', 'user', '--jq', '.login'], { env: NO_GH_ENV }).out;
 const switchGh = (user: string) => sh('gh', ['auth', 'switch', '-h', 'github.com', '-u', user], { env: NO_GH_ENV });
 
@@ -135,7 +138,7 @@ function interactiveLogin(
 
 function stepEnvFile(): CheckResult {
   const created = !existsSync(ENV_FILE);
-  if (created) copyFileSync(join(ROOT, '.env.example'), ENV_FILE);
+  if (created) writeFileSync(ENV_FILE, envTemplate());
   const local = (key: string) => git(['config', '--local', '--get', key]).out;
   const profile = process.env.LOGIN_CHROME_PROFILE;
   const filled = saveEnv({
@@ -145,7 +148,7 @@ function stepEnvFile(): CheckResult {
     ...(profile ? { LOGIN_CHROME_PROFILE: profile } : {}),
   });
   return step('.env.local', {
-    detail: `${created ? 'dibuat dari .env.example' : 'sudah ada'}${filled.length ? `, diisi: ${filled.join(', ')}` : ''}`,
+    detail: `${created ? 'dibuat' : 'sudah ada'}${filled.length ? `, diisi: ${filled.join(', ')}` : ''}`,
   });
 }
 

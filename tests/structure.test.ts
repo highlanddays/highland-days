@@ -9,7 +9,7 @@ const SYSTEMS = words(`time:11 weather:11 farming:12 animals:12 inventory:12 eco
   fishing:20 cooking:20 crafting:20 exploration:20 photo:20 collections:21 progression:21 audio:41 download:42`).map(
   (s) => s.split(':') as [string, string],
 );
-const DIRECTORIES = words(`maps api supabase/migrations scripts tests e2e docs
+const DIRECTORIES = words(`supabase/migrations scripts tests e2e
   public/assets/maps public/assets/sprites public/assets/characters public/assets/portraits
   public/assets/ui public/assets/fonts public/assets/licenses public/assets/audio/music public/assets/audio/sfx
   public/assets/audio/ambience public/assets/audio/blips src/content/npcs src/content/dialogs src/content/quests
@@ -20,7 +20,7 @@ const FILES = words(`src/main.ts src/config/game.ts src/config/balance.ts
   src/core/logger.ts src/scenes/index.ts src/entities/index.ts src/input/index.ts src/ui/index.ts src/net/index.ts
   src/net/voice/index.ts src/save/index.ts src/save/migrations/index.ts src/content/index.ts src/utils/index.ts`);
 const isDir = (p: string) => existsSync(join(root, p)) && statSync(join(root, p)).isDirectory();
-const docs = readdirSync(join(root, 'docs'));
+const docs = isDir('docs') ? readdirSync(join(root, 'docs')) : null;
 
 describe('struktur proyek (docs/02 §2)', () => {
   it.each(DIRECTORIES)('folder %s ada', (dir) => {
@@ -29,9 +29,15 @@ describe('struktur proyek (docs/02 §2)', () => {
   it.each(FILES)('file %s ada', (file) => {
     expect(existsSync(join(root, file))).toBe(true);
   });
-  it.each(SYSTEMS)('sistem %s punya index.ts dan dokumen desain docs/%s-*', (name, doc) => {
+  it.each(SYSTEMS)('sistem %s punya index.ts', (name) => {
     expect(existsSync(join(root, 'src/systems', name, 'index.ts'))).toBe(true);
-    expect(docs.some((f) => f.startsWith(`${doc}-`))).toBe(true);
+  });
+  it.skipIf(docs === null).each(SYSTEMS)('sistem %s punya dokumen desain docs/%s-* (lokal, docs di repo private)', (_, doc) => {
+    expect(docs?.some((f) => f.startsWith(`${doc}-`))).toBe(true);
+  });
+  it('folder sumber Tiled lama & folder kosong tidak ada lagi', () => {
+    expect(isDir('maps')).toBe(false);
+    expect(isDir('api')).toBe(false);
   });
   it('tidak ada folder sistem di luar daftar', () => {
     expect(readdirSync(join(root, 'src/systems')).sort()).toEqual(SYSTEMS.map(([name]) => name).sort());

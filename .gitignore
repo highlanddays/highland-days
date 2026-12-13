@@ -9,7 +9,6 @@ test-results/
 blob-report/
 
 .env*
-!.env.example
 .vercel
 .vercel-cli/
 .assets-cdn/
@@ -17,9 +16,6 @@ blob-report/
 supabase/.temp/
 supabase/.branches/
 
-
-maps/**/*.tiled-session
-maps/**/*.tmx~
 
 .idea/
 *.swp

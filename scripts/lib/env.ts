@@ -43,3 +43,44 @@ export function mask(value: string | undefined): string {
   if (value.length < 12) return '****';
   return `${/^[a-z]+_/i.exec(value)?.[0] ?? ''}****${value.slice(-4)}`;
 }
+
+export const ENV_TEMPLATE = [
+  {
+    title: 'Diisi user (detail: docs/51 §4)',
+    keys: [
+      'GIT_USER_NAME',
+      'GIT_USER_EMAIL',
+      'GH_TOKEN',
+      'GH_OWNER',
+      'VERCEL_TOKEN',
+      'VERCEL_SCOPE',
+      'SUPABASE_ACCESS_TOKEN',
+      'SUPABASE_ORG_ID',
+      'LOGIN_CHROME_PROFILE',
+      'METERED_APP_NAME',
+      'METERED_API_KEY',
+    ],
+  },
+  {
+    title: 'Diisi otomatis oleh npm run setup',
+    keys: [
+      'SUPABASE_PROJECT_REF',
+      'SUPABASE_DB_PASSWORD',
+      'SUPABASE_URL',
+      'SUPABASE_SERVICE_ROLE_KEY',
+      'VITE_SUPABASE_URL',
+      'VITE_SUPABASE_ANON_KEY',
+      'CRON_SECRET',
+      'VERCEL_ORG_ID',
+      'VERCEL_PROJECT_ID',
+      'VERCEL_AUTOMATION_BYPASS_SECRET',
+      'TEST_A_EMAIL',
+      'TEST_A_PASSWORD',
+      'TEST_B_EMAIL',
+      'TEST_B_PASSWORD',
+    ],
+  },
+] as const;
+
+export const envTemplate = (): string =>
+  ENV_TEMPLATE.map(({ title, keys }) => [`# ${title}`, ...keys.map((key) => `${key}=`)].join('\n')).join('\n\n') + '\n';

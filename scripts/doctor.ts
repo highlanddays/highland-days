@@ -167,7 +167,7 @@ function checkEnv(now: Now, env: Env): CheckResult[] {
   const it = item('.env.local (nilai tidak ditampilkan)');
   const hasFile = existsSync(join(ROOT, '.env.local'));
   return [
-    it('File .env.local', hasFile ? 'ok' : 'warn', hasFile ? 'ada' : 'belum ada', 'npm run setup (dibuat dari .env.example)'),
+    it('File .env.local', hasFile ? 'ok' : 'warn', hasFile ? 'ada' : 'belum ada', 'npm run setup'),
     ...USER_ENV.map(({ name, from, fix }) =>
       it(name, gate(Boolean(env[name]), isRequiredNow(now, from)), env[name] ? 'terisi' : `dibutuhkan mulai ${from}`, fix),
     ),
@@ -175,7 +175,8 @@ function checkEnv(now: Now, env: Env): CheckResult[] {
 }
 
 export function runDoctor(): { now: Now; results: CheckResult[] } {
-  const now = currentTask(readFileSync(join(ROOT, 'TODO.md'), 'utf8'));
+  const todo = join(ROOT, 'TODO.md');
+  const now = currentTask(existsSync(todo) ? readFileSync(todo, 'utf8') : '');
   const env = projectEnv();
   return {
     now,

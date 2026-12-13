@@ -1,22 +1,26 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { envTemplate } from '../scripts/lib/env.ts';
 
 const root = join(import.meta.dirname, '..');
 const read = (file: string) => readFileSync(join(root, file), 'utf8');
 
-const envExample = read('.env.example');
-const envNames = new Set([...envExample.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]));
+const template = envTemplate();
+const envNames = new Set([...template.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]));
 
-describe('.env.example', () => {
-  it('memuat semua variabel di tabel docs/51 §4', () => {
+describe('template .env.local (dibuat npm run setup)', () => {
+  it('tidak ada file .env.example di repo', () => {
+    expect(existsSync(join(root, '.env.example'))).toBe(false);
+  });
+  it.skipIf(!existsSync(join(root, 'docs')))('memuat semua variabel di tabel docs/51 §4 (lokal, docs di repo private)', () => {
     const section = read('docs/51-otomasi-akun-env.md').split('## 4.')[1]?.split('\n## ')[0] ?? '';
     const documented = [...section.matchAll(/`([A-Z][A-Z0-9_]{2,})`/g)].map((m) => m[1] ?? '');
     expect(documented.length).toBeGreaterThan(10);
     expect(documented.filter((name) => !envNames.has(name))).toEqual([]);
   });
   it('semua nilai kosong (template tidak pernah berisi rahasia atau data pribadi)', () => {
-    const filled = envExample.split(/\r?\n/).filter((line) => /^[A-Z][A-Z0-9_]*=\S/.test(line));
+    const filled = template.split(/\r?\n/).filter((line) => /^[A-Z][A-Z0-9_]*=\S/.test(line));
     expect(filled).toEqual([]);
   });
   it('variabel VITE_* (ter-bundle ke browser) tidak boleh berupa rahasia', () => {
@@ -27,11 +31,11 @@ describe('.env.example', () => {
 
 describe('.gitignore', () => {
   const ignore = read('.gitignore').split(/\r?\n/);
-  it.each(['.env*', '!.env.example', '.vercel', '.vercel-cli/', 'node_modules/'])('memuat %s', (entry) => {
+  it.each(['.env*', '.vercel', '.vercel-cli/', 'node_modules/'])('memuat %s', (entry) => {
     expect(ignore).toContain(entry);
   });
-  it('!.env.example ada SETELAH .env* (kalau terbalik, template ikut ter-ignore)', () => {
-    expect(ignore.indexOf('!.env.example')).toBeGreaterThan(ignore.indexOf('.env*'));
+  it('semua file .env ter-ignore, tanpa pengecualian', () => {
+    expect(ignore.filter((line) => line.startsWith('!.env'))).toEqual([]);
   });
 });
 
