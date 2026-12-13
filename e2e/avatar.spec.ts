@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { AVATAR } from '../src/config/world';
-import { gaitRate } from '../src/entities/player/pose';
+import { gaitRate, idleAct } from '../src/entities/player/pose';
 import { manual, step } from './clock';
 import { expect, test } from './fixtures';
 
@@ -83,3 +83,36 @@ for (const [name, anim, still] of [
     await shoot(page, name);
     if (!still) await page.keyboard.up('KeyS');
   });
+
+const ACTS = AVATAR.acts;
+
+for (const [name, time] of [
+  ['menoleh', ACTS.look.at + ACTS.look.length * 0.25],
+  ['menggeliat', ACTS.stretch.at + ACTS.stretch.length / 2],
+  ['merapikan-tas', ACTS.fidget.at + ACTS.fidget.length / 2],
+  ['duduk', ACTS.sit.at + 10],
+] as const)
+  test(`karakter maskot diam lama: ${name} (P1B-08a3)`, async ({ game: { page } }) => {
+    await stage(page, 'A');
+    expect(idleAct(time)).not.toBeNull();
+    await freeze(page, time);
+    await shoot(page, `diam-${name}`);
+  });
+
+test('diam semenit lalu duduk di tanah, bangun halus begitu bergerak (P1B-08a3)', async ({ game: { page } }) => {
+  await stage(page, 'B');
+  const seat = async () => (await page.evaluate(() => window.__BB__?.avatar()))?.seat ?? -1;
+  await step(page, ACTS.sit.at - 1);
+  expect(await seat()).toBe(0);
+  await step(page, ACTS.sit.down + 2);
+  expect(await seat()).toBeCloseTo(1, 3);
+  await page.keyboard.down('KeyD');
+  await step(page, ACTS.sit.rise / 2);
+  const rising = await seat();
+  expect(rising).toBeGreaterThan(0);
+  expect(rising).toBeLessThan(1);
+  await step(page, ACTS.sit.rise);
+  await page.keyboard.up('KeyD');
+  expect(await seat()).toBe(0);
+  expect((await page.evaluate(() => window.__BB__?.avatar()))?.anim).toBe('walk');
+});

@@ -52,6 +52,7 @@ import {
   type Vec2,
 } from '../world/camera/logic';
 import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entities/player/wet';
+import { idleCues } from '../entities/player/pose';
 import { logger } from '../core/logger';
 import { assetUrl } from '../core/assetUrl';
 import type { Engine, GameScene } from '../engine/engine';
@@ -701,7 +702,9 @@ export class WorldScene implements GameScene {
     const speed = dt > 0 ? Math.hypot(after.x - before.x, after.y - before.y) / dt : 0;
     const tick = stepClock(this.steps, dt, after.air ? 0 : speed, running);
     this.steps = tick.clock;
-    if (tick.step) {
+    const idle =
+      before.anim === 'idle' && after.anim === 'idle' && !this.playerView.lying ? idleCues(before.animTime, after.animTime).length : 0;
+    if (tick.step || idle > 0) {
       const { x, y } = after;
       this.sound.step({
         terrain: area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))],

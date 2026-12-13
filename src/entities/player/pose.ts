@@ -10,7 +10,11 @@ export type PoseBone = 'hips' | 'spine' | 'chest' | 'neck' | 'head' | `${Side}${
 export interface Pose {
   bones: Partial<Record<PoseBone, Euler3>>;
   lift: number;
+  seat?: number;
 }
+
+export type IdleAct = 'look' | 'stretch' | 'fidget' | 'sit';
+export type IdleCue = 'tap' | 'sit';
 
 type Limbs = Partial<Record<Limb, Euler3>>;
 
@@ -37,7 +41,7 @@ const rest = (arm: number = AVATAR.rest.arm, forward: number = AVATAR.rest.forwa
   Fingers: [0, 0, -AVATAR.rest.fingers],
 });
 
-function idle(time: number): Pose {
+function breathe(time: number): Pose {
   const { period, chest, arm, head, sway, hip, knee, stance, tilt } = AVATAR.idle;
   const b = Math.sin((TAU * time) / period);
   const w = 0.85 + 0.15 * Math.sin((TAU * time) / sway);
@@ -49,6 +53,103 @@ function idle(time: number): Pose {
   put(pose, 'left', { UpperLeg: [-knee * 0.5 * w, 0, stance], LowerLeg: [knee * w, 0, 0], Foot: [-knee * 0.5 * w, 0, -stance] });
   put(pose, 'right', { UpperLeg: [0, 0, stance - hip * w], Foot: [0, 0, -stance + hip * w] });
   return pose;
+}
+
+const ACTS = AVATAR.acts;
+
+const layer = (base: Pose, bones: Pose['bones'], extra: Partial<Pose> = {}): Pose => ({
+  ...base,
+  bones: { ...base.bones, ...bones },
+  ...extra,
+});
+
+function look(u: number, base: Pose): Pose {
+  const { yaw, neck, tilt } = ACTS.look;
+  const s = Math.sin(TAU * u);
+  const turn = yaw * Math.sign(s) * Math.sqrt(Math.abs(s));
+  return layer(base, {
+    neck: [0, turn * neck, 0],
+    head: [0, turn * (1 - neck), tilt * Math.abs(s)],
+    chest: [0, turn * 0.15, 0],
+  });
+}
+
+function stretch(u: number, base: Pose): Pose {
+  const { arms, spread, lean } = ACTS.stretch;
+  const k = Math.sqrt(Math.sin(Math.PI * u));
+  const pose = layer(base, { spine: [-lean * k, 0, 0], chest: [-lean * 0.5 * k, 0, 0], head: [-lean * 0.8 * k, 0, 0] });
+  for (const [side] of SIDES)
+    put(pose, side, {
+      UpperArm: [-AVATAR.rest.forward - spread * k, 0, -AVATAR.rest.arm + arms * k],
+      LowerArm: [0, -AVATAR.rest.elbow * (1 - k), 0],
+      Fingers: [0, 0, -AVATAR.rest.fingers * (1 - k)],
+    });
+  return pose;
+}
+
+function fidget(u: number, base: Pose): Pose {
+  const { taps, toe, strap, elbow, tug } = ACTS.fidget;
+  const k = Math.sqrt(Math.sin(Math.PI * u));
+  const pose = layer(base, { head: [0.12 * k, 0, 0] });
+  put(pose, 'left', {
+    UpperArm: [-strap * k - tug * Math.sin(TAU * 3 * u), 0, -AVATAR.rest.arm + 0.35 * k],
+    LowerArm: [0, -AVATAR.rest.elbow - (elbow - AVATAR.rest.elbow) * k, 0],
+    Fingers: [0, 0, -AVATAR.rest.fingers - 0.6 * k],
+  });
+  put(pose, 'right', { Foot: [-toe * Math.max(0, Math.sin(TAU * taps * u)), 0, 0] });
+  return pose;
+}
+
+function seated(time: number): Pose {
+  const { lean, leg, knee, raise, bend, arm, breath } = ACTS.sit;
+  const b = Math.sin((TAU * time) / breath);
+  const pose: Pose = {
+    bones: { spine: [-lean, 0, 0], chest: [0.03 * b, 0, 0], neck: [lean * 0.5, 0, 0], head: [lean * 0.4 - 0.02 * b, 0, 0] },
+    lift: 0,
+    seat: 1,
+  };
+  put(pose, 'left', { UpperLeg: [-leg, 0, 0.1], LowerLeg: [knee, 0, 0], Foot: [0.2, 0, -0.1] });
+  put(pose, 'right', { UpperLeg: [-leg - raise, 0, 0.12], LowerLeg: [bend, 0, 0], Foot: [-0.3, 0, -0.1] });
+  for (const [side] of SIDES) put(pose, side, { ...rest(AVATAR.rest.arm - 0.15, -arm), LowerArm: [0, -0.15, 0] });
+  return pose;
+}
+
+const window01 = (t: number, length: number): number =>
+  t <= 0 || t >= length ? 0 : smooth(t / ACTS.fade) * smooth((length - t) / ACTS.fade);
+
+const PLAYS = [
+  ['look', look],
+  ['stretch', stretch],
+  ['fidget', fidget],
+] as const;
+
+export function idleAct(time: number): IdleAct | null {
+  if (time >= ACTS.sit.at) return 'sit';
+  for (const [name] of PLAYS) {
+    const local = time - ACTS[name].at;
+    if (local > 0 && local < ACTS[name].length) return name;
+  }
+  return null;
+}
+
+function idle(time: number): Pose {
+  const base = breathe(time);
+  if (time >= ACTS.sit.at) return blendPose(base, seated(time), smooth((time - ACTS.sit.at) / ACTS.sit.down));
+  for (const [name, act] of PLAYS) {
+    const { at, length } = ACTS[name];
+    const w = window01(time - at, length);
+    if (w > 0) return blendPose(base, act((time - at) / length, base), w);
+  }
+  return base;
+}
+
+export const calmTime = (time: number): number => time % AVATAR.idle.sway;
+
+export function idleCues(from: number, to: number): IdleCue[] {
+  const { at, length, taps } = ACTS.fidget;
+  const marks: [number, IdleCue][] = Array.from({ length: taps }, (_, k) => [at + ((k + 0.5) / taps) * length, 'tap']);
+  marks.push([ACTS.sit.at + ACTS.sit.down * ACTS.sit.cue, 'sit']);
+  return marks.filter(([t]) => t > from && t <= to).map(([, cue]) => cue);
 }
 
 export const gaitRate = (kind: 'walk' | 'run'): number => (kind === 'walk' ? PLAYER.walkSpeed : PLAYER.runSpeed) / AVATAR.gait[kind].cycle;
@@ -158,5 +259,6 @@ export function blendPose(from: Pose, to: Pose, k: number): Pose {
     const b = to.bones[bone] ?? ZERO;
     bones[bone] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   }
-  return { bones, lift: from.lift + (to.lift - from.lift) * k };
+  const seat = (from.seat ?? 0) + ((to.seat ?? 0) - (from.seat ?? 0)) * k;
+  return { bones, lift: from.lift + (to.lift - from.lift) * k, ...(seat > 0 ? { seat } : {}) };
 }

@@ -774,6 +774,26 @@ export const AVATAR = {
   jump: { crouch: 0.35, tuck: 0.95, knee: 1.55, arms: 0.95, reach: 0.45 },
   swim: { period: 1.3, kick: 0.28, kickRate: 3, neck: 0.55, spread: 1.45 },
   tread: { period: 2.2, arm: 0.95, scull: 0.45, leg: 0.45, knee: 0.7, cycle: 0.3 },
+  acts: {
+    fade: 0.6,
+    look: { at: 8, length: 4.5, yaw: 0.75, neck: 0.4, tilt: 0.04 },
+    stretch: { at: 20, length: 3.6, arms: 2.35, spread: 0.15, lean: 0.22 },
+    fidget: { at: 40, length: 4.4, taps: 5, toe: 0.4, strap: 0.55, elbow: 2.1, tug: 0.12 },
+    sit: {
+      at: 60,
+      down: 1.3,
+      rise: 0.4,
+      seat: 0.07,
+      leg: 1.45,
+      knee: 0.15,
+      raise: 0.45,
+      bend: 1.5,
+      arm: 0.55,
+      lean: 0.2,
+      breath: 4.4,
+      cue: 0.8,
+    },
+  },
 } as const;
 export const SWIM = { tread: 1.12, lie: 0.2, hip: 0.75, pitch: 0.95, blend: 7 } as const;
 export const SLEEP = { pitch: -Math.PI / 2, lift: -0.05, along: 0.1, facing: 's' } as const;

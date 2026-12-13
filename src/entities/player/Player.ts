@@ -3,6 +3,7 @@ import { CHARACTER, SLEEP, SWIM, WATER_FX } from '../../config/world';
 import { profile } from '../../render/look';
 import type { Appearance } from './appearance';
 import { createCharacter, type Character } from './character';
+import { calmTime } from './pose';
 import { yawOf, type PlayerMotion } from './logic';
 
 export interface AvatarInfo {
@@ -16,6 +17,7 @@ export interface AvatarInfo {
   anim: string | null;
   thigh: number;
   knee: number;
+  seat: number;
 }
 
 export class PlayerView {
@@ -56,7 +58,7 @@ export class PlayerView {
     root.rotation.order = 'YXZ';
     root.rotation.set(this.tilt, this.yaw, 0);
     root.position.set(-Math.sin(this.yaw) * back, SWIM.hip * (1 - Math.cos(this.tilt)), -Math.cos(this.yaw) * back);
-    this.character.play(motion.anim, motion.animTime, dt);
+    this.character.play(motion.anim, this.lying ? calmTime(motion.animTime) : motion.animTime, dt);
   }
 
   get stale(): boolean {

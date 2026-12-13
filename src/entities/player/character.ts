@@ -150,10 +150,14 @@ export async function createCharacter(look: Appearance): Promise<Character> {
   body.scale.setScalar(scale);
   const ground = -box.min.y * scale;
   body.position.y = ground;
+  root.updateMatrixWorld(true);
+  const hips = humanoid.getNormalizedBoneNode('hips');
+  const drop = hips ? Math.max(0, hips.getWorldPosition(new Vector3()).y - AVATAR.acts.sit.seat) : 0;
 
   let current: PlayerAnim | null = null;
   let from: Pose | null = null;
   let shown: Pose | null = null;
+  let span: number = AVATAR.blend;
   const dry = new Color('#ffffff');
   const wet = new Color(WATER_FX.wetTint);
   const mix = new Color();
@@ -176,6 +180,7 @@ export async function createCharacter(look: Appearance): Promise<Character> {
         anim: current,
         thigh: shown?.bones.leftUpperLeg?.[0] ?? 0,
         knee: shown?.bones.leftLowerLeg?.[0] ?? 0,
+        seat: shown?.seat ?? 0,
       };
     },
     setWet(amount) {
@@ -188,14 +193,15 @@ export async function createCharacter(look: Appearance): Promise<Character> {
     play(anim, time, dt) {
       if (anim !== current) {
         from = dt === null ? null : shown;
+        span = (shown?.seat ?? 0) > 0.5 ? AVATAR.acts.sit.rise : AVATAR.blend;
         current = anim;
       }
       const target = poseOf(anim, time);
-      const k = from ? smooth(time / AVATAR.blend) : 1;
+      const k = from ? smooth(time / span) : 1;
       if (k >= 1) from = null;
       shown = from ? blendPose(from, target, k) : target;
       applyPose(shown);
-      body.position.y = ground + shown.lift;
+      body.position.y = ground + shown.lift - (shown.seat ?? 0) * drop;
       vrm.update(dt ?? 0);
       if (dt === null) vrm.springBoneManager?.reset();
     },
