@@ -40,5 +40,68 @@
       "ramp": [-0.1, 0.35],
       "from": ["chest", "spine", "neck", "hips"]
     }
-  ]
+  ],
+  "regions": {
+    "size": 512,
+    "tolerance": 70,
+    "regions": ["hair", "skin", "top", "outer", "bottom", "bag", "accent", "socks", "shoes"],
+    "rules": [
+      {
+        "region": "keep",
+        "colors": ["#120c0a", "#22160f", "#2e1d17", "#ffffff"],
+        "min": [-1, -1, 0.64]
+      },
+      {
+        "region": "hair",
+        "colors": ["#48271c", "#502f22", "#663c25"],
+        "min": [-1, -1, 0.6]
+      },
+      {
+        "region": "skin",
+        "colors": ["#fdd7b3", "#f5c8a5", "#e8b597"]
+      },
+      {
+        "region": "top",
+        "colors": ["#fbf0d8", "#fdf7e6", "#e9dcc4"],
+        "min": [-1, -1, 0.3],
+        "max": [1, 1, 0.64]
+      },
+      {
+        "region": "socks",
+        "colors": ["#fbf0d8", "#fdf7e6", "#e9dcc4"],
+        "max": [1, 1, 0.3]
+      },
+      {
+        "region": "outer",
+        "colors": ["#6f6736", "#5e5830", "#807843"]
+      },
+      {
+        "region": "bag",
+        "colors": ["#724a2e", "#8c5227", "#663c25", "#8d684a", "#b29878", "#cfb38f"],
+        "min": [-1, 0.06, 0.2],
+        "max": [1, 1, 0.85]
+      },
+      {
+        "region": "bag",
+        "colors": ["#724a2e", "#8c5227", "#663c25", "#8d684a"],
+        "min": [-1, -1, 0.45],
+        "max": [1, 1, 0.8]
+      },
+      {
+        "region": "bottom",
+        "colors": ["#724a2e", "#8c5227", "#663c25", "#8d684a", "#48271c"],
+        "min": [-1, -1, 0.15],
+        "max": [1, 1, 0.45]
+      },
+      {
+        "region": "shoes",
+        "colors": ["#724a2e", "#8c5227", "#663c25", "#8d684a", "#48271c", "#b29878", "#cfb38f"],
+        "max": [1, 1, 0.15]
+      },
+      {
+        "region": "accent",
+        "colors": ["#cb4528", "#b33c23", "#b23219", "#c43e23"]
+      }
+    ]
+  }
 }

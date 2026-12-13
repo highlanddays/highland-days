@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { Logger, NodeIO, type Document, type Texture } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
@@ -13,7 +13,9 @@ import { bakeTiny, dropTransmission, paletteOf, pickNodes, repairMaterials, slop
 import { MIP_KIND, isPow2Square, modelSizes, outputName, textureKind } from './plan.ts';
 import { treeDocument } from './trees/document.ts';
 import { treeJobs } from './trees/species.ts';
-import { addHumanoid } from './humanoid.ts';
+import { addExtras, addHumanoid } from './humanoid.ts';
+import { regionMask } from './region-mask.ts';
+import type { RegionSpec } from './regions.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const sourceDir = join(root, MODEL_PIPELINE.source);
@@ -139,9 +141,19 @@ for (const job of [...sourceJobs, ...generatedJobs].filter((j) => !only || j.ste
   }
 }
 const avatarDir = join(root, AVATAR_PIPELINE.source);
+const avatarRegions = (file: string): RegionSpec =>
+  (
+    JSON.parse(readFileSync(join(root, AVATAR_PIPELINE.specs, `${file.replace(MODEL_FILE, '').replace(/^base-/, '')}.json`), 'utf8')) as {
+      regions: RegionSpec;
+    }
+  ).regions;
 const avatars = existsSync(avatarDir) ? readdirSync(avatarDir).filter((f) => MODEL_FILE.test(f)) : [];
 for (const file of avatars.filter((f) => !only || f.includes(only))) {
   const stem = `${AVATAR_PIPELINE.output}/${file.replace(MODEL_FILE, '')}`;
+  const mask = regionMask(await io.read(join(avatarDir, file)), avatarRegions(file));
+  const maskOut = `${stem}-regions.png`;
+  writeFileSync(join(outputDir, maskOut), mask.png);
+  console.log(`${maskOut} ${(mask.png.length / 1024).toFixed(0)} kB`);
   for (const size of modelSizes(AVATAR_PIPELINE.cap, tiers)) {
     const job: Job = {
       stem,
@@ -150,7 +162,9 @@ for (const file of avatars.filter((f) => !only || f.includes(only))) {
       source: statSync(join(avatarDir, file)).size,
       load: () => io.read(join(avatarDir, file)),
     };
-    const bytes = addHumanoid(await build(job, size ?? AVATAR_PIPELINE.cap), AVATAR_PIPELINE.meta, AVATAR_PIPELINE.bones);
+    const bytes = addExtras(addHumanoid(await build(job, size ?? AVATAR_PIPELINE.cap), AVATAR_PIPELINE.meta, AVATAR_PIPELINE.bones), {
+      regions: { regions: mask.regions, luma: mask.luma },
+    });
     const out = outputName(stem, size);
     mkdirSync(dirname(join(outputDir, out)), { recursive: true });
     writeFileSync(join(outputDir, out), bytes);

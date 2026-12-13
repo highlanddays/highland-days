@@ -10,7 +10,10 @@ import { PROP_ASSETS } from '../src/config/world';
 import { assetFile, assetNode } from '../src/world/props/logic';
 import { GRAPHICS, TIERS } from '../src/config/graphics';
 import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES } from '../src/config/models';
-import { REQUIRED_BONES, humanBones } from '../scripts/models/humanoid';
+import { REQUIRED_BONES, extrasOf, humanBones } from '../scripts/models/humanoid';
+import { readRegionInfo } from '../src/entities/player/regions';
+import { AVATAR_REGIONS } from '../src/entities/player/appearance';
+import { PNG } from 'pngjs';
 import { TEXTURE_BUDGET } from '../src/config/textures';
 import { forTextureSize } from '../src/systems/download/logic';
 
@@ -99,6 +102,19 @@ describe('model hasil npm run assets', () => {
     const bones = humanBones(bytes);
     expect(Object.keys(bones).sort()).toEqual([...AVATAR_PIPELINE.bones].sort());
     for (const bone of REQUIRED_BONES) expect(info.nodes[bones[bone] ?? -1], bone).toBe(bone);
+    const regions = readRegionInfo(extrasOf(bytes));
+    expect([...(regions?.regions ?? [])].sort()).toEqual([...AVATAR_REGIONS].sort());
+    expect(regions?.luma.every((l) => l > 0)).toBe(true);
+  });
+
+  it.each(['female', 'male'])('peta bagian base-%s: PNG kecil, id bagian kelipatan 16, semua bagian terpakai (P1B-08b4)', (body) => {
+    const file = join(OUTPUT, AVATAR_PIPELINE.output, `base-${body}-regions.png`);
+    expect(statSync(file).size).toBeLessThan(120 * 1024);
+    const png = PNG.sync.read(readFileSync(file));
+    const ids = new Set<number>();
+    for (let i = 0; i < png.data.length; i += 4) ids.add(png.data[i] ?? 0);
+    expect([...ids].every((v) => v % 16 === 0 && v / 16 <= AVATAR_REGIONS.length)).toBe(true);
+    expect(ids.size).toBe(AVATAR_REGIONS.length + 1);
   });
 
   it('setiap rujukan varian di PROP_ASSETS (file#bagian) ada di semua ukuran file-nya', () => {

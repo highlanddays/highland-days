@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { AVATAR } from '../src/config/world';
+import palette from '../src/content/avatar-palette.json' with { type: 'json' };
+import { AVATAR_REGIONS, type AvatarRegion } from '../src/entities/player/appearance';
 import { gaitRate, idleAct } from '../src/entities/player/pose';
 import { manual, step } from './clock';
 import { expect, test } from './fixtures';
@@ -35,7 +37,7 @@ test('karakter maskot: model bertulang VRM, A-pose terukur, tinggi sesuai (P1B-0
   ] as const) {
     await stage(page, look);
     const info = await page.evaluate(() => window.__BB__?.avatar());
-    expect(info).toMatchObject({ body, vrm: true, outlines: 0, anim: 'idle' });
+    expect(info).toMatchObject({ body, vrm: true, regions: AVATAR_REGIONS.length, anim: 'idle' });
     expect(info?.materials).toBeGreaterThan(0);
     expect(info?.apose).toBeGreaterThan(0.5);
     expect(info?.apose).toBeLessThan(1);
@@ -116,3 +118,35 @@ test('diam semenit lalu duduk di tanah, bangun halus begitu bergerak (P1B-08a3)'
   expect(await seat()).toBe(0);
   expect((await page.evaluate(() => window.__BB__?.avatar()))?.anim).toBe('walk');
 });
+
+const pick = (region: AvatarRegion, id: string): string => {
+  const swatch = palette.regions[region].find((s) => s.id === id);
+  if (!swatch) throw new Error(`warna ${region}/${id} tidak ada di palet`);
+  return swatch.color;
+};
+
+for (const [name, body, colors] of [
+  ['cowok', 'male', { hair: 'pirang', skin: 'sawo-matang', outer: 'biru-tua', bottom: 'krem', bag: 'hijau-army', accent: 'kuning' }],
+  [
+    'cewek',
+    'female',
+    { hair: 'hitam', top: 'biru-muda', outer: 'merah-marun', accent: 'biru-laut', bag: 'kuning-mustard', shoes: 'hitam' },
+  ],
+] as const)
+  test(`variasi warna maskot per bagian: ${name} (P1B-08b4)`, async ({ game: { page } }) => {
+    const chosen = Object.fromEntries(Object.entries(colors).map(([region, id]) => [region, pick(region as AvatarRegion, id)]));
+    await manual(page);
+    await page.evaluate(
+      async ([b, c]) => {
+        await window.__BB__?.enterArea('sandbox');
+        await window.__BB__?.playerLook({ body: b, colors: c });
+        window.__BB__?.placePlayer(20.5, 17.5, 's');
+        window.__BB__?.setCamera({ yaw: 0, zoom: 0.55 });
+      },
+      [body, chosen] as const,
+    );
+    await step(page, 0.5);
+    expect((await page.evaluate(() => window.__BB__?.avatar()))?.regions).toBe(AVATAR_REGIONS.length);
+    await freeze(page, 0);
+    await shoot(page, `warna-${name}`);
+  });

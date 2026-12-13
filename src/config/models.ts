@@ -43,6 +43,7 @@ export const MODEL_PIPELINE = {
 
 export const AVATAR_PIPELINE = {
   source: 'assets-src/avatars',
+  specs: 'scripts/blender/specs',
   output: 'avatars',
   cap: 1024,
   triangles: { 512: 10_000 } as Readonly<Partial<Record<number, number>>>,

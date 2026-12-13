@@ -57,5 +57,69 @@
       "min": [-0.3, -1, 0.24],
       "max": [0.3, 1, 0.37]
     }
-  ]
+  ],
+  "regions": {
+    "size": 512,
+    "tolerance": 70,
+    "regions": ["hair", "skin", "top", "outer", "bottom", "bag", "accent", "socks", "shoes"],
+    "rules": [
+      {
+        "region": "keep",
+        "colors": ["#120c0a", "#22160f", "#ffffff"],
+        "min": [-1, -1, 0.64],
+        "max": [1, -0.05, 1]
+      },
+      {
+        "region": "accent",
+        "colors": ["#ec623d", "#eb6844", "#e85d3a", "#d25231"]
+      },
+      {
+        "region": "hair",
+        "colors": ["#69361a", "#5b2c16", "#6f3d21"],
+        "min": [-1, -1, 0.45]
+      },
+      {
+        "region": "skin",
+        "colors": ["#fcd6b4", "#f5c8a5", "#e8b597"]
+      },
+      {
+        "region": "top",
+        "colors": ["#f7e8cf", "#fdf8e7", "#e9dcc4"],
+        "min": [-1, -1, 0.45],
+        "max": [1, 1, 0.64]
+      },
+      {
+        "region": "bottom",
+        "colors": ["#f7e8cf", "#fdf8e7", "#e9dcc4"],
+        "min": [-1, -1, 0.22],
+        "max": [1, 1, 0.45]
+      },
+      {
+        "region": "socks",
+        "colors": ["#f7e8cf", "#fdf8e7", "#e9dcc4"],
+        "max": [1, 1, 0.22]
+      },
+      {
+        "region": "outer",
+        "colors": ["#766e31", "#6a6229", "#857c3c"]
+      },
+      {
+        "region": "bag",
+        "colors": ["#89502a", "#774825", "#76431e", "#b89469", "#d6b78f"],
+        "min": [-1, 0.04, 0.3],
+        "max": [1, 1, 0.85]
+      },
+      {
+        "region": "bag",
+        "colors": ["#89502a", "#774825", "#76431e"],
+        "min": [-1, -1, 0.45],
+        "max": [1, 1, 0.8]
+      },
+      {
+        "region": "shoes",
+        "colors": ["#89502a", "#774825", "#76431e", "#5b2c16", "#69361a", "#b89469", "#d6b78f"],
+        "max": [1, 1, 0.15]
+      }
+    ]
+  }
 }
