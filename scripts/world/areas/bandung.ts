@@ -1,7 +1,8 @@
-import { HOUSE, KAWASAN, KOS, KOS_RUMAH, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
+import { HOUSE, KAWASAN, KOS, KOS_MINIMALIS, KOS_RUMAH, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
 import { distinctLook, minimarketBlocks, rukoBlocks, rukoSize, type HouseLook } from '../../../src/world/props/variety.ts';
 import { kosExtent } from '../../../src/world/props/kos-plan.ts';
 import { DEFAULT_RUMAH_KOS } from '../../../src/world/props/kos-rumah-plan.ts';
+import { DEFAULT_KOS_MINIMALIS } from '../../../src/world/props/kos-minimalis-plan.ts';
 import buahbatu from '../kawasan/buahbatu.ts';
 import lembang from '../kawasan/lembang.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
@@ -355,7 +356,7 @@ m.clearNature(path.x0, path.z - path.width, path.x1 - path.x0, path.width * 2).s
   material: 'path',
 });
 
-const KOS_ROW = { z: 145.85, left: 201, gap: 2.4, gang: { z: 141.3, x0: 183, x1: 257, width: 3 }, link: { x: 243.6, z: 127.9 } } as const;
+const KOS_ROW = { z: 145.85, left: 201, gap: 2.4, gang: { z: 141.3, x0: 183, x1: 277, width: 3 }, link: { x: 243.6, z: 127.9 } } as const;
 let kosLeft: number = KOS_ROW.left;
 for (const spec of [
   { rooms: 3, floors: 2, roof: 'genteng', wall: KOS.walls[0], door: KOS.doors[0], mirror: false, seed: 31, sign: 'sign.kosPutri' },
@@ -381,6 +382,23 @@ m.rumahKos(
     mirror: false,
     seed: 34,
     sign: 'sign.kosPutri',
+  },
+  'utara',
+);
+m.kosMinimalis(
+  270.5,
+  KOS_ROW.gang.z + KOS_ROW.gang.width / 2 + 0.2 + KOS_MINIMALIS.yard + DEFAULT_KOS_MINIMALIS.d / 2,
+  {
+    w: DEFAULT_KOS_MINIMALIS.w,
+    d: DEFAULT_KOS_MINIMALIS.d,
+    floors: 3,
+    wall: KOS_MINIMALIS.walls[0],
+    frame: KOS_MINIMALIS.frames[0],
+    wood: KOS_MINIMALIS.woods[0],
+    cladding: 'batu',
+    mirror: false,
+    seed: 35,
+    sign: 'sign.kosGriyaAsri',
   },
   'utara',
 );

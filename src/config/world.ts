@@ -221,7 +221,19 @@ export const FAR_VIEW = {
   cameraFar: 460,
   detail: { terrain: 28, step: 2 },
   shapes: {
-    houses: ['building', 'ruko', 'minimarket', 'farmhouse', 'kos', 'kos_rumah', 'rumah_panggung', 'warung', 'warung_tenda', 'pos_ronda'],
+    houses: [
+      'building',
+      'ruko',
+      'minimarket',
+      'farmhouse',
+      'kos',
+      'kos_rumah',
+      'kos_minimalis',
+      'rumah_panggung',
+      'warung',
+      'warung_tenda',
+      'pos_ronda',
+    ],
     trees: {
       pine: { kind: 'cone', width: 0.45, leaves: '#3d7448' },
       tree: { kind: 'blob', width: 0.8, leaves: '#5c9a45' },
@@ -505,6 +517,37 @@ export const KOS = {
   grime: { base: 0.42, streak: 0.9, opacity: 0.5 },
 } as const;
 export const STOREY = { floor: 2.4, base: 0.3 } as const;
+export const KOS_MINIMALIS = {
+  w: { min: 8.4, max: 10.8 },
+  d: { min: 9, max: 12 },
+  floors: [2, 3],
+  walls: ['#efeeea', '#e2dfd8', '#d0cdc6'],
+  frames: ['#3a3c3f', '#f1f0ec'],
+  woods: ['#ffe6c8', '#f2cca4', '#fff1de'],
+  claddings: ['batu', 'keramik'],
+  cladding: { batu: { tint: '#b9b2a6', density: 1.4 }, keramik: { tint: '#8d8a85', density: 1.1 } },
+  plinth: '#6d6a65',
+  bay: 3,
+  room: 3,
+  yard: 5.4,
+  parapet: 0.75,
+  slab: 0.2,
+  plank: { h: 0.32, over: 0.3, color: '#55585c' },
+  frame: { t: 0.22, depth: 0.42, band: 0.14, lift: 0.02 },
+  window: { h: 1.6, sill: 0.5, gap: 0.5, mullion: 0.045, frame: 0.05, color: '#2c2e31', ground: { h: 1.5, sill: 0.6 } },
+  slats: { w: 0.05, pitch: 0.13, depth: 0.05, back: 0.1, bays: 1 },
+  feature: { w: 1.8, depth: 0.1 },
+  entry: { w: 1.6, h: 2.2, gap: 0.3 },
+  canopy: { d: 1.5, slab: 0.12, y: 2.6, light: 0.18, reach: 0.6 },
+  name: { h: 0.34, plate: 0.06, lift: 0.55, ink: '#f4efe2', back: '#2c2e31', glow: 1.6 },
+  side: { window: 'lebar', ac: { y: 0.15, from: 0.3 } },
+  park: { h: 2.45, rise: 0.2, post: 0.09, back: 0.45, door: 0.45, roof: '#4f565c', sheet: 0.05 },
+  motors: { gap: 0.85, edge: 0.55, min: 4, max: 7, back: 0.5, jitter: 0.08 },
+  gate: { w: 3.2, h: 1.45, rail: 0.03, slat: 0.07, pitch: 0.17, edge: 0.28 },
+  fence: { h: 1.45, base: 0.45, thick: 0.18, slat: 0.06, pitch: 0.16, post: 0.28, cap: 0.06 },
+  tank: { r: 0.55, h: 1.1, stand: 0.45, color: '#2f63a8', inset: 1 },
+  step: { d: 0.5, over: 0.3 },
+} as const;
 export const KOS_RUMAH = {
   w: { min: 7.5, max: 9.5 },
   d: { min: 6.5, max: 8 },
@@ -553,7 +596,7 @@ export const TENDA = {
   glow: 2.6,
 } as const;
 export const SEAL = {
-  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos', 'kos_rumah'],
+  models: ['building', 'farmhouse', 'warung', 'pos_ronda', 'rumah_panggung', 'kos', 'kos_rumah', 'kos_minimalis'],
   reach: 2,
   walk: 4,
   min: 0.15,
@@ -689,6 +732,7 @@ export const OCCLUSION = {
     'rumah_panggung',
     'kos',
     'kos_rumah',
+    'kos_minimalis',
     'warung_tenda',
   ],
 } as const;
@@ -757,6 +801,7 @@ export const PROP_MODELS = [
   'rumah_panggung',
   'kos',
   'kos_rumah',
+  'kos_minimalis',
   'warung_tenda',
 ] as const;
 export type PropModel = (typeof PROP_MODELS)[number];
@@ -800,6 +845,7 @@ export const PROP_ASSETS = {
   pot: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
   kos: KOS_ASSETS,
   kos_rumah: KOS_ASSETS,
+  kos_minimalis: KOS_ASSETS,
 } as const satisfies Partial<Record<PropModel, readonly string[]>>;
 export interface FurniturePart {
   file: string;

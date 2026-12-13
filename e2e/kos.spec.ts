@@ -109,3 +109,61 @@ for (const [name, x, y, hour, yaw, zoom] of [
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);
   });
+
+const MINIMALIS = { gate: 267.58, gang: 141.3, front: 148.4, fence: 143 } as const;
+
+test('kos minimalis: masuk lewat gerbang geser ke halaman berpaving, gedung menghalangi (P1B-32c)', async ({ game: { page } }) => {
+  await page.evaluate(
+    async ([x, z]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, z, 's');
+      await window.__BB__?.settle();
+    },
+    [MINIMALIS.gate, MINIMALIS.gang] as const,
+  );
+  await manual(page);
+  const kinds = await page.evaluate(() => window.__BB__?.trees().kinds ?? {});
+  expect(kinds.kos_minimalis).toBeGreaterThan(0);
+  await hold(page, ['KeyS'], 3);
+  const p = await page.evaluate(() => window.__BB__?.player() ?? null);
+  expect(p?.y).toBeGreaterThan(MINIMALIS.fence);
+  expect(p?.y).toBeLessThan(MINIMALIS.front);
+});
+
+test('anggaran render di depan kos minimalis tetap dalam batas HP (P1B-32c)', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali');
+  await page.evaluate(
+    async ([x, z]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, z, 's');
+      window.__BB__?.setCamera({ yaw: Math.PI + 0.45, zoom: 2.6 });
+      await window.__BB__?.settle();
+    },
+    [MINIMALIS.gate, MINIMALIS.gang] as const,
+  );
+  await page.waitForTimeout(500);
+  const stats = await page.evaluate(() => window.__BB__?.renderStats());
+  expect(stats?.calls).toBeLessThanOrEqual(RENDER_BUDGET.calls);
+  expect(stats?.triangles).toBeLessThanOrEqual(RENDER_BUDGET.triangles);
+});
+
+for (const [name, x, y, hour, yaw, zoom] of [
+  ['kos-minimalis', 268.3, 144.5, 10, Math.PI + 0.45, 2.6],
+  ['kos-minimalis-parkir', 270.5, 138.5, 10, Math.PI, 3],
+  ['kos-minimalis-malam', 268.3, 144.5, 20, Math.PI, 2.6],
+] as const)
+  test(`snapshot ${name} (P1B-32c)`, async ({ game: { page } }) => {
+    await page.evaluate(
+      async ([px, py, h, cy, cz]) => {
+        const api = window.__BB__;
+        await api?.enterArea('bandung');
+        api?.setWorldTime(api.worldTimeAt(2, h, 0));
+        api?.placePlayer(px, py, 's');
+        api?.setCamera({ yaw: cy, zoom: cz });
+        await api?.settle();
+      },
+      [x, y, hour, yaw, zoom] as const,
+    );
+    await page.evaluate(() => window.__BB__?.freeze(true));
+    await expect(page).toHaveScreenshot(`${name}.png`);
+  });
