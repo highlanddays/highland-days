@@ -69,6 +69,7 @@ import {
   type Appearance,
   type AvatarInfo,
   type Direction,
+  type Mood,
   type PlayerMotion,
 } from '../entities';
 import { uiClock } from '../ui/clock';
@@ -190,6 +191,7 @@ export class WorldScene implements GameScene {
   private held: HeldKind | null = null;
   private readonly grid = new GridOverlay();
   private readonly playerView = new PlayerView();
+  private faceOverride: { mood: Mood; talking: boolean } | null = null;
   readonly occlusion = new OcclusionFader();
   private readonly fx = new WaterFx();
   private readonly falls = new WaterfallView();
@@ -426,6 +428,8 @@ export class WorldScene implements GameScene {
     this.updateDebug(dt, area, player, engine);
     const talking = this.dialog.open;
     this.dialog.update(dt, engine.input);
+    const face = this.faceOverride ?? this.dialog.face();
+    this.playerView.setFace(face.mood, face.talking);
     if (this.bed) {
       if (!this.stillAsleep(engine)) this.getUp();
       this.showPlayer(dt, this.cameraInput(engine));
@@ -1067,6 +1071,21 @@ export class WorldScene implements GameScene {
     return this.playerView.avatar();
   }
 
+  portrait(distance: number): void {
+    const head = this.playerView.head();
+    if (!head) return;
+    const { at, forward } = head;
+    this.world.camera.position.copy(at).addScaledVector(forward, distance);
+    this.world.camera.lookAt(at);
+    this.world.camera.updateMatrixWorld(true);
+  }
+
+  forceFace(face: { mood: Mood; talking: boolean } | null): void {
+    this.faceOverride = face;
+    const shown = face ?? this.dialog.face();
+    this.playerView.setFace(shown.mood, shown.talking);
+  }
+
   applyProfile(): void {
     if (this.lookReady && this.playerView.stale) void this.setLook(this.look);
   }
@@ -1084,6 +1103,7 @@ export class WorldScene implements GameScene {
 
   resetPose(time = 0): void {
     if (!this.player) return;
+    this.playerView.resetFace();
     this.player = { ...this.player, animTime: time };
     this.showPlayer(null);
   }

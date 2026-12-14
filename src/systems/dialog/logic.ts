@@ -1,3 +1,4 @@
+import type { Mood } from '../../entities/player/face';
 import type { Choice, Dialog, DialogLine } from './schema';
 
 export interface LogEntry {
@@ -48,6 +49,21 @@ export function choicesOf(book: DialogBook, s: DialogState): readonly Choice[] {
   const line = lineOf(book, s);
   return line && 'choices' in line ? line.choices : [];
 }
+
+export interface Speech {
+  mood: Mood;
+  left: number;
+}
+
+export function playerFace(book: DialogBook, s: DialogState | null, said: Speech | null): { mood: Mood; talking: boolean } {
+  const line = s ? lineOf(book, s) : null;
+  if (s && line && 'speaker' in line && line.speaker === PLAYER_SPEAKER)
+    return { mood: line.mood ?? 'neutral', talking: s.shown < fullText(book, s).length };
+  if (said && (s || said.left > 0)) return { mood: said.mood, talking: said.left > 0 };
+  return { mood: 'neutral', talking: false };
+}
+
+export const speechOf = (picked: Choice, cps: number): Speech => ({ mood: picked.mood ?? 'neutral', left: picked.text.length / cps });
 
 export function moveChoice(book: DialogBook, s: DialogState, delta: number): DialogState {
   const n = choicesOf(book, s).length;

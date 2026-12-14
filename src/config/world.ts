@@ -778,7 +778,7 @@ export const OCCLUSION = {
     'warung_tenda',
   ],
 } as const;
-export const CHARACTER = { height: 1.6, turnSpeed: 16 } as const;
+export const CHARACTER = { height: 1.6, turnSpeed: 16, faceLift: 0.12 } as const;
 export const AVATAR = {
   height: { female: 1.3, male: 1.36 },
   blend: 0.16,
@@ -809,6 +809,27 @@ export const AVATAR = {
       lean: 0.2,
       breath: 4.4,
       cue: 0.8,
+    },
+  },
+  face: {
+    marks: {
+      female: { eyes: [-0.0745, 0.8075, 0.075, 0.809], eye: [0.041, 0.042], mouth: [0, 0.7505], lips: [0.024, 0.012] },
+      male: { eyes: [-0.0715, 0.786, 0.0715, 0.7875], eye: [0.041, 0.042], mouth: [0.001, 0.7295], lips: [0.025, 0.012] },
+    },
+    front: -0.1,
+    skin: '#fdd5b2',
+    lash: '#2a1812',
+    lip: '#9c3328',
+    inside: '#5e2020',
+    tongue: '#d27268',
+    blink: { first: 2.4, gap: [2.2, 5.6], close: 0.07, hold: 0.04, open: 0.11, double: 0.18 },
+    talk: { rate: 7.5, open: 0.55, width: 0.85 },
+    blend: 0.18,
+    moods: {
+      neutral: { close: 0, curve: -0.3, slant: 0, mouth: 0, smile: 0.35, open: 0, width: 0.9 },
+      smile: { close: 1, curve: 0.5, slant: 0, mouth: 1, smile: 1, open: 0.45, width: 1.1 },
+      sad: { close: 0.38, curve: -0.25, slant: 0.4, mouth: 1, smile: -0.85, open: 0, width: 0.8 },
+      surprised: { close: 0, curve: -0.3, slant: 0, mouth: 1, smile: 0, open: 1, width: 0.5 },
     },
   },
 } as const;

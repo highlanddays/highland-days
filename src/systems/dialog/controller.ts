@@ -11,12 +11,16 @@ import {
   lineOf,
   moveChoice,
   PLAYER_SPEAKER,
+  playerFace,
+  speechOf,
   startDialog,
   tick,
   type DialogBook,
   type DialogState,
   type LogEntry,
+  type Speech,
 } from './logic';
+import type { Mood } from '../../entities/player/face';
 import { drainDialogRequests } from './requests';
 
 export const speakerName = (id: string): string => {
@@ -27,6 +31,7 @@ export const speakerName = (id: string): string => {
 export class DialogController {
   private state: DialogState | null = null;
   private history: LogEntry[] = [];
+  private said: Speech | null = null;
   private readonly book: DialogBook;
 
   constructor(book: DialogBook) {
@@ -52,6 +57,7 @@ export class DialogController {
   update(dt: number, input: InputState): void {
     const requests = drainDialogRequests();
     if (input.justPressed('log')) requests.push({ type: 'toggleLog' });
+    if (this.said) this.said = { ...this.said, left: this.said.left - dt };
     let s = this.state;
     if (s) {
       if (input.justPressed('interact')) requests.push({ type: 'advance' });
@@ -74,8 +80,10 @@ export class DialogController {
             ? choose(this.book, s, r.index)
             : advance(this.book, s);
       s = result.state;
+      if (result.picked) this.said = speechOf(result.picked, DIALOG.cps);
     }
     if (s) s = tick(this.book, s, dt, DIALOG.cps);
+    if (!s && this.said && this.said.left <= 0) this.said = null;
     if (s?.done) {
       this.history = [...this.history, ...s.log].slice(-DIALOG.historySize);
       s = null;
@@ -116,6 +124,10 @@ export class DialogController {
       uiStore.get().dialogLog.length !== log.length
     )
       uiStore.set({ dialog: next, dialogLog: log });
+  }
+
+  face(): { mood: Mood; talking: boolean } {
+    return playerFace(this.book, this.state, this.said);
   }
 
   snapshot(): { open: boolean; dialogId: string | null; line: number; done: number } {

@@ -1,8 +1,9 @@
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 import { CHARACTER, SLEEP, SWIM, WATER_FX } from '../../config/world';
 import { profile } from '../../render/look';
 import type { Appearance, RegionColors } from './appearance';
 import { createCharacter, type Character } from './character';
+import type { FaceLook, Mood } from './face';
 import { calmTime } from './pose';
 import { yawOf, type PlayerMotion } from './logic';
 
@@ -18,6 +19,7 @@ export interface AvatarInfo {
   thigh: number;
   knee: number;
   seat: number;
+  face: FaceLook & { mood: Mood; talking: boolean };
 }
 
 export class PlayerView {
@@ -28,6 +30,7 @@ export class PlayerView {
   private wet = 0;
   private tilt = 0;
   private texture: number | null = null;
+  private face: { mood: Mood; talking: boolean } = { mood: 'neutral', talking: false };
   lying = false;
 
   constructor() {
@@ -41,6 +44,7 @@ export class PlayerView {
     this.character = next;
     this.object.add(next.root);
     next.setWet(this.wet);
+    next.setFace(this.face.mood, this.face.talking);
   }
 
   apply(motion: PlayerMotion, ground: number, dt: number | null, lift = 0): void {
@@ -67,6 +71,23 @@ export class PlayerView {
 
   setColors(colors: RegionColors): void {
     this.character?.setColors(colors);
+  }
+
+  setFace(mood: Mood, talking: boolean): void {
+    this.face = { mood, talking };
+    this.character?.setFace(mood, talking);
+  }
+
+  head(): { at: Vector3; forward: Vector3 } | null {
+    const bone = this.character?.vrm.humanoid.getNormalizedBoneNode('head');
+    if (!bone) return null;
+    this.object.updateMatrixWorld(true);
+    const at = bone.getWorldPosition(new Vector3()).add(new Vector3(0, CHARACTER.faceLift, 0));
+    return { at, forward: new Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)) };
+  }
+
+  resetFace(): void {
+    this.character?.resetFace();
   }
 
   avatar(): AvatarInfo | null {

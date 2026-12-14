@@ -150,3 +150,48 @@ for (const [name, body, colors] of [
     await freeze(page, 0);
     await shoot(page, `warna-${name}`);
   });
+
+test('wajah hidup: kedip acak, ekspresi, mulut bicara (P1B-08c1)', async ({ game: { page } }) => {
+  await stage(page, 'B');
+  const face = async () => (await page.evaluate(() => window.__BB__?.avatar()))?.face;
+  await freeze(page, 0);
+  await page.evaluate(() => window.__BB__?.freeze(false));
+  expect((await face())?.close).toBe(0);
+  const closes: number[] = [];
+  for (let t = 0; t < 12; t += 0.03) {
+    await step(page, 0.03);
+    closes.push((await face())?.close ?? -1);
+  }
+  expect(Math.max(...closes)).toBeGreaterThan(0.9);
+  expect(closes.filter((c) => c > 0.5).length / closes.length).toBeLessThan(0.1);
+  expect(closes.at(-1)).toBeLessThan(1);
+  await page.evaluate(() => window.__BB__?.playerFace({ mood: 'neutral', talking: true }));
+  const opens: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    await step(page, 0.03);
+    opens.push((await face())?.open ?? -1);
+  }
+  expect(Math.max(...opens) - Math.min(...opens)).toBeGreaterThan(0.25);
+  await page.evaluate(() => window.__BB__?.playerFace({ mood: 'sad', talking: false }));
+  await step(page, AVATAR.face.blend * 2);
+  expect(await face()).toMatchObject({ mood: 'sad', talking: false, smile: AVATAR.face.moods.sad.smile });
+  await page.evaluate(() => window.__BB__?.playerFace(null));
+  await step(page, AVATAR.face.blend * 2);
+  expect(await face()).toMatchObject({ mood: 'neutral', mouth: 0 });
+});
+
+for (const [look, mood] of [
+  ['B', 'smile'],
+  ['B', 'surprised'],
+  ['A', 'sad'],
+  ['A', 'smile'],
+] as const)
+  test(`wajah dekat: ${look} ${mood} (P1B-08c1)`, async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'wajah dekat cukup di desktop');
+    await stage(page, look);
+    await page.evaluate((m) => window.__BB__?.playerFace({ mood: m, talking: false }), mood);
+    await step(page, AVATAR.face.blend * 2);
+    await freeze(page, 0);
+    await page.evaluate(() => window.__BB__?.portrait(1.1));
+    await shoot(page, `wajah-${look === 'A' ? 'male' : 'female'}-${mood}`);
+  });

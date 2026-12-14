@@ -2,7 +2,7 @@ import type { ViewState } from '../scenes/WorldScene';
 import type { Command, DispatchResult } from '../core/commands';
 import type { GameEvent } from '../core/events';
 import type { GameState } from '../core/state';
-import type { Appearance, AvatarInfo, Direction, PlayerMotion } from '../entities';
+import type { Appearance, AvatarInfo, Direction, Mood, PlayerMotion } from '../entities';
 import type { Action, MoveVector } from '../input';
 import type { SceneKey } from '../scenes/keys';
 import type { DownloadStats } from '../systems/download';
@@ -212,6 +212,8 @@ export interface TestApi {
   placePlayer(x: number, y: number, facing: Direction): void;
   playerLook(look: 'A' | 'B' | Appearance): Promise<void>;
   avatar(): AvatarInfo | null;
+  playerFace(face: { mood: Mood; talking: boolean } | null): void;
+  portrait(distance: number): void;
   move(): MoveVector;
 }
 

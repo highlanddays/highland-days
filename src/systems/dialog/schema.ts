@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { contentIdSchema, idListSchema } from '../../content/schema';
+import { MOODS } from '../../entities/player/face';
+
+const mood = z.enum(MOODS).optional();
 
 export const MAX_CHOICES = 4;
 
@@ -7,11 +10,13 @@ const textLine = z.object({
   speaker: contentIdSchema,
   portrait: contentIdSchema.optional(),
   text: z.string().min(1),
+  mood,
 });
 
 const choice = z.object({
   text: z.string().min(1),
   next: contentIdSchema.optional(),
+  mood,
   effects: z.record(z.string(), z.number()).optional(),
 });
 

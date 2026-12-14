@@ -456,6 +456,13 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       await world.setLook(typeof look === 'string' ? APPEARANCE[look] : look);
     },
     avatar: () => world.avatar(),
+    playerFace(face) {
+      world.forceFace(face);
+    },
+    portrait(distance) {
+      world.portrait(distance);
+      engine.renderNow();
+    },
     placePlayer(x, y, facing) {
       world.place(x, y, facing);
     },

@@ -3,6 +3,7 @@ import {
   Box3,
   Color,
   Group,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   NearestFilter,
@@ -10,9 +11,9 @@ import {
   Quaternion,
   TextureLoader,
   Vector3,
+  Vector4,
   type Object3D,
   type Texture,
-  type Vector4,
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -20,11 +21,12 @@ import { AVATAR, WATER_FX } from '../../config/world';
 import { assetUrl } from '../../core/assetUrl';
 import { ktx2Loader, modelPath } from '../../render/ktx2';
 import type { Appearance, AvatarBody, RegionColors } from './appearance';
+import { FACE_FRAGMENT, FACE_FRAGMENT_HEAD, FACE_NORMAL, FACE_VERTEX, FACE_VERTEX_HEAD, FaceRig, type FaceLook, type Mood } from './face';
 import type { AvatarInfo } from './Player';
 import type { PlayerAnim } from './logic';
 import { armDrop, restPose } from './apose';
 import { blendPose, poseOf, smooth, type Pose, type PoseBone } from './pose';
-import { REGION_FRAGMENT, emptyTints, readRegionInfo, regionTints, type RegionInfo } from './regions';
+import { MAX_GAIN, REGION_FRAGMENT, emptyTints, readRegionInfo, regionTints, type RegionInfo } from './regions';
 
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little'] as const;
 const SEGMENTS = ['Proximal', 'Intermediate', 'Distal'] as const;
@@ -88,16 +90,69 @@ interface Tinted {
   lit: Color;
 }
 
-function recolor(material: MeshStandardMaterial, mask: Texture, tints: Vector4[]): void {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.regionMap = { value: mask };
-    shader.uniforms.regionTints = { value: tints };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `uniform sampler2D regionMap;\nuniform vec4 regionTints[${tints.length}];\nvoid main() {`)
-      .replace('#include <map_fragment>', REGION_FRAGMENT);
+const FACE = AVATAR.face;
+const SPEC_AXES = new Matrix4().set(1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1);
+
+interface FaceUniforms {
+  faceMatrix: { value: Matrix4 };
+  faceEyes: { value: Vector4 };
+  faceSize: { value: Vector4 };
+  faceMouth: { value: Vector4 };
+  faceLids: { value: Vector4 };
+  faceLips: { value: Vector4 };
+  faceSkin: { value: Color };
+  faceLash: { value: Color };
+  faceLip: { value: Color };
+  faceInside: { value: Color };
+  faceTongue: { value: Color };
+}
+
+function faceUniforms(body: AvatarBody): FaceUniforms {
+  const mark = FACE.marks[body];
+  return {
+    faceMatrix: { value: new Matrix4() },
+    faceEyes: { value: new Vector4(...mark.eyes) },
+    faceSize: { value: new Vector4(mark.eye[0], mark.eye[1], FACE.front, 0) },
+    faceMouth: { value: new Vector4(mark.mouth[0], mark.mouth[1], mark.lips[0], mark.lips[1]) },
+    faceLids: { value: new Vector4() },
+    faceLips: { value: new Vector4() },
+    faceSkin: { value: new Color(FACE.skin) },
+    faceLash: { value: new Color(FACE.lash) },
+    faceLip: { value: new Color(FACE.lip) },
+    faceInside: { value: new Color(FACE.inside) },
+    faceTongue: { value: new Color(FACE.tongue) },
   };
-  material.customProgramCacheKey = () => 'avatar-regions';
+}
+
+const BASE_SKIN = new Color(FACE.skin);
+const BASE_SKIN_LUMA = 0.2126 * BASE_SKIN.r + 0.7152 * BASE_SKIN.g + 0.0722 * BASE_SKIN.b;
+
+function faceSkin(tint: Vector4 | undefined, out: Color): void {
+  if (!tint || tint.w <= 0) out.copy(BASE_SKIN);
+  else out.setRGB(tint.x, tint.y, tint.z).multiplyScalar(Math.min(BASE_SKIN_LUMA * tint.w, MAX_GAIN));
+}
+
+function recolor(material: MeshStandardMaterial, mask: Texture, tints: Vector4[], face: FaceUniforms): void {
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, face, { regionMap: { value: mask }, regionTints: { value: tints } });
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', `${FACE_VERTEX_HEAD}void main() {`)
+      .replace('#include <begin_vertex>', FACE_VERTEX);
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        `uniform sampler2D regionMap;\nuniform vec4 regionTints[${tints.length}];\n${FACE_FRAGMENT_HEAD}void main() {`,
+      )
+      .replace('#include <map_fragment>', REGION_FRAGMENT + FACE_FRAGMENT)
+      .replace('#include <normal_fragment_maps>', FACE_NORMAL);
+  };
+  material.customProgramCacheKey = () => 'avatar-regions-face';
   material.needsUpdate = true;
+}
+
+function showFace(face: FaceUniforms, look: FaceLook): void {
+  face.faceLids.value.set(look.close, look.curve, look.slant, 0);
+  face.faceLips.value.set(look.mouth, look.smile, look.open, look.width);
 }
 
 export interface Character {
@@ -106,6 +161,8 @@ export interface Character {
   play(anim: PlayerAnim, time: number, dt: number | null): void;
   setWet(amount: number): void;
   setColors(colors: RegionColors): void;
+  setFace(mood: Mood, talking: boolean): void;
+  resetFace(): void;
   info(): AvatarInfo;
 }
 
@@ -113,6 +170,10 @@ export async function createCharacter(look: Appearance): Promise<Character> {
   const { vrm, regions, mask } = await loadAvatar(look.body);
   const tints = emptyTints();
   if (regions) regionTints(regions, look.colors, tints);
+  const skinRegion = (regions?.regions.indexOf('skin') ?? -1) + 1;
+  const face = faceUniforms(look.body);
+  const rig = new FaceRig();
+  faceSkin(tints[skinRegion], face.faceSkin.value);
   const humanoid = vrm.humanoid;
   vrm.scene.updateMatrixWorld(true);
   const shoulder = humanoid.getRawBoneNode('leftUpperArm');
@@ -127,11 +188,12 @@ export async function createCharacter(look: Appearance): Promise<Character> {
     meshes++;
     node.castShadow = true;
     node.frustumCulled = false;
+    if (meshes === 1) face.faceMatrix.value.copy(SPEC_AXES).multiply(vrm.scene.matrixWorld.clone().invert()).multiply(node.matrixWorld);
     const list = (Array.isArray(node.material) ? node.material : [node.material]) as unknown[];
     for (const material of list)
       if (material instanceof MeshStandardMaterial && !seen.has(material)) {
         seen.add(material);
-        if (mask) recolor(material, mask, tints);
+        if (mask) recolor(material, mask, tints, face);
         tinted.push({ material, lit: material.color.clone() });
       }
   });
@@ -189,6 +251,7 @@ export async function createCharacter(look: Appearance): Promise<Character> {
         thigh: shown?.bones.leftUpperLeg?.[0] ?? 0,
         knee: shown?.bones.leftLowerLeg?.[0] ?? 0,
         seat: shown?.seat ?? 0,
+        face: { ...rig.state, ...rig.look() },
       };
     },
     setWet(amount) {
@@ -197,6 +260,14 @@ export async function createCharacter(look: Appearance): Promise<Character> {
     },
     setColors(colors) {
       if (regions) regionTints(regions, colors, tints);
+      faceSkin(tints[skinRegion], face.faceSkin.value);
+    },
+    setFace(mood, talking) {
+      rig.set(mood, talking);
+    },
+    resetFace() {
+      rig.reset();
+      showFace(face, rig.look());
     },
     play(anim, time, dt) {
       if (anim !== current) {
@@ -210,6 +281,8 @@ export async function createCharacter(look: Appearance): Promise<Character> {
       shown = from ? blendPose(from, target, k) : target;
       applyPose(shown);
       body.position.y = ground + shown.lift - (shown.seat ?? 0) * drop;
+      rig.advance(dt ?? 0);
+      showFace(face, rig.look());
       vrm.update(dt ?? 0);
       if (dt === null) vrm.springBoneManager?.reset();
     },

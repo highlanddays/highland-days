@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import papan from '../../content/dialogs/papan.json';
-import { advance, bookOf, choicesOf, choose, fillVars, fullText, moveChoice, startDialog, tick } from './logic';
+import { advance, bookOf, choicesOf, choose, fillVars, fullText, moveChoice, playerFace, speechOf, startDialog, tick } from './logic';
 import { dialogFileSchema, type Dialog } from './schema';
 
 const book = bookOf([dialogFileSchema.parse(papan)]);
@@ -81,5 +81,45 @@ describe('alur dialog', () => {
       d.lines.flatMap((l) => ('choices' in l ? l.choices.map((c) => c.next).filter((n): n is string => !!n && !book.has(n)) : [])),
     );
     expect(missing).toEqual([]);
+  });
+});
+
+describe('wajah pemain saat dialog (P1B-08c1)', () => {
+  const talk = bookOf([
+    [
+      {
+        id: 'ngobrol',
+        lines: [
+          { speaker: 'player', text: 'Wah, kaget aku!', mood: 'surprised' },
+          { speaker: 'papan', text: 'Hehe.' },
+          { choices: [{ text: 'Makasih ya', mood: 'smile' }, { text: 'Hmm' }] },
+        ],
+      },
+    ] satisfies Dialog[],
+  ]);
+
+  it('baris pemain: mulut bergerak selama teks berjalan dengan ekspresi barisnya', () => {
+    const s = startDialog(talk, 'ngobrol');
+    expect(s).not.toBeNull();
+    if (!s) return;
+    expect(playerFace(talk, s, null)).toEqual({ mood: 'surprised', talking: true });
+    const typed = tick(talk, s, 10, 30);
+    expect(playerFace(talk, typed, null)).toEqual({ mood: 'surprised', talking: false });
+    const other = advance(talk, typed).state;
+    expect(playerFace(talk, other, null)).toEqual({ mood: 'neutral', talking: false });
+  });
+
+  it('memilih jawaban membuat pemain mengucapkannya dengan ekspresi pilihan', () => {
+    const picked = { text: 'Makasih ya', mood: 'smile' as const };
+    const said = speechOf(picked, 10);
+    expect(said.left).toBeCloseTo(1);
+    expect(playerFace(talk, null, said)).toEqual({ mood: 'smile', talking: true });
+    expect(playerFace(talk, null, { ...said, left: 0 })).toEqual({ mood: 'neutral', talking: false });
+    expect(speechOf({ text: 'Hmm' }, 10).mood).toBe('neutral');
+  });
+
+  it('skema menolak ekspresi yang tidak dikenal', () => {
+    const bad = [{ id: 'x', lines: [{ speaker: 'papan', text: 'a', mood: 'marah' }] }];
+    expect(dialogFileSchema.safeParse(bad).success).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import { expect, lembang, test } from './fixtures';
 const dialog = (page: Page) => page.evaluate(() => window.__BB__?.dialog() ?? null);
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 const box = (page: Page) => page.locator('.dialog-box');
+const face = (page: Page) => page.evaluate(() => window.__BB__?.avatar()?.face ?? null);
 
 const game = async (page: Page, check: () => Promise<boolean>, seconds = 3) => {
   expect(await until(page, check, seconds, 0.1)).toBe(true);
@@ -65,11 +66,16 @@ test('baca papan: teks mengetik, E mempercepat & lanjut, pilihan, dialog lanjuta
   await game(page, selected(0));
   await page.keyboard.press('ArrowDown');
   await game(page, selected(1));
+  expect(await face(page)).toMatchObject({ mood: 'neutral', talking: false });
   await page.keyboard.press('Digit1');
   await game(page, async () => (await dialog(page))?.dialogId === 'board_kebun_warga_siap');
+  expect(await face(page)).toMatchObject({ mood: 'smile', talking: true, mouth: 1 });
+  await game(page, async () => (await face(page))?.close === 1);
   await game(page, async () => ((await text.textContent()) ?? '').includes('Hatur nuhun, Kamu! Kebunnya pasti makin subur.'), 15);
   await page.keyboard.press('KeyE');
   await game(page, async () => (await box(page).count()) === 0 && (await dialog(page))?.open === false);
+  await game(page, async () => (await face(page))?.mouth === 0);
+  expect(await face(page)).toMatchObject({ mood: 'neutral', talking: false });
 
   await page.keyboard.press('KeyL');
   const log = page.locator('.dialog-log');

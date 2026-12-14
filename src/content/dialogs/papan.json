@@ -14,7 +14,7 @@
       },
       {
         "choices": [
-          { "text": "Siap, nanti aku bantu siram!", "next": "board_kebun_warga_siap" },
+          { "text": "Siap, nanti aku bantu siram!", "next": "board_kebun_warga_siap", "mood": "smile" },
           { "text": "Baca lagi dari awal", "next": "board_kebun_warga" },
           { "text": "Sudah, makasih" }
         ]

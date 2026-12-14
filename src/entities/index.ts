@@ -1,6 +1,7 @@
 export { PlayerView } from './player/Player';
 export { APPEARANCE, type Appearance } from './player/appearance';
 export type { AvatarInfo } from './player/Player';
+export { MOODS, type Mood } from './player/face';
 export {
   DIRECTIONS,
   blendMotion,
