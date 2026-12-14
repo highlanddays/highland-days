@@ -45,8 +45,8 @@ export class PlayerView {
 
   async setLook(look: Appearance): Promise<void> {
     this.texture = profile().texture;
-    const next = await createCharacter(look);
-    this.character?.root.removeFromParent();
+    const next = await createCharacter(look, { shared: true });
+    this.character?.dispose();
     this.character = next;
     this.object.add(next.root);
     next.setWet(this.wet);

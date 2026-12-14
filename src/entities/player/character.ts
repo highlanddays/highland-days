@@ -1,4 +1,4 @@
-import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm';
+import { VRMHumanoid, VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName, type VRMHumanBones } from '@pixiv/three-vrm';
 import {
   Box3,
   Color,
@@ -9,6 +9,7 @@ import {
   NearestFilter,
   NoColorSpace,
   Quaternion,
+  SkinnedMesh,
   TextureLoader,
   Vector3,
   Vector4,
@@ -17,6 +18,7 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as cloneScene } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { AVATAR, WATER_FX } from '../../config/world';
 import { assetUrl } from '../../core/assetUrl';
 import { ktx2Loader, modelPath } from '../../render/ktx2';
@@ -75,14 +77,54 @@ async function loadMask(body: AvatarBody): Promise<Texture> {
   return texture;
 }
 
-export async function loadAvatar(body: AvatarBody): Promise<LoadedAvatar> {
-  const gltf = await vrmLoader().loadAsync(assetUrl(modelPath(avatarFile(body))));
+export async function loadAvatar(body: AvatarBody, texture?: number): Promise<LoadedAvatar> {
+  const gltf = await vrmLoader().loadAsync(assetUrl(modelPath(avatarFile(body), texture)));
   const vrm = (gltf.userData as { vrm?: VRM }).vrm;
   if (!vrm) throw new Error(`model ${body} bukan VRM`);
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   VRMUtils.combineSkeletons(gltf.scene);
   const regions = readRegionInfo((gltf.parser.json as { extras?: unknown }).extras);
   return { vrm, regions, mask: regions ? await loadMask(body) : null };
+}
+
+export interface AvatarRig {
+  scene: Object3D;
+  humanoid: VRMHumanoid;
+  update(dt: number): void;
+  springBoneManager?: { reset(): void } | null;
+}
+
+const shared = new Map<string, Promise<LoadedAvatar>>();
+
+function sharedAvatar(body: AvatarBody, texture?: number): Promise<LoadedAvatar> {
+  const key = modelPath(avatarFile(body), texture);
+  let loading = shared.get(key);
+  if (!loading) {
+    loading = loadAvatar(body, texture);
+    shared.set(key, loading);
+    loading.catch(() => shared.delete(key));
+  }
+  return loading;
+}
+
+function cloneRig(source: VRM): AvatarRig {
+  const scene = cloneScene(source.scene);
+  scene.getObjectByName('VRMHumanoidRig')?.removeFromParent();
+  scene.updateMatrixWorld(true);
+  const bones: Partial<VRMHumanBones> = {};
+  for (const [name, bone] of Object.entries(source.humanoid.rawHumanBones) as [VRMHumanBoneName, { node: Object3D } | undefined][]) {
+    const node = bone ? scene.getObjectByName(bone.node.name) : undefined;
+    if (node) bones[name] = { node };
+  }
+  const humanoid = new VRMHumanoid(bones as VRMHumanBones);
+  scene.add(humanoid.normalizedHumanBonesRoot);
+  return {
+    scene,
+    humanoid,
+    update: () => {
+      humanoid.update();
+    },
+  };
 }
 
 interface Tinted {
@@ -163,22 +205,33 @@ export interface EmoteFrame {
 
 export interface Character {
   root: Object3D;
-  vrm: VRM;
+  vrm: AvatarRig;
   play(anim: PlayerAnim, time: number, dt: number | null, emote?: EmoteFrame | null): void;
   setWet(amount: number): void;
   setColors(colors: RegionColors): void;
   setFace(mood: Mood, talking: boolean): void;
+  setShadow(on: boolean): void;
   resetFace(): void;
   info(): AvatarInfo;
+  dispose(): void;
 }
 
-export async function createCharacter(look: Appearance): Promise<Character> {
-  const { vrm, regions, mask } = await loadAvatar(look.body);
+export interface CharacterOptions {
+  shared?: boolean;
+  faceStart?: number;
+  texture?: number;
+  cull?: number;
+}
+
+export async function createCharacter(look: Appearance, options: CharacterOptions = {}): Promise<Character> {
+  const loaded = options.shared ? await sharedAvatar(look.body, options.texture) : await loadAvatar(look.body, options.texture);
+  const { regions, mask } = loaded;
+  const vrm: AvatarRig = options.shared ? cloneRig(loaded.vrm) : loaded.vrm;
   const tints = emptyTints();
   if (regions) regionTints(regions, look.colors, tints);
   const skinRegion = (regions?.regions.indexOf('skin') ?? -1) + 1;
   const face = faceUniforms(look.body);
-  const rig = new FaceRig();
+  const rig = new FaceRig(options.faceStart);
   faceSkin(tints[skinRegion], face.faceSkin.value);
   const humanoid = vrm.humanoid;
   vrm.scene.updateMatrixWorld(true);
@@ -195,6 +248,10 @@ export async function createCharacter(look: Appearance): Promise<Character> {
     node.castShadow = true;
     node.frustumCulled = false;
     if (meshes === 1) face.faceMatrix.value.copy(SPEC_AXES).multiply(vrm.scene.matrixWorld.clone().invert()).multiply(node.matrixWorld);
+    if (options.shared)
+      node.material = Array.isArray(node.material)
+        ? node.material.map((m: MeshStandardMaterial) => m.clone())
+        : (node.material as MeshStandardMaterial).clone();
     const list = (Array.isArray(node.material) ? node.material : [node.material]) as unknown[];
     for (const material of list)
       if (material instanceof MeshStandardMaterial && !seen.has(material)) {
@@ -223,6 +280,15 @@ export async function createCharacter(look: Appearance): Promise<Character> {
   applyPose(poseOf('idle', 0));
   vrm.update(0);
   vrm.scene.updateMatrixWorld(true);
+  if (options.cull !== undefined) {
+    const pad = options.cull;
+    vrm.scene.traverse((node) => {
+      if (!(node instanceof SkinnedMesh)) return;
+      node.computeBoundingSphere();
+      node.boundingSphere.radius *= pad;
+      node.frustumCulled = true;
+    });
+  }
   const box = new Box3().setFromObject(vrm.scene, true);
   const scale = AVATAR.height[look.body] / Math.max(0.01, box.max.y - box.min.y);
   body.scale.setScalar(scale);
@@ -264,6 +330,15 @@ export async function createCharacter(look: Appearance): Promise<Character> {
         seat: shown?.seat ?? 0,
         face: { ...rig.state, ...rig.look() },
       };
+    },
+    setShadow(on) {
+      vrm.scene.traverse((node) => {
+        if (node instanceof Mesh) node.castShadow = on;
+      });
+    },
+    dispose() {
+      root.removeFromParent();
+      if (options.shared) for (const t of tinted) t.material.dispose();
     },
     setWet(amount) {
       mix.copy(dry).lerp(wet, amount * WATER_FX.wetAmount);

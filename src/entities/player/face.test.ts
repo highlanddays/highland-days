@@ -95,3 +95,14 @@ describe('mulut bicara & ekspresi (P1B-08c1)', () => {
     for (const name of ['faceEyes', 'faceLids', 'faceLips', 'faceMouth', 'faceSkin']) expect(glsl).toContain(name);
   });
 });
+
+describe('jam wajah NPC (P1B-08d1)', () => {
+  it('rig bisa mulai dari jam lain dan reset kembali ke jam itu', () => {
+    const rig = new FaceRig(7.5);
+    expect(rig.clock).toBe(7.5);
+    rig.advance(2);
+    rig.reset();
+    expect(rig.clock).toBe(7.5);
+    expect(new FaceRig().clock).toBe(0);
+  });
+});

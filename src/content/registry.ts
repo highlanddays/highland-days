@@ -5,6 +5,7 @@ import { soundFileSchema } from '../systems/audio/schema';
 import { flightSchema } from '../systems/cutscene/schema';
 import { avatarPaletteSchema } from '../systems/outfits/schema';
 import { emoteFileSchema } from '../systems/emote/schema';
+import { npcFileSchema } from '../systems/npc/schema';
 
 export type ContentRegistry = Readonly<Record<string, z.ZodType>>;
 
@@ -15,4 +16,5 @@ export const CONTENT_SCHEMAS: ContentRegistry = {
   'title-flight.json': flightSchema,
   'avatar-palette.json': avatarPaletteSchema,
   'emotes.json': emoteFileSchema,
+  'npcs/warga.json': npcFileSchema,
 };

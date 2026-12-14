@@ -1,4 +1,4 @@
-import type { ViewState } from '../scenes/WorldScene';
+import type { NpcInfo, ViewState } from '../scenes/WorldScene';
 import type { Command, DispatchResult } from '../core/commands';
 import type { GameEvent } from '../core/events';
 import type { GameState } from '../core/state';
@@ -213,8 +213,9 @@ export interface TestApi {
   playerLook(look: 'A' | 'B' | Appearance): Promise<void>;
   avatar(): AvatarInfo | null;
   playerFace(face: { mood: Mood; talking: boolean } | null): void;
-  portrait(distance: number): void;
+  portrait(distance: number, npc?: string): void;
   playerScreen(): { x: number; y: number } | null;
+  npcs(): NpcInfo[];
   move(): MoveVector;
 }
 

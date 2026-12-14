@@ -1,5 +1,6 @@
 export { PlayerView } from './player/Player';
-export { APPEARANCE, type Appearance } from './player/appearance';
+export { NpcView, type NpcSpot } from './npc/NpcView';
+export { APPEARANCE, type Appearance, type RegionColors } from './player/appearance';
 export type { AvatarInfo } from './player/Player';
 export { MOODS, type Mood } from './player/face';
 export {

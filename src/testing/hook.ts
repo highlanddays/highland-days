@@ -460,8 +460,9 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       world.forceFace(face);
     },
     playerScreen: () => world.playerScreen(),
-    portrait(distance) {
-      world.portrait(distance);
+    npcs: () => world.npcInfo(),
+    portrait(distance, npc) {
+      world.portrait(distance, npc);
       engine.renderNow();
     },
     placePlayer(x, y, facing) {
@@ -604,6 +605,7 @@ const QUERIES = new Set<keyof TestApi>([
   'player',
   'playerShown',
   'playerScreen',
+  'npcs',
   'perfReport',
   'move',
   'advance',

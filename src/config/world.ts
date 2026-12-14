@@ -842,6 +842,17 @@ export const AVATAR = {
 export const SWIM = { tread: 1.12, lie: 0.2, hip: 0.75, pitch: 0.95, blend: 7 } as const;
 export const SLEEP = { pitch: -Math.PI / 2, lift: -0.05, along: 0.1, facing: 's' } as const;
 export const WORLD_FOG = { near: 30, far: 70 } as const;
+export const NPC = {
+  idleCycle: 50.4,
+  faceSpread: 20,
+  texture: { low: 256, balanced: 512, high: 512 },
+  cull: 1.3,
+  reach: {
+    low: { show: 25, shadow: 10, max: 1 },
+    balanced: { show: 40, shadow: 20, max: 4 },
+    high: { show: 45, shadow: 30, max: 8 },
+  },
+} as const;
 export const OBJECT_RULES = {
   spawn: ['id'],
   door: ['targetArea', 'targetSpawn'],

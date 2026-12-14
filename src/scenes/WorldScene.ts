@@ -24,6 +24,7 @@ import {
   WORLD_CAMERA,
   WORLD_FOG,
   WORLD_VECTOR,
+  NPC,
 } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
 import { applyGlow, glowMaterials } from '../render/glow';
@@ -39,6 +40,9 @@ import { DialogController } from '../systems/dialog/controller';
 import { EmoteController } from '../systems/emote/controller';
 import { emoteDefs } from '../systems/emote/content';
 import { hitsAvatar } from '../systems/emote/logic';
+import { npcDefs } from '../systems/npc/content';
+import { npcFaceStart, npcIdleTime, npcLook, npcPlace, npcSeed, npcVisibility } from '../systems/npc/logic';
+import { avatarPalette } from '../systems/outfits/content';
 import { TOUCH_CONTROLS } from '../config/controls';
 import { bookOf } from '../systems/dialog/logic';
 import { dialogFiles } from '../systems/dialog/content';
@@ -63,6 +67,7 @@ import type { Engine, GameScene } from '../engine/engine';
 import { FixedStepper, PressLatch } from '../engine/fixedStep';
 import {
   APPEARANCE,
+  NpcView,
   PlayerView,
   blendMotion,
   bodyHeight,
@@ -75,6 +80,7 @@ import {
   type Direction,
   type Mood,
   type PlayerMotion,
+  type RegionColors,
 } from '../entities';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
@@ -83,6 +89,7 @@ import { Environment, type Grade } from '../world/environment';
 import {
   beyondSea,
   bodyBlocked,
+  isBlocked,
   bridgeAt,
   bridgeGuide,
   heightfieldOf,
@@ -110,7 +117,7 @@ import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
-import { profile } from '../render/look';
+import { currentTier, profile } from '../render/look';
 import { STATIC_CELL } from '../config/graphics';
 import { LIGHTING, NIGHT_GLOW } from '../config/lighting';
 import { shotAt, streamFocus, type Track, type Vec3 } from '../systems/cutscene/logic';
@@ -142,6 +149,18 @@ export interface WaterState {
   splashes: number;
   waterfalls: number;
 }
+export interface NpcInfo {
+  id: string;
+  x: number;
+  y: number;
+  facing: Direction;
+  visible: boolean;
+  shadow: boolean;
+  blocked: boolean;
+  colors: RegionColors;
+  avatar: AvatarInfo | null;
+}
+
 export interface InteractionEvent {
   id: number;
   kind: Interactable['kind'];
@@ -201,6 +220,8 @@ export class WorldScene implements GameScene {
   private held: HeldKind | null = null;
   private readonly grid = new GridOverlay();
   private readonly playerView = new PlayerView();
+  private npcs: NpcView[] = [];
+  private npcClock = 0;
   private faceOverride: { mood: Mood; talking: boolean } | null = null;
   readonly occlusion = new OcclusionFader();
   private readonly fx = new WaterFx();
@@ -370,6 +391,8 @@ export class WorldScene implements GameScene {
     for (const f of this.flowers) setGrassDensity(f, profile().grass, focus, profile().grassFar);
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
     this.falls.update(time);
+    this.npcClock += dt;
+    this.showNpcs(dt);
     const { camera } = this.world;
     camera.position.set(...shot.at);
     camera.lookAt(...shot.look);
@@ -429,6 +452,8 @@ export class WorldScene implements GameScene {
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
     if (focus) setGrassActors([focus]);
     this.falls.update(time);
+    this.npcClock += dt;
+    this.showNpcs(dt);
     for (const m of this.exitMarks) {
       m.node.position.y = Number(m.node.userData.baseY) + Math.sin(time * INTERIOR.exit.speed) * INTERIOR.exit.bob;
       const p = this.player;
@@ -835,9 +860,64 @@ export class WorldScene implements GameScene {
     this.area = area;
     this.debug?.overlay.build(area);
     this.applySettings(area);
+    await this.placeNpcs(area);
     await this.warm(this.world.scene);
     this.engine?.restartPerf();
     void this.preloadNeighbours(area);
+  }
+
+  private async placeNpcs(area: AreaData): Promise<void> {
+    for (const npc of this.npcs) npc.dispose();
+    this.npcs = [];
+    this.npcClock = 0;
+    const palette = avatarPalette();
+    const views: NpcView[] = [];
+    for (const def of npcDefs().filter((d) => d.area === area.id)) {
+      const at = npcPlace(def, area);
+      if (!at) {
+        logger.warn(`NPC ${def.id}: titik ${def.anchor} tidak ada di area ${area.id}`);
+        continue;
+      }
+      views.push(new NpcView({ id: def.id, look: npcLook(def, palette), ...at, faceStart: npcFaceStart(def.id) }));
+    }
+    const loaded = await Promise.allSettled(views.map((v) => v.load()));
+    loaded.forEach((r) => {
+      if (r.status === 'rejected') logger.warn(r.reason);
+    });
+    this.npcs = views.filter((_, i) => loaded[i]?.status === 'fulfilled');
+    for (const npc of this.npcs) this.world.scene.add(npc.object);
+    this.showNpcs(null);
+  }
+
+  private showNpcs(dt: number | null): void {
+    const area = this.area;
+    if (!area) return;
+    const focus = this.player ?? { x: this.world.camera.position.x, y: this.world.camera.position.z };
+    const plan = npcVisibility(
+      this.npcs.map((n) => Math.hypot(n.spot.x - focus.x, n.spot.y - focus.y)),
+      NPC.reach[currentTier()],
+    );
+    this.npcs.forEach((npc, i) => {
+      const { x, y, id } = npc.spot;
+      const seen = plan[i] ?? { shown: false, shadow: false };
+      npc.object.visible = seen.shown;
+      if (seen.shown) npc.show(standHeight(area, x, y), npcIdleTime(this.npcClock, npcSeed(id)), dt, seen.shadow);
+    });
+  }
+
+  npcInfo(): NpcInfo[] {
+    const area = this.area;
+    return this.npcs.map((npc) => ({
+      id: npc.spot.id,
+      x: npc.spot.x,
+      y: npc.spot.y,
+      facing: npc.spot.facing,
+      visible: npc.object.visible,
+      shadow: npc.shadows,
+      blocked: area ? isBlocked(area, npc.spot.x, npc.spot.y) : true,
+      colors: npc.spot.look.colors,
+      avatar: npc.avatar(),
+    }));
   }
 
   private async warm(target: Object3D): Promise<void> {
@@ -1110,8 +1190,8 @@ export class WorldScene implements GameScene {
     return { x: rect.left + ((mid.x + 1) / 2) * rect.width, y: rect.top + ((1 - mid.y) / 2) * rect.height };
   }
 
-  portrait(distance: number): void {
-    const head = this.playerView.head();
+  portrait(distance: number, npc?: string): void {
+    const head = npc === undefined ? this.playerView.head() : (this.npcs.find((n) => n.spot.id === npc)?.head() ?? null);
     if (!head) return;
     const { at, forward } = head;
     this.world.camera.position.copy(at).addScaledVector(forward, distance);
@@ -1127,6 +1207,15 @@ export class WorldScene implements GameScene {
 
   applyProfile(): void {
     if (this.lookReady && this.playerView.stale) void this.setLook(this.look);
+    for (const npc of this.npcs.filter((n) => n.stale))
+      void npc.load().then(
+        () => {
+          this.showNpcs(null);
+        },
+        (error: unknown) => {
+          logger.warn(error);
+        },
+      );
   }
 
   whenLookReady(): Promise<void> {
@@ -1141,6 +1230,9 @@ export class WorldScene implements GameScene {
   }
 
   resetPose(time = 0): void {
+    this.npcClock = 0;
+    for (const npc of this.npcs) npc.resetFace();
+    this.showNpcs(null);
     if (!this.player) return;
     this.playerView.resetFace();
     this.player = { ...this.player, animTime: time };

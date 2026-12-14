@@ -68,7 +68,13 @@ export class FaceRig {
   private from: FaceLook = moodLook('neutral');
   private since = -FACE.blend;
   private talking = false;
-  clock = 0;
+  private readonly start: number;
+  clock: number;
+
+  constructor(start = 0) {
+    this.start = start;
+    this.clock = start;
+  }
 
   set(mood: Mood, talking: boolean): void {
     this.talking = talking;
@@ -83,7 +89,7 @@ export class FaceRig {
   }
 
   reset(): void {
-    this.clock = 0;
+    this.clock = this.start;
     this.from = moodLook(this.mood);
     this.since = -FACE.blend;
   }

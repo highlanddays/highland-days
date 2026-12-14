@@ -1,0 +1,104 @@
+{
+  "npcs": [
+    {
+      "id": "npc_kang_asep",
+      "name": "Kang Asep",
+      "body": "male",
+      "area": "bandung",
+      "anchor": "kang_asep_rumah",
+      "offset": [0, 1],
+      "facing": "s",
+      "colors": {
+        "hair": "hitam",
+        "skin": "sawo-matang",
+        "top": "krem",
+        "outer": "hijau-teh",
+        "bottom": "cokelat",
+        "bag": "cokelat",
+        "accent": "hijau",
+        "socks": "abu",
+        "shoes": "cokelat"
+      }
+    },
+    {
+      "id": "npc_revy",
+      "name": "Revy",
+      "body": "female",
+      "area": "bandung",
+      "anchor": "depan_toko_bibit",
+      "offset": [-1.5, -0.5],
+      "facing": "se",
+      "colors": {
+        "hair": "merah-bata",
+        "skin": "terang",
+        "top": "kuning",
+        "outer": "hijau-teh",
+        "bottom": "krem",
+        "bag": "kuning-mustard",
+        "accent": "kuning",
+        "socks": "putih",
+        "shoes": "krem"
+      }
+    },
+    {
+      "id": "npc_mang_ujang",
+      "name": "Mang Ujang",
+      "body": "male",
+      "area": "bandung",
+      "anchor": "pedagang_batagor",
+      "offset": [1.7, 0.3],
+      "facing": "s",
+      "colors": {
+        "hair": "cokelat-tua",
+        "skin": "cokelat",
+        "top": "biru-muda",
+        "outer": "biru-tua",
+        "bottom": "biru-dongker",
+        "bag": "biru",
+        "accent": "kuning",
+        "socks": "hitam",
+        "shoes": "hitam"
+      }
+    },
+    {
+      "id": "npc_bu_rt",
+      "name": "Bu RT",
+      "body": "female",
+      "area": "bandung",
+      "anchor": "taman",
+      "offset": [2, 1.8],
+      "facing": "s",
+      "colors": {
+        "hair": "hitam",
+        "skin": "kuning-langsat",
+        "top": "merah-muda",
+        "outer": "merah-marun",
+        "bottom": "cokelat",
+        "bag": "merah",
+        "accent": "ungu",
+        "socks": "putih",
+        "shoes": "cokelat"
+      }
+    },
+    {
+      "id": "npc_bu_euis",
+      "name": "Bu Euis",
+      "body": "female",
+      "area": "bandung",
+      "anchor": "depan_kos_a",
+      "offset": [2.5, 0.5],
+      "facing": "sw",
+      "colors": {
+        "hair": "cokelat",
+        "skin": "sawo-matang",
+        "top": "hijau-muda",
+        "outer": "cokelat-susu",
+        "bottom": "hijau-tua",
+        "bag": "hijau-army",
+        "accent": "merah-bata",
+        "socks": "abu",
+        "shoes": "hitam"
+      }
+    }
+  ]
+}

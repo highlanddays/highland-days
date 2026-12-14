@@ -46,7 +46,8 @@ export const AVATAR_PIPELINE = {
   specs: 'scripts/blender/specs',
   output: 'avatars',
   cap: 1024,
-  triangles: { 512: 10_000 } as Readonly<Partial<Record<number, number>>>,
+  lod: 256,
+  triangles: { 256: 2_500, 512: 10_000 } as Readonly<Partial<Record<number, number>>>,
   bones: [
     'hips',
     'spine',
