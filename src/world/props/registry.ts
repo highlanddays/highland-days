@@ -29,7 +29,8 @@ import { warungTenda } from './tenda';
 import { DEFAULT_TENDA } from './tenda-plan';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { bulletinBoard } from './boards';
-import { farmhouse, stairs, strawberryPlot, teaRow } from './models';
+import { farmhouse, stairs, strawberryPlot } from './models';
+import { teaRow } from './hedge';
 import { RAMP_DIRS } from '../map/logic';
 import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
 import { FENCE_STYLES, fence } from './fences';
@@ -92,7 +93,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   fence: (p) => fence(num(p.length, 1), oneOf(FENCE_STYLES, p.style, 'wood')),
   stairs: (p) => stairs(num(p.w, 2), num(p.d, 2), oneOf(RAMP_DIRS, p.dir, 'n'), num(p.rise, 1)),
   strawberry_plot: (p) => strawberryPlot(num(p.cols, 4), num(p.rows, 3)),
-  tea_row: (p) => teaRow(num(p.length, 6)),
+  tea_row: (p, seed) => teaRow(num(p.length, 6), seed),
   haystack: () => haystack(),
   pot: (p, seed) => pot(str(p.flower, '#e04a5a'), seed),
   bench: () => bench(),

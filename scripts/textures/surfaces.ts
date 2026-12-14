@@ -19,6 +19,77 @@ const plaster = (seed: number, a: string, b: string): Painter => {
   };
 };
 
+interface Leaf {
+  tone: number;
+  dome: number;
+  along: number;
+  rib: number;
+  order: number;
+}
+
+const wrapCell = (g: number, n: number) => ((g % n) + n) % n;
+
+function leafAt(u: number, v: number, cells: number, seed: number): Leaf | null {
+  const x = u * cells;
+  const y = v * cells;
+  const cx = Math.floor(x);
+  const cy = Math.floor(y);
+  let best: Leaf | null = null;
+  for (let j = -1; j <= 1; j++)
+    for (let i = -1; i <= 1; i++) {
+      const wx = wrapCell(cx + i, cells);
+      const wy = wrapCell(cy + j, cells);
+      const h = (k: number) => hash2(wx, wy, seed + k);
+      const px = cx + i + 0.5 + (h(1) - 0.5) * 0.9;
+      const py = cy + j + 0.5 + (h(2) - 0.5) * 0.9;
+      const angle = h(3) * Math.PI * 2;
+      const length = 0.62 + h(4) * 0.38;
+      const width = length * (0.34 + h(5) * 0.1);
+      const dx = x - px;
+      const dy = y - py;
+      const lx = dx * Math.cos(angle) + dy * Math.sin(angle);
+      const ly = -dx * Math.sin(angle) + dy * Math.cos(angle);
+      const t = lx / length;
+      if (Math.abs(t) >= 1) continue;
+      const half = width * Math.sqrt(1 - t * t) * (t > 0 ? 1 - 0.35 * t : 1);
+      if (Math.abs(ly) >= half) continue;
+      const order = h(6);
+      if (best && best.order > order) continue;
+      const across = ly / half;
+      best = { tone: h(7), dome: Math.sqrt(1 - across * across) * Math.pow(1 - t * t, 0.25), along: t, rib: Math.abs(across), order };
+    }
+  return best;
+}
+
+const foliage = (seed: number): Painter => {
+  const tones = ['#2d5a27', '#386b2e', '#447c34', '#52893a', '#3f7531'].map(hex);
+  const shoot = hex('#9ccc5c');
+  const gap = hex('#13240f');
+  const layers = [
+    { cells: 11, seed },
+    { cells: 15, seed: seed + 40 },
+    { cells: 19, seed: seed + 80 },
+  ];
+  return (u, v) => {
+    let leaf: Leaf | null = null;
+    let depth = 0;
+    for (const [k, layer] of layers.entries()) {
+      const hit = leafAt(u, v, layer.cells, layer.seed);
+      if (hit) {
+        leaf = hit;
+        depth = k;
+      }
+    }
+    if (!leaf) return { color: gap, height: 0, rough: 0.95 };
+    const base = tones[Math.floor(leaf.tone * tones.length)] ?? tones[0] ?? gap;
+    const fresh = leaf.tone > 0.82 ? smoothstep(0.82, 1, leaf.tone) : 0;
+    const vein = smoothstep(0.12, 0, leaf.rib) * 0.12;
+    const light = 0.62 + leaf.dome * 0.38 + (leaf.along + 1) * 0.06 + depth * 0.08;
+    const color = shade(mix(base, shoot, fresh * 0.85), light + vein);
+    return { color, height: depth * 0.22 + leaf.dome * 0.55, rough: 0.5 + (1 - leaf.dome) * 0.3 };
+  };
+};
+
 const clayTiles = (seed: number, tones: string[], gapTone: string): Painter => {
   const palette = tones.map(hex);
   const gap = hex(gapTone);
@@ -182,6 +253,7 @@ export const SURFACE_PAINTERS: Record<SurfaceName, PainterSpec> = {
   woodFine: GROUND_PAINTERS.wood_floor,
   fabric: GROUND_PAINTERS.carpet,
   ijuk: { paint: ijuk(42), normal: 3.4 },
+  foliage: { paint: foliage(44), normal: 2.6 },
   ceramic: GROUND_PAINTERS.ceramic,
 };
 

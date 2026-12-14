@@ -20,6 +20,7 @@ export const SURFACE_NAMES = [
   'fabric',
   'ijuk',
   'ceramic',
+  'foliage',
 ] as const;
 
 export type SurfaceName = (typeof SURFACE_NAMES)[number];

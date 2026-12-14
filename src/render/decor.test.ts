@@ -5,10 +5,10 @@ import { flowerCell } from '../world/props/logic';
 import { flowerData, flowerMeshes, lilyFlowerData, lilyMeshes, lilyPadData, reedData, reedMeshes, rockGeometry, rockMesh } from './decor';
 
 describe('bunga 3D buatan kode', () => {
-  it('tangkai, 2 daun & kepala bunga bertekstur foto: UV ke sel atlas, kepala ditandai untuk ganti sel per warna', () => {
+  it('rumpun: tangkai bercabang, daun roset & kepala bunga cekung bertekstur foto (bukan lolipop), kepala ditandai untuk ganti sel per warna', () => {
     const d = flowerData();
     const n = d.positions.length / 3;
-    expect(n / 3).toBeLessThanOrEqual(16);
+    expect(n / 3).toBeLessThanOrEqual(32);
     expect(d.uvs).toHaveLength(n * 2);
     expect(d.colors).toHaveLength(n * 3);
     const { grid } = FLOWERS.atlas;
@@ -23,11 +23,15 @@ describe('bunga 3D buatan kode', () => {
       const cell = Math.floor(u * grid) + Math.floor(v * grid) * grid;
       const head = d.mask[t * 3] === 1;
       (head ? cells.head : cells.other).add(cell);
-      if (head) for (let k = 0; k < 3; k++) expect(d.positions[(t * 3 + k) * 3 + 1]).toBeGreaterThanOrEqual(1);
+      if (head) for (let k = 0; k < 3; k++) expect(d.positions[(t * 3 + k) * 3 + 1]).toBeGreaterThan(0.5);
     }
     expect([...cells.head]).toEqual([0]);
     expect([...cells.other].sort()).toEqual([FLOWERS.atlas.leaf, FLOWERS.atlas.stem].sort());
-    expect(d.mask.filter((m) => m === 1)).toHaveLength(12);
+    expect(d.mask.filter((m) => m === 1)).toHaveLength(FLOWERS.stems.length * FLOWERS.head.segments * 3);
+    const rims = d.positions.filter((_, i) => i % 3 === 1 && d.mask[Math.floor(i / 3)] === 1);
+    expect(Math.max(...rims) - Math.min(...rims)).toBeGreaterThan(FLOWERS.head.cup);
+    const low = d.positions.filter((_, i) => i % 3 === 1).filter((y, i) => y < 0.2 && d.mask[i] === 0);
+    expect(low.length).toBeGreaterThanOrEqual(FLOWERS.rosette.count * 6);
     expect(Math.min(...d.bend)).toBe(0);
     expect(Math.max(...d.bend)).toBe(1);
   });

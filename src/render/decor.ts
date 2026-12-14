@@ -100,68 +100,65 @@ function cardInstances(mesh: InstancedMesh, phases: readonly number[], cells?: r
 export function flowerData(): FlowerData {
   const { d, vertex, quad } = cards();
   const { leaf, stem } = FLOWERS.atlas;
-  const size = CELL;
   const w = FLOWERS.stemWidth / 2;
-  for (const [ax, az] of [
-    [1, 0],
-    [0, 1],
-  ] as const)
-    quad(
-      [
-        [-ax * w, 0, -az * w],
-        [ax * w, 0, az * w],
-        [ax * w * 0.7, 1, az * w * 0.7],
-        [-ax * w * 0.7, 1, -az * w * 0.7],
-      ],
-      [az, 0, -ax],
-      stem,
-      [0.7, 1],
-    );
-  FLOWERS.leaf.at.forEach((y, i) => {
-    const angle = i * Math.PI + 0.7;
+  const blade = (y: number, angle: number, length: number, width: number, rise: number) => {
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
-    const half = FLOWERS.leaf.width / 2;
-    const { length, rise } = FLOWERS.leaf;
+    const half = width / 2;
     quad(
       [
         [dz * half * 0.4, y, -dx * half * 0.4],
         [-dz * half * 0.4, y, dx * half * 0.4],
         [dx * length - dz * half, y + rise, dz * length + dx * half],
         [dx * length + dz * half, y + rise, dz * length - dx * half],
-      ].map((p) => [p[0] ?? 0, p[1] ?? 0, p[2] ?? 0] as V3) as [V3, V3, V3, V3],
+      ],
       [0, 1, 0],
       leaf,
       [0.8, 1],
     );
-  });
-  const { radius, cup } = FLOWERS.head;
+  };
   const [u, v] = flowerCell(0);
-  const center: V3 = [0, 1, 0];
-  const corners: [V3, [number, number]][] = [
-    [
-      [-radius, 1 + cup, -radius],
-      [u, v],
-    ],
-    [
-      [radius, 1 + cup, -radius],
-      [u + size, v],
-    ],
-    [
-      [radius, 1 + cup, radius],
-      [u + size, v + size],
-    ],
-    [
-      [-radius, 1 + cup, radius],
-      [u, v + size],
-    ],
-  ];
-  corners.forEach(([p, uv], k) => {
-    const [q, quv] = corners[(k + 1) % 4] ?? corners[0] ?? [p, uv];
-    vertex(center, [0, 1, 0], [u + size / 2, v + size / 2], 1, 1);
-    vertex(q, [0, 1, 0], quv, 1, 1);
-    vertex(p, [0, 1, 0], uv, 1, 1);
+  const mid: UV = [u + CELL / 2, v + CELL / 2];
+  const { radius, cup, sink, segments, tilt } = FLOWERS.head;
+  for (const s of FLOWERS.stems) {
+    const top: V3 = [s.lean[0], s.height, s.lean[1]];
+    for (const [ax, az] of [
+      [1, 0],
+      [0, 1],
+    ] as const)
+      quad(
+        [
+          [-ax * w, 0, -az * w],
+          [ax * w, 0, az * w],
+          [top[0] + ax * w * 0.7, top[1], top[2] + az * w * 0.7],
+          [top[0] - ax * w * 0.7, top[1], top[2] - az * w * 0.7],
+        ],
+        [az, 0, -ax],
+        stem,
+        [0.7, 1],
+      );
+    const r = radius * s.head;
+    const cos = Math.cos(tilt * s.face);
+    const sin = Math.sin(tilt * s.face);
+    const place = (x: number, y: number, z: number): V3 => [top[0] + x, top[1] + y * cos - z * sin, top[2] + y * sin + z * cos];
+    const center = place(0, -sink, 0);
+    const rim = (k: number): [V3, UV] => {
+      const a = (k / segments) * Math.PI * 2;
+      return [place(Math.cos(a) * r, cup, Math.sin(a) * r), [mid[0] + (Math.cos(a) * CELL) / 2, mid[1] + (Math.sin(a) * CELL) / 2]];
+    };
+    for (let k = 0; k < segments; k++) {
+      const [p0, uv0] = rim(k);
+      const [p1, uv1] = rim(k + 1);
+      vertex(center, [0, 1, 0], mid, 1, 1);
+      vertex(p1, [0, 1, 0], uv1, 1, 1);
+      vertex(p0, [0, 1, 0], uv0, 1, 1);
+    }
+  }
+  FLOWERS.leaf.at.forEach((y, i) => {
+    blade(y, i * Math.PI + 0.7, FLOWERS.leaf.length, FLOWERS.leaf.width, FLOWERS.leaf.rise);
   });
+  const { count, length, width, rise, y } = FLOWERS.rosette;
+  for (let i = 0; i < count; i++) blade(y, (i / count) * Math.PI * 2 + 0.3, length, width, rise);
   return d;
 }
 

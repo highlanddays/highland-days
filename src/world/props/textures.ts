@@ -181,6 +181,7 @@ export const TEX = {
           ['#7a7672', '#a39f98', '#86827c'][i % 3] ?? '#7a7672',
         );
     }),
+  foliage: () => surfaceTexture('foliage') ?? TEX.leaves(),
   leaves: () =>
     make('leaves', 32, (px, rnd) => {
       px(0, 0, 32, 32, '#3f8f4a');

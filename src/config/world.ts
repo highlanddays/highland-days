@@ -109,7 +109,12 @@ export const FLOWERS = {
   colors: { putih: '#fbf6ec', kuning: '#ffd24a', merah_muda: '#ff9cc2', ungu: '#b48cf0', jingga: '#ffad5c' },
   atlas: { file: 'textures/flowers/atlas', size: 1024, grid: 4, leaf: 5, stem: 6, pad: 0.05 },
   extra: { merah: { cell: 7, color: '#e04a5a' } },
-  head: { radius: 0.09, cup: 0.03 },
+  head: { radius: 0.06, cup: 0.09, sink: 0.04, segments: 6, tilt: 0.3 },
+  stems: [
+    { height: 1, lean: [0, 0], head: 1, face: 1 },
+    { height: 0.7, lean: [0.035, 0.025], head: 0.75, face: -1.4 },
+  ],
+  rosette: { count: 4, length: 0.12, width: 0.06, rise: 0.06, y: 0.04 },
   leaf: { at: [0.3, 0.55], length: 0.17, width: 0.075, rise: 0.12 },
   stemWidth: 0.014,
   alphaTest: 0.5,
@@ -247,6 +252,18 @@ export const FAR_VIEW = {
     roof: '#8f3f32',
     eave: 0.68,
     sink: 0.1,
+  },
+  look: {
+    plinthShade: 0.72,
+    storey: 3,
+    glass: [0.2, 0.25, 0.3],
+    window: { gap: 2.6, most: 3, wide: 1.1, tall: 0.42, sill: 0.32, out: 0.03 },
+    overhang: 1.1,
+    roofShade: 0.82,
+    soffit: 0.55,
+    trunkSides: 3,
+    crown: { sides: 6, rings: 3, lumpy: 0.14, under: 0.62, trunk: 0.32 },
+    pine: { tiers: 3, sides: 5, overlap: 0.35, under: 0.7, trunk: 0.15 },
   },
 } as const;
 export const DEFAULT_AREA = 'sandbox';
@@ -1009,7 +1026,26 @@ export const ASSET_LOOK = {
   uvDensity: 3,
   jitter: 0.12,
 } as const;
-export const TEA_ROW = { blob: 0.7, height: 0.8, width: 1, lift: 0.34, tint: '#b8e07e', jitter: 0.05 } as const;
+export const TEA_ROW = {
+  width: 1.05,
+  height: 0.85,
+  step: 0.3,
+  ring: 12,
+  bulge: 0.35,
+  square: 3,
+  belly: 0.32,
+  foot: 0.3,
+  taper: 0.55,
+  end: 0.55,
+  cap: 0.12,
+  lump: 0.1,
+  bush: 0.07,
+  bushSize: 0.9,
+  wobble: 0.08,
+  texel: 0.7,
+  shade: [0.5, 1.08],
+  tint: '#f2f8e6',
+} as const;
 export const POT = {
   height: 0.36,
   bottom: 0.12,

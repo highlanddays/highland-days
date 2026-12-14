@@ -4,5 +4,5 @@ export const DOWNLOAD = {
   retries: 2,
   backoffMs: 500,
   later: [/^audio\/music\/(?!title\.)/, /^world\/[a-z0-9_]+\//, /^models\/(kos|vehicles)\//],
-  budgetMb: { low: 20, balanced: 42, high: 60 },
+  budgetMb: { low: 20, balanced: 43, high: 60 },
 } as const;
