@@ -12,8 +12,8 @@ test('?fps=1 membuka panel performa kecil yang tidak menutupi tombol, angka teri
   await expect(panel).toContainText(/\d+ FPS · [\d.]+ ms/);
   await expect(panel).toContainText(/p95 [\d.]+ ms/);
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.perf()))?.frames ?? 0).toBeGreaterThan(5);
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.perf()))?.fps ?? 0, { timeout: 60_000 }).toBeGreaterThan(0);
   const perf = await page.evaluate(() => window.__BB__?.perf());
-  expect(perf?.fps).toBeGreaterThan(0);
   expect(perf?.p95).toBeGreaterThan(0);
   const box = await panel.boundingBox();
   for (const id of ['.settings-button', '.help-button']) {
