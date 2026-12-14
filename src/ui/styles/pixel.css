@@ -221,6 +221,39 @@ textarea,
   color: var(--color-cream);
 }
 
+.emote-wheel {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--px) * 26);
+  transform: translateX(-50%);
+  display: flex;
+  gap: calc(var(--px) * 4);
+  animation: toast-in var(--dur-fast) steps(2, end);
+}
+
+.emote-choice {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  min-height: calc(var(--px) * 22);
+  padding: calc(var(--px) * 2) calc(var(--px) * 5);
+  border: calc(var(--px) * 2) solid var(--color-wood-dark);
+  border-radius: calc(var(--px) * 3);
+  box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 0 rgb(29 26 47 / 45%);
+  background: var(--color-cream);
+  color: var(--color-wood-dark);
+  font: inherit;
+  font-size: var(--text-m);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.emote-choice:hover,
+.emote-choice:focus-visible {
+  background: var(--color-wood);
+  color: var(--color-cream);
+}
+
 .dialog-log {
   position: absolute;
   top: calc(var(--px) * 10);

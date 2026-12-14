@@ -39,6 +39,7 @@ export class InputState {
   private byKey = new Map<string, Action>();
   private bindings: Bindings;
   private gesture = { zoom: 0, panX: 0, panY: 0, twist: 0 };
+  private tapped: { x: number; y: number }[] = [];
   private readonly virtual = new Map<Action, Set<string>>();
   private stick: MoveVector = { x: 0, y: 0 };
 
@@ -143,6 +144,14 @@ export class InputState {
     };
   }
 
+  addTap(x: number, y: number): void {
+    this.tapped.push({ x, y });
+  }
+
+  taps(): readonly { x: number; y: number }[] {
+    return this.tapped;
+  }
+
   gestures(): { zoom: number; panX: number; panY: number; twist: number } {
     return { ...this.gesture };
   }
@@ -151,5 +160,6 @@ export class InputState {
     this.pressed.clear();
     this.released.clear();
     this.gesture = { zoom: 0, panX: 0, panY: 0, twist: 0 };
+    this.tapped = [];
   }
 }

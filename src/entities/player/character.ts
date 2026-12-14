@@ -25,7 +25,7 @@ import { FACE_FRAGMENT, FACE_FRAGMENT_HEAD, FACE_NORMAL, FACE_VERTEX, FACE_VERTE
 import type { AvatarInfo } from './Player';
 import type { PlayerAnim } from './logic';
 import { armDrop, restPose } from './apose';
-import { blendPose, poseOf, smooth, type Pose, type PoseBone } from './pose';
+import { blendPose, emotePose, poseOf, smooth, type EmoteId, type Pose, type PoseBone } from './pose';
 import { MAX_GAIN, REGION_FRAGMENT, emptyTints, readRegionInfo, regionTints, type RegionInfo } from './regions';
 
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little'] as const;
@@ -155,10 +155,16 @@ function showFace(face: FaceUniforms, look: FaceLook): void {
   face.faceLips.value.set(look.mouth, look.smile, look.open, look.width);
 }
 
+export interface EmoteFrame {
+  id: EmoteId;
+  time: number;
+  length: number;
+}
+
 export interface Character {
   root: Object3D;
   vrm: VRM;
-  play(anim: PlayerAnim, time: number, dt: number | null): void;
+  play(anim: PlayerAnim, time: number, dt: number | null, emote?: EmoteFrame | null): void;
   setWet(amount: number): void;
   setColors(colors: RegionColors): void;
   setFace(mood: Mood, talking: boolean): void;
@@ -227,6 +233,7 @@ export async function createCharacter(look: Appearance): Promise<Character> {
   const drop = hips ? Math.max(0, hips.getWorldPosition(new Vector3()).y - AVATAR.acts.sit.seat) : 0;
 
   let current: PlayerAnim | null = null;
+  let acting: EmoteId | null = null;
   let from: Pose | null = null;
   let shown: Pose | null = null;
   let span: number = AVATAR.blend;
@@ -248,6 +255,10 @@ export async function createCharacter(look: Appearance): Promise<Character> {
         height: (size.max.y - size.min.y) / root.scale.y,
         apose,
         anim: current,
+        emote: acting,
+        arm: shown?.bones.rightUpperArm?.[2] ?? 0,
+        nod: shown?.bones.head?.[0] ?? 0,
+        turn: shown?.bones.head?.[1] ?? 0,
         thigh: shown?.bones.leftUpperLeg?.[0] ?? 0,
         knee: shown?.bones.leftLowerLeg?.[0] ?? 0,
         seat: shown?.seat ?? 0,
@@ -269,13 +280,14 @@ export async function createCharacter(look: Appearance): Promise<Character> {
       rig.reset();
       showFace(face, rig.look());
     },
-    play(anim, time, dt) {
+    play(anim, time, dt, emote) {
       if (anim !== current) {
         from = dt === null ? null : shown;
         span = (shown?.seat ?? 0) > 0.5 ? AVATAR.acts.sit.rise : AVATAR.blend;
         current = anim;
       }
-      const target = poseOf(anim, time);
+      acting = emote && anim === 'idle' ? emote.id : null;
+      const target = emote && acting ? emotePose(poseOf(anim, time), emote.id, emote.time, emote.length) : poseOf(anim, time);
       const k = from ? smooth(time / span) : 1;
       if (k >= 1) from = null;
       shown = from ? blendPose(from, target, k) : target;

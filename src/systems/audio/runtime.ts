@@ -15,6 +15,7 @@ export interface SoundCues {
   water(streamDistance: number, fallsDistance: number, stillDistance: number): void;
   silence(): void;
   music(mood: Mood): void;
+  sfx(id: string): void;
 }
 
 const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchstart'] as const;
@@ -90,5 +91,9 @@ export class AudioRuntime implements SoundCues {
 
   music(mood: Mood): void {
     this.engine.music.setMood(mood);
+  }
+
+  sfx(id: string): void {
+    this.engine.play(id);
   }
 }

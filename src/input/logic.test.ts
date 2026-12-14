@@ -124,3 +124,13 @@ describe('gestur kamera (scroll, seret, dua jari)', () => {
     expect(bindingsSchema.safeParse(DEFAULT_BINDINGS).success).toBe(true);
   });
 });
+
+describe('ketukan layar (P1B-08c2)', () => {
+  it('ketukan tercatat sampai akhir frame', () => {
+    const input = new InputState(DEFAULT_BINDINGS);
+    input.addTap(10, 20);
+    expect(input.taps()).toEqual([{ x: 10, y: 20 }]);
+    input.endFrame();
+    expect(input.taps()).toEqual([]);
+  });
+});

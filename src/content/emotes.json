@@ -1,0 +1,7 @@
+{
+  "emotes": [
+    { "id": "wave", "label": "emote.wave", "mood": "smile", "length": 2.4 },
+    { "id": "nod", "label": "emote.nod", "mood": "smile", "length": 1.7 },
+    { "id": "shake", "label": "emote.shake", "mood": "neutral", "length": 1.7 }
+  ]
+}

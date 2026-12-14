@@ -214,6 +214,7 @@ export interface TestApi {
   avatar(): AvatarInfo | null;
   playerFace(face: { mood: Mood; talking: boolean } | null): void;
   portrait(distance: number): void;
+  playerScreen(): { x: number; y: number } | null;
   move(): MoveVector;
 }
 

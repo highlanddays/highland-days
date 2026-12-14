@@ -7,6 +7,7 @@ import { ToastHost } from './components/ToastHost';
 import { InteractPrompt } from './hud/InteractPrompt';
 import { FadeOverlay } from './components/FadeOverlay';
 import { DialogBox, DialogLog } from './dialog/DialogBox';
+import { EmoteWheel } from './hud/EmoteWheel';
 import { TouchControls } from './touch/TouchControls';
 import { DebugPanel } from './debug/DebugPanel';
 import { PerfPanel } from './debug/PerfPanel';
@@ -42,6 +43,7 @@ export function App() {
         </div>
       )}
       {scene === SCENE.world && !dialog && <TouchControls />}
+      {scene === SCENE.world && !dialog && <EmoteWheel />}
       {scene === SCENE.world && <DialogBox />}
       {scene === SCENE.world && <DialogLog />}
       {scene === SCENE.world && <FadeOverlay />}

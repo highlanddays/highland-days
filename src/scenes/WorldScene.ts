@@ -36,6 +36,10 @@ import { walkFactor } from '../systems/needs/logic';
 import type { RestPort } from '../systems/needs/runtime';
 import { dialogFor, keyLabel, nearestInteractable, type Interactable } from '../world/interact/logic';
 import { DialogController } from '../systems/dialog/controller';
+import { EmoteController } from '../systems/emote/controller';
+import { emoteDefs } from '../systems/emote/content';
+import { hitsAvatar } from '../systems/emote/logic';
+import { TOUCH_CONTROLS } from '../config/controls';
 import { bookOf } from '../systems/dialog/logic';
 import { dialogFiles } from '../systems/dialog/content';
 import { t } from '../content/i18n';
@@ -144,7 +148,13 @@ export interface InteractionEvent {
   action: string;
   area: string;
 }
-const SILENT: SoundCues = { step: () => undefined, water: () => undefined, silence: () => undefined, music: () => undefined };
+const SILENT: SoundCues = {
+  step: () => undefined,
+  water: () => undefined,
+  silence: () => undefined,
+  music: () => undefined,
+  sfx: () => undefined,
+};
 
 const AWAKE: RestPort = { energy: () => 100, sleeping: () => false, sleep: () => undefined, wake: () => undefined };
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
@@ -217,6 +227,7 @@ export class WorldScene implements GameScene {
   private nearby: Interactable | null = null;
   private debug: { overlay: DebugOverlay; meter: FpsMeter; publishIn: number } | null = null;
   readonly dialog = new DialogController(bookOf(dialogFiles()));
+  readonly emotes = new EmoteController(emoteDefs());
   private done: InteractionEvent[] = [];
   private look = APPEARANCE.A;
   private lookReady: Promise<void> | null = null;
@@ -428,7 +439,11 @@ export class WorldScene implements GameScene {
     this.updateDebug(dt, area, player, engine);
     const talking = this.dialog.open;
     this.dialog.update(dt, engine.input);
-    const face = this.faceOverride ?? this.dialog.face();
+    const ready = !this.dialog.open && !this.bed && !this.travelling && player.anim === 'idle';
+    if (this.emotes.update(dt, engine.input, ready, this.tappedSelf(engine))) this.sound.sfx('emote_pop');
+    const acting = this.emotes.playing;
+    this.playerView.emote = acting;
+    const face = this.faceOverride ?? (acting ? { mood: acting.mood, talking: false } : this.dialog.face());
     this.playerView.setFace(face.mood, face.talking);
     if (this.bed) {
       if (!this.stillAsleep(engine)) this.getUp();
@@ -1069,6 +1084,30 @@ export class WorldScene implements GameScene {
 
   avatar(): AvatarInfo | null {
     return this.playerView.avatar();
+  }
+
+  private tappedSelf(engine: Engine): boolean {
+    const taps = engine.input.taps();
+    const head = taps.length > 0 ? this.playerView.head() : null;
+    if (!head) return false;
+    const rect = engine.renderer.domElement.getBoundingClientRect();
+    const camera = this.world.camera;
+    const screen = (v: Vector3) => {
+      const p = v.clone().project(camera);
+      return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
+    };
+    const feet = screen(this.playerView.object.getWorldPosition(new Vector3()));
+    const top = screen(head.at.clone().add(new Vector3(0, TOUCH_CONTROLS.tap.head, 0)));
+    const { aspect, pad } = TOUCH_CONTROLS.tap;
+    return taps.some((tap) => hitsAvatar(tap, feet, top, aspect, pad));
+  }
+
+  playerScreen(): { x: number; y: number } | null {
+    const head = this.playerView.head();
+    if (!head || !this.engine) return null;
+    const rect = this.engine.renderer.domElement.getBoundingClientRect();
+    const mid = this.playerView.object.getWorldPosition(new Vector3()).lerp(head.at, 0.6).project(this.world.camera);
+    return { x: rect.left + ((mid.x + 1) / 2) * rect.width, y: rect.top + ((1 - mid.y) / 2) * rect.height };
   }
 
   portrait(distance: number): void {

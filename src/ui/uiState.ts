@@ -8,6 +8,7 @@ import type { Toast } from './toasts';
 import type { Clock } from '../core/state';
 import type { PerfReading } from '../debug/perf';
 import type { Weather } from '../systems/weather/logic';
+import type { EmoteId } from '../entities/player/pose';
 
 export interface UiState {
   scene: SceneKey | null;
@@ -19,6 +20,7 @@ export interface UiState {
   dialog: DialogView | null;
   dialogLog: { speaker: string; text: string }[];
   dialogLogOpen: boolean;
+  emoteWheel: EmoteChoice[] | null;
   fade: boolean;
   place: I18nKey | null;
   touch: boolean;
@@ -69,6 +71,11 @@ export interface DialogView {
   choice: number;
 }
 
+export interface EmoteChoice {
+  id: EmoteId;
+  label: string;
+}
+
 export interface InteractPrompt {
   key: string;
   text: I18nKey;
@@ -86,6 +93,7 @@ export const uiStore = createStore<UiState>({
   dialog: null,
   dialogLog: [],
   dialogLogOpen: false,
+  emoteWheel: null,
   fade: false,
   place: null,
   touch: false,

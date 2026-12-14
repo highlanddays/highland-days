@@ -28,6 +28,7 @@ function setup() {
     dialog: null,
     dialogLog: [],
     dialogLogOpen: false,
+    emoteWheel: null,
     fade: false,
     place: null,
     touch: false,

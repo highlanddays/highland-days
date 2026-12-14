@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../config/balance';
 import { AVATAR } from '../../config/world';
-import { blendPose, calmTime, gaitRate, idleAct, idleCues, poseOf, smooth, type Pose } from './pose';
+import { blendPose, calmTime, emotePose, emoteWeight, gaitRate, idleAct, idleCues, poseOf, smooth, type Pose } from './pose';
 
 const bone = (pose: Pose, name: keyof Pose['bones']) => pose.bones[name] ?? [0, 0, 0];
 
@@ -165,5 +165,31 @@ describe('gerak diam bergantian (P1B-08a3)', () => {
 
   it('saat tidur waktu diam diputar ulang supaya tidak menoleh, menggeliat, atau duduk', () => {
     for (const t of [0, 9, 21, 42, 61, 3600]) expect(idleAct(calmTime(t))).toBeNull();
+  });
+});
+
+describe('pose emote (P1B-08c2)', () => {
+  const base = poseOf('idle', 1);
+  it('masuk & keluar halus: di awal dan akhir sama dengan pose dasar', () => {
+    expect(emoteWeight(0, 2)).toBe(0);
+    expect(emoteWeight(1, 2)).toBe(1);
+    expect(emotePose(base, 'wave', 0, 2)).toBe(base);
+    expect(emotePose(base, 'wave', 2, 2)).toBe(base);
+  });
+
+  it('melambai mengangkat lengan kanan dan mengayun lengan bawah', () => {
+    const a = emotePose(base, 'wave', 0.9, 2.4).bones.rightUpperArm?.[2] ?? 0;
+    expect(a).toBeLessThan((base.bones.rightUpperArm?.[2] ?? 0) - 1);
+    const swings = [0.8, 0.9, 1, 1.1].map((t) => emotePose(base, 'wave', t, 2.4).bones.rightLowerArm?.[2] ?? 0);
+    expect(Math.max(...swings) - Math.min(...swings)).toBeGreaterThan(AVATAR.emote.wave.swing);
+    expect(emotePose(base, 'wave', 0.9, 2.4).bones.leftUpperArm).toEqual(base.bones.leftUpperArm);
+  });
+
+  it('mengangguk menunduk-naik, menggeleng menoleh kiri-kanan', () => {
+    const nods = [0.3, 0.45, 0.6, 0.85].map((t) => emotePose(base, 'nod', t, 1.7).bones.head?.[0] ?? 0);
+    expect(Math.max(...nods) - Math.min(...nods)).toBeGreaterThan(AVATAR.emote.nod.pitch * 0.4);
+    const turns = [0.3, 0.45, 0.55, 0.65].map((t) => emotePose(base, 'shake', t, 1.7).bones.head?.[1] ?? 0);
+    expect(Math.max(...turns)).toBeGreaterThan(0.1);
+    expect(Math.min(...turns)).toBeLessThan(-0.1);
   });
 });

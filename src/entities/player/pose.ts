@@ -14,6 +14,8 @@ export interface Pose {
 }
 
 export type IdleAct = 'look' | 'stretch' | 'fidget' | 'sit';
+export const EMOTE_IDS = ['wave', 'nod', 'shake'] as const;
+export type EmoteId = (typeof EMOTE_IDS)[number];
 export type IdleCue = 'tap' | 'sit';
 
 type Limbs = Partial<Record<Limb, Euler3>>;
@@ -250,6 +252,40 @@ export function poseOf(anim: PlayerAnim, time: number): Pose {
 }
 
 const ZERO: Euler3 = [0, 0, 0];
+
+const EMOTE = AVATAR.emote;
+
+export const emoteWeight = (time: number, length: number): number =>
+  time <= 0 || time >= length ? 0 : smooth(time / EMOTE.fade) * smooth((length - time) / EMOTE.fade);
+
+function emoteTarget(base: Pose, id: EmoteId, time: number): Pose {
+  const [hx, hy, hz] = base.bones.head ?? ZERO;
+  if (id === 'nod') {
+    const e = EMOTE.nod;
+    const p = e.pitch * (0.5 - 0.5 * Math.cos(TAU * e.rate * time));
+    return layer(base, { neck: [p * e.neck, 0, 0], head: [hx + p * (1 - e.neck), hy, hz] });
+  }
+  if (id === 'shake') {
+    const e = EMOTE.shake;
+    const yaw = e.yaw * Math.sin(TAU * e.rate * time);
+    return layer(base, { neck: [0, yaw * e.neck, 0], head: [hx, hy + yaw * (1 - e.neck), hz + e.tilt * Math.abs(yaw)] });
+  }
+  const e = EMOTE.wave;
+  const s = Math.sin(TAU * e.rate * time);
+  const pose = layer(base, { spine: [0, 0, -e.lean], head: [hx, hy, hz + e.lean] });
+  put(pose, 'right', {
+    UpperArm: [-e.forward, 0, -AVATAR.rest.arm + e.arm],
+    LowerArm: [0, -e.elbow, e.lift + e.swing * s],
+    Hand: [0, 0, e.hand * s],
+    Fingers: [0, 0, 0],
+  });
+  return pose;
+}
+
+export function emotePose(base: Pose, id: EmoteId, time: number, length: number): Pose {
+  const w = emoteWeight(time, length);
+  return w > 0 ? blendPose(base, emoteTarget(base, id, time), w) : base;
+}
 
 export function blendPose(from: Pose, to: Pose, k: number): Pose {
   if (k >= 1) return to;

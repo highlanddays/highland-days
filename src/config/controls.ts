@@ -39,6 +39,7 @@ export const TOUCH_CONTROLS = {
   deadZone: 0.18,
   runAt: 0.92,
   mouseMove: 6,
+  tap: { move: 10, ms: 350, aspect: 0.7, pad: 12, head: 0.2 },
   buttons: [
     { action: 'interact', icon: 'hand', label: 'touch.interact', size: 66 },
     { action: 'jump', icon: 'jump', label: 'touch.jump', size: 46 },

@@ -2,7 +2,8 @@ import { Group, Vector3 } from 'three';
 import { CHARACTER, SLEEP, SWIM, WATER_FX } from '../../config/world';
 import { profile } from '../../render/look';
 import type { Appearance, RegionColors } from './appearance';
-import { createCharacter, type Character } from './character';
+import { createCharacter, type Character, type EmoteFrame } from './character';
+import type { EmoteId } from './pose';
 import type { FaceLook, Mood } from './face';
 import { calmTime } from './pose';
 import { yawOf, type PlayerMotion } from './logic';
@@ -16,6 +17,10 @@ export interface AvatarInfo {
   height: number;
   apose: number;
   anim: string | null;
+  emote: EmoteId | null;
+  arm: number;
+  nod: number;
+  turn: number;
   thigh: number;
   knee: number;
   seat: number;
@@ -31,6 +36,7 @@ export class PlayerView {
   private tilt = 0;
   private texture: number | null = null;
   private face: { mood: Mood; talking: boolean } = { mood: 'neutral', talking: false };
+  emote: EmoteFrame | null = null;
   lying = false;
 
   constructor() {
@@ -62,7 +68,7 @@ export class PlayerView {
     root.rotation.order = 'YXZ';
     root.rotation.set(this.tilt, this.yaw, 0);
     root.position.set(-Math.sin(this.yaw) * back, SWIM.hip * (1 - Math.cos(this.tilt)), -Math.cos(this.yaw) * back);
-    this.character.play(motion.anim, this.lying ? calmTime(motion.animTime) : motion.animTime, dt);
+    this.character.play(motion.anim, this.lying ? calmTime(motion.animTime) : motion.animTime, dt, this.emote);
   }
 
   get stale(): boolean {

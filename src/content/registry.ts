@@ -4,6 +4,7 @@ import { i18nSchema } from './i18n';
 import { soundFileSchema } from '../systems/audio/schema';
 import { flightSchema } from '../systems/cutscene/schema';
 import { avatarPaletteSchema } from '../systems/outfits/schema';
+import { emoteFileSchema } from '../systems/emote/schema';
 
 export type ContentRegistry = Readonly<Record<string, z.ZodType>>;
 
@@ -13,4 +14,5 @@ export const CONTENT_SCHEMAS: ContentRegistry = {
   'sounds.json': soundFileSchema,
   'title-flight.json': flightSchema,
   'avatar-palette.json': avatarPaletteSchema,
+  'emotes.json': emoteFileSchema,
 };

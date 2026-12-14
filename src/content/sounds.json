@@ -7,6 +7,12 @@
       "volume": 0.55
     },
     {
+      "id": "emote_pop",
+      "channel": "sfx",
+      "files": ["sfx/emote-pop"],
+      "volume": 0.4
+    },
+    {
       "id": "step_grass",
       "channel": "sfx",
       "files": ["sfx/step-grass-0", "sfx/step-grass-1", "sfx/step-grass-2", "sfx/step-grass-3"],

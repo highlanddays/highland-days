@@ -811,6 +811,12 @@ export const AVATAR = {
       cue: 0.8,
     },
   },
+  emote: {
+    fade: 0.3,
+    wave: { arm: 1.45, forward: 0.5, elbow: 0.2, lift: 1.25, swing: 0.35, rate: 2.2, hand: 0.2, lean: 0.06 },
+    nod: { pitch: 0.32, rate: 1.8, neck: 0.35 },
+    shake: { yaw: 0.45, rate: 2.2, neck: 0.35, tilt: 0.05 },
+  },
   face: {
     marks: {
       female: { eyes: [-0.0745, 0.8075, 0.075, 0.809], eye: [0.041, 0.042], mouth: [0, 0.7505], lips: [0.024, 0.012] },
