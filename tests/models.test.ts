@@ -82,16 +82,13 @@ describe('model hasil npm run assets', () => {
     if (generated.includes(stemOf(out))) expect(info.attributes).toEqual(expect.arrayContaining(['COLOR_0', 'TEXCOORD_0', SWAY_ATTRIBUTE]));
   });
 
-  it('karakter maskot: cowok & cewek per ukuran tingkat + LOD 256 warga di tingkat Rendah (P1B-08a1, P1B-08d1)', () => {
+  it('karakter maskot: cowok & cewek per ukuran tingkat (P1B-08a1)', () => {
     expect(avatars).toEqual([
       'avatars/base-female-1024.glb',
-      'avatars/base-female-256.glb',
       'avatars/base-female-512.glb',
       'avatars/base-male-1024.glb',
-      'avatars/base-male-256.glb',
       'avatars/base-male-512.glb',
     ]);
-    for (const out of avatars.filter((a) => a.endsWith('-256.glb'))) expect(readFileSync(join(OUTPUT, out)).length).toBeLessThan(0.4 * MB);
   });
 
   it.each(avatars)('%s: VRM 1.0 bertulang lengkap, kredit CC BY, tekstur KTX2, ≤ 2,5 MB', (out) => {

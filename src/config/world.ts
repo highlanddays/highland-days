@@ -845,7 +845,7 @@ export const WORLD_FOG = { near: 30, far: 70 } as const;
 export const NPC = {
   idleCycle: 50.4,
   faceSpread: 20,
-  texture: { low: 256, balanced: 512, high: 512 },
+  texture: 512,
   cull: 1.3,
   radius: 0.3,
   bones: 64,

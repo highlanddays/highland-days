@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { FLOWERS, LILIES, REEDS } from '../config/world';
 import type { InstancedMesh, Material } from 'three';
 import { flowerCell } from '../world/props/logic';
-import { flowerData, flowerMeshes, lilyFlowerData, lilyMeshes, lilyPadData, reedData, reedMeshes, rockGeometry, rockMesh } from './decor';
+import {
+  flowerData,
+  flowerMeshes,
+  lilyFlowerData,
+  lilyMeshes,
+  lilyPadData,
+  reedData,
+  reedMeshes,
+  rockGeometry,
+  rockMesh,
+  thinningOrder,
+} from './decor';
 
 describe('bunga 3D buatan kode', () => {
   it('rumpun: tangkai bercabang, daun roset & kepala bunga cekung bertekstur foto (bukan lolipop), kepala ditandai untuk ganti sel per warna', () => {
@@ -65,6 +76,32 @@ describe('batu hiasan', () => {
     expect(g.getAttribute('color').count).toBe(g.getAttribute('position').count);
     expect(rockMesh([])).toBeNull();
     expect(rockMesh([{ x: 0, y: 0, z: 0, turn: 0, size: 0.5, squash: 0.6, tint: 0, foot: true, manual: false }])?.castShadow).toBe(true);
+  });
+
+  it('dijarangkan per tingkat grafis: batu kaki tebing & manual selalu di depan, kerikil padang diacak tetap supaya hilangnya merata', () => {
+    const rock = (x: number, z: number, foot = false, manual = false) => ({
+      x,
+      y: 0,
+      z,
+      turn: 0,
+      size: 0.2,
+      squash: 0.6,
+      tint: 0,
+      foot,
+      manual,
+    });
+    const meadow = Array.from({ length: 40 }, (_, i) => rock(i % 8, Math.floor(i / 8)));
+    const list = [...meadow, rock(50, 50, true), rock(60, 60, false, true)];
+    const order = thinningOrder(list);
+    expect(order).toHaveLength(list.length);
+    expect(new Set(order)).toEqual(new Set(list));
+    expect(order.slice(0, 2).every((r) => r.foot || r.manual)).toBe(true);
+    expect(thinningOrder([...list].reverse())).toEqual(order);
+    const kept = order.slice(0, Math.ceil(order.length * 0.4)).filter((r) => !r.foot && !r.manual);
+    expect(new Set(kept.map((r) => r.z)).size).toBeGreaterThanOrEqual(4);
+    const mesh = rockMesh(list);
+    expect(mesh?.userData.total).toBe(list.length);
+    expect(mesh?.userData.items).toEqual(order);
   });
 });
 

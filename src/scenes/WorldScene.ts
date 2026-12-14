@@ -7,7 +7,19 @@ import { chunkAt, gridOf, keyOf, parseKey, ring } from '../world/stream/logic';
 import { centerOf } from '../render/bounds';
 import { chunkDetail, rectGap, within } from '../world/far/detail';
 import { startChunkWorker } from '../world/stream/workerClient';
-import { Fog, Group, Mesh, PerspectiveCamera, Scene, Vector3, type Material, type Object3D, type WebGLRenderer } from 'three';
+import {
+  Fog,
+  Group,
+  InstancedMesh,
+  Mesh,
+  PerspectiveCamera,
+  Scene,
+  Vector3,
+  type Material,
+  type Object3D,
+  type WebGLRenderer,
+} from 'three';
+import { visibleCount } from '../world/nature/grass';
 import { PLAYER, SIM } from '../config/balance';
 import {
   CINEMATIC,
@@ -201,6 +213,7 @@ export class WorldScene implements GameScene {
   private root: Group | null = null;
   private flowers: Object3D[] = [];
   private reeds: Object3D[] = [];
+  private rocks: InstancedMesh[] = [];
   private readonly maps = new Map<string, Promise<AreaData>>();
   private readonly streams = new Map<string, StreamedArea>();
   private streamer: ChunkStreamer | null = null;
@@ -391,6 +404,7 @@ export class WorldScene implements GameScene {
     this.environment.updateLamps(focus);
     for (const f of this.flowers) setGrassDensity(f, profile().grass, focus, profile().grassFar);
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
+    for (const r of this.rocks) r.count = visibleCount(Number(r.userData.total), profile().grass);
     this.falls.update(time);
     this.npcClock += dt;
     this.showNpcs(dt);
@@ -451,6 +465,7 @@ export class WorldScene implements GameScene {
     this.environment.updateLamps(focus);
     for (const f of this.flowers) setGrassDensity(f, profile().grass, focus, profile().grassFar);
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
+    for (const r of this.rocks) r.count = visibleCount(Number(r.userData.total), profile().grass);
     if (focus) setGrassActors([focus]);
     this.falls.update(time);
     this.npcClock += dt;
@@ -944,6 +959,7 @@ export class WorldScene implements GameScene {
     const owned: Mesh[] = [];
     this.flowers = [];
     this.reeds = [];
+    this.rocks = [];
     this.exitMarks = [];
     const lamps: { x: number; y: number; z: number }[] = [];
     const head = lampHead();
@@ -954,6 +970,7 @@ export class WorldScene implements GameScene {
       }
       if (n.name === 'flowers') this.flowers.push(n);
       else if (n.name === 'reeds') this.reeds.push(n);
+      else if (n.name === 'decor-rocks' && n instanceof InstancedMesh) this.rocks.push(n as InstancedMesh);
       else if (n.name.startsWith('prop:') && (n.parent === root || n.parent?.name.startsWith('chunk:'))) props.push(n);
       else if (n instanceof Mesh && n.userData.owners) owned.push(n as Mesh);
       if (n.name !== EXIT_MARK) return;

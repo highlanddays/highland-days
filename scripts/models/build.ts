@@ -154,7 +154,7 @@ for (const file of avatars.filter((f) => !only || f.includes(only))) {
   const maskOut = `${stem}-regions.png`;
   writeFileSync(join(outputDir, maskOut), mask.png);
   console.log(`${maskOut} ${(mask.png.length / 1024).toFixed(0)} kB`);
-  for (const size of [AVATAR_PIPELINE.lod, ...modelSizes(AVATAR_PIPELINE.cap, tiers)]) {
+  for (const size of modelSizes(AVATAR_PIPELINE.cap, tiers)) {
     const job: Job = {
       stem,
       simplify: undefined,

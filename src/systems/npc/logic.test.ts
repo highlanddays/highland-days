@@ -101,8 +101,7 @@ describe('warga NPC memakai karakter baru (P1B-08d1)', () => {
     expect(NPC.reach.low.animate).toBeLessThan(NPC.reach.balanced.animate);
     expect(NPC.reach.low.show).toBeLessThan(NPC.reach.balanced.show);
     expect(NPC.reach.balanced.show).toBeLessThanOrEqual(NPC.reach.high.show);
-    expect(NPC.texture.low).toBeLessThan(NPC.texture.balanced);
-    expect(NPC.texture.high).toBeLessThanOrEqual(1024);
+    expect(NPC.texture).toBeLessThanOrEqual(512);
   });
 
   it('warga padat: pemain tidak bisa masuk ke badan warga, tapi selalu bisa menjauh kalau terlanjur menempel', () => {

@@ -4,7 +4,9 @@ import type { Appearance } from '../player/appearance';
 import { createCharacter, type Character } from '../player/character';
 import type { AvatarInfo } from '../player/Player';
 import { yawOf, type Direction } from '../player/logic';
-import { currentTier } from '../../render/look';
+import { profile } from '../../render/look';
+
+const npcTexture = (): number => Math.min(profile().texture, NPC.texture);
 
 export interface NpcSpot {
   id: string;
@@ -30,11 +32,11 @@ export class NpcView {
   }
 
   get stale(): boolean {
-    return this.texture !== null && this.texture !== NPC.texture[currentTier()];
+    return this.texture !== null && this.texture !== npcTexture();
   }
 
   async load(): Promise<void> {
-    const texture = NPC.texture[currentTier()];
+    const texture = npcTexture();
     this.texture = texture;
     const next = await createCharacter(this.spot.look, {
       shared: true,

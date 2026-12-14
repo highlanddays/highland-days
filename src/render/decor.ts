@@ -237,8 +237,16 @@ export function rockGeometry(): BufferGeometry {
   return g;
 }
 
-export function rockMesh(rocks: readonly Rock[]): InstancedMesh | null {
-  if (rocks.length === 0) return null;
+const rockKey = (r: Rock): number => {
+  const h = Math.sin(r.x * 12.9898 + r.z * 78.233) * 43758.5453;
+  return (r.foot || r.manual ? 0 : 1) + (h - Math.floor(h));
+};
+
+export const thinningOrder = (rocks: readonly Rock[]): Rock[] => [...rocks].sort((a, b) => rockKey(a) - rockKey(b));
+
+export function rockMesh(list: readonly Rock[]): InstancedMesh | null {
+  if (list.length === 0) return null;
+  const rocks = thinningOrder(list);
   const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
   material.name = 'rock-decor';
   const mesh = new InstancedMesh(rockGeometry(), material, rocks.length);
@@ -254,6 +262,7 @@ export function rockMesh(rocks: readonly Rock[]): InstancedMesh | null {
   });
   mesh.name = 'decor-rocks';
   mesh.userData.items = rocks;
+  mesh.userData.total = rocks.length;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.computeBoundingSphere();
