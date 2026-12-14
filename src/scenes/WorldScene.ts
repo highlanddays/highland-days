@@ -41,7 +41,7 @@ import { EmoteController } from '../systems/emote/controller';
 import { emoteDefs } from '../systems/emote/content';
 import { hitsAvatar } from '../systems/emote/logic';
 import { npcDefs } from '../systems/npc/content';
-import { npcFaceStart, npcIdleTime, npcLook, npcPlace, npcSeed, npcVisibility } from '../systems/npc/logic';
+import { npcBlocks, npcFaceStart, npcIdleTime, npcLook, npcPlace, npcSeed, npcVisibility } from '../systems/npc/logic';
 import { avatarPalette } from '../systems/outfits/content';
 import { TOUCH_CONTROLS } from '../config/controls';
 import { bookOf } from '../systems/dialog/logic';
@@ -156,6 +156,7 @@ export interface NpcInfo {
   facing: Direction;
   visible: boolean;
   shadow: boolean;
+  animating: boolean;
   blocked: boolean;
   colors: RegionColors;
   avatar: AvatarInfo | null;
@@ -528,7 +529,8 @@ export class WorldScene implements GameScene {
       dt,
       area,
       PLAYER,
-      (x, y, fx, fy) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER, lift),
+      (x, y, fx, fy) =>
+        bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER, lift) || npcBlocks(this.solidNpcs(), x, y, fx, fy, PLAYER.radius),
     );
     const jump = this.latch.take('jump') && !talking && medium !== 'deep';
     const jumped = stepJump(moved, jump, dt, PLAYER);
@@ -899,10 +901,14 @@ export class WorldScene implements GameScene {
     );
     this.npcs.forEach((npc, i) => {
       const { x, y, id } = npc.spot;
-      const seen = plan[i] ?? { shown: false, shadow: false };
+      const seen = plan[i] ?? { shown: false, shadow: false, animate: false };
       npc.object.visible = seen.shown;
-      if (seen.shown) npc.show(standHeight(area, x, y), npcIdleTime(this.npcClock, npcSeed(id)), dt, seen.shadow);
+      if (seen.shown) npc.show(standHeight(area, x, y), npcIdleTime(this.npcClock, npcSeed(id)), dt, seen.shadow, seen.animate);
     });
+  }
+
+  private solidNpcs(): { x: number; y: number }[] {
+    return this.npcs.filter((n) => n.object.visible).map((n) => n.spot);
   }
 
   npcInfo(): NpcInfo[] {
@@ -914,6 +920,7 @@ export class WorldScene implements GameScene {
       facing: npc.spot.facing,
       visible: npc.object.visible,
       shadow: npc.shadows,
+      animating: npc.object.visible && npc.animating,
       blocked: area ? isBlocked(area, npc.spot.x, npc.spot.y) : true,
       colors: npc.spot.look.colors,
       avatar: npc.avatar(),

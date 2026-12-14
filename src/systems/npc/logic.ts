@@ -52,10 +52,17 @@ export function npcSeed(id: string): number {
 export interface NpcReach {
   show: number;
   shadow: number;
+  animate: number;
   max: number;
 }
 
-export function npcVisibility(distances: readonly number[], reach: NpcReach): { shown: boolean; shadow: boolean }[] {
+export interface NpcSight {
+  shown: boolean;
+  shadow: boolean;
+  animate: boolean;
+}
+
+export function npcVisibility(distances: readonly number[], reach: NpcReach): NpcSight[] {
   const picked = new Set(
     distances
       .map((d, i) => ({ d, i }))
@@ -64,7 +71,26 @@ export function npcVisibility(distances: readonly number[], reach: NpcReach): { 
       .slice(0, reach.max)
       .map(({ i }) => i),
   );
-  return distances.map((d, i) => ({ shown: picked.has(i), shadow: picked.has(i) && d <= reach.shadow }));
+  return distances.map((d, i) => {
+    const shown = picked.has(i);
+    return { shown, shadow: shown && d <= reach.shadow, animate: shown && d <= reach.animate };
+  });
+}
+
+export function npcBlocks(
+  npcs: readonly { x: number; y: number }[],
+  x: number,
+  y: number,
+  fromX: number,
+  fromY: number,
+  radius: number,
+  npcRadius: number = NPC.radius,
+): boolean {
+  const gap = radius + npcRadius;
+  return npcs.some((n) => {
+    const next = Math.hypot(x - n.x, y - n.y);
+    return next < gap && next < Math.hypot(fromX - n.x, fromY - n.y);
+  });
 }
 
 export const npcIdleTime = (elapsed: number, seed: number): number => (elapsed + seed * NPC.idleCycle) % NPC.idleCycle;

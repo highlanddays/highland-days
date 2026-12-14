@@ -241,10 +241,12 @@ export async function createCharacter(look: Appearance, options: CharacterOption
   const rest = restPose(apose);
   const tinted: Tinted[] = [];
   let meshes = 0;
+  let bones = 0;
   const seen = new Set<MeshStandardMaterial>();
   vrm.scene.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     meshes++;
+    if (node instanceof SkinnedMesh) bones = Math.max(bones, node.skeleton.bones.length);
     node.castShadow = true;
     node.frustumCulled = false;
     if (meshes === 1) face.faceMatrix.value.copy(SPEC_AXES).multiply(vrm.scene.matrixWorld.clone().invert()).multiply(node.matrixWorld);
@@ -318,6 +320,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
         materials: tinted.length,
         regions: regions?.regions.length ?? 0,
         meshes,
+        bones,
         height: (size.max.y - size.min.y) / root.scale.y,
         apose,
         anim: current,

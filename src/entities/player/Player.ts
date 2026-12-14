@@ -14,6 +14,7 @@ export interface AvatarInfo {
   materials: number;
   regions: number;
   meshes: number;
+  bones: number;
   height: number;
   apose: number;
   anim: string | null;

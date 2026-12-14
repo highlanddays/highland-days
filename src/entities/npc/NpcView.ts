@@ -21,6 +21,8 @@ export class NpcView {
   private character: Character | null = null;
   private shadow = true;
   private texture: number | null = null;
+  private posed = false;
+  private still = false;
 
   constructor(spot: NpcSpot) {
     this.spot = spot;
@@ -42,18 +44,26 @@ export class NpcView {
     });
     this.character?.dispose();
     this.character = next;
+    this.posed = false;
     next.root.rotation.y = yawOf(this.spot.facing);
     this.object.add(next.root);
     next.setShadow(this.shadow);
   }
 
-  show(ground: number, time: number, dt: number | null, shadow: boolean): void {
+  show(ground: number, time: number, dt: number | null, shadow: boolean, animate = true): void {
     this.object.position.set(this.spot.x, ground, this.spot.y);
     if (shadow !== this.shadow) {
       this.shadow = shadow;
       this.character?.setShadow(shadow);
     }
-    this.character?.play('idle', time, dt);
+    this.still = !animate;
+    if (!this.character || (!animate && this.posed && dt !== null)) return;
+    this.character.play('idle', time, dt);
+    this.posed = true;
+  }
+
+  get animating(): boolean {
+    return !this.still;
   }
 
   head(): { at: Vector3; forward: Vector3 } | null {

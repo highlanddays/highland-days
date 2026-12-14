@@ -847,10 +847,12 @@ export const NPC = {
   faceSpread: 20,
   texture: { low: 256, balanced: 512, high: 512 },
   cull: 1.3,
+  radius: 0.3,
+  bones: 64,
   reach: {
-    low: { show: 25, shadow: 10, max: 1 },
-    balanced: { show: 40, shadow: 20, max: 4 },
-    high: { show: 45, shadow: 30, max: 8 },
+    low: { show: 25, shadow: 10, animate: 12, max: 1 },
+    balanced: { show: 40, shadow: 20, animate: 25, max: 4 },
+    high: { show: 45, shadow: 30, animate: 45, max: 8 },
   },
 } as const;
 export const OBJECT_RULES = {

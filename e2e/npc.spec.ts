@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import warga from '../src/content/npcs/warga.json' with { type: 'json' };
-import { manual, step } from './clock';
+import { PLAYER } from '../src/config/balance';
+import { TIER_BUDGET, TIERS } from '../src/config/graphics';
+import { NPC } from '../src/config/world';
+import { hold, manual, step } from './clock';
 import { expect, test } from './fixtures';
 
 const npcs = (page: Page) => page.evaluate(() => window.__BB__?.npcs() ?? []);
@@ -64,4 +67,61 @@ test('snapshot Revy menunggu di depan Toko Bibit bersama pemain (P1B-08d1)', asy
   await step(page, 0.5);
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('npc-toko-bibit.png');
+});
+
+test('warga padat: pemain berhenti di depan Revy, tidak menembus badannya (P1B-08d2)', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'aturan gerak sama di semua perangkat');
+  await visit(page, 'lembang');
+  const revy = (await npcs(page)).find((n) => n.id === 'npc_revy');
+  expect(revy?.visible).toBe(true);
+  if (!revy) return;
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 'w'), [revy.x + 1.6, revy.y] as const);
+  await hold(page, ['KeyA'], 2);
+  const p = await page.evaluate(() => window.__BB__?.player() ?? null);
+  const gap = PLAYER.radius + NPC.radius;
+  expect(Math.hypot((p?.x ?? 0) - revy.x, (p?.y ?? 0) - revy.y)).toBeGreaterThanOrEqual(gap - 0.01);
+  expect(p?.x).toBeLessThan(revy.x + gap + 0.2);
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 'e'), [revy.x + 0.1, revy.y] as const);
+  await hold(page, ['KeyD'], 1);
+  const out = await page.evaluate(() => window.__BB__?.player() ?? null);
+  expect(out?.x).toBeGreaterThan(revy.x + gap);
+});
+
+test('anggaran warga per tingkat: draw call & segitiga lolos dengan warga tampak, tulang dibatasi, yang agak jauh tidak dianimasikan (P1B-08d2)', async ({
+  game: { page },
+}) => {
+  await visit(page, 'lembang');
+  const revy = (await npcs(page)).find((n) => n.id === 'npc_revy');
+  if (!revy) throw new Error('Revy tidak ada');
+  for (const tier of TIERS) {
+    await page.evaluate(
+      async ([t, x, y]) => {
+        await window.__BB__?.setGraphics({ tier: t });
+        window.__BB__?.placePlayer(x, y, 'n');
+        window.__BB__?.setCamera({ yaw: 0, zoom: 1 });
+      },
+      [tier, revy.x + 1, revy.y + 2] as const,
+    );
+    for (let i = 0; i < 6; i++) await step(page, 0.1);
+    await page.evaluate(() => window.__BB__?.settle());
+    await step(page, 0.1);
+    const list = await npcs(page);
+    const shown = list.filter((n) => n.visible);
+    const stats = await page.evaluate(() => window.__BB__?.renderStats());
+    expect(shown.length, tier).toBeGreaterThanOrEqual(1);
+    expect(shown.length, tier).toBeLessThanOrEqual(NPC.reach[tier].max);
+    expect(
+      shown.map((n) => n.id),
+      tier,
+    ).toContain('npc_revy');
+    expect(stats?.triangles, tier).toBeLessThanOrEqual(TIER_BUDGET[tier].triangles);
+    expect(stats?.calls, tier).toBeLessThanOrEqual(TIER_BUDGET[tier].calls);
+    const player = await page.evaluate(() => window.__BB__?.player() ?? null);
+    for (const n of shown) {
+      expect(n.avatar?.bones, n.id).toBeLessThanOrEqual(NPC.bones);
+      const d = Math.hypot(n.x - (player?.x ?? 0), n.y - (player?.y ?? 0));
+      expect(n.animating, `${tier} ${n.id} ${d.toFixed(1)} m`).toBe(d <= NPC.reach[tier].animate);
+    }
+    for (const n of list.filter((v) => !v.visible)) expect(n.animating, n.id).toBe(false);
+  }
 });

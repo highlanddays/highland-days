@@ -6,7 +6,18 @@ import { AVATAR_REGIONS } from '../../entities/player/appearance';
 import { blinkAt } from '../../entities/player/face';
 import { avatarPaletteSchema } from '../outfits/schema';
 import { TIERS } from '../../config/graphics';
-import { anchorOf, missingColors, npcColors, npcFaceStart, npcIdleTime, npcLook, npcPlace, npcSeed, npcVisibility } from './logic';
+import {
+  anchorOf,
+  missingColors,
+  npcColors,
+  npcFaceStart,
+  npcIdleTime,
+  npcLook,
+  npcPlace,
+  npcSeed,
+  npcVisibility,
+  npcBlocks,
+} from './logic';
 import { npcFileSchema } from './schema';
 
 const swatches = avatarPaletteSchema.parse(palette);
@@ -73,20 +84,36 @@ describe('warga NPC memakai karakter baru (P1B-08d1)', () => {
   });
 
   it('warga jauh disembunyikan, yang agak jauh tanpa bayangan, hanya N terdekat per tingkat; jangkauan menyempit di Rendah', () => {
-    const reach = { show: 30, shadow: 12, max: 2 };
+    const reach = { show: 30, shadow: 12, animate: 18, max: 2 };
     expect(npcVisibility([5, 20, 31], reach)).toEqual([
-      { shown: true, shadow: true },
-      { shown: true, shadow: false },
-      { shown: false, shadow: false },
+      { shown: true, shadow: true, animate: true },
+      { shown: true, shadow: false, animate: false },
+      { shown: false, shadow: false, animate: false },
     ]);
     expect(npcVisibility([25, 3, 9, 4], reach).map((v) => v.shown)).toEqual([false, true, false, true]);
     expect(npcVisibility([7, 7, 7], { ...reach, max: 1 }).map((v) => v.shown)).toEqual([true, false, false]);
     expect(NPC.reach.low.max).toBeLessThan(NPC.reach.balanced.max);
     expect(NPC.reach.balanced.max).toBeLessThanOrEqual(NPC.reach.high.max);
-    for (const tier of TIERS) expect(NPC.reach[tier].shadow).toBeLessThanOrEqual(NPC.reach[tier].show);
+    for (const tier of TIERS) {
+      expect(NPC.reach[tier].shadow).toBeLessThanOrEqual(NPC.reach[tier].show);
+      expect(NPC.reach[tier].animate).toBeLessThanOrEqual(NPC.reach[tier].show);
+    }
+    expect(NPC.reach.low.animate).toBeLessThan(NPC.reach.balanced.animate);
     expect(NPC.reach.low.show).toBeLessThan(NPC.reach.balanced.show);
     expect(NPC.reach.balanced.show).toBeLessThanOrEqual(NPC.reach.high.show);
     expect(NPC.texture.low).toBeLessThan(NPC.texture.balanced);
     expect(NPC.texture.high).toBeLessThanOrEqual(1024);
+  });
+
+  it('warga padat: pemain tidak bisa masuk ke badan warga, tapi selalu bisa menjauh kalau terlanjur menempel', () => {
+    const npcs = [{ x: 10, y: 10 }];
+    const r = 0.28;
+    const gap = r + NPC.radius;
+    expect(npcBlocks(npcs, 10 + gap - 0.05, 10, 11, 10, r)).toBe(true);
+    expect(npcBlocks(npcs, 10 + gap + 0.05, 10, 11, 10, r)).toBe(false);
+    expect(npcBlocks(npcs, 10.2, 10, 10.1, 10, r)).toBe(false);
+    expect(npcBlocks(npcs, 10.05, 10, 10.1, 10, r)).toBe(true);
+    expect(npcBlocks([], 10, 10, 11, 10, r)).toBe(false);
+    expect(npcBlocks([{ x: 0, y: 0 }, ...npcs], 10.3, 10.3, 11, 11, r)).toBe(true);
   });
 });
