@@ -29,7 +29,6 @@ import { DEFAULT_KOS_GANG } from './kos-gang-plan';
 import { warungTenda } from './tenda';
 import { DEFAULT_TENDA } from './tenda-plan';
 import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
-import { bulletinBoard } from './boards';
 import { farmhouse, stairs, strawberryPlot } from './models';
 import { teaRow } from './hedge';
 import { RAMP_DIRS } from '../map/logic';
@@ -37,9 +36,10 @@ import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
 import { FENCE_STYLES, fence } from './fences';
 import { powerLine, powerPole, streetLamp } from './utility';
 import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './furniture';
-import { bench, haystack } from './street';
+import { haystack } from './street';
+import { hangingSign, noticeBoard, parkBench } from './street-models';
 import { gerobak } from './cart';
-import { placeSign, streetSign } from './signs';
+import { streetSign } from './signs';
 import { minimarket, ruko } from './commerce';
 
 type Value = Props[string] | undefined;
@@ -98,15 +98,15 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   tea_row: (p, seed) => teaRow(num(p.length, 6), seed),
   haystack: () => haystack(),
   pot: (p, seed) => pot(str(p.flower, '#e04a5a'), seed),
-  bench: () => bench(),
+  bench: () => parkBench(),
   street_lamp: () => streetLamp(),
   power_pole: () => powerPole(),
   power_line: (p) => powerLine(num(p.length, 6)),
   food_cart: (p) => gerobak(text(p.label), str(p.color, CART.menu.ink)),
-  bulletin_board: (p) => bulletinBoard(text(p.label)),
+  bulletin_board: (p) => noticeBoard(text(p.label)),
   pos_ronda: () => posRonda(),
   warung: (p) => warung(text(p.label)),
-  sign: (p) => (oneOf(SIGNS.styles, p.style, 'place') === 'street' ? streetSign(text(p.text)) : placeSign(text(p.text))),
+  sign: (p) => (oneOf(SIGNS.styles, p.style, 'place') === 'street' ? streetSign(text(p.text)) : hangingSign(text(p.text))),
   room: (p) =>
     room(num(p.w, 6), num(p.d, 5), str(p.wallColor, '#f1e3c4'), str(p.trim, '#8a5a36'), { x: num(p.doorX, 0), w: num(p.doorW, 1.2) }),
   exit_door: () => exitDoor(),

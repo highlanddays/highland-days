@@ -377,12 +377,15 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       const lod: (number | undefined)[] = [];
       const kinds: Record<string, number> = {};
       const carts = { total: 0, bodies: 0, menus: 0 };
+      const street: Record<string, number> = {};
       world.world.scene.traverse((node) => {
         if (node.name === 'gerobak') carts.total++;
         if (node instanceof Mesh && !Array.isArray(node.material)) {
           const name = (node.material as Material).name;
           if (name === 'gerobak_mat') carts.bodies++;
           if (name === 'kaca-gerobak') carts.menus++;
+          const kind = (node.material as Material).userData.streetModel;
+          if (typeof kind === 'string') street[kind] = (street[kind] ?? 0) + 1;
         }
         if (node.name === 'prop:tree' || node.name === 'prop:bush') props++;
         if (node.name.startsWith('prop:')) kinds[node.name.slice(5)] = (kinds[node.name.slice(5)] ?? 0) + 1;
@@ -396,7 +399,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         if (isLeafMaterial(material)) leaves++;
         if (Object.hasOwn(material, 'customProgramCacheKey')) programs.add(material.customProgramCacheKey());
       });
-      return { props, swaying, programs: [...programs].sort(), leaves, colored, lod: Array.from(lod, (n) => n ?? 0), kinds, carts };
+      return { props, swaying, programs: [...programs].sort(), leaves, colored, lod: Array.from(lod, (n) => n ?? 0), kinds, carts, street };
     },
     showGrass(on) {
       for (const name of ['grass', 'decor']) {

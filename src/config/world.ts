@@ -358,7 +358,6 @@ export const STAIRS = { footing: 0.4, perMeter: 4, nosing: 0.04, slab: 0.07, jit
 export const PAVING = { across: 0.2, joint: 0.005, bevel: 0.016, surfaceMeters: 1, maxStretch: 0.05 } as const;
 export const SIGNS = {
   text: { px: 96, pad: 40, roughness: 0.7, font: { family: '"Nunito", sans-serif', weight: 800 } },
-  place: { height: 0.36, depth: 0.07, post: 0.55, margin: 0.14, maxWidth: 1.9, stain: '#8a5a36', trim: '#5a3a22', ink: '#f6ecd2' },
   street: {
     pole: { radius: 0.045, height: 2.55, color: '#7d878c' },
     plate: { height: 0.36, depth: 0.03, maxWidth: 1.7 },
@@ -380,26 +379,6 @@ export const SHOP_SIGNS = {
   neon: { face: '#fbfbf6', body: '#2e3236', depth: 0.16, glow: 0.55, font: { family: '"Nunito", sans-serif', weight: 800 } },
   banner: { height: 0.62, rope: '#e8e2d2', font: { family: '"Fredoka", sans-serif', weight: 700 } },
   hanging: { drop: 0.22 },
-} as const;
-
-export const BULLETIN = {
-  w: 1.3,
-  h: 0.85,
-  post: 2.05,
-  frame: 0.08,
-  depth: 0.05,
-  panel: '#d8b07c',
-  trim: '#6b4223',
-  pin: '#d9443a',
-  roof: { over: 0.08, depth: 0.3, tilt: 0.3, gap: 0.24 },
-  header: { height: 0.17, background: '#6b4223', ink: '#fff7e6' },
-  notes: [
-    { hex: '#f7f3e8', x: -0.38, y: 0.12, w: 0.36, h: 0.46, tilt: 0.04 },
-    { hex: '#f6e27a', x: 0.06, y: 0.2, w: 0.3, h: 0.3, tilt: -0.06 },
-    { hex: '#f7f3e8', x: 0.42, y: 0.08, w: 0.32, h: 0.42, tilt: 0.02 },
-    { hex: '#f4b6c2', x: -0.1, y: -0.2, w: 0.28, h: 0.26, tilt: 0.08 },
-    { hex: '#b9d8f0', x: 0.3, y: -0.24, w: 0.3, h: 0.22, tilt: -0.03 },
-  ],
 } as const;
 
 export const POS_RONDA = {
@@ -644,6 +623,26 @@ export const CART = {
     ],
   },
 } as const;
+export const STREET_MODELS = {
+  bench: { file: 'street/bench_park', height: 0.82, yaw: 0 },
+  fence: { file: 'street/fence_wood', height: 1.05, segment: 2.1, yaw: Math.PI / 2 },
+  sign: {
+    file: 'street/sign_hanging',
+    height: 2.1,
+    yaw: 0,
+    board: { x: -0.885, y: 2.005, z: 0.024, w: 0.66, h: 0.3 },
+    ink: '#2b1a0e',
+    font: { family: '"Fredoka", sans-serif', weight: 700 },
+  },
+  notice: {
+    file: 'street/notice_board',
+    height: 2.05,
+    yaw: -Math.PI / 2,
+    header: { x: 0.1, y: 1.12, z: 0, w: 1.4, h: 0.14 },
+    background: '#6b4223',
+    ink: '#fff7e6',
+  },
+} as const;
 export const TENDA = {
   w: 4.2,
   d: 3.2,
@@ -751,12 +750,9 @@ export const POWER_LINE = { sag: 0.5, segments: 6, wire: 0.012, cable: 0.026, co
 export const FENCE = {
   span: 2.2,
   height: 0.95,
-  post: 0.11,
   rails: [0.32, 0.72],
-  rail: { h: 0.11, d: 0.045 },
   bamboo: { radius: 0.05, rail: 0.035, sides: 7, node: 0.4, tie: '#6f5a32', slat: { gap: 0.13, radius: 0.028, sides: 5, drop: 0.08 } },
   wall: { height: 1.1, depth: 0.22, plinth: 0.18, cap: 0.1, pier: 0.34, span: 2 },
-  wood: '#c9a27a',
 } as const;
 export const BRIDGE = {
   deck: 0.1,
@@ -987,6 +983,10 @@ export const PROP_ASSETS = {
   ],
   pot: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
   food_cart: ['street/food_cart'],
+  bench: [STREET_MODELS.bench.file],
+  fence: [STREET_MODELS.fence.file],
+  sign: [STREET_MODELS.sign.file],
+  bulletin_board: [STREET_MODELS.notice.file],
   warung_tenda: ['street/food_cart'],
   kos: KOS_ASSETS,
   kos_rumah: KOS_ASSETS,

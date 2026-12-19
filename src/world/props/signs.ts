@@ -2,8 +2,7 @@ import { CanvasTexture, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Pla
 import { SHOP_SIGNS, SIGNS, type ShopSignStyle } from '../../config/world';
 import { markGlow } from '../../render/glow';
 import { filterTexture } from '../../render/look';
-import { box, color, metal, textured, texturedBox } from './kit';
-import { TEX } from './textures';
+import { box, color, metal } from './kit';
 
 export interface Lettering {
   background?: string;
@@ -64,26 +63,6 @@ export function lettering(text: string, style: Lettering, height: number, maxWid
   const plane = new Mesh(new PlaneGeometry(h * aspect, h), material);
   plane.name = 'tulisan';
   return { mesh: plane, width: h * aspect, height: h };
-}
-
-export function placeSign(text: string): Group {
-  const { height, depth, post, margin, ink } = SIGNS.place;
-  const g = new Group();
-  g.name = 'papan-nama';
-  const { mesh: words, width } = lettering(text, { ink }, height * 0.62, SIGNS.place.maxWidth);
-  const w = width + margin * 2;
-  const top = post + height / 2;
-  const plank = texturedBox(w, height, depth, TEX.planks(), 1.3, 0, top, 0, SIGNS.place.stain);
-  plank.name = 'papan';
-  g.add(plank, box(w + 0.06, 0.05, depth + 0.04, color(SIGNS.place.trim), 0, top + height / 2 + 0.025, 0));
-  words.position.set(0, top, depth / 2 + 0.003);
-  g.add(words);
-  for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) {
-    const leg = new Mesh(new CylinderGeometry(0.055, 0.06, post + height, 8), textured(TEX.planks(), 1, 2, SIGNS.place.stain));
-    leg.position.set(x, (post + height) / 2, -depth / 2 - 0.05);
-    g.add(leg);
-  }
-  return g;
 }
 
 export function streetSign(text: string): Group {

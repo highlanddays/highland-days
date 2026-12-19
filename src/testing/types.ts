@@ -151,6 +151,7 @@ export interface TestApi {
     lod: number[];
     kinds: Record<string, number>;
     carts: { total: number; bodies: number; menus: number };
+    street: Record<string, number>;
   };
   showGrass(on: boolean): void;
   downloads(): DownloadStats;

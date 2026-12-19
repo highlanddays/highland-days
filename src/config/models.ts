@@ -31,6 +31,9 @@ export const MODEL_PIPELINE = {
     'vehicles/bebek_supra': 4000,
     'vehicles/scooter_classic': 3000,
     'street/food_cart': 6000,
+    'street/fence_wood': 400,
+    'street/sign_hanging': 900,
+    'street/bench_park': 1200,
   } as Readonly<Record<string, number>>,
   triangleError: 1,
   sloppyAbove: 1.5,
@@ -107,4 +110,8 @@ export const MODEL_SOURCES: Readonly<Record<string, ModelSource>> = {
   'vehicles/bebek_supra': { from: 'sketchfab', id: '6d61abb3aa3a4161bda31ef783111015' },
   'vehicles/sport_rxking': { from: 'sketchfab', id: '1a03937080774b629aa8f0a4fcd0be9e' },
   'street/food_cart': { from: 'sketchfab', id: 'bca4551289cb456dbf2de4ed91e4acfc' },
+  'street/fence_wood': { from: 'sketchfab', id: '43f8b3127fba4800bfc3f36078393e87' },
+  'street/notice_board': { from: 'sketchfab', id: 'c7253f06bb8c49b0afcd60a509a8240c' },
+  'street/sign_hanging': { from: 'sketchfab', id: '041875fc81324c99beb4958ed6fff13e' },
+  'street/bench_park': { from: 'sketchfab', id: 'fd4d821a9e5f46cab786d4530133fc30' },
 };

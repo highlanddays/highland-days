@@ -3,9 +3,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { SHOP_SIGN_STYLES, SHOP_SIGNS, SIGNS } from '../../config/world';
 import { applyGlow } from '../../render/glow';
 import { warung } from './bandung';
-import { bulletinBoard } from './boards';
 import { building } from './buildings';
-import { letteringTexture, placeSign, shopSign, streetSign } from './signs';
+import { letteringTexture, shopSign, streetSign } from './signs';
 
 const named = (root: Object3D, name: string): Mesh[] => {
   const out: Mesh[] = [];
@@ -42,20 +41,6 @@ describe('papan nama tempat & plang nama jalan', () => {
     expect(canvas.height).toBeGreaterThanOrEqual(SIGNS.text.px);
   });
 
-  it('papan nama kayu: tulisan transparan di depan papan, dua kaki, lebar menyesuaikan teks', () => {
-    const sign = placeSign('Kebun Warga');
-    expect(named(sign, 'papan')).toHaveLength(1);
-    const words = named(sign, 'tulisan');
-    expect(words).toHaveLength(1);
-    expect((words[0]?.material as MeshStandardMaterial).alphaTest).toBeGreaterThan(0);
-    const box = new Box3().setFromObject(sign);
-    expect(box.min.y).toBeCloseTo(0, 2);
-    expect(box.max.y).toBeGreaterThan(SIGNS.place.post + SIGNS.place.height);
-    expect(box.max.x - box.min.x).toBeLessThan(SIGNS.place.maxWidth + 0.4);
-    const wide = new Box3().setFromObject(placeSign('Taman'));
-    expect(wide.max.x - wide.min.x).toBeLessThan(box.max.x - box.min.x);
-  });
-
   it('plang jalan hijau bergaris tepi di ujung tiang, terbaca dari dua sisi', () => {
     strokes.length = 0;
     const sign = streetSign('Jl. Buahbatu');
@@ -89,8 +74,6 @@ describe('papan nama tempat & plang nama jalan', () => {
     const props = [
       ...SHOP_SIGN_STYLES.map((signStyle) => building({ sign: 'Ngopi', signStyle, awning: '#3b2a20' })),
       warung('Warung'),
-      bulletinBoard('Kebun Warga'),
-      placeSign('Taman'),
       streetSign('Jl. Buahbatu'),
     ];
     for (const prop of props) {

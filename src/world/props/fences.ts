@@ -2,27 +2,13 @@ import { CylinderGeometry, Group, Mesh } from 'three';
 import { FENCE } from '../../config/world';
 import { box, color, textured, texturedBox } from './kit';
 import { fencePosts } from './logic';
+import { woodFence } from './street-models';
 import { TEX } from './textures';
 
 export const FENCE_STYLES = ['wood', 'bamboo', 'wall'] as const;
 export type FenceStyle = (typeof FENCE_STYLES)[number];
 
 const wobble = (i: number, amount: number) => (((i * 7.31 + 0.37) % 1) * 2 - 1) * amount;
-
-function woodFence(length: number): Group {
-  const g = new Group();
-  const { height, post, rails, rail } = FENCE;
-  fencePosts(length, FENCE.span).forEach((x, i) => {
-    const h = height + wobble(i, 0.03);
-    const part = texturedBox(post, h, post, TEX.planks(), 1.4, x, h / 2, 0, FENCE.wood);
-    part.rotation.y = wobble(i + 3, 0.05);
-    g.add(part);
-  });
-  rails.forEach((y, i) =>
-    g.add(texturedBox(length, rail.h, rail.d, TEX.planks(), 1.2, 0, y + wobble(i, 0.01), post / 2 + rail.d / 2, FENCE.wood)),
-  );
-  return g;
-}
 
 function culm(length: number, radius: number, along: boolean, sides: number = FENCE.bamboo.sides): Mesh {
   const mesh = new Mesh(

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { EPS, boxes, fightingPairs, overlap, stubCanvas } from '../../../tests/support/faces';
-import { FENCE_STYLES, fence } from './fences';
+import { fence } from './fences';
 
 describe('pagar tanpa bidang bertumpuk', () => {
   beforeAll(stubCanvas);
@@ -21,7 +21,7 @@ describe('pagar tanpa bidang bertumpuk', () => {
     }
   });
 
-  it.each(FENCE_STYLES)('%s: bisa dibangun', (style) => {
+  it.each(['bamboo', 'wall'] as const)('%s: bisa dibangun', (style) => {
     expect(boxes(fence(4, style)).length).toBeGreaterThan(0);
   });
 });
