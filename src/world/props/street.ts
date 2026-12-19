@@ -1,7 +1,6 @@
-import { ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial } from 'three';
+import { ConeGeometry, CylinderGeometry, Group, Mesh } from 'three';
 import { box, color, textured, texturedBox } from './kit';
-import { TEX, awning } from './textures';
-import { lettering } from './signs';
+import { TEX } from './textures';
 
 export function haystack(): Group {
   const g = new Group();
@@ -17,29 +16,5 @@ export function bench(): Group {
   const g = new Group();
   g.add(texturedBox(1.6, 0.1, 0.45, TEX.planks(), 1.5, 0, 0.45, 0), texturedBox(1.6, 0.35, 0.08, TEX.planks(), 1.5, 0, 0.75, -0.2));
   for (const x of [-0.65, 0.65]) g.add(box(0.1, 0.45, 0.4, color('#3b3f45'), x, 0.22, 0));
-  return g;
-}
-
-export function foodCart(tint = '#d9534a', label = ''): Group {
-  const g = new Group();
-  g.add(
-    texturedBox(1.6, 0.8, 0.8, TEX.planks(), 1.5, 0, 0.75, 0, tint === '#d9534a' ? undefined : tint),
-    box(1.7, 0.08, 0.9, color('#f3ead6'), 0, 1.18, 0),
-  );
-  for (const x of [-0.5, 0.5]) {
-    const wheel = new Mesh(new CylinderGeometry(0.3, 0.3, 0.08, 10), color('#3b3f45'));
-    wheel.rotation.x = Math.PI / 2;
-    wheel.position.set(x, 0.3, 0.44);
-    g.add(wheel);
-  }
-  for (const x of [-0.75, 0.75]) g.add(box(0.06, 1, 0.06, color('#d9d3c6'), x, 1.7, -0.35));
-  const roof = box(1.9, 0.08, 1.1, new MeshLambertMaterial({ map: awning(tint, '#fff7e6') }), 0, 2.22, 0);
-  roof.rotation.x = 0.15;
-  g.add(roof, box(0.35, 0.3, 0.35, color('#c9c9c9'), -0.45, 1.36, 0), box(0.5, 0.12, 0.35, color('#f2c94c'), 0.35, 1.28, 0));
-  if (label) {
-    const words = lettering(label, { background: tint, ink: '#fff7e6', border: '#fff7e6' }, 0.4, 1.55);
-    words.mesh.position.set(0, 0.85, 0.403);
-    g.add(words.mesh);
-  }
   return g;
 }

@@ -617,6 +617,33 @@ export const VEHICLES = {
   sport_rxking: { file: 'vehicles/sport_rxking', kind: 'sport', length: 2, weight: 10 },
   scooter_classic: { file: 'vehicles/scooter_classic', kind: 'vespa', length: 1.8, weight: 5 },
 } as const;
+export const CART = {
+  file: 'street/food_cart',
+  height: 1.85,
+  block: { w: 2.2, d: 1.2 },
+  yaw: Math.PI / 2,
+  shadow: ['gerobak_mat'],
+  detail: { parts: ['props'], tiers: ['balanced', 'high'] },
+  reach: { low: 35, balanced: Infinity, high: Infinity },
+  menu: {
+    size: 256,
+    source: 1024,
+    glass: 'rgba(206, 220, 224, 0.3)',
+    ink: '#c62828',
+    outline: '#fff7e6',
+    stroke: 0.12,
+    fill: 0.62,
+    room: 0.9,
+    turn: -Math.PI / 2,
+    flip: -1,
+    font: { family: '"Fredoka", sans-serif', weight: 700 },
+    regions: [
+      { x: 60, y: 40, w: 370, h: 400 },
+      { x: 440, y: 570, w: 200, h: 410 },
+      { x: 700, y: 390, w: 250, h: 320 },
+    ],
+  },
+} as const;
 export const TENDA = {
   w: 4.2,
   d: 3.2,
@@ -632,7 +659,7 @@ export const TENDA = {
   wood: '#8a6440',
   table: { l: 2.4, w: 0.6, h: 0.74, top: 0.04 },
   bench: { l: 2.4, w: 0.28, h: 0.44, top: 0.04, gap: 0.5 },
-  cart: { w: 1.5, d: 0.75, h: 0.85, glass: 0.55, wheel: 0.28, body: '#c9473d' },
+  cart: { w: 2, d: 0.8 },
   tins: 2,
   glow: 2.6,
 } as const;
@@ -959,6 +986,8 @@ export const PROP_ASSETS = {
     'polyhaven/rock_07',
   ],
   pot: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
+  food_cart: ['street/food_cart'],
+  warung_tenda: ['street/food_cart'],
   kos: KOS_ASSETS,
   kos_rumah: KOS_ASSETS,
   kos_minimalis: KOS_ASSETS,
@@ -1034,7 +1063,7 @@ export const FURNITURE = {
   rug: { tint: 'carpet', color: '#c9473d', parts: [{ file: F('rugRectangle'), size: [2, 0.02, 1.5] }] },
 } as const satisfies Partial<Record<PropModel, FurnitureSpec>>;
 export const ASSET_LOOK = {
-  keep: ['kos/', 'vehicles/'],
+  keep: ['kos/', 'vehicles/', 'street/'],
   colors: {
     leafsGreen: '#5c9a45',
     leafsDark: '#3d7448',

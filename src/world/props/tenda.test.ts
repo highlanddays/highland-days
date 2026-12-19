@@ -47,11 +47,9 @@ describe('model warung tenda (P1B-25b2c)', () => {
     expect(roof?.max.y).toBeGreaterThan(front);
   });
 
-  it('isi warung: gerobak berkaca dengan lauk & wajan, meja panjang, dua bangku, kaleng kerupuk, bohlam', () => {
+  it('isi warung: gerobak model 3D, meja panjang, dua bangku, kaleng kerupuk, bohlam', () => {
     const root = warungTenda({}, 'Nasi Goreng');
-    expect(named(root, 'etalase')).toHaveLength(1);
-    expect(named(root, 'lauk').length).toBeGreaterThan(0);
-    expect(named(root, 'wajan')).toHaveLength(1);
+    expect(root.getObjectsByProperty('name', 'gerobak')).toHaveLength(1);
     expect(named(root, 'meja-panjang')).toHaveLength(1);
     expect(named(root, 'bangku-panjang')).toHaveLength(2);
     expect(named(root, 'kaleng-kerupuk')).toHaveLength(TENDA.tins);

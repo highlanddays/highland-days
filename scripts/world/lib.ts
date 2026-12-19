@@ -5,7 +5,7 @@ import { rumahKosBlocks, type RumahKosSpec } from '../../src/world/props/kos-rum
 import { kosMinimalisBlocks, kosMinimalisShape, type KosMinimalisSpec } from '../../src/world/props/kos-minimalis-plan.ts';
 import { kosGangBlocks, kosGangShape, type KosGangSpec } from '../../src/world/props/kos-gang-plan.ts';
 import { tendaBlocks, type TendaSpec } from '../../src/world/props/tenda-plan.ts';
-import { NATURE, TENDA } from '../../src/config/world.ts';
+import { CART, NATURE, TENDA } from '../../src/config/world.ts';
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
@@ -252,6 +252,12 @@ export class VectorBuilder {
 
   item(model: string, x: number, y: number, w: number, d: number, props: Props = {}): this {
     this.prop(model, x, y, props);
+    return this.block(x - w / 2, y - d / 2, w, d);
+  }
+
+  cart(x: number, y: number, props: Props = {}): this {
+    const { w, d } = CART.block;
+    this.prop('food_cart', x, y, props);
     return this.block(x - w / 2, y - d / 2, w, d);
   }
 

@@ -1,4 +1,4 @@
-import { FLOWERS, FURNITURE, PROP_ASSETS, type PropModel } from '../../config/world';
+import { CART, FLOWERS, FURNITURE, PROP_ASSETS, type PropModel } from '../../config/world';
 
 export const pickIndex = (count: number, seed: number): number => (count <= 0 ? 0 : Math.min(count - 1, Math.floor(seed * count)));
 
@@ -122,3 +122,13 @@ export function frontWindowXs(
   }
   return out;
 }
+
+export const menuFontSize = (widthPerPx: number, along: number, across: number, fill: number, room: number): number =>
+  widthPerPx > 0 ? Math.min(across * fill, (along * room) / widthPerPx) : across * fill;
+
+export type CartPart = 'body' | 'detail';
+
+export const cartShown = (part: CartPart, tier: string, distance: number): boolean => {
+  const reach = (CART.reach as Readonly<Record<string, number>>)[tier] ?? Infinity;
+  return distance <= reach && (part === 'body' || (CART.detail.tiers as readonly string[]).includes(tier));
+};

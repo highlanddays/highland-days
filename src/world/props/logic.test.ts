@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ASSET_LOOK, FLOWERS, FURNITURE, PROP_ASSETS, PROP_MODELS } from '../../config/world';
+import { ASSET_LOOK, CART, FLOWERS, FURNITURE, PROP_ASSETS, PROP_MODELS } from '../../config/world';
 import {
   flowerCell,
   nearestFlowerCell,
@@ -10,6 +10,8 @@ import {
   fenceLayout,
   fencePosts,
   fitScale,
+  menuFontSize,
+  cartShown,
   lodNodes,
   pickIndex,
   projectUVs,
@@ -184,5 +186,40 @@ describe('tata letak jendela depan (P1B-13)', () => {
     expect(xs(5, 2, 0, parts, { shutters: true, meter: true, door: false })).toEqual([-0.95]);
     expect(xs(5, 2.7, 0, parts, { shutters: false, meter: false, door: false })).toHaveLength(2);
     expect(xs(5, -1, 0, parts, { shutters: false, meter: false, door: true })).toEqual([]);
+  });
+});
+
+describe('menuFontSize', () => {
+  it('mengisi tebal area kalau tulisan pendek, mengecil kalau tulisan panjang', () => {
+    expect(menuFontSize(2, 400, 100, 0.6, 0.9)).toBeCloseTo(60);
+    expect(menuFontSize(8, 400, 100, 0.6, 0.9)).toBeCloseTo(45);
+    expect(menuFontSize(0, 400, 100, 0.6, 0.9)).toBeCloseTo(60);
+  });
+
+  it('tulisan menu selalu muat di setiap area kaca gerobak', () => {
+    for (const r of CART.menu.regions) {
+      const px = menuFontSize(7, r.h, r.w, CART.menu.fill, CART.menu.room);
+      expect(px * 7).toBeLessThanOrEqual(r.h * CART.menu.room + 1e-9);
+      expect(px).toBeLessThanOrEqual(r.w * CART.menu.fill);
+    }
+  });
+});
+
+describe('gerobak realistis', () => {
+  it('gerobak jalan & gerobak warung tenda memuat model 3D gerobak yang sama', () => {
+    expect(assetsFor(['food_cart'])).toEqual([CART.file]);
+    expect(assetsFor(['warung_tenda'])).toEqual([CART.file]);
+  });
+});
+
+describe('cartShown', () => {
+  it('tingkat Rendah: hanya badan gerobak dekat yang tampil, detail etalase disembunyikan', () => {
+    expect(cartShown('body', 'low', 10)).toBe(true);
+    expect(cartShown('body', 'low', CART.reach.low + 1)).toBe(false);
+    expect(cartShown('detail', 'low', 1)).toBe(false);
+  });
+
+  it('tingkat Seimbang & Tinggi: badan & detail tampil di jarak berapa pun', () => {
+    for (const tier of ['balanced', 'high']) for (const part of ['body', 'detail'] as const) expect(cartShown(part, tier, 500)).toBe(true);
   });
 });

@@ -150,6 +150,7 @@ export interface TestApi {
     colored: number;
     lod: number[];
     kinds: Record<string, number>;
+    carts: { total: number; bodies: number; menus: number };
   };
   showGrass(on: boolean): void;
   downloads(): DownloadStats;

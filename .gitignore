@@ -32,6 +32,7 @@ e2e-timing/
 
 assets-src/models/kos/
 assets-src/models/vehicles/
+assets-src/models/street/
 assets-src/avatars/
 __pycache__/
 

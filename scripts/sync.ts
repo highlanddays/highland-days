@@ -66,6 +66,7 @@ interface Store {
 }
 
 function storeCommit(store: Store): boolean {
+  storeGit(['rm', '-r', '-q', '--cached', '--ignore-unmatch', '.'], store.dir);
   storeGit(['add', '-A'], store.dir);
   if (storeGit(['diff', '--cached', '--quiet'], store.dir).ok) return false;
   return storeGit(['commit', '-q', '-m', `${store.message}: ${new Date().toISOString().slice(0, 16)}`], store.dir).ok;
@@ -99,11 +100,16 @@ function storeSync(store: Store, before: () => void = () => undefined): string[]
     storeCommit(store);
     if (!storeGit(['fetch', '-q', 'origin'], dir).ok) return [`⚠️ ${label} tidak bisa dicek ke GitHub (offline?)`];
     if (storeGit(['rev-parse', '--verify', '-q', 'origin/main'], dir).ok) {
+      const head = storeGit(['rev-parse', '-q', 'HEAD'], dir).out;
       const born = storeGit(['rev-parse', '--verify', '-q', 'HEAD'], dir).ok;
       const merged = born ? storeGit(['rebase', '-q', 'origin/main'], dir) : storeGit(['checkout', '-q', '-B', 'main', 'origin/main'], dir);
       if (!merged.ok) {
         storeGit(['rebase', '--abort'], dir);
         return [`❗ ${label} di perangkat ini & GitHub sama-sama berubah dan bentrok: perlu digabung manual`];
+      }
+      if (storeGit(['rev-parse', '-q', 'HEAD'], dir).out !== head) {
+        storeGit(['rm', '-r', '-q', '--cached', '.'], dir);
+        storeGit(['reset', '-q', '--hard'], dir);
       }
     }
   }

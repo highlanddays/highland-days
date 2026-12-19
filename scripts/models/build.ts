@@ -1,8 +1,18 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { Logger, NodeIO, type Document, type Texture } from '@gltf-transform/core';
+import { Logger, Material, NodeIO, type Document, type Texture } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
-import { dedup, getTextureColorSpace, listTextureSlots, prune, reorder, simplify, weld } from '@gltf-transform/functions';
+import {
+  dedup,
+  flatten,
+  getTextureColorSpace,
+  join as joinMeshes,
+  listTextureSlots,
+  prune,
+  reorder,
+  simplify,
+  weld,
+} from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { GRAPHICS, TIERS } from '../../src/config/graphics.ts';
 import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES, textureCapOf } from '../../src/config/models.ts';
@@ -63,6 +73,18 @@ async function build(job: Job, limit: number | null): Promise<Uint8Array> {
   }
   repairMaterials(doc);
   dropTransmission(doc);
+  const bare = MODEL_PIPELINE.bare[job.stem] ?? {};
+  for (const m of doc.getRoot().listMaterials()) {
+    const slots = bare[m.getName()] ?? [];
+    if (slots.includes('color')) m.setBaseColorTexture(null);
+    if (slots.includes('normal')) m.setNormalTexture(null);
+    if (slots.includes('surface'))
+      m.setMetallicRoughnessTexture(null)
+        .setRoughnessFactor(MODEL_PIPELINE.bareSurface.roughness)
+        .setMetallicFactor(MODEL_PIPELINE.bareSurface.metalness);
+  }
+  if (MODEL_PIPELINE.join.some((p) => job.stem.startsWith(p)))
+    await doc.transform(flatten(), joinMeshes({ keepNamed: false }), prune({ keepAttributes: true }));
   if (job.simplify !== undefined)
     await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: job.simplify, error: MODEL_PIPELINE.simplifyError }));
   if (job.triangles !== undefined) {
@@ -79,8 +101,14 @@ async function build(job: Job, limit: number | null): Promise<Uint8Array> {
     await doc.transform(prune({ keepAttributes: true }));
   }
   const textures = doc.getRoot().listTextures();
+  const caps = MODEL_PIPELINE.materialCap[job.stem] ?? {};
   for (const texture of textures) {
-    await toKtx2(texture, limit, !original.has(texture));
+    const owners = texture
+      .listParents()
+      .filter((p): p is Material => p instanceof Material)
+      .map((m) => caps[m.getName()] ?? Infinity);
+    const cap = Math.min(limit ?? Infinity, ...owners);
+    await toKtx2(texture, Number.isFinite(cap) ? cap : null, !original.has(texture));
   }
   if (textures.length > 0) doc.createExtension(KHRTextureBasisu).setRequired(true);
   await doc.transform(dedup(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }));

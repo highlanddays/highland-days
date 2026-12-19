@@ -1,5 +1,6 @@
 import type { Object3D } from 'three';
 import {
+  CART,
   KOS,
   KOS_GANG,
   KOS_MINIMALIS,
@@ -36,7 +37,8 @@ import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
 import { FENCE_STYLES, fence } from './fences';
 import { powerLine, powerPole, streetLamp } from './utility';
 import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './furniture';
-import { bench, foodCart, haystack } from './street';
+import { bench, haystack } from './street';
+import { gerobak } from './cart';
 import { placeSign, streetSign } from './signs';
 import { minimarket, ruko } from './commerce';
 
@@ -100,7 +102,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   street_lamp: () => streetLamp(),
   power_pole: () => powerPole(),
   power_line: (p) => powerLine(num(p.length, 6)),
-  food_cart: (p) => foodCart(str(p.color, '#d9534a'), text(p.label)),
+  food_cart: (p) => gerobak(text(p.label), str(p.color, CART.menu.ink)),
   bulletin_board: (p) => bulletinBoard(text(p.label)),
   pos_ronda: () => posRonda(),
   warung: (p) => warung(text(p.label)),

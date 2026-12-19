@@ -5,7 +5,6 @@ import { applyGlow } from '../../render/glow';
 import { warung } from './bandung';
 import { bulletinBoard } from './boards';
 import { building } from './buildings';
-import { foodCart } from './street';
 import { letteringTexture, placeSign, shopSign, streetSign } from './signs';
 
 const named = (root: Object3D, name: string): Mesh[] => {
@@ -91,7 +90,6 @@ describe('papan nama tempat & plang nama jalan', () => {
       ...SHOP_SIGN_STYLES.map((signStyle) => building({ sign: 'Ngopi', signStyle, awning: '#3b2a20' })),
       warung('Warung'),
       bulletinBoard('Kebun Warga'),
-      foodCart('#d9534a', 'Cilok'),
       placeSign('Taman'),
       streetSign('Jl. Buahbatu'),
     ];

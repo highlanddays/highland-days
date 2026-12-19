@@ -15,6 +15,7 @@ import {
   PerspectiveCamera,
   Scene,
   Vector3,
+  type BufferGeometry,
   type Material,
   type Object3D,
   type WebGLRenderer,
@@ -121,6 +122,7 @@ import { DebugOverlay } from '../debug/overlay';
 import { GridOverlay, type GridState } from '../render/gridOverlay';
 import type { HeldKind } from '../world/grid/logic';
 import { EXIT_MARK } from '../world/props/furniture';
+import { cartShown, type CartPart } from '../world/props/logic';
 import { lampHead } from '../world/props/utility';
 import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
@@ -214,6 +216,7 @@ export class WorldScene implements GameScene {
   private flowers: Object3D[] = [];
   private reeds: Object3D[] = [];
   private rocks: InstancedMesh[] = [];
+  private carts: { mesh: Mesh; part: CartPart; x: number; z: number }[] = [];
   private readonly maps = new Map<string, Promise<AreaData>>();
   private readonly streams = new Map<string, StreamedArea>();
   private streamer: ChunkStreamer | null = null;
@@ -405,6 +408,7 @@ export class WorldScene implements GameScene {
     for (const f of this.flowers) setGrassDensity(f, profile().grass, focus, profile().grassFar);
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
     for (const r of this.rocks) r.count = visibleCount(Number(r.userData.total), profile().grass);
+    this.showCarts(focus);
     this.falls.update(time);
     this.npcClock += dt;
     this.showNpcs(dt);
@@ -466,6 +470,7 @@ export class WorldScene implements GameScene {
     for (const f of this.flowers) setGrassDensity(f, profile().grass, focus, profile().grassFar);
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
     for (const r of this.rocks) r.count = visibleCount(Number(r.userData.total), profile().grass);
+    this.showCarts(focus);
     if (focus) setGrassActors([focus]);
     this.falls.update(time);
     this.npcClock += dt;
@@ -953,6 +958,11 @@ export class WorldScene implements GameScene {
     }
   }
 
+  private showCarts(focus: { x: number; z: number } | null): void {
+    const tier = currentTier();
+    for (const c of this.carts) c.mesh.visible = cartShown(c.part, tier, focus ? Math.hypot(c.x - focus.x, c.z - focus.z) : 0);
+  }
+
   private refreshNodes(): void {
     const root = this.root;
     const props: Object3D[] = [];
@@ -960,10 +970,18 @@ export class WorldScene implements GameScene {
     this.flowers = [];
     this.reeds = [];
     this.rocks = [];
+    this.carts = [];
     this.exitMarks = [];
     const lamps: { x: number; y: number; z: number }[] = [];
     const head = lampHead();
     root?.traverse((n) => {
+      const part: unknown = n instanceof Mesh && !Array.isArray(n.material) ? (n.material as Material).userData.cartPart : undefined;
+      if (n instanceof Mesh && (part === 'body' || part === 'detail')) {
+        const geometry = n.geometry as BufferGeometry;
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        const at = n.localToWorld((geometry.boundingSphere?.center ?? new Vector3()).clone());
+        this.carts.push({ mesh: n as Mesh, part, x: at.x, z: at.z });
+      }
       if (n.name === 'prop:street_lamp') {
         const at = n.localToWorld(new Vector3(head.x, head.y, head.z));
         lamps.push({ x: at.x, y: at.y, z: at.z });

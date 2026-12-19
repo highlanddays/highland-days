@@ -10,9 +10,10 @@ import {
   type Material,
 } from 'three';
 import { NIGHT_GLOW } from '../../config/lighting';
-import { SHOP_SIGNS, TENDA } from '../../config/world';
+import { CART, SHOP_SIGNS, TENDA } from '../../config/world';
 import { markGlow } from '../../render/glow';
-import { darker, glass } from './buildings';
+import { darker } from './buildings';
+import { gerobak } from './cart';
 import { box, color, metal, textured } from './kit';
 import { shopSign } from './signs';
 import { DEFAULT_TENDA, tendaLayout, type TendaSpec } from './tenda-plan';
@@ -65,47 +66,9 @@ function terpal(g: Group, spec: TendaSpec): void {
   g.add(wall);
 }
 
-function cart(g: Group, at: { x: number; z: number }, rand: () => number): void {
-  const { w, d, h, glass: tall, wheel, body } = TENDA.cart;
-  const c = new Group();
-  c.name = 'gerobak';
+function cart(g: Group, at: { x: number; z: number }, label: string): void {
+  const c = gerobak(label, CART.menu.ink, TENDA.cart.w, 'xz');
   c.position.set(at.x, 0, at.z);
-  const paint = color(body);
-  const base = wheel + 0.1;
-  c.add(box(w, h - base, d, paint, 0, (h + base) / 2, 0));
-  for (const x of [-w / 2 + 0.3, w / 2 - 0.3]) {
-    const tyre = new Mesh(new CylinderGeometry(wheel, wheel, 0.07, 14), color('#2f3236'));
-    tyre.rotation.x = Math.PI / 2;
-    tyre.position.set(x, wheel, d / 2 + 0.05);
-    c.add(tyre);
-  }
-  for (const x of [-w / 2 + 0.06, w / 2 - 0.06]) c.add(box(0.05, base + 0.02, 0.05, metal(TENDA.steel), x, base / 2 - 0.01, -d / 2 + 0.08));
-  const trim = color('#f3ead6');
-  const lid = h + tall;
-  c.add(box(w - 0.04, 0.03, d - 0.04, trim, 0, lid + 0.015, 0));
-  const shell = box(w - 0.1, tall - 0.02, d - 0.1, glass(), 0, h + tall / 2, 0);
-  shell.name = 'etalase';
-  c.add(shell);
-  for (const x of [-w / 2 + 0.04, w / 2 - 0.04])
-    for (const z of [-d / 2 + 0.04, d / 2 - 0.04]) c.add(box(0.035, tall, 0.035, trim, x, h + tall / 2, z));
-  const foods = ['#8a5a2b', '#e8c25a', '#c9a35c', '#6b3f22', '#d9d2b0'];
-  for (let i = 0; i < 4; i++) {
-    const tray = box(
-      0.26,
-      0.05 + rand() * 0.06,
-      0.2,
-      color(foods[Math.floor(rand() * foods.length)] ?? '#8a5a2b'),
-      -w / 2 + 0.3 + i * 0.3,
-      h + 0.05,
-      -0.05,
-    );
-    tray.name = 'lauk';
-    c.add(tray);
-  }
-  const wok = new Mesh(new CylinderGeometry(0.22, 0.14, 0.08, 14), metal('#2a2b2d', 0.6, 0.5));
-  wok.position.set(-w / 2 + 0.35, lid + 0.07, 0);
-  wok.name = 'wajan';
-  c.add(wok);
   g.add(c);
 }
 
@@ -178,7 +141,7 @@ export function warungTenda(input: Partial<TendaSpec> = {}, text = ''): Group {
   const steel = metal(TENDA.steel, 0.4, 0.85);
   frame(g, steel);
   terpal(g, spec);
-  cart(g, tendaLayout(spec).cart, rand);
+  cart(g, tendaLayout(spec).cart, text);
   seating(g, spec, rand);
   bulb(g);
   if (text) {

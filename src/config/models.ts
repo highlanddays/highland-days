@@ -30,15 +30,27 @@ export const MODEL_PIPELINE = {
     'vehicles/sport_rxking': 4000,
     'vehicles/bebek_supra': 4000,
     'vehicles/scooter_classic': 3000,
+    'street/food_cart': 6000,
   } as Readonly<Record<string, number>>,
   triangleError: 1,
   sloppyAbove: 1.5,
   nodes: { 'kos/ac_outdoor': /^exterior_aircon_unit$/, 'kos/trash_can': /^metal_trash_can_rust/ } as Readonly<Record<string, RegExp>>,
   tinyTriangles: 64,
   glass: { tint: 0.35, roughness: 0.08 },
+  join: ['street/'] as readonly string[],
+  bare: {
+    'street/food_cart': {
+      glass: ['color', 'surface', 'normal'],
+      translucent: ['surface', 'normal'],
+      props: ['surface', 'normal'],
+      gerobak_mat: ['surface', 'normal'],
+    },
+  } as Readonly<Record<string, Readonly<Record<string, readonly ('color' | 'surface' | 'normal')[]>>>>,
+  materialCap: { 'street/food_cart': { translucent: 128 } } as Readonly<Record<string, Readonly<Record<string, number>>>>,
+  bareSurface: { roughness: 0.8, metalness: 0 },
   palette: { prefixes: ['vehicles/', 'kos/'] as readonly string[], blockSize: 4, min: 2 },
   repairRoughness: 0.45,
-  textureCap: { 'kos/': 512, 'vehicles/': 1024 } as Readonly<Record<string, number>>,
+  textureCap: { 'kos/': 512, 'vehicles/': 1024, 'street/': 512 } as Readonly<Record<string, number>>,
 } as const;
 
 export const AVATAR_PIPELINE = {
@@ -94,4 +106,5 @@ export const MODEL_SOURCES: Readonly<Record<string, ModelSource>> = {
   'vehicles/scooter_vario': { from: 'sketchfab', id: '6c67aa3f3c60455ba12780f442c65a81' },
   'vehicles/bebek_supra': { from: 'sketchfab', id: '6d61abb3aa3a4161bda31ef783111015' },
   'vehicles/sport_rxking': { from: 'sketchfab', id: '1a03937080774b629aa8f0a4fcd0be9e' },
+  'street/food_cart': { from: 'sketchfab', id: 'bca4551289cb456dbf2de4ed91e4acfc' },
 };

@@ -16,6 +16,17 @@ test('warung tenda di simpang Buahbatu: gerobak & meja menghalangi, bagian depan
   expect(p?.x).toBeLessThan(194.6);
 });
 
+test('gerobak dagang memakai model 3D realistis bertulisan menu, bukan rakitan kotak (P1B-35b)', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung');
+    window.__BB__?.placePlayer(197, 204.5, 'w');
+  });
+  const { carts } = (await page.evaluate(() => window.__BB__?.trees())) ?? { carts: null };
+  expect(carts?.total).toBeGreaterThan(0);
+  expect(carts?.bodies).toBeGreaterThan(0);
+  expect(carts?.menus).toBeGreaterThan(0);
+});
+
 test('anggaran render di pantai dekat warung tenda tetap dalam batas HP (P1B-25b2c)', async ({ game: { page } }, info) => {
   test.skip(info.project.name !== 'desktop', 'cukup sekali');
   await page.evaluate(async () => {
@@ -32,6 +43,7 @@ test('anggaran render di pantai dekat warung tenda tetap dalam batas HP (P1B-25b
 for (const [name, x, y, hour, yaw, zoom] of [
   ['warung-tenda-simpang', 196.5, 207, 10, 1.2, 1.4],
   ['warung-tenda-pantai-malam', 204, 284.5, 20, 0.3, 1.3],
+  ['gerobak-batagor-buahbatu', 220.2, 214.3, 10, -0.5, 0.32],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     await page.evaluate(
