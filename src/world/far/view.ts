@@ -3,7 +3,7 @@ import type { GroundTextures } from '../../render/ground';
 import { farMeshes } from '../build';
 import type { MapObject } from '../map/logic';
 import { keyOf, type ChunkGrid } from '../stream/logic';
-import { coarsen, farTerrain, farWater, mergeFar, pickIndices, type FarField, type Span } from './logic';
+import { coarsen, farTerrain, farWater, mergeFar, pickInto, type FarField, type Span } from './logic';
 import { shapesMesh, type Shape } from './shapes';
 import { silhouettes } from './silhouettes';
 
@@ -95,17 +95,18 @@ function drop(mesh: Mesh): void {
 
 function apply(layer: Layer, keys: readonly string[]): void {
   const spans = keys.map((k) => layer.spans.get(k)).filter((s) => s !== undefined);
-  const picked = pickIndices(layer.all, spans);
   const geometry = layer.mesh.geometry;
   let index = geometry.getIndex();
   if (index?.array.length !== layer.all.length || !(index.array instanceof Uint32Array)) {
     index = new BufferAttribute(new Uint32Array(layer.all.length), 1);
     geometry.setIndex(index);
   }
-  (index.array as Uint32Array).set(picked);
+  const count = pickInto(layer.all, spans, index.array as Uint32Array);
+  index.clearUpdateRanges();
+  index.addUpdateRange(0, count);
   index.needsUpdate = true;
-  geometry.setDrawRange(0, picked.length);
-  layer.mesh.visible = picked.length > 0;
+  geometry.setDrawRange(0, count);
+  layer.mesh.visible = count > 0;
 }
 
 function shapeLayer(far: FarField, objects: readonly MapObject[], cell: number): Layer | null {

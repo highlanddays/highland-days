@@ -15,7 +15,9 @@ import { GRASS, OCCLUSION, WATER } from '../config/world';
 import { flowerMeshes, lilyMeshes, reedMeshes, rockMesh } from '../render/decor';
 import { inRegion } from './nature/decor';
 import { distanceKeep, farKeep, visibleCount, type Actor } from './nature/grass';
-import { mergeStatic, shadowProxy } from '../render/merge';
+import { mergeSteps, shadowSteps } from '../render/merge';
+import { drain, type Steps } from '../engine/slicer';
+import { centerOf } from '../render/bounds';
 import { bridgesOf, elevation, rampAt, type AreaData } from './map/logic';
 import { buildHorizon, tileHash, type TerrainMesh, type TileRegion, type WaterMesh } from './map/terrain';
 import { buildSkirt } from './map/skirt';
@@ -102,15 +104,21 @@ function waterOf(data: WaterArrays, name: string): Mesh {
   return mesh;
 }
 
-function decorGroup(data: DecorData): Group | null {
-  const parts = [flowerMeshes(data.flowers), rockMesh(data.rocks), reedMeshes(data.reeds), lilyMeshes(data.lilies)].filter(
-    (p) => p !== null,
-  );
-  if (parts.length === 0) return null;
+function* decorSteps(data: DecorData): Steps<Group | null> {
+  const makers = [
+    () => flowerMeshes(data.flowers),
+    () => rockMesh(data.rocks),
+    () => reedMeshes(data.reeds),
+    () => lilyMeshes(data.lilies),
+  ];
   const g = new Group();
   g.name = 'decor';
-  g.add(...parts);
-  return g;
+  for (const make of makers) {
+    const part = make();
+    if (part) g.add(part);
+    yield;
+  }
+  return g.children.length > 0 ? g : null;
 }
 
 export function setGrassDensity(grass: Object3D | null, density: number, focus: Actor | null, far = 1): void {
@@ -128,28 +136,48 @@ export const preloadArea = (area: AreaData): Promise<void> =>
 export const buildArea = (area: AreaData, ground: GroundTextures): Group =>
   buildPart(area, ground, `area:${area.id}`, undefined, partData(area, undefined, profile().terrainRock));
 
-export function buildChunk(area: AreaData, ground: GroundTextures, cx: number, cz: number, size: number, data?: PartData): Group {
+export const buildChunk = (area: AreaData, ground: GroundTextures, cx: number, cz: number, size: number, data?: PartData): Group =>
+  drain(chunkSteps(area, ground, cx, cz, size, data));
+
+export function chunkSteps(area: AreaData, ground: GroundTextures, cx: number, cz: number, size: number, data?: PartData): Steps<Group> {
   const region = chunkRegion(cx, cz, size);
-  return buildPart(area, ground, `chunk:${String(cx)}:${String(cz)}`, region, data ?? partData(area, region, profile().terrainRock));
+  return partSteps(area, ground, `chunk:${String(cx)}:${String(cz)}`, region, data ?? partData(area, region, profile().terrainRock));
 }
 
-function buildPart(area: AreaData, ground: GroundTextures, name: string, region: TileRegion | undefined, data: PartData): Group {
+const buildPart = (area: AreaData, ground: GroundTextures, name: string, region: TileRegion | undefined, data: PartData): Group =>
+  drain(partSteps(area, ground, name, region, data));
+
+function* partSteps(area: AreaData, ground: GroundTextures, name: string, region: TileRegion | undefined, data: PartData): Steps<Group> {
   const root = new Group();
   root.name = name;
   const meters = metersOf(region);
   const mine = (x: number, z: number) => inRegion(meters, x, z);
-  for (const piece of data.pieces) root.add(groundMesh(piece, ground, 'terrain'));
+  for (const piece of data.pieces) {
+    root.add(groundMesh(piece, ground, 'terrain'));
+    yield;
+  }
   if (data.beds) root.add(groundMesh(data.beds, ground, 'field-beds'));
   if (area.settings.interior !== true) {
     const horizon = region ? null : horizonMesh(area);
     if (horizon) root.add(horizon);
     else if (!region) root.add(skirtMesh(area, ground));
-    const decor = data.decor ? decorGroup(data.decor) : null;
+    const decor = data.decor ? yield* decorSteps(data.decor) : null;
     if (decor) root.add(decor);
   }
-  if (data.water) root.add(waterOf(data.water, 'water'));
-  for (const o of area.objects) if (o.kind === 'road' && mine(o.x + o.w / 2, o.y + o.h / 2)) root.add(roadMesh(area, o));
-  for (const b of bridgesOf(area)) if (mine(b.cx, b.cy)) root.add(bridgeMesh(b));
+  if (data.water) {
+    root.add(waterOf(data.water, 'water'));
+    yield;
+  }
+  for (const o of area.objects)
+    if (o.kind === 'road' && mine(o.x + o.w / 2, o.y + o.h / 2)) {
+      root.add(roadMesh(area, o));
+      yield;
+    }
+  for (const b of bridgesOf(area))
+    if (mine(b.cx, b.cy)) {
+      root.add(bridgeMesh(b));
+      yield;
+    }
   for (const o of area.objects) {
     if (o.kind !== 'prop' || !isPropModel(o.props.model)) continue;
     const x = o.x + o.w / 2;
@@ -165,6 +193,7 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region:
       n.receiveShadow = true;
     });
     root.add(prop);
+    yield;
   }
   const cells = new Map<string, Group>();
   const cellOf = (child: Object3D): Group => {
@@ -184,7 +213,7 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region:
   const owners = new Map<Object3D, Object3D>();
   for (const child of [...root.children]) {
     const fades = OCCLUSION.fade.some((m) => child.name === `prop:${m}`);
-    if (fades && child.getObjectsByProperty('isLOD', true).length > 0) mergeStatic(child);
+    if (fades && child.getObjectsByProperty('isLOD', true).length > 0) yield* mergeSteps(child);
     else if (fades || MERGED.some((p) => child.name.startsWith(p))) {
       const meshes: Object3D[] = [];
       child.traverse((n) => {
@@ -197,9 +226,23 @@ function buildPart(area: AreaData, ground: GroundTextures, name: string, region:
       }
     }
   }
-  for (const g of cells.values()) mergeStatic(g, owners);
-  shadowProxy(root);
+  for (const g of cells.values()) yield* mergeSteps(g, owners);
+  yield* shadowSteps(root);
+  yield* centerSteps(root);
   return root;
+}
+
+function* centerSteps(root: Object3D): Steps<void> {
+  for (const child of root.children) {
+    if (child.name === 'decor')
+      for (const kind of child.children) {
+        if (kind.children.length === 0) centerOf(kind);
+        else for (const block of kind.children) centerOf(block);
+      }
+    else if (child.name.startsWith('statics:') || child.name.startsWith('prop:')) centerOf(child);
+    else continue;
+    yield;
+  }
 }
 
 export function disposeTree(root: Object3D): void {

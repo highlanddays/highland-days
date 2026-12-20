@@ -4,7 +4,7 @@ import { freezeStatic } from '../../render/freeze';
 import type { AreaData } from '../map/logic';
 import { applyChunk, type StreamedArea } from '../vector/load';
 import { chunkFile } from '../vector/stream';
-import { evict, gridOf, inside, keyOf, ring, wanted, type ChunkGrid, type ChunkKey, type StreamRule } from './logic';
+import { chunkAt, evict, gridOf, inside, keyOf, ring, wanted, type ChunkGrid, type ChunkKey, type StreamRule } from './logic';
 
 export interface StreamStats {
   data: number;
@@ -20,6 +20,7 @@ export interface StreamDeps {
   build: (area: AreaData, cx: number, cz: number, size: number) => Group | Promise<Group>;
   dispose: (group: Group) => void;
   onData: (key: string) => void;
+  rush?: (on: boolean) => void;
 }
 
 export class ChunkStreamer {
@@ -58,8 +59,13 @@ export class ChunkStreamer {
   async prime(x: number, z: number): Promise<void> {
     const dataRule = { ...this.rule, radius: this.rule.radius + 1 };
     await Promise.all(wanted(this.grid, x, z, 0, 0, dataRule).map((c) => this.fetchData(c)));
-    this.update(x, z, 0, 0, Infinity);
-    await this.settled();
+    this.deps.rush?.(true);
+    try {
+      this.update(x, z, 0, 0, Infinity);
+      await this.settled();
+    } finally {
+      this.deps.rush?.(false);
+    }
   }
 
   async settled(): Promise<void> {
@@ -87,6 +93,10 @@ export class ChunkStreamer {
       this.build(c);
       left--;
     }
+  }
+
+  covered(x: number, z: number): boolean {
+    return ring(this.grid, chunkAt(this.grid, x, z), this.rule.radius).every((c) => this.meshes.has(keyOf(c)) || !this.ready(c));
   }
 
   private ready(c: ChunkKey): boolean {

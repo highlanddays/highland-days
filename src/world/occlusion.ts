@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { OCCLUSION } from '../config/world';
 import { cloneMaterial } from '../render/material';
+import { singlePass } from '../render/passes';
 import type { OwnedRange } from '../render/merge';
 
 export const fadeStep = (current: number, target: number, dt: number, speed: number): number =>
@@ -43,6 +44,7 @@ const see = (m: Material): Material => {
   const c = cloneMaterial(m);
   c.transparent = true;
   c.depthWrite = false;
+  singlePass(c);
   return c;
 };
 

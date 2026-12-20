@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SHADOW_PROXY } from '../config/graphics';
+import { drain, type Steps } from '../engine/slicer';
 import { cloneMaterial } from './material';
 
 interface Piece {
@@ -181,13 +182,16 @@ export interface OwnedRange {
   count: number;
 }
 
-export function mergeStatic(root: Object3D, owners?: ReadonlyMap<Object3D, Object3D>): number {
+export const mergeStatic = (root: Object3D, owners?: ReadonlyMap<Object3D, Object3D>): number => drain(mergeSteps(root, owners));
+
+export function* mergeSteps(root: Object3D, owners?: ReadonlyMap<Object3D, Object3D>): Steps<number> {
   root.updateMatrixWorld(true);
   const inverse = new Matrix4().copy(root.matrixWorld).invert();
   const meshes: Mesh[] = [];
   const lods: LOD[] = [];
   collect(root, root, meshes, lods);
-  const levels = lods.reduce((sum, lod) => sum + lod.levels.reduce((n, level) => n + mergeStatic(level.object), 0), 0);
+  let levels = 0;
+  for (const lod of lods) for (const level of lod.levels) levels += yield* mergeSteps(level.object);
   if (meshes.length < 2 && !meshes.some((m) => owners?.has(m))) return levels + meshes.length;
   const buckets = new Map<
     string,
@@ -206,6 +210,7 @@ export function mergeStatic(root: Object3D, owners?: ReadonlyMap<Object3D, Objec
       b.geometries.push(p.geometry);
       b.owners.push(owners?.get(mesh) ?? null);
     }
+    yield;
   }
   for (const mesh of meshes) {
     mesh.removeFromParent();
@@ -234,6 +239,7 @@ export function mergeStatic(root: Object3D, owners?: ReadonlyMap<Object3D, Objec
     if (ranges.length > 0) merged.userData.owners = ranges;
     root.add(merged);
     count++;
+    yield;
   }
   return levels + count;
 }
@@ -264,7 +270,7 @@ const castsPlainShadow = (mesh: Mesh): boolean => {
   return !mesh.material.transparent && mesh.material.alphaTest === 0;
 };
 
-function triangles(mesh: Mesh, relative: Matrix4, cell: number, add: (key: string, xyz: number[]) => void): void {
+function triangles(mesh: Mesh, relative: Matrix4, cell: number, add: (key: string, a: Vector3, b: Vector3, c: Vector3) => void): void {
   const pos = mesh.geometry.getAttribute('position') as BufferAttribute;
   const index = mesh.geometry.index;
   const total = index ? index.count : pos.count;
@@ -278,30 +284,36 @@ function triangles(mesh: Mesh, relative: Matrix4, cell: number, add: (key: strin
     at(t + 2, c);
     const cx = Math.floor((a.x + b.x + c.x) / 3 / cell);
     const cz = Math.floor((a.z + b.z + c.z) / 3 / cell);
-    add(`${String(cx)}:${String(cz)}`, [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z]);
+    add(`${String(cx)}:${String(cz)}`, a, b, c);
   }
 }
 
-export function shadowProxy(root: Object3D, cell: number = SHADOW_PROXY.cell): number {
+export const shadowProxy = (root: Object3D, cell: number = SHADOW_PROXY.cell): number => drain(shadowSteps(root, cell));
+
+export function* shadowSteps(root: Object3D, cell: number = SHADOW_PROXY.cell): Steps<number> {
   root.updateMatrixWorld(true);
   const inverse = new Matrix4().copy(root.matrixWorld).invert();
   const buckets = new Map<string, { material: Material; xyz: number[] }>();
+  const nodes: Mesh[] = [];
   root.traverse((child) => {
     if (child.name !== 'merged' || !(child instanceof Mesh)) return;
     const node = child as Mesh;
-    if (!node.castShadow || !node.visible || !castsPlainShadow(node) || underLod(node, root)) return;
+    if (node.castShadow && node.visible && castsPlainShadow(node) && !underLod(node, root)) nodes.push(node);
+  });
+  for (const node of nodes) {
     const material = proxyMaterial(node.material as Material);
-    triangles(node, new Matrix4().multiplyMatrices(inverse, node.matrixWorld), cell, (key, xyz) => {
+    triangles(node, new Matrix4().multiplyMatrices(inverse, node.matrixWorld), cell, (key, a, b, c) => {
       const id = `${material.uuid}|${key}`;
-      let b = buckets.get(id);
-      if (!b) {
-        b = { material, xyz: [] };
-        buckets.set(id, b);
+      let bucket = buckets.get(id);
+      if (!bucket) {
+        bucket = { material, xyz: [] };
+        buckets.set(id, bucket);
       }
-      for (const n of xyz) b.xyz.push(n);
+      bucket.xyz.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
     });
     node.castShadow = false;
-  });
+    yield;
+  }
   for (const b of buckets.values()) {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(b.xyz), 3));

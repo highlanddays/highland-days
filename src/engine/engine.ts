@@ -5,7 +5,8 @@ import { heartbeatDue } from './heartbeat';
 import { FramePacer } from '../render/pacing';
 import { FramesInFlight } from '../render/inflight';
 import { PerfRecorder } from '../debug/perf';
-import { GRAPHICS } from '../config/graphics';
+import { GRAPHICS, SLICE } from '../config/graphics';
+import { FrameSlicer } from './slicer';
 import type * as PostModule from '../render/post';
 import type { PostPipeline, RenderStats } from '../render/post';
 import { profile } from '../render/look';
@@ -38,6 +39,10 @@ export class Engine {
   readonly renderer: WebGLRenderer;
   readonly input: InputState;
   readonly perf = new PerfRecorder();
+  readonly slicer = new FrameSlicer(
+    { now: () => performance.now(), later: (run, ms) => window.setTimeout(run, ms) },
+    { budgetMs: window.matchMedia('(pointer: coarse)').matches ? SLICE.touchMs : SLICE.desktopMs, idleMs: SLICE.idleMs },
+  );
   view: ViewResult;
   private readonly scenes = new Map<SceneKey, GameScene>();
   private current: GameScene | null = null;
@@ -293,6 +298,7 @@ export class Engine {
       this.drawn = now;
       this.render(0);
       this.rendered = true;
+      this.slicer.run();
       return;
     }
     if (!this.pacer.shouldRender(now) || this.inflight.busy()) return;
@@ -305,6 +311,7 @@ export class Engine {
     this.render(dt);
     this.perf.mark('shader', this.programs() - programs);
     this.inflight.submitted();
+    this.slicer.run();
     this.perf.push(gap, performance.now() - start);
   };
 }

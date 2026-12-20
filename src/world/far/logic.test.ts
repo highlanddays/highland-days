@@ -10,7 +10,7 @@ import {
   mergeFar,
   packDeltas,
   packRuns,
-  pickIndices,
+  pickInto,
   unpackDeltas,
   unpackRuns,
 } from './logic';
@@ -85,8 +85,10 @@ describe('medan jauh sepulau (P1B-31b1)', () => {
     const b = m.spans.get('1:0')?.terrain;
     if (!a || !b) throw new Error('span hilang');
     expect(a.end).toBe(b.start);
-    const second = pickIndices(m.terrain.indices, [b]);
-    expect(second.length).toBe(b.end - b.start);
+    const out = new Uint32Array(m.terrain.indices.length).fill(7);
+    const count = pickInto(m.terrain.indices, [b], out);
+    expect(count).toBe(b.end - b.start);
+    const second = out.subarray(0, count);
     expect(Math.min(...second)).toBe(m.terrain.positions.length / 3 - (parts[1]?.terrain.positions.length ?? 0) / 3);
   });
 

@@ -284,11 +284,10 @@ export function mergeFar(parts: readonly { key: string; terrain: TerrainMesh; wa
   return { terrain, water, spans };
 }
 
-export function pickIndices(all: ArrayLike<number>, spans: readonly Span[]): Uint32Array {
-  const out = new Uint32Array(spans.reduce((n, s) => n + s.end - s.start, 0));
+export function pickInto(all: ArrayLike<number>, spans: readonly Span[], out: Uint32Array): number {
   let at = 0;
   for (const s of spans) for (let i = s.start; i < s.end; i++) out[at++] = all[i] ?? 0;
-  return out;
+  return at;
 }
 
 export function coarsen(far: FarField, k: number): FarField {

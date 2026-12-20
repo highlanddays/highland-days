@@ -9,6 +9,7 @@ import type { DownloadStats } from '../systems/download';
 import type { PropModel } from '../config/world';
 import type { Props } from '../world/map/logic';
 import type { PerfReading } from '../debug/perf';
+import type { SliceStats } from '../engine/slicer';
 import type { PerfReportRow } from '../debug/report';
 
 export interface AreaInfo {
@@ -52,6 +53,10 @@ export interface TestApi {
   worldTimeAt(day: number, hour: number, minute?: number): number;
   frameTime(frames: number): number;
   perf(): PerfReading;
+  slicer(): SliceStats;
+  resetSlicer(): void;
+  materialChurn(frames: number): string[];
+  passAudit(): { twoPass: string[]; sharedDepth: string[] };
   renderBreakdown(): Record<string, { calls: number; triangles: number }>;
   sceneCensus(): { name: string; nodes: number; perFrame: number }[];
   frames(): number;

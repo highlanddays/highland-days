@@ -78,7 +78,7 @@ export class AudioEngine {
       this.apply(this.settings, true);
       const musicOut = this.channels.get('music');
       if (musicOut) this.music.attach(ctx, musicOut);
-      for (const def of this.defs.values()) for (const f of def.files) void this.buffer(f);
+      this.prefetch([...this.defs.values()].flatMap((def) => def.files));
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => undefined);
     this.music.resume();
@@ -159,6 +159,15 @@ export class AudioEngine {
       source.connect(voice.gain);
       source.start(0, this.random() * buffer.duration);
     });
+  }
+
+  private prefetch(files: string[]): void {
+    const next = files.shift();
+    if (next === undefined) return;
+    void this.buffer(next);
+    globalThis.setTimeout(() => {
+      this.prefetch(files);
+    }, AUDIO.prefetchMs);
   }
 
   private buffer(path: string): Promise<AudioBuffer | null> {

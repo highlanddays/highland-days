@@ -1,11 +1,13 @@
 import {
   DirectionalLight,
+  DoubleSide,
   Frustum,
   InstancedMesh,
   LOD,
   Matrix4,
   Mesh,
   RGBAFormat,
+  SkinnedMesh,
   Vector3,
   type BufferGeometry,
   type Material,
@@ -134,6 +136,39 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       return (performance.now() - start) / Math.max(1, frames);
     },
     perf: () => engine.perf.read(),
+    slicer: () => engine.slicer.stats(),
+    resetSlicer: () => {
+      engine.slicer.resetStats();
+    },
+    materialChurn: (frames) => {
+      const versions = new Map<Material, number>();
+      const collect = () => {
+        const list: Material[] = [];
+        world.world.scene.traverse((n) => {
+          if (n instanceof Mesh) list.push(...[n.material as Material | Material[]].flat());
+        });
+        return list;
+      };
+      engine.renderNow();
+      for (const m of collect()) versions.set(m, m.version);
+      for (let i = 0; i < frames; i++) engine.renderNow();
+      return collect()
+        .filter((m) => versions.has(m) && versions.get(m) !== m.version)
+        .map((m) => m.name || m.type);
+    },
+    passAudit: () => {
+      const twoPass: string[] = [];
+      const sharedDepth: string[] = [];
+      world.world.scene.traverse((n) => {
+        if (!(n instanceof Mesh)) return;
+        const list = [n.material as Material | Material[]].flat();
+        for (const m of list) if (m.transparent && m.side === DoubleSide && !m.forceSinglePass) twoPass.push(m.name || n.name);
+        const special = n instanceof InstancedMesh || n instanceof SkinnedMesh;
+        if (special && n.castShadow && !n.customDepthMaterial && list.length === 1 && list.every((m) => m.alphaTest === 0))
+          sharedDepth.push(n.name);
+      });
+      return { twoPass, sharedDepth };
+    },
     sceneCensus: () => {
       const count = (node: Object3D, force: boolean): { nodes: number; perFrame: number } => {
         const computes = force || node.matrixAutoUpdate;
@@ -602,6 +637,9 @@ const QUERIES = new Set<keyof TestApi>([
   'worldTimeAt',
   'frameTime',
   'perf',
+  'slicer',
+  'materialChurn',
+  'passAudit',
   'frames',
   'grass',
   'graphics',

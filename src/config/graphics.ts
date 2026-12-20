@@ -162,6 +162,8 @@ export const BENCH = {
   paintMs: 50,
 } as const;
 
+export const SLICE = { desktopMs: 4, touchMs: 3, idleMs: 50 } as const;
+
 export const PERF = { frames: 300, jankMs: 50, panelHz: 2, param: 'fps', percentile: 0.95 } as const;
 
 export const PERF_REPORT = {

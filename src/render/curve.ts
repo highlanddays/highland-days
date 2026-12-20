@@ -1,5 +1,6 @@
 import { Mesh, Points, ShaderMaterial, Vector4, type Material, type Object3D, type WebGLProgramParametersWithUniforms } from 'three';
 import { GRAPHICS } from '../config/graphics';
+import { stablePasses } from './passes';
 
 const CHUNK = `
 vec4 mvPosition = vec4( transformed, 1.0 );
@@ -81,6 +82,7 @@ export class WorldCurve {
 
   attach(root: Object3D): void {
     if (root.userData.curved === true) return;
+    if (root instanceof Mesh) stablePasses(root as Mesh);
     if (root instanceof Mesh || root instanceof Points) {
       const material = root.material as Material | Material[];
       const list = Array.isArray(material) ? material : [material];

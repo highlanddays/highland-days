@@ -97,7 +97,9 @@ import {
 } from '../entities';
 import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
-import { buildArea, buildChunk, disposeTree, horizonMesh, preloadArea, setGrassDensity } from '../world/build';
+import { drain } from '../engine/slicer';
+import { uploadSteps } from '../render/upload';
+import { buildArea, buildChunk, chunkSteps, disposeTree, horizonMesh, preloadArea, setGrassDensity } from '../world/build';
 import { Environment, type Grade } from '../world/environment';
 import {
   beyondSea,
@@ -222,6 +224,7 @@ export class WorldScene implements GameScene {
   private streamer: ChunkStreamer | null = null;
   private readonly streamers = new Map<string, ChunkStreamer>();
   private chunksDirty = false;
+  private rushing = 0;
   private dataDirty = false;
   private lastFocus: { x: number; z: number } | null = null;
   private readonly chunkWorker = startChunkWorker();
@@ -291,6 +294,7 @@ export class WorldScene implements GameScene {
       camera: withWaterLayer(new PerspectiveCamera(WORLD_CAMERA.fov, 16 / 9, WORLD_CAMERA.near, WORLD_CAMERA.far)),
       grade: this.environment.grade,
       prepare: (renderer, time) => {
+        worldCurve.attach(scene);
         this.environment.prepare(renderer, time);
       },
     };
@@ -395,7 +399,6 @@ export class WorldScene implements GameScene {
   }
 
   fly(dt: number, time: number, distance: number): void {
-    worldCurve.attach(this.world.scene);
     worldCurve.update(dt);
     const { flight, area } = this;
     if (!flight?.ready || !area) return;
@@ -460,7 +463,6 @@ export class WorldScene implements GameScene {
   update(dt: number, time: number): void {
     this.syncHour();
     this.sound.music(moodAt(this.environment.hour));
-    worldCurve.attach(this.world.scene);
     worldCurve.update(dt);
     setWaterTime(time);
     setGrassTime(time);
@@ -832,8 +834,10 @@ export class WorldScene implements GameScene {
               if (!worker) return local();
               return worker.build({ id: a.id, cx, cz, size, rock: profile().terrainRock }).then(
                 async (data) => {
-                  const group = buildChunk(a, ground, cx, cz, size, data);
+                  const steps = chunkSteps(a, ground, cx, cz, size, data);
+                  const group = this.rushing > 0 || !this.engine ? drain(steps) : await this.engine.slicer.add(steps);
                   await this.warm(group);
+                  if (this.engine && this.rushing === 0) await this.engine.slicer.add(uploadSteps(this.engine.renderer, group));
                   this.chunksDirty = true;
                   return group;
                 },
@@ -849,6 +853,10 @@ export class WorldScene implements GameScene {
             },
             onData: () => {
               this.dataDirty = true;
+            },
+            rush: (on) => {
+              this.rushing = Math.max(0, this.rushing + (on ? 1 : -1));
+              if (on) this.engine?.slicer.flush();
             },
           },
           STREAM,
@@ -884,6 +892,7 @@ export class WorldScene implements GameScene {
     this.applySettings(area);
     await this.placeNpcs(area);
     await this.warm(this.world.scene);
+    if (this.engine) void this.engine.slicer.add(uploadSteps(this.engine.renderer, this.world.scene));
     this.engine?.restartPerf();
     void this.preloadNeighbours(area);
   }
@@ -950,6 +959,7 @@ export class WorldScene implements GameScene {
   private async warm(target: Object3D): Promise<void> {
     const renderer = this.engine?.renderer;
     if (!renderer) return;
+    worldCurve.attach(target);
     try {
       if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(target, this.world.camera, this.world.scene);
       else renderer.compile(target, this.world.camera, this.world.scene);
@@ -1009,6 +1019,7 @@ export class WorldScene implements GameScene {
     const vx = dt > 0 ? (focus.x - last.x) / dt : 0;
     const vz = dt > 0 ? (focus.z - last.z) / dt : 0;
     s.update(focus.x, focus.z, vx, vz, STREAM.perFrame);
+    if (!s.covered(focus.x, focus.z)) this.engine?.slicer.flush();
     const built = s.builtTotal;
     this.engine?.perf.mark('area', Math.max(0, built - this.builtSeen));
     this.builtSeen = built;
