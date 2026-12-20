@@ -11,4 +11,3 @@ export function haystack(): Group {
   g.add(hay, top);
   return g;
 }
-

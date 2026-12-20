@@ -80,6 +80,7 @@ async function build(job: Job, limit: number | null): Promise<Uint8Array> {
     if (slots.includes('normal')) m.setNormalTexture(null);
     if (slots.includes('surface'))
       m.setMetallicRoughnessTexture(null)
+        .setOcclusionTexture(null)
         .setRoughnessFactor(MODEL_PIPELINE.bareSurface.roughness)
         .setMetallicFactor(MODEL_PIPELINE.bareSurface.metalness);
   }

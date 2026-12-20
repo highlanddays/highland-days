@@ -13,10 +13,10 @@ function tag<T extends Object3D>(object: T, kind: StreetModel): T {
   return object;
 }
 
-function model(kind: StreetModel, height: number, yaw: number): Group | null {
+function model(kind: StreetModel, height: number, yaw: number): Object3D | null {
   const { file } = STREET_MODELS[kind];
   if (!assetReady(file)) return null;
-  const holder = tag(fit(asset(file), height) as Group, kind);
+  const holder = tag(fit(asset(file), height), kind);
   holder.rotation.y = yaw;
   return holder;
 }
@@ -58,13 +58,14 @@ export function hangingSign(text: string): Group {
   const { height, yaw, board, ink, font } = STREET_MODELS.sign;
   const sign = model('sign', height, yaw);
   if (!sign) return g;
-  if (text)
-    for (const side of [1, -1]) {
-      const { mesh } = lettering(text, { ink, font }, board.h, board.w);
-      mesh.position.set(board.x, board.y, board.z * side);
-      if (side < 0) mesh.rotation.y = Math.PI;
-      inner(sign).add(mesh);
-    }
+  if (text) {
+    const { mesh: front } = lettering(text, { ink, font }, board.h, board.w);
+    const back = front.clone();
+    front.position.set(board.x, board.y, board.z);
+    back.position.set(board.x, board.y, -board.z);
+    back.rotation.y = Math.PI;
+    inner(sign).add(front, back);
+  }
   return g.add(sign);
 }
 

@@ -48,12 +48,23 @@ export const MODEL_PIPELINE = {
       props: ['surface', 'normal'],
       gerobak_mat: ['surface', 'normal'],
     },
+    'street/bench_park': { DefaultMaterial: ['normal'] },
+    'street/fence_wood': { wooden_fence: ['normal'] },
+    'street/sign_hanging': { medieval_signboard_01: ['normal'] },
   } as Readonly<Record<string, Readonly<Record<string, readonly ('color' | 'surface' | 'normal')[]>>>>,
-  materialCap: { 'street/food_cart': { translucent: 128 } } as Readonly<Record<string, Readonly<Record<string, number>>>>,
+  materialCap: { 'street/food_cart': { translucent: 128, props: 256 } } as Readonly<Record<string, Readonly<Record<string, number>>>>,
   bareSurface: { roughness: 0.8, metalness: 0 },
   palette: { prefixes: ['vehicles/', 'kos/'] as readonly string[], blockSize: 4, min: 2 },
   repairRoughness: 0.45,
-  textureCap: { 'kos/': 512, 'vehicles/': 1024, 'street/': 512 } as Readonly<Record<string, number>>,
+  textureCap: {
+    'street/bench_park': 256,
+    'street/fence_wood': 256,
+    'street/sign_hanging': 256,
+    'street/notice_board': 256,
+    'kos/': 512,
+    'vehicles/': 1024,
+    'street/': 512,
+  } as Readonly<Record<string, number>>,
 } as const;
 
 export const AVATAR_PIPELINE = {

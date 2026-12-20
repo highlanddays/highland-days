@@ -339,10 +339,20 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       return { files: files.length, meshes, animations, failed };
     },
     waterSurface: (x?: number, z?: number) => {
-      const node = world.world.scene.getObjectByName('water');
-      const mesh = node instanceof Mesh ? node : null;
+      const waters: Mesh[] = [];
+      world.world.scene.traverse((n) => {
+        if (n.name === 'water' && n instanceof Mesh) waters.push(n as Mesh);
+      });
+      const gap = (m: Mesh): number => {
+        const p = m.geometry.getAttribute('position');
+        let best = Infinity;
+        for (let i = 0; x !== undefined && z !== undefined && i < p.count; i++)
+          best = Math.min(best, Math.hypot(p.getX(i) - x, p.getZ(i) - z));
+        return best;
+      };
+      const mesh = waters.reduce<Mesh | null>((pick, m) => (pick === null || gap(m) < gap(pick) ? m : pick), null);
       const material = mesh?.material as { name?: string; normalMap?: unknown; roughness?: number } | undefined;
-      const geometry = mesh?.geometry as BufferGeometry | undefined;
+      const geometry = mesh?.geometry;
       const flow = geometry?.getAttribute('aFlow');
       const position = geometry?.getAttribute('position');
       const depth = geometry?.getAttribute('aDepth');
@@ -384,7 +394,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
           const name = (node.material as Material).name;
           if (name === 'gerobak_mat') carts.bodies++;
           if (name === 'kaca-gerobak') carts.menus++;
-          const kind = (node.material as Material).userData.streetModel;
+          const kind: unknown = (node.material as Material).userData.streetModel;
           if (typeof kind === 'string') street[kind] = (street[kind] ?? 0) + 1;
         }
         if (node.name === 'prop:tree' || node.name === 'prop:bush') props++;
