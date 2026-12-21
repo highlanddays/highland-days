@@ -76,6 +76,7 @@ const reporter = new PerfReporter(
       tier: graphics.tier,
       relief: graphics.relief.level,
       fpsCap: graphics.fps,
+      jankMs: engine.perf.threshold,
       gpu: graphics.bench.result?.gpu ?? gpuName(engine.renderer.getContext()),
       touch: window.matchMedia('(pointer: coarse)').matches,
       width: window.innerWidth,

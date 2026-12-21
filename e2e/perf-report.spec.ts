@@ -19,6 +19,13 @@ test('laporan performa anonim: dikirim ke tabel lewat REST tanpa data pribadi; m
   const preview = await page.evaluate(() => window.__BB__?.perfReport());
   expect(preview).toMatchObject({ area: 'bandung', tier: 'high', touch: false });
   expect(preview?.seconds).toBeGreaterThanOrEqual(40);
+  expect(preview).toMatchObject({
+    p99: expect.any(Number),
+    jank_ms: expect.any(Number),
+    jank_chunk: expect.any(Number),
+    jank_upload: expect.any(Number),
+    jank_gpu: expect.any(Number),
+  });
   const first = await page.evaluate((u) => window.__BB__?.sendPerfReport(u), URL);
   expect(first?.sent).toBe(1);
   await expect.poll(() => requests.length).toBe(1);

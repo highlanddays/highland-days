@@ -12,10 +12,10 @@ export function PerfPanel() {
         {perf.fps} FPS · {perf.ms} ms
       </div>
       <div>
-        p95 {perf.p95} ms · {t('perf.work')} {perf.work} ms
+        p95 {perf.p95} ms · p99 {perf.p99} ms · {t('perf.work')} {perf.work} ms
       </div>
       <div>
-        {t('perf.janks')} {perf.janks} · {t('perf.worst')} {perf.worst} ms
+        {t('perf.janks')} (&gt; {perf.jankMs} ms) {perf.janks} · {t('perf.worst')} {perf.worst} ms
       </div>
       <div class="perf-causes">{PERF_CAUSES.map((c) => `${t(`perf.cause.${c}`)} ${String(perf.causes[c])}`).join(' · ')}</div>
     </div>

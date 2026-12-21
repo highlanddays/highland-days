@@ -2,11 +2,14 @@ import { PERF, PERF_REPORT } from '../config/graphics';
 import type { Tier } from '../config/graphics';
 import { PERF_CAUSES, type PerfCause } from './perf';
 
+const emptyCauses = (): Record<PerfCause, number> => ({ area: 0, shader: 0, chunk: 0, upload: 0, gpu: 0, other: 0 });
+
 export interface SessionSummary {
   seconds: number;
   frames: number;
   fps: number;
   p95: number;
+  p99: number;
   worst: number;
   janks: number;
   causes: Record<PerfCause, number>;
@@ -18,6 +21,7 @@ export interface ReportContext {
   tier: Tier;
   relief: number;
   fpsCap: number;
+  jankMs: number;
   gpu: string;
   touch: boolean;
   width: number;
@@ -31,6 +35,7 @@ export interface PerfReportRow {
   tier: Tier;
   relief: number;
   fps_cap: number;
+  jank_ms: number;
   gpu: string;
   touch: boolean;
   screen: string;
@@ -38,10 +43,14 @@ export interface PerfReportRow {
   frames: number;
   fps: number;
   p95: number;
+  p99: number;
   worst: number;
   janks: number;
   jank_area: number;
   jank_shader: number;
+  jank_chunk: number;
+  jank_upload: number;
+  jank_gpu: number;
   jank_other: number;
 }
 
@@ -53,7 +62,7 @@ export class SessionStats {
   private total = 0;
   private janks = 0;
   private worst = 0;
-  private readonly causes: Record<PerfCause, number> = { area: 0, shader: 0, other: 0 };
+  private readonly causes: Record<PerfCause, number> = emptyCauses();
 
   constructor(maxBinMs: number = PERF_REPORT.maxBinMs) {
     this.bins = new Uint32Array(maxBinMs + 1);
@@ -73,25 +82,26 @@ export class SessionStats {
 
   summary(): SessionSummary | null {
     if (this.frames === 0) return null;
-    const target = Math.ceil(PERF.percentile * this.frames);
-    let seen = 0;
-    let p95 = this.bins.length - 1;
-    for (let ms = 0; ms < this.bins.length; ms++) {
-      seen += this.bins[ms] ?? 0;
-      if (seen >= target) {
-        p95 = ms;
-        break;
-      }
-    }
     return {
       seconds: this.total / 1000,
       frames: this.frames,
       fps: round1((this.frames * 1000) / this.total),
-      p95,
+      p95: this.percentile(PERF.percentile),
+      p99: this.percentile(PERF.tail),
       worst: round1(this.worst),
       janks: this.janks,
       causes: { ...this.causes },
     };
+  }
+
+  private percentile(p: number): number {
+    const target = Math.ceil(p * this.frames);
+    let seen = 0;
+    for (let ms = 0; ms < this.bins.length; ms++) {
+      seen += this.bins[ms] ?? 0;
+      if (seen >= target) return ms;
+    }
+    return this.bins.length - 1;
   }
 
   reset(): void {
@@ -115,6 +125,7 @@ export function reportRow(summary: SessionSummary, ctx: ReportContext): PerfRepo
     tier: ctx.tier,
     relief: Math.max(0, Math.min(10, Math.round(ctx.relief))),
     fps_cap: Math.max(0, Math.min(240, Math.round(ctx.fpsCap))),
+    jank_ms: Math.max(1, Math.min(1000, Math.round(ctx.jankMs))),
     gpu: cut(ctx.gpu, text.gpu),
     touch: ctx.touch,
     screen: cut(`${String(Math.round(ctx.width))}x${String(Math.round(ctx.height))}@${String(round1(ctx.ratio))}`, text.screen),
@@ -122,10 +133,14 @@ export function reportRow(summary: SessionSummary, ctx: ReportContext): PerfRepo
     frames: summary.frames,
     fps: summary.fps,
     p95: summary.p95,
+    p99: summary.p99,
     worst: summary.worst,
     janks: summary.janks,
     jank_area: summary.causes.area,
     jank_shader: summary.causes.shader,
+    jank_chunk: summary.causes.chunk,
+    jank_upload: summary.causes.upload,
+    jank_gpu: summary.causes.gpu,
     jank_other: summary.causes.other,
   };
 }

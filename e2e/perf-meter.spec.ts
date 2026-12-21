@@ -10,7 +10,9 @@ test('?fps=1 membuka panel performa kecil yang tidak menutupi tombol, angka teri
   const panel = page.getByTestId('perf-panel');
   await expect(panel).toBeVisible();
   await expect(panel).toContainText(/\d+ FPS · [\d.]+ ms/);
-  await expect(panel).toContainText(/p95 [\d.]+ ms/);
+  await expect(panel).toContainText(/p95 [\d.]+ ms · p99 [\d.]+ ms/);
+  await expect(panel).toContainText(/Sentakan \(> \d+ ms\)/);
+  await expect(panel).toContainText('GPU/peramban');
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.perf()))?.frames ?? 0).toBeGreaterThan(5);
   const perf = await page.evaluate(() => window.__BB__?.perf());
   expect(perf?.ms).toBeGreaterThan(0);
@@ -41,8 +43,10 @@ test('tanpa ?fps=1 panel tidak tampil, tetapi pengukur tetap mencatat bangun are
     .poll(async () => (await page.evaluate(() => window.__BB__?.perf()))?.events.area ?? 0, { timeout: 30_000 })
     .toBeGreaterThan(before);
   const perf = await page.evaluate(() => window.__BB__?.perf());
-  const causes = perf?.causes ?? { area: 0, shader: 0, other: 0 };
-  expect(causes.area + causes.shader + causes.other).toBe(perf?.janks);
+  expect(Object.values(perf?.causes ?? {}).reduce((n, c) => n + c, 0)).toBe(perf?.janks);
+  expect(Object.keys(perf?.causes ?? {}).sort()).toEqual(['area', 'chunk', 'gpu', 'other', 'shader', 'upload']);
+  const { target } = (await page.evaluate(() => window.__BB__?.pacing())) ?? { target: 0 };
+  expect(perf?.jankMs).toBe(target > 0 ? Math.max(50, Math.round(3000 / target)) : 50);
 });
 
 test('objek diam area tidak dihitung ulang tiap frame, termasuk potongan yang baru dimuat; panah pintu keluar tetap bergerak (P1B-22b2)', async ({

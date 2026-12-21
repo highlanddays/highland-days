@@ -166,7 +166,17 @@ export const SLICE = { desktopMs: 4, touchMs: 3, idleMs: 50 } as const;
 
 export const SHARED_GEOMETRY = { boxes: 4096 } as const;
 
-export const PERF = { frames: 300, jankMs: 50, panelHz: 2, param: 'fps', percentile: 0.95 } as const;
+export const PERF = {
+  frames: 300,
+  jankMs: 50,
+  jankFrames: 3,
+  panelHz: 2,
+  param: 'fps',
+  percentile: 0.95,
+  tail: 0.99,
+  chunkMs: 8,
+  gpuShare: 0.5,
+} as const;
 
 export const PERF_REPORT = {
   table: 'perf_reports',

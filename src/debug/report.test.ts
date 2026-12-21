@@ -9,6 +9,7 @@ const ctx: ReportContext = {
   tier: 'balanced',
   relief: 2,
   fpsCap: 60,
+  jankMs: 50,
   gpu: 'Mali-G77 MC9',
   touch: true,
   width: 915,
@@ -29,9 +30,10 @@ describe('ringkasan performa per sesi', () => {
     const sum = s.summary();
     expect(sum?.frames).toBe(100);
     expect(sum?.p95).toBe(20);
+    expect(sum?.p99).toBe(40);
     expect(sum?.worst).toBe(120);
     expect(sum?.janks).toBe(1);
-    expect(sum?.causes).toEqual({ area: 1, shader: 0, other: 0 });
+    expect(sum?.causes).toEqual({ area: 1, shader: 0, chunk: 0, upload: 0, gpu: 0, other: 0 });
     expect(sum?.fps).toBeCloseTo((100 * 1000) / (95 * 20 + 4 * 40 + 120), 1);
   });
 
@@ -61,10 +63,15 @@ describe('baris laporan anonim', () => {
         'frames',
         'gpu',
         'jank_area',
+        'jank_chunk',
+        'jank_gpu',
+        'jank_ms',
         'jank_other',
         'jank_shader',
+        'jank_upload',
         'janks',
         'p95',
+        'p99',
         'relief',
         'screen',
         'seconds',
@@ -73,7 +80,7 @@ describe('baris laporan anonim', () => {
         'worst',
       ].sort(),
     );
-    expect(row).toMatchObject({ screen: '915x412@2.6', seconds: 50, fps_cap: 60, tier: 'balanced', touch: true });
+    expect(row).toMatchObject({ screen: '915x412@2.6', seconds: 50, fps_cap: 60, jank_ms: 50, tier: 'balanced', touch: true });
   });
 
   it('sesi terlalu pendek tidak dikirim; teks dipotong sesuai batas tabel', () => {

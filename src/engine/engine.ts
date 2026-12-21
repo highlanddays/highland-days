@@ -4,8 +4,8 @@ import { logger } from '../core/logger';
 import { heartbeatDue } from './heartbeat';
 import { FramePacer } from '../render/pacing';
 import { FramesInFlight } from '../render/inflight';
-import { PerfRecorder } from '../debug/perf';
-import { GRAPHICS, SLICE } from '../config/graphics';
+import { PerfRecorder, frameGap } from '../debug/perf';
+import { GRAPHICS, PERF, SLICE } from '../config/graphics';
 import { FrameSlicer } from './slicer';
 import type * as PostModule from '../render/post';
 import type { PostPipeline, RenderStats } from '../render/post';
@@ -55,6 +55,7 @@ export class Engine {
   private count = 0;
   private time = 0;
   private last = 0;
+  private restarted = 0;
   private pacer = new FramePacer(
     window.matchMedia('(pointer: coarse)').matches ? GRAPHICS.pacing.touchFps : GRAPHICS.pacing.desktopFps,
     GRAPHICS.pacing.window,
@@ -67,6 +68,7 @@ export class Engine {
 
   constructor(parent: HTMLElement, scenes: GameScene[], view: ViewResult, input: InputState) {
     this.input = input;
+    this.perf.setTarget(this.pacer.targetFps);
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.debug.checkShaderErrors = import.meta.env.MODE !== 'production';
     this.renderer.setPixelRatio(view.ratio);
@@ -85,6 +87,7 @@ export class Engine {
 
   setFpsTarget(fps: number): void {
     if (fps !== this.pacer.targetFps) this.pacer = new FramePacer(fps, GRAPHICS.pacing.window);
+    this.perf.setTarget(this.pacer.targetFps);
   }
 
   get pacing(): { target: number; stride: number } {
@@ -167,18 +170,18 @@ export class Engine {
   wake(): void {
     if (this.running) return;
     this.running = true;
-    this.last = 0;
+    this.restartClock();
     this.perf.restart();
   }
 
   restartPerf(): void {
-    this.last = 0;
+    this.restartClock();
     this.perf.reset();
   }
 
   setManual(on: boolean): void {
     this.manual = on;
-    this.last = 0;
+    this.restartClock();
     this.perf.restart();
     this.invalidate();
   }
@@ -286,6 +289,15 @@ export class Engine {
     return this.renderer.info.programs?.length ?? 0;
   }
 
+  private textures(): number {
+    return this.renderer.info.memory.textures;
+  }
+
+  private restartClock(): void {
+    this.last = 0;
+    this.restarted = performance.now();
+  }
+
   private readonly tick = (now: number): void => {
     if (!this.running) return;
     if (this.manual) {
@@ -302,16 +314,18 @@ export class Engine {
       return;
     }
     if (!this.pacer.shouldRender(now) || this.inflight.busy()) return;
-    const gap = this.last === 0 ? 0 : now - this.last;
+    const { gap, last } = frameGap(now, this.last, this.restarted);
     const dt = Math.min(0.1, gap / 1000);
-    this.last = now;
+    this.last = last;
     const start = performance.now();
     this.step(dt);
     const programs = this.programs();
+    const textures = this.textures();
     this.render(dt);
     this.perf.mark('shader', this.programs() - programs);
     this.inflight.submitted();
-    this.slicer.run();
+    if (this.slicer.run() >= PERF.chunkMs) this.perf.mark('chunk');
+    this.perf.mark('upload', this.textures() - textures);
     this.perf.push(gap, performance.now() - start);
   };
 }

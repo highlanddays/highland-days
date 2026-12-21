@@ -470,6 +470,7 @@ export class WorldScene implements GameScene {
     await this.warm(this.world.scene);
     engine.slicer.flush();
     engine.renderNow();
+    engine.restartPerf();
   }
 
   update(dt: number, time: number): void {
