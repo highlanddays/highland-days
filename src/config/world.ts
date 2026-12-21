@@ -568,6 +568,7 @@ export const KOS_GANG = {
   sign: { y: 0.12, gap: 0.3 },
   motors: { min: 2, max: 4, gap: 0.85 },
 } as const;
+export const WATER_TANK = { file: 'kos/water_tank', roughness: 0.55 } as const;
 export const KOS_RUMAH = {
   w: { min: 7.5, max: 9.5 },
   d: { min: 6.5, max: 8 },
@@ -625,6 +626,7 @@ export const CART = {
 } as const;
 export const STREET_MODELS = {
   bench: { file: 'street/bench_park', height: 0.82, yaw: 0 },
+  haystack: { file: 'street/haystack', height: 1.5, yaw: 0 },
   fence: { file: 'street/fence_wood', height: 1.05, segment: 2.1, yaw: Math.PI / 2 },
   sign: {
     file: 'street/sign_hanging',
@@ -959,6 +961,7 @@ const KOS_ASSETS = [
   'kos/bench',
   'kos/hose',
   'kos/toren_tower',
+  'kos/water_tank',
   'vehicles/scooter_vario',
   'vehicles/scooter_pcx',
   'vehicles/scooter_vino',
@@ -999,6 +1002,7 @@ export const PROP_ASSETS = {
   strawberry_plot: STRAWBERRY_PLOT.files,
   bench: [STREET_MODELS.bench.file],
   fence: [STREET_MODELS.fence.file],
+  haystack: [STREET_MODELS.haystack.file],
   sign: [STREET_MODELS.sign.file],
   bulletin_board: [STREET_MODELS.notice.file],
   warung_tenda: ['street/food_cart'],

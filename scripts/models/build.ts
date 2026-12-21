@@ -4,6 +4,7 @@ import { Logger, Material, NodeIO, type Document, type Texture } from '@gltf-tra
 import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
 import {
   dedup,
+  metalRough,
   flatten,
   getTextureColorSpace,
   join as joinMeshes,
@@ -71,6 +72,16 @@ async function build(job: Job, limit: number | null): Promise<Uint8Array> {
   if (keep) {
     await pickNodes(doc, keep);
     await doc.transform(prune({ keepAttributes: true }));
+  }
+  if (
+    doc
+      .getRoot()
+      .listExtensionsUsed()
+      .some((e) => e.extensionName === 'KHR_materials_pbrSpecularGlossiness')
+  ) {
+    await doc.transform(metalRough());
+    for (const e of doc.getRoot().listExtensionsUsed())
+      if (['KHR_materials_specular', 'KHR_materials_ior'].includes(e.extensionName)) e.dispose();
   }
   repairMaterials(doc);
   dropTransmission(doc);

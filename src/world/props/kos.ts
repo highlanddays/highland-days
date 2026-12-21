@@ -1,10 +1,11 @@
-import { CylinderGeometry, DoubleSide, Group, Mesh, Shape, ShapeGeometry, Vector3, type Material } from 'three';
+import { DoubleSide, Group, Mesh, Shape, ShapeGeometry, Vector3, type Material } from 'three';
 import { KOS } from '../../config/world';
 import { darker, doorUnit, roofCap, windowUnit } from './buildings';
 import { DEFAULT_KOS, kosFloors, kosRooms, kosSize, levelY, stairLayout, type Flight, type KosSpec } from './kos-plan';
 import { box, color, metal, textured, texturedBox } from './kit';
 import { kosLife } from './kos-life';
 import { TEX } from './textures';
+import { waterTank } from './tank';
 import { seeded } from './variety';
 
 interface Kit {
@@ -240,9 +241,8 @@ function roof(g: Group, spec: KosSpec, k: Kit, rand: () => number): void {
     for (const z of [D / 2 - t / 2, -D / 2 + t / 2]) g.add(box(full + 0.06, 0.06, t + 0.06, k.trim, cx, y + p + 0.03, z));
     const tx = cx + (rand() - 0.5) * (full - 3);
     g.add(box(1.1, 0.6, 1.1, k.concrete, tx, y + 0.3, -D / 2 + 1.2));
-    const tank = new Mesh(new CylinderGeometry(0.5, 0.5, 1.05, 14), color(rand() < 0.5 ? '#3f7fc4' : '#e07a2e'));
-    tank.position.set(tx, y + 0.6 + 0.525, -D / 2 + 1.2);
-    tank.name = 'toren';
+    const tank = waterTank(0.5, rand() < 0.5 ? '#3f7fc4' : '#e07a2e');
+    tank.position.set(tx, y + 0.6, -D / 2 + 1.2);
     g.add(tank);
     return;
   }

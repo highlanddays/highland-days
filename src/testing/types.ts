@@ -158,6 +158,7 @@ export interface TestApi {
     kinds: Record<string, number>;
     carts: { total: number; bodies: number; menus: number };
     street: Record<string, number>;
+    tanks: { total: number; models: number };
   };
   showGrass(on: boolean): void;
   downloads(): DownloadStats;

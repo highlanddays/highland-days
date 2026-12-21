@@ -1,8 +1,9 @@
-import { CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, Shape, ShapeGeometry, type Material } from 'three';
+import { DoubleSide, Group, Mesh, MeshStandardMaterial, Shape, ShapeGeometry, type Material } from 'three';
 import { HOUSE, KOS, KOS_GANG, STOREY } from '../../config/world';
 import { building, doorUnit, windowUnit } from './buildings';
 import { yard } from './house';
 import { box, color, metal, textured, texturedBox } from './kit';
+import { waterTank } from './tank';
 import { tiled } from './kos';
 import { boundaryRuns, DEFAULT_KOS_GANG, gangRooms, kosGangPlan, kosGangShape, type GangShape, type KosGangSpec } from './kos-gang-plan';
 import { decal, kosBoard, placeItem } from './kos-life';
@@ -160,7 +161,7 @@ function bath(g: Group, s: GangShape, spec: KosGangSpec, rand: () => number): vo
       box(0.5, 0.3, 0.03, color(KOS.trim), dir * (s.w / 4 + 0.4), base + h - 0.4, s.rear - 0.015),
       box(0.4, 0.2, 0.03, color('#3b4146'), dir * (s.w / 4 + 0.4), base + h - 0.4, s.rear - 0.03),
     );
-  const { r, h: th, stand, inset, colors } = K.tank;
+  const { r, stand, inset, colors } = K.tank;
   const tx = -s.side * (s.w / 2 - inset);
   const tz = mid;
   const deck = roofY + 0.12;
@@ -173,9 +174,9 @@ function bath(g: Group, s: GangShape, spec: KosGangSpec, rand: () => number): vo
   ] as const)
     g.add(box(0.06, stand, 0.06, steel, tx + dx * (r - 0.1), deck + stand / 2, tz + dz * (r - 0.1)));
   g.add(box(r * 2, 0.06, r * 2, steel, tx, deck + stand + 0.03, tz));
-  const tank = new Mesh(new CylinderGeometry(r, r, th, 20), color(colors[rand() < 0.5 ? 0 : 1]));
-  tank.position.set(tx, deck + stand + 0.06 + th / 2, tz);
-  g.add(named(tank, 'toren'));
+  const tank = waterTank(r, colors[rand() < 0.5 ? 0 : 1]);
+  tank.position.set(tx, deck + stand + 0.06, tz);
+  g.add(tank);
 }
 
 function clothesLine(g: Group, s: GangShape, rand: () => number): void {

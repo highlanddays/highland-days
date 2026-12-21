@@ -266,3 +266,14 @@ test.describe('kamera Ikuti arah (P1B-32d)', () => {
   test.use({ camera: 'follow' });
   for (const [name, x, y, hour, yaw, zoom] of DAGO_FOLLOW) snapshot(name, x, y, hour, yaw, zoom);
 });
+
+test('tandon air di atap kos memakai model toren plastik 3D (P1B-35c2b)', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung');
+    window.__BB__?.placePlayer(220, 140, 's');
+    await window.__BB__?.settle();
+  });
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.trees().tanks.total)) ?? 0).toBeGreaterThan(0);
+  const tanks = await page.evaluate(() => window.__BB__?.trees().tanks);
+  expect(tanks?.models).toBe(tanks?.total);
+});

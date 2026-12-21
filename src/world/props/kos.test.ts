@@ -12,6 +12,14 @@ const VARIANTS: Partial<KosSpec>[] = KOS.roofs.flatMap((roof) =>
   ),
 );
 
+const holders = (root: Object3D, name: string): number => {
+  let n = 0;
+  root.traverse((o) => {
+    if (o.name === name) n++;
+  });
+  return n;
+};
+
 const named = (root: Object3D, name: string): Box3[] => {
   root.updateMatrixWorld(true);
   const out: Box3[] = [];
@@ -67,10 +75,10 @@ describe('model kos (P1B-25b2b)', () => {
 
   it('atap datar ber-toren air, atap genteng berbubungan', () => {
     const flat = kos({ roof: 'datar' });
-    expect(named(flat, 'toren')).toHaveLength(1);
+    expect(holders(flat, 'toren')).toBe(1);
     expect(named(flat, 'roof-cap')).toHaveLength(0);
     const tiled = kos({ roof: 'genteng' });
-    expect(named(tiled, 'toren')).toHaveLength(0);
+    expect(holders(tiled, 'toren')).toBe(0);
     expect(named(tiled, 'roof-cap')).toHaveLength(1);
     expect(named(tiled, 'genteng')).toHaveLength(2);
   });

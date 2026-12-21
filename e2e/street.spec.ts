@@ -105,3 +105,17 @@ for (const [name, x, y, yaw, zoom] of [
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);
   });
+
+test('jerami di Lembang memakai model 3D berlisensi (P1B-35c2b)', async ({ game: { page } }) => {
+  await page.evaluate(
+    async (at) => {
+      await window.__BB__?.enterArea('bandung', 'lembang');
+      window.__BB__?.placePlayer(at[0], at[1], 's');
+      await window.__BB__?.settle();
+    },
+    lembang(36, 31),
+  );
+  await expect.poll(() => count(page, 'haystack', 'lembang')).toBe(5);
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.trees().street.haystack)) ?? 0).toBeGreaterThan(0);
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+});

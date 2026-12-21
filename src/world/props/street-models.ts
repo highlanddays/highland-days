@@ -37,6 +37,14 @@ export function parkBench(): Group {
   return g;
 }
 
+export function haystack(seed = 0): Group {
+  const g = named('jerami');
+  const { height, yaw } = STREET_MODELS.haystack;
+  const hay = model('haystack', height, yaw + seed * Math.PI * 2);
+  if (hay) g.add(hay);
+  return g;
+}
+
 export function woodFence(length: number): Group {
   const g = named('pagar-kayu');
   const { file, height, segment, yaw } = STREET_MODELS.fence;

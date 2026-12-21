@@ -424,8 +424,13 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       const kinds: Record<string, number> = {};
       const carts = { total: 0, bodies: 0, menus: 0 };
       const street: Record<string, number> = {};
+      const tanks = { total: 0, models: 0 };
       world.world.scene.traverse((node) => {
         if (node.name === 'gerobak') carts.total++;
+        if (node.name === 'toren') {
+          tanks.total++;
+          if (node.children.length > 0) tanks.models++;
+        }
         if (node instanceof Mesh && !Array.isArray(node.material)) {
           const name = (node.material as Material).name;
           if (name === 'gerobak_mat') carts.bodies++;
@@ -445,7 +450,18 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         if (isLeafMaterial(material)) leaves++;
         if (Object.hasOwn(material, 'customProgramCacheKey')) programs.add(material.customProgramCacheKey());
       });
-      return { props, swaying, programs: [...programs].sort(), leaves, colored, lod: Array.from(lod, (n) => n ?? 0), kinds, carts, street };
+      return {
+        props,
+        swaying,
+        programs: [...programs].sort(),
+        leaves,
+        colored,
+        lod: Array.from(lod, (n) => n ?? 0),
+        kinds,
+        carts,
+        street,
+        tanks,
+      };
     },
     showGrass(on) {
       for (const name of ['grass', 'decor']) {

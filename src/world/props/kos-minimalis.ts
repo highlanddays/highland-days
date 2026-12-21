@@ -1,9 +1,10 @@
-import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, type Material } from 'three';
+import { Group, type Mesh, MeshStandardMaterial, type Material } from 'three';
 import { NIGHT_GLOW } from '../../config/lighting';
 import { KOS, KOS_MINIMALIS, STOREY } from '../../config/world';
 import { markGlow } from '../../render/glow';
 import { glass, windowUnit } from './buildings';
 import { box, color, metal, textured, texturedBox } from './kit';
+import { waterTank } from './tank';
 import { decal, placeItem } from './kos-life';
 import {
   DEFAULT_KOS_MINIMALIS,
@@ -37,7 +38,7 @@ function shell(g: Group, s: MinimalisShape, spec: KosMinimalisSpec): void {
   const t = 0.15;
   for (const z of [-1, 1]) g.add(box(W, parapet, t, wall, 0, y, z * (D / 2 - t / 2)));
   for (const x of [-1, 1]) g.add(box(t, parapet, D - t * 2, wall, x * (W / 2 - t / 2), y, 0));
-  const { r, h, stand, color: tankColor, inset } = K.tank;
+  const { r, stand, color: tankColor, inset } = K.tank;
   const tx = -s.entry * (s.w / 2 - inset);
   const tz = -s.d / 2 + inset;
   const roofY = s.top + plank.h;
@@ -50,9 +51,8 @@ function shell(g: Group, s: MinimalisShape, spec: KosMinimalisSpec): void {
   ] as const)
     g.add(box(0.06, stand, 0.06, steel, tx + dx * (r - 0.1), roofY + stand / 2, tz + dz * (r - 0.1)));
   g.add(box(r * 2, 0.06, r * 2, steel, tx, roofY + stand + 0.03, tz));
-  const tank = new Mesh(new CylinderGeometry(r, r, h, 20), color(tankColor));
-  tank.position.set(tx, roofY + stand + 0.06 + h / 2, tz);
-  tank.name = 'toren';
+  const tank = waterTank(r, tankColor);
+  tank.position.set(tx, roofY + stand + 0.06, tz);
   g.add(tank);
 }
 

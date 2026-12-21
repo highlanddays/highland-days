@@ -37,8 +37,7 @@ import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
 import { FENCE_STYLES, fence } from './fences';
 import { powerLine, powerPole, streetLamp } from './utility';
 import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './furniture';
-import { haystack } from './street';
-import { hangingSign, noticeBoard, parkBench } from './street-models';
+import { hangingSign, haystack, noticeBoard, parkBench } from './street-models';
 import { gerobak } from './cart';
 import { streetSign } from './signs';
 import { minimarket, ruko } from './commerce';
@@ -97,7 +96,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   stairs: (p) => stairs(num(p.w, 2), num(p.d, 2), oneOf(RAMP_DIRS, p.dir, 'n'), num(p.rise, 1)),
   strawberry_plot: (p) => strawberryPlot(num(p.cols, 4), num(p.rows, 3)),
   tea_row: (p, seed) => teaRow(num(p.length, 6), seed),
-  haystack: () => haystack(),
+  haystack: (_p, seed) => haystack(seed),
   pot: (p, seed) => pot(str(p.flower, '#e04a5a'), seed),
   bench: () => parkBench(),
   street_lamp: () => streetLamp(),
