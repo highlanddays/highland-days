@@ -41,9 +41,8 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     const end = await player(page);
     expect(end?.x).toBeGreaterThan(192);
     expect(missing).toBe(0);
-    const s = await stream(page);
-    expect(s?.meshes).toEqual(expect.arrayContaining(['4:1', '4:2', '4:3']));
-    expect(s?.built).toBeGreaterThan(9);
+    await expect.poll(async () => (await stream(page))?.meshes, { timeout: 30_000 }).toEqual(expect.arrayContaining(['4:1', '4:2', '4:3']));
+    expect((await stream(page))?.built).toBeGreaterThan(9);
   });
 
   test('pindah jauh: cincin baru dibangun bertahap, chunk lama dibuang (LRU) supaya memori tetap terbatas', async ({

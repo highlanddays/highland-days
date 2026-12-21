@@ -64,7 +64,10 @@ test('gemericik sungai makin keras saat mendekat, curug terdengar di dekat air t
   await page.keyboard.press('KeyQ');
   await expect.poll(async () => (await audio(page))?.unlocked, { timeout: 10_000 }).toBe(true);
   const level = async (id: string) => (await audio(page))?.loops[id] ?? 0;
-  const place = (x: number, y: number) => page.evaluate(([px, py]) => window.__BB__?.placePlayer(px, py, 's'), lembang(x, y));
+  const place = async (x: number, y: number) => {
+    await page.evaluate(([px, py]) => window.__BB__?.placePlayer(px, py, 's'), lembang(x, y));
+    await page.evaluate(() => window.__BB__?.settle());
+  };
   await place(40.5, 30.5);
   await expect.poll(() => level('amb_stream'), { timeout: 10_000 }).toBeLessThan(0.1);
   expect(await level('amb_waterfall')).toBeLessThan(0.1);
@@ -79,6 +82,7 @@ test('kolam taman Buahbatu bunyi riak tenang, bukan gemericik sungai', async ({ 
   await page.keyboard.press('KeyQ');
   await expect.poll(async () => (await audio(page))?.unlocked, { timeout: 10_000 }).toBe(true);
   await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 's'), buahbatu(39.5, 28.5));
+  await page.evaluate(() => window.__BB__?.settle());
   await expect.poll(async () => (await audio(page))?.loops.amb_pond ?? 0, { timeout: 10_000 }).toBeGreaterThan(0.3);
   expect((await audio(page))?.loops.amb_stream ?? 0).toBe(0);
 });
