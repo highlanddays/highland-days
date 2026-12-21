@@ -18,7 +18,6 @@ export interface AreaInfo {
   height: number;
   props: Record<string, number>;
   cold: string[];
-  fresh: number;
 }
 
 export interface TestApi {

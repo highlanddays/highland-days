@@ -356,7 +356,6 @@ export class WorldScene implements GameScene {
       await Promise.all([this.fetchArea(area), shown]);
       if (this.area?.id !== area) await this.load(area, spawn);
       this.spawn(spawn);
-      this.engine?.renderNow();
       this.trips++;
     } catch {
       this.notify('travel.closed');
@@ -456,7 +455,6 @@ export class WorldScene implements GameScene {
       await (this.lookReady ??= this.playerView.setLook(this.look));
       await this.warm(this.playerView.object);
       this.spawn(this.target.spawn);
-      engine.renderNow();
     } catch (error) {
       logger.error(error);
       uiStore.set({ fatal: 'world.loadError' });

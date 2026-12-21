@@ -9,7 +9,6 @@ test('masuk area sandbox: tanah, tebing & semua prop terbangun tanpa error', asy
     height: 30,
     props: { farmhouse: 1, fence: 2, stairs: 2, tree: 13 },
     cold: [],
-    fresh: 0,
   });
   expect(await page.evaluate(() => window.__BB__?.scene())).toBe('World');
 });

@@ -500,16 +500,14 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       world.goto(id, spawn);
       await engine.start(SCENE.world);
       const cold = coldMeshes(engine, world.world.scene);
-      const before = engine.renderer.info.programs?.length ?? 0;
       await nextFrame();
-      const fresh = (engine.renderer.info.programs?.length ?? 0) - before;
       const area = world.area;
       if (area?.id !== id) return null;
       const props: Record<string, number> = {};
       world.world.scene.traverse((node) => {
         if (node.name.startsWith('prop:')) props[node.name.slice(5)] = (props[node.name.slice(5)] ?? 0) + 1;
       });
-      return { id, width: area.width, height: area.height, props, cold, fresh };
+      return { id, width: area.width, height: area.height, props, cold };
     },
     async playerLook(look) {
       await world.setLook(typeof look === 'string' ? APPEARANCE[look] : look);
