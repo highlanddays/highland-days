@@ -34,7 +34,14 @@ export const VERCEL_ENV_VARS = [
   'METERED_APP_NAME',
   'METERED_API_KEY',
 ];
-export const CI_SECRETS = ['VERCEL_TOKEN', 'VERCEL_ORG_ID', 'VERCEL_PROJECT_ID', 'VERCEL_AUTOMATION_BYPASS_SECRET'];
+export const CI_SECRETS = [
+  'VERCEL_TOKEN',
+  'VERCEL_ORG_ID',
+  'VERCEL_PROJECT_ID',
+  'VERCEL_AUTOMATION_BYPASS_SECRET',
+  'VITE_SUPABASE_URL',
+  'VITE_SUPABASE_ANON_KEY',
+];
 const ENV_FILE = join(ROOT, '.env.local');
 const LOGIN_TIMEOUT_MS = 10 * 60_000;
 const VERCEL_TOKEN_PAGE = 'https://vercel.com/account/settings/tokens';
