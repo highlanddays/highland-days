@@ -157,6 +157,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         .map((m) => m.name || m.type);
     },
     passAudit: () => {
+      engine.renderNow();
       const twoPass: string[] = [];
       const sharedDepth: string[] = [];
       world.world.scene.traverse((n) => {
