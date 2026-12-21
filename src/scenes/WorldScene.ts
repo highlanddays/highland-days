@@ -453,6 +453,7 @@ export class WorldScene implements GameScene {
       await this.queue;
       if (this.area?.id !== this.target.area) await this.load(this.target.area, this.target.spawn);
       await (this.lookReady ??= this.playerView.setLook(this.look));
+      await this.warm(this.playerView.object);
       this.spawn(this.target.spawn);
     } catch (error) {
       logger.error(error);
@@ -891,6 +892,7 @@ export class WorldScene implements GameScene {
     this.debug?.overlay.build(area);
     this.applySettings(area);
     await this.placeNpcs(area);
+    this.world.scene.add(this.playerView.object, this.fx.object);
     await this.warm(this.world.scene);
     if (this.engine) void this.engine.slicer.add(uploadSteps(this.engine.renderer, this.world.scene));
     this.engine?.restartPerf();

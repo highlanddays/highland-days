@@ -499,6 +499,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     async enterArea(id, spawn) {
       world.goto(id, spawn);
       await engine.start(SCENE.world);
+      const cold = coldMeshes(engine, world.world.scene);
       await nextFrame();
       const area = world.area;
       if (area?.id !== id) return null;
@@ -506,7 +507,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       world.world.scene.traverse((node) => {
         if (node.name.startsWith('prop:')) props[node.name.slice(5)] = (props[node.name.slice(5)] ?? 0) + 1;
       });
-      return { id, width: area.width, height: area.height, props };
+      return { id, width: area.width, height: area.height, props, cold };
     },
     async playerLook(look) {
       await world.setLook(typeof look === 'string' ? APPEARANCE[look] : look);
@@ -685,6 +686,19 @@ function redrawing(api: TestApi, invalidate: () => void): TestApi {
       typeof value === 'function' && !QUERIES.has(key as keyof TestApi) ? wrap(value as (...args: unknown[]) => unknown) : value,
     ]),
   ) as unknown as TestApi;
+}
+
+function coldMeshes(engine: Engine, root: Object3D): string[] {
+  const cold = new Set<string>();
+  root.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    const list: Material[] = Array.isArray(node.material) ? (node.material as Material[]) : [node.material as Material];
+    for (const material of list) {
+      const state = engine.renderer.properties.get(material) as { currentProgram?: unknown };
+      if (!state.currentProgram) cold.add(sourceOf(node));
+    }
+  });
+  return [...cold].sort();
 }
 
 const sourceOf = (node: Object3D): string => {

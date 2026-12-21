@@ -58,4 +58,12 @@ test.describe('gerak mulus tanpa patah-patah (P1B-36a)', () => {
     const { carts } = (await page.evaluate(() => window.__BB__?.trees())) ?? { carts: null };
     expect(carts?.total).toBeGreaterThan(0);
   });
+
+  test('tubuh pemain & efeknya sudah dikompilasi saat area dimuat, tidak menyentak di frame pertama', async ({ game: { page } }) => {
+    test.setTimeout(120_000);
+    const room = await page.evaluate(() => window.__BB__?.enterArea('kos_a', 'pintu'));
+    expect(room?.cold).toEqual([]);
+    const town = await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
+    expect(town?.cold).toEqual([]);
+  });
 });
