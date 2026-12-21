@@ -154,8 +154,8 @@ describe('FURNITURE', () => {
   });
 
   it('assetsFor ikut mengumpulkan bagian perabot', () => {
-    expect(assetsFor(['dining_table'])).toEqual(['furniture/chair', 'furniture/table']);
-    expect(assetsFor(['rug', 'pot'])).toContain('furniture/rugRectangle');
+    expect(assetsFor(['dining_table'])).toEqual(['interior/chair', 'interior/dining_table']);
+    expect(assetsFor(['rug', 'pot'])).toContain('interior/rug');
   });
 });
 

@@ -1,3 +1,4 @@
+import type { PropModel } from '../src/config/world';
 import { expect, test } from './fixtures';
 
 test('tanah memakai material PBR baru dengan semua lapisan tekstur (UV dunia, perpaduan halus)', async ({ game: { page } }) => {
@@ -49,4 +50,22 @@ test('interior memakai lantai foto & perabot berbahan kayu, kain & logam PBR (P1
   expect(materials.some((m) => m.startsWith('metal:'))).toBe(true);
   const info = await page.evaluate(() => window.__BB__?.surfaces());
   expect(info?.pbr).toBeGreaterThan(10);
+});
+
+test('perabot ruang tamu & makan memakai model 3D berlisensi yang tetap ringan (P1B-35c3a)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain'));
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+  const tris = (model: PropModel) => page.evaluate((m) => window.__BB__?.propTriangles(m) ?? 0, model);
+  for (const [model, low, high] of [
+    ['sofa', 1500, 2600],
+    ['tv', 1000, 1700],
+    ['coffee_table', 800, 1600],
+    ['dining_table', 2500, 3500],
+    ['chair', 300, 700],
+    ['rug', 2, 50],
+  ] as const) {
+    const n = await tris(model);
+    expect(n, model).toBeGreaterThanOrEqual(low);
+    expect(n, model).toBeLessThanOrEqual(high);
+  }
 });
