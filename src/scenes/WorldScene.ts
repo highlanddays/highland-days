@@ -354,8 +354,10 @@ export class WorldScene implements GameScene {
     try {
       if (!known) throw new Error('closed');
       await Promise.all([this.fetchArea(area), shown]);
-      if (this.area?.id !== area) await this.load(area, spawn);
+      const fresh = this.area?.id !== area;
+      if (fresh) await this.load(area, spawn);
       this.spawn(spawn);
+      if (fresh) await this.settle();
       this.trips++;
     } catch {
       this.notify('travel.closed');
@@ -455,10 +457,19 @@ export class WorldScene implements GameScene {
       await (this.lookReady ??= this.playerView.setLook(this.look));
       await this.warm(this.playerView.object);
       this.spawn(this.target.spawn);
+      await this.settle();
     } catch (error) {
       logger.error(error);
       uiStore.set({ fatal: 'world.loadError' });
     }
+  }
+
+  private async settle(): Promise<void> {
+    const engine = this.engine;
+    if (!engine) return;
+    await this.warm(this.world.scene);
+    engine.slicer.flush();
+    engine.renderNow();
   }
 
   update(dt: number, time: number): void {

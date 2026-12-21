@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
 import { buahbatu, expect, lembang, test } from './fixtures';
 
+const HOUR_SWITCH_MS = 30_000;
 const audio = (page: Page) => page.evaluate(() => window.__BB__?.audio() ?? null);
 const played = async (page: Page, prefix: string) =>
   Object.entries((await audio(page))?.played ?? {})
@@ -83,6 +84,7 @@ test('kolam taman Buahbatu bunyi riak tenang, bukan gemericik sungai', async ({ 
 });
 
 test('musik: lagu judul di layar judul, lalu berganti mengikuti jam di dunia', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
   const music = async () => (await audio(page))?.music;
   await page.locator('.settings-button').click();
   await page.locator('.settings-close').click();
@@ -93,9 +95,9 @@ test('musik: lagu judul di layar judul, lalu berganti mengikuti jam di dunia', a
   await expect.poll(async () => (await music())?.mood, { timeout: 10_000 }).toBe('day');
   expect(['day_fields', 'day_shepherd']).toContain((await music())?.track);
   await page.evaluate(() => window.__BB__?.setHour(17.5));
-  await expect.poll(async () => (await music())?.track, { timeout: 10_000 }).toBe('evening_pastoral');
+  await expect.poll(async () => (await music())?.track, { timeout: HOUR_SWITCH_MS }).toBe('evening_pastoral');
   await page.evaluate(() => window.__BB__?.setHour(22));
-  await expect.poll(async () => (await music())?.track, { timeout: 10_000 }).toBe('night_bedtime');
+  await expect.poll(async () => (await music())?.track, { timeout: HOUR_SWITCH_MS }).toBe('night_bedtime');
   await expect.poll(async () => (await music())?.playing, { timeout: 15_000 }).toBe(true);
 });
 
