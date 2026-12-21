@@ -966,6 +966,19 @@ const KOS_ASSETS = [
   'vehicles/sport_rxking',
   'vehicles/scooter_classic',
 ] as const;
+export const STRAWBERRY_PLOT = {
+  cell: 1.1,
+  bed: { bottom: 0.84, top: 0.6, height: 0.24, end: 0.1, shoulder: 0.05, cover: 0.7 },
+  spacing: 0.45,
+  stagger: 0.15,
+  plant: 0.38,
+  jitter: 0.12,
+  base: 0.03,
+  hole: { radius: 0.06, segments: 10, lift: 0.003 },
+  mulch: { color: '#d4d8dd', roughness: 0.38, metalness: 0.35, lip: 0.012 },
+  soil: '#5a3b26',
+  files: ['plants/strawberry#strawberry_1', 'plants/strawberry#strawberry_2', 'plants/strawberry#strawberry_3'],
+} as const;
 export const PROP_ASSETS = {
   tree: ['trees/mango#mango_1', 'trees/mango#mango_2', 'trees/mango#mango_3', 'trees/ketapang#ketapang_1', 'trees/ketapang#ketapang_2'],
   pine: ['trees/pine#pine_1', 'trees/pine#pine_2', 'trees/pine#pine_3'],
@@ -983,6 +996,7 @@ export const PROP_ASSETS = {
   ],
   pot: ['trees/shrub#shrub_1', 'trees/shrub#shrub_2'],
   food_cart: ['street/food_cart'],
+  strawberry_plot: STRAWBERRY_PLOT.files,
   bench: [STREET_MODELS.bench.file],
   fence: [STREET_MODELS.fence.file],
   sign: [STREET_MODELS.sign.file],

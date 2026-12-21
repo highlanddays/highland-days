@@ -21,6 +21,7 @@ import { encodeKtx2 } from '../lib/ktx.ts';
 import { levelsFrom, mipChain } from '../textures/mips.ts';
 import { bakeTiny, dropTransmission, paletteOf, pickNodes, repairMaterials, sloppy, squareSize, triangleCount } from './materials.ts';
 import { MIP_KIND, isPow2Square, modelSizes, outputName, textureKind } from './plan.ts';
+import { strawberryDocument } from './plants/strawberry.ts';
 import { treeDocument } from './trees/document.ts';
 import { treeJobs } from './trees/species.ts';
 import { addExtras, addHumanoid } from './humanoid.ts';
@@ -145,11 +146,19 @@ const generatedJobs: Job[] = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELI
   load: () => treeDocument(name, kind),
 }));
 
+const PLANTS: Readonly<Record<string, (name: string) => Promise<Document>>> = { strawberry: strawberryDocument };
+
+const plantJobs: Job[] = MODEL_PIPELINE.plants.kinds.map((name) => {
+  const make = PLANTS[name];
+  if (!make) throw new Error(`tanaman ${name} belum punya pembangkit di PLANTS`);
+  return { stem: `${MODEL_PIPELINE.plants.dir}/${name}`, simplify: undefined, triangles: undefined, source: 0, load: () => make(name) };
+});
+
 const only = process.argv[2];
 const written = new Set<string>();
 let before = 0;
 let after = 0;
-for (const job of [...sourceJobs, ...generatedJobs].filter((j) => !only || j.stem.includes(only))) {
+for (const job of [...sourceJobs, ...generatedJobs, ...plantJobs].filter((j) => !only || j.stem.includes(only))) {
   const largest = Math.max(
     0,
     ...(await job.load())

@@ -68,7 +68,7 @@ function texture(doc: Document, name: string, map: keyof Maps, maps: Maps): Text
   return doc.createTexture(`${name}_${map}`).setImage(encodePng(maps[map])).setMimeType('image/png');
 }
 
-function primitive(doc: Document, mesh: MeshData, material: Material) {
+export function primitive(doc: Document, mesh: MeshData, material: Material) {
   const buffer = doc.getRoot().listBuffers()[0] ?? doc.createBuffer();
   const accessor = (
     array: Float32Array<ArrayBuffer> | Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>,

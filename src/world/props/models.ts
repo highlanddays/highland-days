@@ -1,4 +1,4 @@
-import { ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry } from 'three';
+import { CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry } from 'three';
 import { DOOR_STEP, STAIRS } from '../../config/world';
 import { box, color, textured, texturedBox } from './kit';
 import { TEX } from './textures';
@@ -110,25 +110,4 @@ export function stairs(w: number, d: number, dir: keyof typeof STAIR_TURN, rise:
   }
   inner.rotation.y = STAIR_TURN[dir];
   return new Group().add(inner);
-}
-
-export function strawberryPlot(cols: number, rows: number): Group {
-  const g = new Group();
-  g.add(texturedBox(cols * 1.1, 0.22, rows * 1.1, TEX.soil(), 1.2, 0, 0.11, 0));
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < cols; c++) {
-      const x = (c - (cols - 1) / 2) * 1.1;
-      const z = (r - (rows - 1) / 2) * 1.1;
-      for (const [lx, lz] of [
-        [-0.18, 0],
-        [0.18, 0.05],
-        [0, -0.18],
-      ] as const) {
-        const leaf = new Mesh(new ConeGeometry(0.2, 0.3, 4), color(0x3f8f4a));
-        leaf.position.set(x + lx, 0.38, z + lz);
-        g.add(leaf);
-      }
-      g.add(box(0.2, 0.2, 0.2, color(0xe04a5a), x + 0.12, 0.32, z + 0.16), box(0.16, 0.16, 0.16, color(0xe04a5a), x - 0.14, 0.3, z + 0.1));
-    }
-  return g;
 }

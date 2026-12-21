@@ -4,6 +4,7 @@ export const MODEL_PIPELINE = {
   source: 'assets-src/models',
   output: 'public/assets/models',
   generated: { dir: 'trees', kinds: ['mango', 'ketapang', 'pine', 'bamboo', 'banana', 'shrub'] as readonly string[] },
+  plants: { dir: 'plants', kinds: ['strawberry'] as readonly string[] },
   simplify: {
     'polyhaven/rock_moss_set_01': 0.045,
     'polyhaven/rock_07': 0.04,

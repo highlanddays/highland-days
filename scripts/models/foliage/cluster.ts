@@ -77,7 +77,7 @@ export function rotateNormal(nx: number, ny: number, angle: number): [number, nu
   return [nx * c + ny * s, -nx * s + ny * c];
 }
 
-interface Placed {
+export interface Placed {
   sprite: Sprite;
   baseX: number;
   baseY: number;
@@ -86,7 +86,7 @@ interface Placed {
   shade: number;
 }
 
-function stamp(maps: ClusterMaps, source: LeafSource, leaf: Placed, ox: number, oy: number, cell: number): void {
+export function stamp(maps: ClusterMaps, source: LeafSource, leaf: Placed, ox: number, oy: number, cell: number): void {
   const { sprite, baseX, baseY, angle, scale, shade } = leaf;
   const w = sprite.x1 - sprite.x0;
   const h = sprite.y1 - sprite.y0;

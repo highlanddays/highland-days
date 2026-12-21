@@ -35,7 +35,10 @@ const allOutputs = models(OUTPUT, /\.glb$/);
 const isAvatar = (out: string) => out.startsWith(`${AVATAR_PIPELINE.output}/`);
 const outputs = allOutputs.filter((o) => !isAvatar(o));
 const avatars = allOutputs.filter(isAvatar);
-const generated = treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map((j) => j.stem);
+const generated = [
+  ...treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map((j) => j.stem),
+  ...MODEL_PIPELINE.plants.kinds.map((kind) => `${MODEL_PIPELINE.plants.dir}/${kind}`),
+];
 const stemOf = (out: string) => out.replace(/(-\d+)?\.glb$/, '');
 const fetched = Object.keys(MODEL_SOURCES);
 const local = sources.filter((s) => !fetched.includes(s.replace(SOURCE_FILE, '')));

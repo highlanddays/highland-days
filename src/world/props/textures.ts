@@ -28,6 +28,24 @@ function make(key: string, size: number, paint: Paint): Texture {
 }
 
 export const TEX = {
+  mulch: () =>
+    make('mulch', 64, (px, rnd) => {
+      px(0, 0, 64, 64, '#e6e9ec');
+      for (let i = 0; i < 26; i++) {
+        const y = Math.floor(rnd() * 64);
+        const x = Math.floor(rnd() * 64);
+        const light = rnd() > 0.5;
+        px(x, y, 20 + Math.floor(rnd() * 44), 1, light ? 'rgba(255,255,255,0.3)' : 'rgba(150,156,164,0.18)');
+      }
+      for (let i = 0; i < 60; i++)
+        px(
+          Math.floor(rnd() * 64),
+          Math.floor(rnd() * 64),
+          1 + Math.floor(rnd() * 2),
+          1,
+          `rgba(120,84,52,${(0.15 + 0.35 * rnd()).toFixed(2)})`,
+        );
+    }),
   plasterWhite: () =>
     surfaceTexture('plasterWhite') ??
     make('plasterWhite', 32, (px, rnd) => {
