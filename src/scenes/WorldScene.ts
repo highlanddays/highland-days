@@ -10,13 +10,12 @@ import { startChunkWorker } from '../world/stream/workerClient';
 import {
   Fog,
   Group,
-  InstancedMesh,
-  Mesh,
   PerspectiveCamera,
   Scene,
   Vector3,
-  type BufferGeometry,
+  type InstancedMesh,
   type Material,
+  type Mesh,
   type Object3D,
   type WebGLRenderer,
 } from 'three';
@@ -40,7 +39,7 @@ import {
   NPC,
 } from '../config/world';
 import { OcclusionFader } from '../world/occlusion';
-import { applyGlow, glowMaterials } from '../render/glow';
+import { applyGlow } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
 import { SPRAY, WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
@@ -123,9 +122,9 @@ import { SCENE } from './keys';
 import { DebugOverlay } from '../debug/overlay';
 import { GridOverlay, type GridState } from '../render/gridOverlay';
 import type { HeldKind } from '../world/grid/logic';
-import { EXIT_MARK } from '../world/props/furniture';
 import { cartShown, type CartPart } from '../world/props/logic';
 import { lampHead } from '../world/props/utility';
+import { NodeIndex } from '../world/nodes';
 import { FpsMeter } from '../debug/logic';
 import { worldCurve } from '../render/curve';
 import { freezeStatic } from '../render/freeze';
@@ -283,6 +282,7 @@ export class WorldScene implements GameScene {
   private hourSource: (() => number) | null = null;
   private hourFixed: number | null = null;
   private glowing = new Set<Material>();
+  private readonly nodes = new NodeIndex(lampHead());
   private glowLevel = -1;
 
   constructor() {
@@ -356,6 +356,7 @@ export class WorldScene implements GameScene {
       await Promise.all([this.fetchArea(area), shown]);
       if (this.area?.id !== area) await this.load(area, spawn);
       this.spawn(spawn);
+      this.engine?.renderNow();
       this.trips++;
     } catch {
       this.notify('travel.closed');
@@ -455,6 +456,7 @@ export class WorldScene implements GameScene {
       await (this.lookReady ??= this.playerView.setLook(this.look));
       await this.warm(this.playerView.object);
       this.spawn(this.target.spawn);
+      engine.renderNow();
     } catch (error) {
       logger.error(error);
       uiStore.set({ fatal: 'world.loadError' });
@@ -976,40 +978,15 @@ export class WorldScene implements GameScene {
   }
 
   private refreshNodes(): void {
-    const root = this.root;
-    const props: Object3D[] = [];
-    const owned: Mesh[] = [];
-    this.flowers = [];
-    this.reeds = [];
-    this.rocks = [];
-    this.carts = [];
-    this.exitMarks = [];
-    const lamps: { x: number; y: number; z: number }[] = [];
-    const head = lampHead();
-    root?.traverse((n) => {
-      const part: unknown = n instanceof Mesh && !Array.isArray(n.material) ? (n.material as Material).userData.cartPart : undefined;
-      if (n instanceof Mesh && (part === 'body' || part === 'detail')) {
-        const geometry = n.geometry as BufferGeometry;
-        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-        const at = n.localToWorld((geometry.boundingSphere?.center ?? new Vector3()).clone());
-        this.carts.push({ mesh: n as Mesh, part, x: at.x, z: at.z });
-      }
-      if (n.name === 'prop:street_lamp') {
-        const at = n.localToWorld(new Vector3(head.x, head.y, head.z));
-        lamps.push({ x: at.x, y: at.y, z: at.z });
-      }
-      if (n.name === 'flowers') this.flowers.push(n);
-      else if (n.name === 'reeds') this.reeds.push(n);
-      else if (n.name === 'decor-rocks' && n instanceof InstancedMesh) this.rocks.push(n as InstancedMesh);
-      else if (n.name.startsWith('prop:') && (n.parent === root || n.parent?.name.startsWith('chunk:'))) props.push(n);
-      else if (n instanceof Mesh && n.userData.owners) owned.push(n as Mesh);
-      if (n.name !== EXIT_MARK) return;
-      const at = n.getWorldPosition(new Vector3());
-      this.exitMarks.push({ node: n, x: at.x, z: at.z });
-    });
-    this.occlusion.setCandidates(props, owned);
-    this.environment.setLampHeads(lamps);
-    this.glowing = root ? glowMaterials(root) : new Set<Material>();
+    const found = this.nodes.collect(this.root);
+    this.flowers = found.flowers;
+    this.reeds = found.reeds;
+    this.rocks = found.rocks;
+    this.carts = found.carts;
+    this.exitMarks = found.exits;
+    this.occlusion.setCandidates(found.props, found.owned);
+    this.environment.setLampHeads(found.lamps);
+    this.glowing = new Set(found.glowing);
     this.applyGlow(true);
   }
 
@@ -1045,8 +1022,8 @@ export class WorldScene implements GameScene {
   private flushChunks(): void {
     if (this.chunksDirty && this.root) {
       this.chunksDirty = false;
-      this.syncFar();
       this.refreshNodes();
+      this.syncFar();
     }
   }
 

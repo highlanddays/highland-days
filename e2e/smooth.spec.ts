@@ -26,7 +26,9 @@ test.describe('gerak mulus tanpa patah-patah (P1B-36a)', () => {
       if (p && !meshes.includes(chunkOf(p.x, p.y))) missing++;
     }
     await page.keyboard.up('KeyD');
-    await expect.poll(async () => (await slicer(page))?.pending, { timeout: 30_000 }).toBe(0);
+    await expect
+      .poll(async () => [(await slicer(page))?.pending, await page.evaluate(() => window.__BB__?.stream()?.building)], { timeout: 30_000 })
+      .toEqual([0, 0]);
     const s = await slicer(page);
     expect(missing).toBe(0);
     expect(s?.done).toBeGreaterThanOrEqual(3);
@@ -59,11 +61,15 @@ test.describe('gerak mulus tanpa patah-patah (P1B-36a)', () => {
     expect(carts?.total).toBeGreaterThan(0);
   });
 
-  test('tubuh pemain & efeknya sudah dikompilasi saat area dimuat, tidak menyentak di frame pertama', async ({ game: { page } }) => {
+  test('tubuh pemain, efek & bayangannya sudah dikompilasi saat area dimuat, frame pertama tanpa program baru', async ({
+    game: { page },
+  }) => {
     test.setTimeout(120_000);
     const room = await page.evaluate(() => window.__BB__?.enterArea('kos_a', 'pintu'));
     expect(room?.cold).toEqual([]);
+    expect(room?.fresh).toBe(0);
     const town = await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
     expect(town?.cold).toEqual([]);
+    expect(town?.fresh).toBe(0);
   });
 });

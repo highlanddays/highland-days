@@ -135,6 +135,40 @@ export function ownersOf(merged: readonly Mesh[]): Map<Object3D, Part[]> {
 }
 
 const partBoxes = new WeakMap<Mesh, Map<number, Box3>>();
+const rootBoxes = new WeakMap<Object3D, Box3>();
+const meshy = new WeakMap<Object3D, boolean>();
+
+function hasMesh(root: Object3D): boolean {
+  let known = meshy.get(root);
+  if (known === undefined) {
+    known = root.getObjectsByProperty('isMesh', true).length > 0;
+    meshy.set(root, known);
+  }
+  return known;
+}
+
+function rootBox(root: Object3D): Box3 {
+  let box = rootBoxes.get(root);
+  if (!box) {
+    root.updateWorldMatrix(true, true);
+    box = new Box3().setFromObject(root);
+    rootBoxes.set(root, box);
+  }
+  return box;
+}
+
+const reaches = (ray: Ray, box: Box3, far: number, point: Vector3): boolean =>
+  box.containsPoint(ray.origin) || (ray.intersectBox(box, point) !== null && point.distanceTo(ray.origin) <= far);
+
+const samePart = (a: Part, b: Part): boolean => a.mesh === b.mesh && a.start === b.start && a.count === b.count;
+
+function still(f: Faded, candidate: boolean, owner: Owner | undefined): boolean {
+  if (!candidate && !owner) return false;
+  if (f.meshes.some((m) => [m.material].flat().some((x) => !f.clones.includes(x)))) return false;
+  const parts = owner?.parts ?? [];
+  if (parts.length !== f.saved.length) return false;
+  return f.saved.every(({ part }) => part.mesh.parent !== null && parts.some((p) => samePart(p, part)));
+}
 
 function partBox(part: Part): Box3 {
   let byStart = partBoxes.get(part.mesh);
@@ -160,12 +194,16 @@ export class OcclusionFader {
   private candidates: Object3D[] = [];
   private roots = new Set<Object3D>();
   private owners: Owner[] = [];
+  private readonly point = new Vector3();
+  private readonly near: Object3D[] = [];
+  private seen: number[] = [];
+  private hits = new Set<Object3D>();
+  private checks = 0;
 
   setCandidates(props: readonly Object3D[], merged: readonly Mesh[] = []): void {
-    this.clear();
     const fadeable = props.filter((p) => OCCLUSION.fade.some((model) => p.name === `prop:${model}`));
     const parts = ownersOf(merged);
-    this.candidates = fadeable.filter((p) => p.getObjectsByProperty('isMesh', true).length > 0);
+    this.candidates = fadeable.filter(hasMesh);
     this.roots = new Set(this.candidates);
     this.owners = fadeable.flatMap((root) => {
       const own = parts.get(root);
@@ -174,11 +212,31 @@ export class OcclusionFader {
       for (const part of own) box.union(partBox(part));
       return [{ root, parts: own, box }];
     });
+    for (const [root, f] of this.faded) {
+      if (
+        still(
+          f,
+          this.roots.has(root),
+          this.owners.find((o) => o.root === root),
+        )
+      )
+        continue;
+      restore(f);
+      this.faded.delete(root);
+    }
+    this.hits.clear();
+    this.seen = [];
   }
 
   clear(): void {
     for (const f of this.faded.values()) restore(f);
     this.faded.clear();
+    this.hits.clear();
+    this.seen = [];
+  }
+
+  get tests(): number {
+    return this.checks;
   }
 
   occluding(): string[] {
@@ -186,15 +244,15 @@ export class OcclusionFader {
   }
 
   private hitsOwner(owner: Owner, ray: Ray, far: number): boolean {
-    const point = new Vector3();
-    if (!ray.intersectBox(owner.box, point) || point.distanceTo(ray.origin) > far) return false;
+    const point = this.point;
+    if (!reaches(ray, owner.box, far, point)) return false;
     const saved = this.faded.get(owner.root)?.saved;
     const a = new Vector3();
     const b = new Vector3();
     const c = new Vector3();
     for (const part of owner.parts) {
       const local = ray.clone().applyMatrix4(new Matrix4().copy(part.mesh.matrixWorld).invert());
-      const kept = saved?.find((s) => s.part === part)?.positions;
+      const kept = saved?.find((s) => samePart(s.part, part))?.positions;
       const pos = positionsOf(part);
       const at = (i: number, v: Vector3) => (kept ? v.fromArray(kept, (i - part.start) * 3) : v.fromBufferAttribute(pos, i));
       for (let i = part.start; i + 2 < part.start + part.count; i += 3) {
@@ -206,21 +264,39 @@ export class OcclusionFader {
   }
 
   update(camera: Camera, targets: readonly Vector3[], dt: number | null): void {
-    const hits = new Set<Object3D>();
     const origin = camera.getWorldPosition(new Vector3());
+    const view = [origin, ...targets].flatMap((v) => [v.x, v.y, v.z]);
+    const same = dt !== null && view.length === this.seen.length && view.every((v, i) => v === this.seen[i]);
+    if (!same) {
+      this.seen = view;
+      this.hits = this.cast(origin, targets);
+    }
+    this.apply(this.hits, dt);
+  }
+
+  private cast(origin: Vector3, targets: readonly Vector3[]): Set<Object3D> {
+    const hits = new Set<Object3D>();
+    const dir = new Vector3();
     for (const target of targets) {
-      const dir = target.clone().sub(origin);
+      dir.copy(target).sub(origin);
       const far = dir.length() - OCCLUSION.margin;
       if (far <= 0) continue;
       this.ray.set(origin, dir.normalize());
       this.ray.far = far;
-      for (const hit of this.ray.intersectObjects(this.candidates, true)) {
+      this.near.length = 0;
+      for (const c of this.candidates) if (!hits.has(c) && reaches(this.ray.ray, rootBox(c), far, this.point)) this.near.push(c);
+      this.checks += this.near.length;
+      for (const hit of this.ray.intersectObjects(this.near, true)) {
         let node: Object3D | null = hit.object;
         while (node && !this.roots.has(node)) node = node.parent;
         if (node) hits.add(node);
       }
       for (const owner of this.owners) if (!hits.has(owner.root) && this.hitsOwner(owner, this.ray.ray, far)) hits.add(owner.root);
     }
+    return hits;
+  }
+
+  private apply(hits: ReadonlySet<Object3D>, dt: number | null): void {
     for (const root of hits) {
       if (this.faded.has(root)) continue;
       const owner = this.owners.find((o) => o.root === root) ?? { root, parts: [], box: new Box3() };

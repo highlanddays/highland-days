@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { SHADOW_PROXY } from '../config/graphics';
 import { drain, type Steps } from '../engine/slicer';
 import { cloneMaterial } from './material';
+import { release } from './segments';
 
 interface Piece {
   geometry: BufferGeometry;
@@ -214,7 +215,7 @@ export function* mergeSteps(root: Object3D, owners?: ReadonlyMap<Object3D, Objec
   }
   for (const mesh of meshes) {
     mesh.removeFromParent();
-    if (mesh.userData.shared !== true) mesh.geometry.dispose();
+    if (mesh.userData.shared !== true) release(mesh.geometry);
   }
   let count = 0;
   for (const b of buckets.values()) {

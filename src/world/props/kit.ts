@@ -2,7 +2,7 @@ import { Color, Mesh, MeshLambertMaterial, MeshStandardMaterial, Vector2, type M
 import { SURFACES } from '../../config/surfaces';
 import { surfaceOf } from '../../render/surfaces';
 import { repeated } from './textures';
-import { bendableBox } from '../../render/segments';
+import { sharedBox } from '../../render/segments';
 
 const flat = new Map<string, MeshLambertMaterial>();
 
@@ -43,7 +43,7 @@ export function textured(texture: Texture, rx = 1, ry = 1, tint?: string, side?:
 }
 
 export function box(w: number, h: number, d: number, material: Material | Material[], x = 0, y = 0, z = 0): Mesh {
-  const mesh = new Mesh(bendableBox(w, h, d), material);
+  const mesh = new Mesh(sharedBox(w, h, d), material);
   mesh.position.set(x, y, z);
   return mesh;
 }

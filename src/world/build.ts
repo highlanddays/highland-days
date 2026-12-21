@@ -18,6 +18,7 @@ import { distanceKeep, farKeep, visibleCount, type Actor } from './nature/grass'
 import { mergeSteps, shadowSteps } from '../render/merge';
 import { drain, type Steps } from '../engine/slicer';
 import { centerOf } from '../render/bounds';
+import { release } from '../render/segments';
 import { bridgesOf, elevation, rampAt, type AreaData } from './map/logic';
 import { buildHorizon, tileHash, type TerrainMesh, type TileRegion, type WaterMesh } from './map/terrain';
 import { buildSkirt } from './map/skirt';
@@ -248,7 +249,7 @@ function* centerSteps(root: Object3D): Steps<void> {
 export function disposeTree(root: Object3D): void {
   root.traverse((node) => {
     if (!(node instanceof Mesh) || node.userData.shared === true) return;
-    (node.geometry as BufferGeometry).dispose();
+    release(node.geometry as BufferGeometry);
     const materials: Material[] = Array.isArray(node.material) ? (node.material as Material[]) : [node.material as Material];
     for (const m of materials) if (m.userData.shared !== true) m.dispose();
   });

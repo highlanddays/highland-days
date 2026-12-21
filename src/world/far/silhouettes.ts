@@ -1,4 +1,5 @@
-import { Box3, Mesh, Vector3, type Material, type MeshStandardMaterial, type Object3D } from 'three';
+import { Box3, Mesh, Vector3, type BufferGeometry, type Material, type MeshStandardMaterial, type Object3D } from 'three';
+import { release } from '../../render/segments';
 import { ASSET_LOOK, FAR_VIEW } from '../../config/world';
 import { logger } from '../../core/logger';
 import { heightAt } from '../map/height';
@@ -25,7 +26,7 @@ function tone(node: Object3D): { color: Rgb; textured: boolean } | null {
 
 function dispose(root: Object3D): void {
   root.traverse((n) => {
-    if (n instanceof Mesh) (n.geometry as { dispose(): void }).dispose();
+    if (n instanceof Mesh) release(n.geometry as BufferGeometry);
   });
 }
 

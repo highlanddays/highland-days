@@ -91,3 +91,104 @@ describe('rentang pemilik di mesh gabungan (P1B-11b1)', () => {
     expect(new Set(Array.from({ length: 72 }, (_, i) => pos?.getX(i))).size).toBeGreaterThan(1);
   });
 });
+
+describe('raycast pemudar hemat (P1B-36b)', () => {
+  const grove = () => {
+    const root = new Group();
+    const make = (x: number) => {
+      const tree = new Group();
+      tree.name = 'prop:tree';
+      const trunk = new Mesh(new BoxGeometry(1, 4, 1), new MeshLambertMaterial());
+      trunk.position.set(x, 2, 0);
+      tree.add(trunk);
+      root.add(tree);
+      return tree;
+    };
+    const near = make(0);
+    const others = Array.from({ length: 30 }, (_, i) => make(40 + i * 3));
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, 2, 10);
+    root.add(camera);
+    root.updateMatrixWorld(true);
+    const fader = new OcclusionFader();
+    fader.setCandidates([near, ...others]);
+    return { fader, camera, near, others };
+  };
+
+  it('kamera di dalam kotak pohon (di bawah tajuk) tetap memudarkan pohon yang menghalangi', () => {
+    const root = new Group();
+    const tree = new Group();
+    tree.name = 'prop:tree';
+    const canopy = new Mesh(new BoxGeometry(8, 1, 8), new MeshLambertMaterial());
+    canopy.position.set(0, 6, 0);
+    const trunk = new Mesh(new BoxGeometry(1, 6, 1), new MeshLambertMaterial());
+    trunk.position.set(0, 3, 2);
+    tree.add(canopy, trunk);
+    root.add(tree);
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, 4, 3.5);
+    root.add(camera);
+    root.updateMatrixWorld(true);
+    const fader = new OcclusionFader();
+    fader.setCandidates([tree]);
+    fader.update(camera, [new Vector3(0, 1, -4.2)], null);
+    expect(fader.occluding()).toEqual(['prop:tree']);
+  });
+
+  it('hanya prop yang kotaknya dilewati garis pandang yang dites lengkap', () => {
+    const { fader, camera } = grove();
+    fader.update(camera, [new Vector3(0, 2, -3)], null);
+    expect(fader.occluding()).toEqual(['prop:tree']);
+    expect(fader.tests).toBe(1);
+  });
+
+  it('kamera & pemain diam: hasil dipakai ulang tanpa raycast, pudar tetap berjalan; bergerak: dihitung ulang', () => {
+    const { fader, camera } = grove();
+    const target = [new Vector3(0, 2, -3)];
+    fader.update(camera, target, 0.05);
+    const first = fader.tests;
+    fader.update(camera, target, 0.05);
+    fader.update(camera, target, 0.05);
+    expect(fader.tests).toBe(first);
+    expect(fader.occluding()).toEqual(['prop:tree']);
+    fader.update(camera, [new Vector3(5, 2, -3)], 0.05);
+    expect(fader.tests).toBe(first);
+    expect(fader.occluding()).toEqual(['prop:tree']);
+    for (let i = 0; i < 40; i++) fader.update(camera, [new Vector3(5, 2, -3)], 0.05);
+    expect(fader.occluding()).toEqual([]);
+  });
+
+  it('chunk lain dipasang (kandidat diperbarui) tidak memulihkan pohon yang masih menghalangi; yang dilepas dipulihkan', () => {
+    const { fader, camera, near, others } = grove();
+    fader.update(camera, [new Vector3(0, 2, -3)], null);
+    const trunk = near.children[0] as Mesh;
+    const faded = trunk.material;
+    fader.setCandidates([near, ...others]);
+    expect(trunk.material).toBe(faded);
+    expect(fader.occluding()).toEqual(['prop:tree']);
+    fader.setCandidates(others);
+    expect(trunk.material).not.toBe(faded);
+    expect(fader.occluding()).toEqual([]);
+  });
+
+  it('bangunan gabungan yang sedang pudar tetap terdeteksi & tetap pudar setelah kandidat diperbarui', () => {
+    const { root, house, far, merged } = town();
+    const fader = new OcclusionFader();
+    fader.setCandidates([house, far], merged);
+    const camera = new PerspectiveCamera();
+    camera.position.set(0, 2, 10);
+    root.add(camera);
+    camera.updateMatrixWorld(true);
+    fader.update(camera, [new Vector3(0, 1, -3)], null);
+    fader.setCandidates([house, far], merged);
+    expect(root.getObjectsByProperty('name', 'fading')).toHaveLength(1);
+    camera.position.set(0.5, 2, 10);
+    camera.updateMatrixWorld(true);
+    fader.update(camera, [new Vector3(0, 1, -3)], null);
+    expect(fader.occluding()).toEqual(['prop:building']);
+    expect(root.getObjectsByProperty('name', 'fading')).toHaveLength(1);
+    fader.setCandidates([far], merged);
+    expect(fader.occluding()).toEqual([]);
+    expect(root.getObjectsByProperty('name', 'fading')).toHaveLength(0);
+  });
+});

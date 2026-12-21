@@ -18,6 +18,7 @@ export interface AreaInfo {
   height: number;
   props: Record<string, number>;
   cold: string[];
+  fresh: number;
 }
 
 export interface TestApi {
@@ -37,7 +38,7 @@ export interface TestApi {
   advance(seconds: number): number;
   occluding(): string[];
   travel(): { travelling: boolean; trips: number; preloaded: string[] };
-  stream(): { meshes: string[]; data: number; pending: number; built: number; dropped: number } | null;
+  stream(): { meshes: string[]; data: number; pending: number; building: number; built: number; dropped: number } | null;
   sight(): ViewState;
   showcase(): { active: boolean; area: string | null; camera: readonly [number, number, number]; player: boolean };
   travelCard(area: string | null): void;
