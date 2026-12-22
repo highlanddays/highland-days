@@ -229,6 +229,12 @@ export function waterBodies(
   return out;
 }
 
+export function splitSea(boxes: readonly Box[], isSea: (x: number, y: number) => boolean): { sea: Box[]; rest: Box[] } {
+  const out: { sea: Box[]; rest: Box[] } = { sea: [], rest: [] };
+  for (const b of boxes) (isSea(b.x + b.w / 2, b.y + b.h / 2) ? out.sea : out.rest).push(b);
+  return out;
+}
+
 export function rateFor(range: readonly [number, number] | undefined, roll: number): number {
   if (!range) return 1;
   return range[0] + (range[1] - range[0]) * clamp01(roll);

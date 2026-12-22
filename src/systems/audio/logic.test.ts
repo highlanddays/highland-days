@@ -9,6 +9,7 @@ import {
   defaultAudio,
   distanceToBox,
   nearest,
+  splitSea,
   parseAudio,
   pickVariant,
   proximity,
@@ -206,5 +207,18 @@ describe('musik per suasana', () => {
     for (const mood of ['title', 'day', 'evening', 'night'] as const) expect(file.music.moods[mood].length).toBeGreaterThan(0);
     const broken = { ...sounds, music: { ...sounds.music, moods: { ...sounds.music.moods, night: ['tidak_ada'] } } };
     expect(soundFileSchema.safeParse(broken).success).toBe(false);
+  });
+});
+
+describe('petak laut dipisah dari air mengalir (P1B-23c)', () => {
+  it('petak laut masuk sumber suara laut, sungai tetap gemericik', () => {
+    const boxes = [
+      { x: 0, y: 0, w: 1, h: 1 },
+      { x: 5, y: 0, w: 1, h: 1 },
+      { x: 9, y: 3, w: 1, h: 1 },
+    ];
+    const { sea, rest } = splitSea(boxes, (x) => x > 4);
+    expect(sea).toEqual([boxes[1], boxes[2]]);
+    expect(rest).toEqual([boxes[0]]);
   });
 });

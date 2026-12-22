@@ -3,6 +3,7 @@ import { rawContent } from '../../content';
 import { AudioEngine } from './engine';
 import { parseAudio, proximity, serializeAudio, surfaceOf } from './logic';
 import { soundFileSchema, type Mood, type SoundFile } from './schema';
+import type { SurfCue } from '../../world/water/swash';
 
 export interface StepCue {
   terrain: string | undefined;
@@ -13,6 +14,7 @@ export interface StepCue {
 export interface SoundCues {
   step(cue: StepCue): void;
   water(streamDistance: number, fallsDistance: number, stillDistance: number): void;
+  sea(distance: number, cues: readonly SurfCue[]): void;
   silence(): void;
   music(mood: Mood): void;
   sfx(id: string): void;
@@ -85,8 +87,18 @@ export class AudioRuntime implements SoundCues {
     this.engine.setLoop('amb_pond', proximity(stillDistance, AUDIO.water.stillNear, AUDIO.water.stillFar));
   }
 
+  sea(distance: number, cues: readonly SurfCue[]): void {
+    const { near, far, crash, hiss } = AUDIO.sea;
+    this.engine.setLoop('amb_sea', proximity(distance, near, far));
+    for (const cue of cues) {
+      const range = cue.kind === 'crash' ? crash : hiss;
+      this.engine.play(cue.kind === 'crash' ? 'surf_crash' : 'surf_hiss', proximity(distance, range.near, range.far) * cue.strength);
+    }
+  }
+
   silence(): void {
     this.water(Infinity, Infinity, Infinity);
+    this.sea(Infinity, []);
   }
 
   music(mood: Mood): void {

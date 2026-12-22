@@ -1,0 +1,8 @@
+"Beach Ocean Waves" by jasinski (Freesound #18363 "alkaibeach"), submitted by qubodup
+Source: https://opengameart.org/content/beach-ocean-waves
+Original: http://www.freesound.org/people/jasinski/sounds/18363/
+License: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+Used in Highland Days: wave_01, wave_02, wave_04 -> audio/sfx/surf-hiss-0..2.(ogg|m4a); all clips layered into audio/ambience/sea.(ogg|m4a)
+Modifications: trailing silence trimmed, fades, loudness normalized, layered with low-pass 900 Hz and
+end crossfaded into start for the sea loop, re-encoded to Ogg Vorbis & AAC.

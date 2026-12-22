@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SURF, SWASH, WATER } from '../../config/world';
 import type { Heightfield } from '../map/height';
-import { fieldDistance, shoreField, surfAmp, surfAt, swashAt, swashClock, waveOf } from './swash';
+import { fieldDistance, shoreField, surfAmp, surfAt, surfCues, swashAt, swashClock, valueNoise, waveOf, type SurfCue } from './swash';
 
 const beach = (cols: number, rows: number, shoreX: number): Heightfield => {
   const cell = 0.5;
@@ -166,5 +166,70 @@ describe('kontinuitas sapuan (P1B-23b)', () => {
       expect(Math.abs(a.foam - b.foam)).toBeLessThan(0.02);
       expect(Math.abs(a.height - b.height)).toBeLessThan(0.01);
     }
+  });
+});
+
+describe('jadwal suara ombak (P1B-23c)', () => {
+  const lead = { crash: 0.9, hiss: 1.3 };
+  const stepped = (x: number, z: number, from: number, to: number, dt: number) => {
+    const out: SurfCue[] = [];
+    for (let t = from; t < to; t += dt) out.push(...surfCues(t, Math.min(to, t + dt), x, z, lead));
+    return out;
+  };
+
+  it('dibagi per frame hasilnya sama persis dengan sekali hitung: tiap ombak berbunyi tepat sekali', () => {
+    const whole = surfCues(0, 300, 196, 291, lead);
+    expect(stepped(196, 291, 0, 300, 1 / 60)).toEqual(whole);
+    expect(stepped(196, 291, 0, 300, 0.37)).toEqual(whole);
+  });
+
+  it('setiap ombak punya satu deburan lalu satu desis, sejumlah ombak dalam jadwal', () => {
+    const cues = surfCues(0, 750, 40, 12, lead);
+    const crash = cues.filter((c) => c.kind === 'crash');
+    const hiss = cues.filter((c) => c.kind === 'hiss');
+    expect(crash.length).toBeGreaterThanOrEqual(95);
+    expect(crash.length).toBeLessThanOrEqual(105);
+    expect(Math.abs(crash.length - hiss.length)).toBeLessThanOrEqual(1);
+    const firstCrash = crash[0]?.at ?? Infinity;
+    const firstHiss = hiss.find((h) => h.at > firstCrash)?.at ?? -Infinity;
+    expect(firstHiss - firstCrash).toBeGreaterThan(0);
+    expect(firstHiss - firstCrash).toBeLessThan(SWASH.period);
+  });
+
+  it('puncak deburan jatuh saat ombak pecah, puncak desis saat sapuan di puncak', () => {
+    const x = 196;
+    const z = 291;
+    const shift = valueNoise(x / SWASH.spread, z / SWASH.spread) * SWASH.lag;
+    const cues = surfCues(100, 160, x, z, lead);
+    for (const c of cues) {
+      const local = c.at + lead[c.kind] - shift;
+      const k = Math.round((local - (c.kind === 'crash' ? -SURF.breakAt / SURF.speed : 0)) / SWASH.period);
+      const near = [k - 1, k, k + 1].map((n) => waveOf(n, valueNoise(x / SWASH.spread, z / SWASH.spread)));
+      const target = near.map((w) => (c.kind === 'crash' ? w.start - SURF.breakAt / SURF.speed : w.peak));
+      expect(Math.min(...target.map((t) => Math.abs(t - local)))).toBeLessThan(1e-9);
+    }
+  });
+
+  it('ombak besar berbunyi lebih keras; kekuatan mengikuti jangkauan sapuan', () => {
+    const cues = surfCues(0, 3000, 120, 80, lead);
+    const mean = (SWASH.reach[0] + SWASH.reach[1]) / 2;
+    for (const c of cues) {
+      expect(c.strength).toBeGreaterThanOrEqual(SWASH.reach[0] / mean - 1e-9);
+      expect(c.strength).toBeLessThanOrEqual((SWASH.reach[1] * SWASH.big.boost) / mean + 1e-9);
+    }
+    expect(Math.max(...cues.map((c) => c.strength))).toBeGreaterThan(1.3);
+  });
+
+  it('lompatan waktu (jeda, teleport, jam berputar) tidak memborong bunyi', () => {
+    expect(surfCues(10, 40, 196, 291, lead, 0.5)).toEqual([]);
+    expect(surfCues(40, 10, 196, 291, lead)).toEqual([]);
+    expect(surfCues(5, 5, 196, 291, lead)).toEqual([]);
+  });
+
+  it('titik berbeda di sepanjang pantai mendengar ombak sedikit bergeser, bukan serempak', () => {
+    const a = surfCues(0, 60, 0, 0, lead).map((c) => c.at);
+    const b = surfCues(0, 60, 23, 11, lead).map((c) => c.at);
+    expect(a.length).toBeGreaterThan(0);
+    expect(a).not.toEqual(b);
   });
 });

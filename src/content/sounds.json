@@ -74,6 +74,27 @@
       "files": ["ambience/pond"],
       "volume": 0.4,
       "loop": true
+    },
+    {
+      "id": "amb_sea",
+      "channel": "ambience",
+      "files": ["ambience/sea"],
+      "volume": 0.6,
+      "loop": true
+    },
+    {
+      "id": "surf_crash",
+      "channel": "ambience",
+      "files": ["sfx/surf-crash-0", "sfx/surf-crash-1", "sfx/surf-crash-2", "sfx/surf-crash-3"],
+      "volume": 0.7,
+      "rate": [0.92, 1.05]
+    },
+    {
+      "id": "surf_hiss",
+      "channel": "ambience",
+      "files": ["sfx/surf-hiss-0", "sfx/surf-hiss-1", "sfx/surf-hiss-2"],
+      "volume": 0.5,
+      "rate": [0.95, 1.05]
     }
   ],
   "steps": {

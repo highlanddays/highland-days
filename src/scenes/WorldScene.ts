@@ -43,7 +43,7 @@ import { applyGlow } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
 import { SPRAY, WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
-import { nearSea, shoreField, type ShoreField } from '../world/water/swash';
+import { nearSea, shoreField, surfCues, type ShoreField } from '../world/water/swash';
 import { doorById, neighbours, placeKey } from '../world/travel/logic';
 import type { I18nKey } from '../content/i18n';
 import { walkFactor } from '../systems/needs/logic';
@@ -117,7 +117,7 @@ import {
 } from '../world/map/logic';
 import { climbFactor, gradeAlong } from '../world/map/height';
 import { AUDIO } from '../config/audio';
-import { BoxIndex, moodAt, type Box, stepClock, waterBodies, type StepClock } from '../systems/audio/logic';
+import { BoxIndex, moodAt, splitSea, type Box, stepClock, waterBodies, type StepClock } from '../systems/audio/logic';
 import type { SoundCues } from '../systems/audio/runtime';
 import { SCENE } from './keys';
 import { DebugOverlay } from '../debug/overlay';
@@ -132,7 +132,7 @@ import { freezeStatic } from '../render/freeze';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
-import { setSwashField, setSwashTime } from '../render/swash';
+import { setSwashField, setSwashTime, swashTime } from '../render/swash';
 import { floatAt } from '../world/props/boat';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
 import { currentTier, profile } from '../render/look';
@@ -189,6 +189,7 @@ export interface InteractionEvent {
 const SILENT: SoundCues = {
   step: () => undefined,
   water: () => undefined,
+  sea: () => undefined,
   silence: () => undefined,
   music: () => undefined,
   sfx: () => undefined,
@@ -204,11 +205,18 @@ const worldJson = async (file: string): Promise<unknown> => {
   return r.json();
 };
 
-const waterZonesOf = (stream: readonly Box[], still: readonly Box[], falls: readonly Box[]) => ({
+const waterZonesOf = (stream: readonly Box[], still: readonly Box[], falls: readonly Box[], sea: readonly Box[]) => ({
   stream: new BoxIndex(stream, AUDIO.water.cell),
+  sea: new BoxIndex(sea, AUDIO.water.cell),
   still: new BoxIndex(still, AUDIO.water.cell),
   falls: new BoxIndex(falls, AUDIO.water.cell),
 });
+
+function areaWaterZones(area: AreaData, falls: readonly Box[]) {
+  const bodies = waterBodies(area, falls);
+  const flowing = splitSea(bodies.flowing, (x, y) => seaAt(area, x, y) > 0);
+  return waterZonesOf(flowing.rest, bodies.still, falls, flowing.sea);
+}
 
 export class WorldScene implements GameScene {
   readonly key = SCENE.world;
@@ -280,7 +288,8 @@ export class WorldScene implements GameScene {
   rest: RestPort = AWAKE;
   private bed: { from: PlayerMotion; area: string } | null = null;
   private steps: StepClock = { left: 0 };
-  private waterZones = waterZonesOf([], [], []);
+  private waterZones = waterZonesOf([], [], [], []);
+  private surfClock: number | null = null;
   private flight: { track: Track; hour: number; ready: boolean } | null = null;
   private queue: Promise<void> = Promise.resolve();
   private hourSource: (() => number) | null = null;
@@ -810,6 +819,13 @@ export class WorldScene implements GameScene {
     }
     const z = this.waterZones;
     this.sound.water(z.stream.nearest(after.x, after.y), z.falls.nearest(after.x, after.y), z.still.nearest(after.x, after.y));
+    const now = swashTime();
+    const from = this.surfClock ?? now;
+    this.surfClock = now;
+    const sea = z.sea.nearest(after.x, after.y);
+    const { crash, hiss, far, window } = AUDIO.sea;
+    const cues = sea < far ? surfCues(from, now, after.x, after.y, { crash: crash.lead, hiss: hiss.lead }, window) : [];
+    this.sound.sea(sea, cues);
   }
 
   exit(): void {
@@ -827,8 +843,8 @@ export class WorldScene implements GameScene {
     const stream = this.streams.get(id);
     this.sound.silence();
     const falls = area.objects.filter((o) => o.kind === 'waterfall');
-    const bodies = waterBodies(area, falls);
-    this.waterZones = waterZonesOf(bodies.flowing, bodies.still, falls);
+    this.waterZones = areaWaterZones(area, falls);
+    this.surfClock = null;
     const ground = await groundTextures();
     this.occlusion.clear();
     this.reveal.clear();
@@ -1040,8 +1056,7 @@ export class WorldScene implements GameScene {
     if (!this.dataDirty || !area) return;
     this.dataDirty = false;
     const falls = area.objects.filter((o) => o.kind === 'waterfall');
-    const bodies = waterBodies(area, falls);
-    this.waterZones = waterZonesOf(bodies.flowing, bodies.still, falls);
+    this.waterZones = areaWaterZones(area, falls);
     this.falls.build(area);
     this.debug?.overlay.build(area);
   }

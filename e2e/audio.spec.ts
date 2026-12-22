@@ -120,3 +120,48 @@ test.describe('di atas layar judul sinematik', () => {
     await expect(page).toHaveScreenshot('menu-suara.png', { mask: [page.locator('.version-badge')] });
   });
 });
+
+test('pantai laut: debur laut terdengar, ombak pecah & surut berbunyi mengikuti jadwal; di pegunungan sunyi (P1B-23c)', async ({
+  game: { page },
+}, info) => {
+  test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+  test.setTimeout(240_000);
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung', 'start');
+    window.__BB__?.placePlayer(196, 284.6, 's');
+  });
+  await page.keyboard.press('KeyQ');
+  await expect.poll(async () => (await audio(page))?.unlocked, { timeout: 10_000 }).toBe(true);
+  await manual(page);
+  const base = (await page.evaluate(() => window.__BB__?.worldTimeAt(1, 9))) ?? 0;
+  const run = (from: number, seconds: number) =>
+    page.evaluate(
+      ([start, total]) => {
+        for (let t = 0; t <= total; t += 0.1) {
+          window.__BB__?.setWorldTime(start + t * 1000);
+          window.__BB__?.advance(0.05);
+        }
+      },
+      [from, seconds] as const,
+    );
+  await run(base, 1);
+  await expect.poll(async () => (await audio(page))?.loops.amb_sea ?? 0, { timeout: 10_000 }).toBeGreaterThan(0.8);
+  expect((await audio(page))?.loops.amb_stream ?? 0).toBe(0);
+  const crash0 = await played(page, 'surf_crash');
+  const hiss0 = await played(page, 'surf_hiss');
+  await run(base + 1000, 30);
+  expect((await played(page, 'surf_crash')) - crash0).toBeGreaterThanOrEqual(3);
+  expect((await played(page, 'surf_hiss')) - hiss0).toBeGreaterThanOrEqual(3);
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung', 'lembang');
+      window.__BB__?.placePlayer(x, y, 's');
+    },
+    lembang(40.5, 30.5),
+  );
+  await run(base + 40_000, 1);
+  await expect.poll(async () => (await audio(page))?.loops.amb_sea ?? 1, { timeout: 10_000 }).toBe(0);
+  const crash1 = await played(page, 'surf_crash');
+  await run(base + 41_000, 20);
+  expect(await played(page, 'surf_crash')).toBe(crash1);
+});

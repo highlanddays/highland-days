@@ -247,3 +247,40 @@ export function surfAt(time: number, x: number, z: number, s: number, w: SwashTu
   const calm = (1 - smoothstep(f.range * 0.8, f.range, s)) * smoothstep(0, f.settle, s);
   return { ...out, height: out.height * calm, slope: out.slope * calm };
 }
+
+export type SurfCueKind = 'crash' | 'hiss';
+
+export interface SurfCue {
+  kind: SurfCueKind;
+  at: number;
+  strength: number;
+}
+
+export function surfCues(
+  from: number,
+  to: number,
+  x: number,
+  z: number,
+  lead: Readonly<Record<SurfCueKind, number>>,
+  span = Infinity,
+  w: SwashTuning = SWASH,
+  f: SurfTuning = SURF,
+): SurfCue[] {
+  if (!(to > from) || to - from > span) return [];
+  const along = valueNoise(x / w.spread, z / w.spread);
+  const shift = along * w.lag;
+  const mean = (w.reach[0] + w.reach[1]) / 2;
+  const first = Math.floor((from - shift) / w.period) - 1;
+  const last = Math.floor((to - shift + Math.max(lead.crash, lead.hiss) + f.breakAt / f.speed) / w.period) + 1;
+  const cues: SurfCue[] = [];
+  for (let k = first; k <= last; k++) {
+    const wave = waveOf(k, along, w);
+    const strength = wave.reach / mean;
+    const times: [SurfCueKind, number][] = [
+      ['crash', wave.start - f.breakAt / f.speed + shift - lead.crash],
+      ['hiss', wave.peak + shift - lead.hiss],
+    ];
+    for (const [kind, at] of times) if (at > from && at <= to) cues.push({ kind, at, strength });
+  }
+  return cues.sort((a, b) => a.at - b.at);
+}

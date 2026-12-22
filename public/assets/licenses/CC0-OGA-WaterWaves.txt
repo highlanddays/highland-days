@@ -1,0 +1,8 @@
+"Water Waves" by transitking (Freesound #11505 "wavesound"), submitted by qubodup
+Source: https://opengameart.org/content/water-waves
+Original: http://www.freesound.org/people/transitking/sounds/11505/
+License: CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+Used in Highland Days: wave_01..wave_04 -> audio/sfx/surf-crash-0..3.(ogg|m4a); all clips layered into audio/ambience/sea.(ogg|m4a)
+Modifications: trailing silence trimmed, fades, loudness normalized, layered with low-pass 900 Hz and
+end crossfaded into start for the sea loop, re-encoded to Ogg Vorbis & AAC.

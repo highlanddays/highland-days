@@ -103,10 +103,10 @@ export class AudioEngine {
     }
   }
 
-  play(id: string): void {
+  play(id: string, level = 1): void {
     const def = this.defs.get(id);
     const ctx = this.ctx;
-    if (!def || ctx?.state !== 'running') return;
+    if (!def || ctx?.state !== 'running' || level <= 0) return;
     const index = pickVariant(def.files.length, this.lastVariant.get(id) ?? -1, this.random());
     this.lastVariant.set(id, index);
     const file = def.files[index];
@@ -119,7 +119,7 @@ export class AudioEngine {
       source.buffer = buffer;
       source.playbackRate.value = rateFor(def.rate, this.random());
       const gain = ctx.createGain();
-      gain.gain.value = def.volume;
+      gain.gain.value = def.volume * Math.min(1, level);
       source.connect(gain).connect(out);
       source.start();
     });
