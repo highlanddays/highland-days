@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
+import { FISHER_STALL } from '../src/config/world';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -92,6 +93,70 @@ test('dua perahu kayu tertambat di sisi dermaga, mengapung & bergoyang mengikuti
   const moved = later.some((x, i) => Math.abs(x.y - (first[i]?.y ?? 0)) > 0.002 || Math.abs(x.roll - (first[i]?.roll ?? 0)) > 0.002);
   expect(moved).toBe(true);
   for (const boat of later) expect(Math.abs(boat.roll)).toBeLessThan(0.05);
+});
+
+test('lapak nelayan di pangkal dermaga: ikan di kotak styrofoam, alat pancing, pelampung & papan nama terlihat (P1B-18c)', async ({
+  game: { page },
+}) => {
+  const b = await pier(page);
+  const base = { x: b.cx - (Math.cos(b.angle) * b.length) / 2, z: b.cy - (Math.sin(b.angle) * b.length) / 2 };
+  const stalls = await page.evaluate(() => window.__BB__?.stalls() ?? []);
+  expect(stalls).toHaveLength(1);
+  const [s] = stalls;
+  if (!s) throw new Error('lapak nelayan tidak ada');
+  expect(Math.hypot(s.x - base.x, s.z - base.z)).toBeLessThan(8);
+  expect(s.goods).toEqual({ boxes: 2, fish: 4, gear: 1, buoys: 1 });
+  expect(s.sign?.y).toBeGreaterThan(1.2);
+  expect(s.buoy?.y).toBeGreaterThan(0.5);
+  for (const box of s.boxes) {
+    const ground = await page.evaluate(([x, z]) => window.__BB__?.ground(x, z) ?? null, [box.x, box.z] as const);
+    expect(Math.abs(box.y - (ground ?? 0))).toBeLessThan(0.15);
+    expect(Math.hypot(box.x - s.x, box.z - s.z)).toBeGreaterThan(1.8);
+  }
+  const tris = await page.evaluate(() => window.__BB__?.propTriangles('fisher_stall') ?? 0);
+  expect(tris).toBeGreaterThan(5000);
+  expect(tris).toBeLessThan(20000);
+});
+
+test('pemain tertahan dagangan & gubuk lapak nelayan, tidak menembus (P1B-18c)', async ({ game: { page } }) => {
+  await manual(page);
+  await pier(page);
+  const [s] = await page.evaluate(() => window.__BB__?.stalls() ?? []);
+  if (!s) throw new Error('lapak nelayan tidak ada');
+  const ux = Math.sin(s.angle);
+  const uz = Math.cos(s.angle);
+  await page.evaluate(
+    ([x, z]) => {
+      window.__BB__?.setCamera({ yaw: 0 });
+      window.__BB__?.placePlayer(x, z, 'n');
+    },
+    [s.x - 0.9 * uz + ux * 4.2, s.z + 0.9 * ux + uz * 4.2] as const,
+  );
+  const dist = async () => {
+    const p = await player(page);
+    return ((p?.x ?? 0) - s.x) * ux + ((p?.y ?? 0) - s.z) * uz;
+  };
+  await page.keyboard.down('KeyW');
+  await until(page, async () => (await dist()) < 0, 3);
+  await page.keyboard.up('KeyW');
+  expect(await dist()).toBeGreaterThan(FISHER_STALL.display.z);
+});
+
+test('snapshot lapak-nelayan', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
+  await pier(page);
+  const [s] = await page.evaluate(() => window.__BB__?.stalls() ?? []);
+  if (!s) throw new Error('lapak nelayan tidak ada');
+  await page.evaluate(
+    async ([x, z, yaw]) => {
+      window.__BB__?.placePlayer(x, z, 'n');
+      window.__BB__?.setCamera({ yaw, zoom: 1 });
+      await window.__BB__?.settle();
+      await window.__BB__?.freeze(true);
+    },
+    [s.x + 0.8 * Math.cos(s.angle) + Math.sin(s.angle) * 3.6, s.z - 0.8 * Math.sin(s.angle) + Math.cos(s.angle) * 3.6, -0.15] as const,
+  );
+  await expect(page).toHaveScreenshot('lapak-nelayan.png');
 });
 
 test('snapshot dermaga-pantai', async ({ game: { page } }) => {

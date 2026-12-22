@@ -5,7 +5,8 @@ import { rumahKosBlocks, type RumahKosSpec } from '../../src/world/props/kos-rum
 import { kosMinimalisBlocks, kosMinimalisShape, type KosMinimalisSpec } from '../../src/world/props/kos-minimalis-plan.ts';
 import { kosGangBlocks, kosGangShape, type KosGangSpec } from '../../src/world/props/kos-gang-plan.ts';
 import { tendaBlocks, type TendaSpec } from '../../src/world/props/tenda-plan.ts';
-import { CART, NATURE, TENDA } from '../../src/config/world.ts';
+import { fisherBlocks, turnPoint } from '../../src/world/props/fisher-plan.ts';
+import { CART, FISHER_STALL, NATURE, TENDA } from '../../src/config/world.ts';
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
@@ -235,6 +236,13 @@ export class VectorBuilder {
     const r = Math.hypot(TENDA.w, TENDA.d) / 2 + 1;
     this.clearNature(x - r, y - r, r * 2, r * 2);
     return this.turned('warung_tenda', x, y, deg, tendaBlocks(spec), spec);
+  }
+
+  fisherStall(x: number, y: number, deg: number, anchor: string, props: Props = {}): this {
+    const r = FISHER_STALL.width / 2 + 1;
+    this.clearNature(x - r, y - r, r * 2, r * 2);
+    const [ax, ay] = turnPoint(x, y, deg, FISHER_STALL.anchor);
+    return this.turned('fisher_stall', x, y, deg, fisherBlocks(), props).object('npc_anchor', ax, ay, { id: anchor });
   }
 
   turned(model: string, x: number, y: number, deg: number, rects: readonly Footprint[], props: Props = {}): this {

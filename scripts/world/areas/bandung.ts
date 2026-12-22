@@ -97,7 +97,8 @@ const PATHS: { points: Point[]; width: number; material: string }[] = [
     points: [
       [196, 196],
       [200, 240],
-      [206, 278],
+      [203.4, 275],
+      [204, 281.8],
     ],
     width: 2,
     material: 'path',
@@ -448,9 +449,10 @@ const TENDA_SPOTS = [
   [193.3, 204, -90, { label: 'sign.pecelLele', terpal: TENDA.terpal[0], mirror: false, seed: 41 }],
   [193.3, 216.5, -90, { label: 'sign.nasiGoreng', terpal: TENDA.terpal[3], mirror: true, seed: 42 }],
   [198.6, 281.4, -21, { label: 'sign.seafood', terpal: TENDA.terpal[1], mirror: false, seed: 43 }],
-  [206.2, 278.5, -21, { label: 'sign.esKelapa', terpal: TENDA.terpal[2], mirror: true, seed: 44 }],
+  [193.4, 283.4, -21, { label: 'sign.esKelapa', terpal: TENDA.terpal[2], mirror: true, seed: 44 }],
 ] as const;
 for (const [x, z, deg, spec] of TENDA_SPOTS) m.tenda(x, z, deg, spec);
+m.fisherStall(208.3, 277.1, -21, 'nelayan_pantai', { label: 'sign.tokoPancing', seed: 45 });
 
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);

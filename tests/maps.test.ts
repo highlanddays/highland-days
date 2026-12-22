@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APRON, AREA_IDS, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, TENDA, TITLE_START } from '../src/config/world';
+import { APRON, AREA_IDS, FISHER_STALL, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, TENDA, TITLE_START } from '../src/config/world';
 import { isI18nKey } from '../src/content/i18n';
 import { PLAYER } from '../src/config/balance';
 import { bodyBlocked, bridgesOf, elevation, isBlocked as isBlockedAt, tileIndex, tileLevel, walkLevel } from '../src/world/map/logic';
@@ -16,6 +16,7 @@ import { panggungDepth, stairFootprint, type PanggungStair } from '../src/world/
 import { kosBlocks, kosExtent, kosSize } from '../src/world/props/kos-plan';
 import { kosGangShape } from '../src/world/props/kos-gang-plan';
 import { tendaBlocks } from '../src/world/props/tenda-plan';
+import { fisherBlocks, turnPoint } from '../src/world/props/fisher-plan';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
@@ -409,6 +410,55 @@ describe('warung tenda di simpang & pantai (P1B-25b2c)', () => {
       expect(isBlockedAt(area, fx, fz)).toBe(false);
       expect(nature.filter((n) => Math.hypot(n.x - o.x, n.y - o.y) < Math.hypot(TENDA.w, TENDA.d) / 2)).toEqual([]);
     }
+  });
+});
+
+describe('lapak nelayan di pangkal dermaga Pantai (P1B-18c)', () => {
+  const area = parsed.get('bandung')?.area;
+  const stalls = area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'fisher_stall') ?? [];
+  const pier = area ? bridgesOf(area).find((b) => b.style === 'pier') : undefined;
+  const local = (o: (typeof stalls)[number], p: readonly [number, number]) => turnPoint(o.x, o.y, Number(o.props.rotation ?? 0), p);
+  const terrainAt = (x: number, z: number) => (area ? area.terrain[tileIndex(area, Math.floor(x), Math.floor(z))] : undefined);
+  it('satu lapak bertuliskan Toko Pancing, dekat pangkal dermaga & menghadap laut', () => {
+    expect(stalls).toHaveLength(1);
+    const [o] = stalls;
+    if (!o || !pier) throw new Error('lapak atau dermaga tidak ada');
+    expect(o.props.label).toBe('sign.tokoPancing');
+    const base = [pier.cx - (pier.ux * pier.length) / 2, pier.cy - (pier.uy * pier.length) / 2] as const;
+    expect(Math.hypot(o.x - base[0], o.y - base[1])).toBeLessThan(8);
+    expect(['sand', 'water']).toContain(terrainAt(...local(o, [0, 6])));
+    expect(terrainAt(...local(o, [0, -1]))).not.toBe('water');
+  });
+  it('gubuk, tiang, alat pancing & dagangan menghalangi, depan lapak bisa dilalui, tapak bersih dari alam', () => {
+    const [o] = stalls;
+    if (!area || !o) return;
+    for (const b of fisherBlocks()) expect(isBlockedAt(area, ...local(o, [b.x, b.z]))).toBe(true);
+    expect(isBlockedAt(area, ...local(o, [-0.5, FISHER_STALL.display.z + 1]))).toBe(false);
+    const nature = area.objects.filter((n) => n.kind === 'prop' && (NATURE as readonly unknown[]).includes(n.props.model));
+    expect(nature.filter((n) => Math.hypot(n.x - o.x, n.y - o.y) < FISHER_STALL.width / 2 + 0.5)).toEqual([]);
+  });
+  it('tempat berdiri NPC nelayan di dalam lapak di balik dagangan', () => {
+    const [o] = stalls;
+    const anchor = area?.objects.find((a) => a.kind === 'npc_anchor' && a.props.id === 'nelayan_pantai');
+    if (!o || !anchor) throw new Error('jangkar nelayan tidak ada');
+    const [ax, az] = local(o, FISHER_STALL.anchor);
+    expect(Math.hypot(anchor.x + anchor.w / 2 - ax, anchor.y + anchor.h / 2 - az)).toBeLessThan(0.05);
+  });
+  it('jalan setapak bersambung dari jalan desa sampai pangkal dermaga tanpa terhalang', () => {
+    if (!area || !pier) return;
+    const base = [pier.cx - pier.ux * (pier.length / 2 + 0.6), pier.cy - pier.uy * (pier.length / 2 + 0.6)] as const;
+    const route: (readonly [number, number])[] = [[200, 240], [203.4, 275], base];
+    const blocked: string[] = [];
+    for (let i = 1; i < route.length; i++) {
+      const [a, b] = [route[i - 1] ?? base, route[i] ?? base];
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2);
+      for (let k = 0; k <= n; k++) {
+        const [x, z] = [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+        if (isBlockedAt(area, x, z) || terrainAt(x, z) === 'water') blocked.push(`${x.toFixed(1)},${z.toFixed(1)}`);
+      }
+    }
+    expect(blocked).toEqual([]);
+    expect(terrainAt(203.4, 272)).toBe('path');
   });
 });
 

@@ -646,6 +646,31 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       });
       return out;
     },
+    stalls() {
+      const out: ReturnType<TestApi['stalls']> = [];
+      const where = (n: Object3D) => {
+        const q = n.getWorldPosition(new Vector3());
+        return { x: q.x, y: q.y, z: q.z };
+      };
+      world.world.scene.traverse((node) => {
+        if (node.name !== 'prop:fisher_stall') return;
+        const boxes: Object3D[] = [];
+        node.traverse((n) => {
+          if (n.name.startsWith('kotak-ikan-')) boxes.push(n);
+        });
+        const sign = node.getObjectByName('papan-toko-painted');
+        const buoy = node.getObjectByName('pelampung');
+        out.push({
+          ...where(node),
+          angle: node.rotation.y,
+          goods: { boxes: 0, fish: 0, gear: 0, buoys: 0, ...(node.userData.goods as object) },
+          sign: sign ? where(sign) : null,
+          buoy: buoy ? where(buoy) : null,
+          boxes: boxes.map(where),
+        });
+      });
+      return out;
+    },
     props(model) {
       const out: { x: number; y: number; z: number }[] = [];
       world.world.scene.traverse((node) => {

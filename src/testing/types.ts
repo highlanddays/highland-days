@@ -55,6 +55,16 @@ export interface TestApi {
     height: number;
     dynamic: boolean;
   }[];
+  stalls(): {
+    x: number;
+    y: number;
+    z: number;
+    angle: number;
+    goods: { boxes: number; fish: number; gear: number; buoys: number };
+    sign: { x: number; y: number; z: number } | null;
+    buoy: { x: number; y: number; z: number } | null;
+    boxes: { x: number; y: number; z: number }[];
+  }[];
   bridgeParts(style: string): {
     length: number;
     meshes: number;

@@ -632,6 +632,26 @@ export const BOATS = {
   },
   bob: { lift: 0.035, roll: 0.035, pitch: 0.012, speed: 0.85 },
 } as const;
+export const FISHER_STALL = {
+  file: 'coast/fisher_stall',
+  width: 4.55,
+  shack: { x0: -2.2, x1: 1.6, z0: -1.95, z1: 0.86 },
+  posts: [
+    [-2.1, 1.9],
+    [1.45, 1.9],
+  ],
+  post: 0.35,
+  sign: { x: -0.2, y: 1.52, z: 2.16, width: 1.5 },
+  display: { z: 2.45, xs: [-0.85, -0.2], crate: { file: 'kos/crate_plastic', length: 0.55 } },
+  box: { file: 'coast/foam_box', length: 0.5 },
+  fish: {
+    mackerel: { file: 'coast/fish_mackerel', length: 0.3, count: 2 },
+    bream: { file: 'coast/fish_bream', length: 0.3, count: 2 },
+  },
+  gear: { file: 'coast/fishing_gear', length: 1.7, at: [-1.35, 1.45], yaw: 0.25 },
+  buoy: { file: 'coast/lifebuoy', size: 0.5, at: [1.45, 0.75, 2.08] },
+  anchor: [-0.3, 0.1],
+} as const;
 export const STREET_MODELS = {
   bench: { file: 'street/bench_park', height: 0.82, yaw: 0 },
   haystack: { file: 'street/haystack', height: 1.5, yaw: 0 },
@@ -834,6 +854,7 @@ export const OCCLUSION = {
     'kos_minimalis',
     'kos_gang',
     'warung_tenda',
+    'fisher_stall',
   ],
 } as const;
 export const CHARACTER = { height: 1.6, turnSpeed: 16, faceLift: 0.12 } as const;
@@ -942,6 +963,7 @@ export const PROP_MODELS = [
   'stairs',
   'haystack',
   'boat',
+  'fisher_stall',
   'pot',
   'bench',
   'street_lamp',
@@ -1038,6 +1060,15 @@ export const PROP_ASSETS = {
   fence: [STREET_MODELS.fence.file],
   haystack: [STREET_MODELS.haystack.file],
   boat: BOATS.styles.map((style) => BOATS.models[style].file),
+  fisher_stall: [
+    FISHER_STALL.file,
+    FISHER_STALL.box.file,
+    FISHER_STALL.display.crate.file,
+    FISHER_STALL.fish.mackerel.file,
+    FISHER_STALL.fish.bream.file,
+    FISHER_STALL.gear.file,
+    FISHER_STALL.buoy.file,
+  ],
   sign: [STREET_MODELS.sign.file],
   bulletin_board: [STREET_MODELS.notice.file],
   warung_tenda: ['street/food_cart'],

@@ -41,6 +41,7 @@ import { exitDoor, furnish, partition, room, wallFrame, wallWindow } from './fur
 import { hangingSign, haystack, noticeBoard, parkBench } from './street-models';
 import { gerobak } from './cart';
 import { boat } from './boat';
+import { fisherStall } from './fisher';
 import { streetSign } from './signs';
 import { minimarket, ruko } from './commerce';
 
@@ -100,6 +101,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   tea_row: (p, seed) => teaRow(num(p.length, 6), seed),
   haystack: (_p, seed) => haystack(seed),
   boat: (p, seed) => boat(oneOf(BOATS.styles, p.style, 'fishing'), seed),
+  fisher_stall: (p, seed) => fisherStall(text(p.label), num(p.seed, seed)),
   pot: (p, seed) => pot(str(p.flower, '#e04a5a'), seed),
   bench: () => parkBench(),
   street_lamp: () => streetLamp(),
