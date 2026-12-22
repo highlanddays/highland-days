@@ -67,11 +67,13 @@ test('HUD jam: titik musim diganti ikon cuaca hari ini, matahari/bulan ikut jam 
   const seen = new Set<string>();
   for (const day of [31, 32, 33, 34, 35, 36, 37, 38]) {
     await at(day, 12);
+    await expect(page.locator('.clock-time')).toHaveText('12:00');
     await expect(icon).toBeVisible();
     const noon = (await icon.getAttribute('data-glyph')) ?? '';
     seen.add(noon);
     expect(['sun', 'cloudSun', 'rain', 'storm', 'fog', 'windy', 'snow']).toContain(noon);
     await at(day, 22);
+    await expect(page.locator('.clock-time')).toHaveText('22:00');
     const night = (await icon.getAttribute('data-glyph')) ?? '';
     expect(night).toBe(noon === 'sun' ? 'moon' : noon === 'cloudSun' ? 'cloudMoon' : noon);
   }

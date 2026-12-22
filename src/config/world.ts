@@ -294,6 +294,22 @@ export const INTERIOR = {
   frontWall: 0.45,
   exit: { glow: '#ffd166', mat: '#7a4a2c', frame: '#6b4223', bob: 0.1, speed: 3.2, height: 1.1, hideNear: 1.6 },
 } as const;
+export const SWASH = {
+  period: 7.5,
+  jitter: 0.3,
+  rise: 0.3,
+  reach: [1.1, 2.6],
+  big: { chance: 0.12, boost: 1.55 },
+  spread: 7,
+  lag: 1.6,
+  wobble: 0.35,
+  edge: 0.18,
+  foam: { width: 0.16, amount: 0.75, trail: 0.35 },
+  film: { color: '#9fd3cf', opacity: 0.55, gloss: 0.12 },
+  wet: { dark: 0.62, gloss: 0.35, dry: 16 },
+  field: { cell: 0.5, max: 8 },
+  wrap: 3600,
+} as const;
 export const WATER_FX = {
   dryTime: 8,
   dripTime: 4,

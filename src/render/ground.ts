@@ -2,6 +2,7 @@ import { CompressedArrayTexture, DataTexture, MeshStandardMaterial, ShaderChunk,
 import { GROUND, GROUND_LAYERS } from '../config/ground';
 import { TERRAIN_SHAPE } from '../config/world';
 import { loadKtx2, sizedPath } from './ktx2';
+import { SWASH_APPLY, SWASH_HEAD, SWASH_ROUGH, swashUniforms } from './swash';
 
 export interface GroundTextures {
   albedo: CompressedArrayTexture;
@@ -128,6 +129,7 @@ vec3 gAlbedo;
 vec3 gNormal;
 float gRough;
 vec2 gNormalUv;
+float gSand;
 {
   float gMacro = groundNoise( vGroundUv * groundMacroScale.x ) * 0.6 + groundNoise( vGroundUv * groundMacroScale.y + 5.3 ) * 0.4;
   groundTint = mix( groundMacroDark, groundMacroLight, smoothstep( 0.2, 0.8, gMacro ) );
@@ -137,6 +139,7 @@ vec2 gNormalUv;
   vec3 a0 = groundAt( vLayers.x );
   if ( w.y + w.z + w.w < 0.002 ) {
     gAlbedo = a0;
+    gSand = abs( vLayers.x - swashLook.w ) < 0.5 ? 1.0 : 0.0;
   } else {
     vec3 a1 = groundAt( vLayers.y );
     vec3 a2 = a0;
@@ -149,6 +152,7 @@ vec2 gNormalUv;
     vec4 h = pow( max( w * ( 0.55 + lum ), vec4( 1e-4 ) ), vec4( groundSharp ) );
     h /= max( h.x + h.y + h.z + h.w, 1e-4 );
     gAlbedo = a0 * h.x + a1 * h.y + a2 * h.z + a3 * h.w;
+    gSand = dot( h, vec4( 1.0 ) - step( vec4( 0.5 ), abs( vLayers - swashLook.w ) ) );
     float best = h.x;
     if ( h.y > best ) { best = h.y; top = vLayers.y; }
     if ( h.z > best ) { best = h.z; top = vLayers.z; }
@@ -194,6 +198,7 @@ export function groundMaterial(textures: GroundTextures): MeshStandardMaterial {
     shader.uniforms.groundDetail = { value: new Vector4(macro.detail.scale, macro.detail.turn, macro.detail.noise, 0) };
     shader.uniforms.groundDetailMix = { value: new Vector2(macro.detail.from, macro.detail.to) };
     shader.uniforms.groundRockLook = { value: new Vector3(TERRAIN_SHAPE.rock.sharp, TERRAIN_SHAPE.rock.stretch, GROUND.worldScale) };
+    Object.assign(shader.uniforms, swashUniforms);
     shader.vertexShader =
       VERTEX_HEAD +
       shader.vertexShader.replace(
@@ -202,9 +207,11 @@ export function groundMaterial(textures: GroundTextures): MeshStandardMaterial {
       );
     shader.fragmentShader =
       FRAGMENT_HEAD +
+      SWASH_HEAD +
       shader.fragmentShader
         .replace('#include <map_fragment>', SAMPLE)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gRough;')
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${SWASH_APPLY}`)
+        .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness * gRough;\n${SWASH_ROUGH}`)
         .replace('#include <normal_fragment_begin>', NORMAL_BEGIN)
         .replace(
           '#include <normal_fragment_maps>',

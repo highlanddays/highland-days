@@ -53,7 +53,10 @@ world.notify = (key) => {
 if (debugRequested(location.search, __DEBUG_ALLOWED__)) world.enableDebug();
 const engine = new Engine(gameRoot, scenes, currentView(), input);
 setupKtx2(engine.renderer);
-world.useClock(() => hourOf(worldClock.shared.nowMs()));
+world.useClock(
+  () => hourOf(worldClock.shared.nowMs()),
+  () => worldClock.shared.nowMs(),
+);
 if (graphics.hour !== null) world.setHour(graphics.hour);
 installViewScaling(engine);
 graphics.attach(engine, [world.environment, world]);

@@ -1,0 +1,101 @@
+import type { Page } from '@playwright/test';
+import { manual, step } from './clock';
+import { expect, test } from './fixtures';
+import { swashAt, swashClock } from '../src/world/water/swash';
+
+const SPOT = { x: 196, z: 287 } as const;
+
+async function goBeach(page: Page): Promise<number> {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung', 'start');
+    window.__BB__?.placePlayer(196, 284.6, 's');
+    window.__BB__?.setCamera({ zoom: 1, yaw: 0 });
+  });
+  await manual(page);
+  for (let i = 0; i < 12; i++) await step(page, 0.1);
+  return (await page.evaluate(() => window.__BB__?.worldTimeAt(1, 9))) ?? 0;
+}
+
+async function at(page: Page, nowMs: number) {
+  await page.evaluate((ms) => window.__BB__?.setWorldTime(ms), nowMs);
+  await step(page, 0.05);
+  return page.evaluate(([x, z]) => window.__BB__?.swash(x, z), [SPOT.x, SPOT.z] as const);
+}
+
+function phases(base: number, distance: number) {
+  const level = (o: number) => swashAt(swashClock(base + o * 1000), SPOT.x, SPOT.z, distance);
+  for (let o = 0; o < 600; o += 0.05) {
+    const s = level(o);
+    if (!s.rising || s.level < distance * 0.45 || s.level > distance * 0.6) continue;
+    let peak = o;
+    while (level(peak + 0.05).level >= level(peak).level) peak += 0.05;
+    if (level(peak).level < distance + 0.7) continue;
+    return { rise: o, peak, back: peak + 3 };
+  }
+  throw new Error('tidak ada ombak yang melewati titik uji');
+}
+
+test.describe('sapuan ombak & pasir basah di pantai laut (P1B-23a)', () => {
+  test('sapuan mengikuti jam dunia: naik menutup pasir lalu surut meninggalkan pasir basah', async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+    test.setTimeout(240_000);
+    const base = await goBeach(page);
+    const first = await at(page, base);
+    expect(first?.field.cols).toBeGreaterThan(100);
+    expect(first?.distance).toBeGreaterThan(0.5);
+    expect(first?.distance).toBeLessThan(2);
+    const distance = first?.distance ?? 1;
+    const t = phases(base, distance);
+    const rise = await at(page, base + t.rise * 1000);
+    expect(rise?.time).toBeCloseTo(swashClock(base + t.rise * 1000), 2);
+    expect(rise?.rising).toBe(true);
+    expect(rise?.film).toBe(0);
+    const peak = await at(page, base + t.peak * 1000);
+    expect(peak?.film).toBeGreaterThan(0.9);
+    expect(peak?.level).toBeGreaterThan(distance);
+    const back = await at(page, base + t.back * 1000);
+    expect(back?.rising).toBe(false);
+    expect(back?.level ?? 0).toBeLessThan(peak?.level ?? 0);
+    expect(back?.wet).toBeGreaterThan(0.3);
+    const far = await page.evaluate(() => window.__BB__?.swash(150, 200));
+    expect(far?.wet).toBe(0);
+    expect(far?.film).toBe(0);
+  });
+
+  test('snapshot berurutan: ombak naik, puncak, surut', async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+    test.setTimeout(240_000);
+    const base = await goBeach(page);
+    const distance = (await at(page, base))?.distance ?? 1;
+    const t = phases(base, distance);
+    for (const [name, o] of [
+      ['sapuan-naik', t.rise],
+      ['sapuan-puncak', t.peak],
+      ['sapuan-surut', t.back],
+    ] as const) {
+      await at(page, base + o * 1000);
+      await page.evaluate(() => window.__BB__?.freeze(true));
+      await expect(page).toHaveScreenshot(`${name}.png`);
+      await page.evaluate(() => window.__BB__?.freeze(false));
+    }
+  });
+
+  test('waktu frame di pantai tidak naik berarti karena sapuan', async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+    test.setTimeout(240_000);
+    await goBeach(page);
+    await page.evaluate(() => window.__BB__?.settle());
+    const measure = async (on: boolean) => {
+      await page.evaluate((v) => window.__BB__?.setSwash(v), on);
+      let total = 0;
+      for (let i = 0; i < 3; i++) total += (await page.evaluate(() => window.__BB__?.frameTime(5))) ?? 0;
+      return total / 3;
+    };
+    await measure(true);
+    const off = await measure(false);
+    const on = await measure(true);
+    test.info().annotations.push({ type: 'waktu frame pantai (ms)', description: JSON.stringify({ tanpa: off, dengan: on }) });
+    expect(on).toBeGreaterThan(0);
+    expect(on).toBeLessThanOrEqual(off * 1.2 + 3);
+  });
+});

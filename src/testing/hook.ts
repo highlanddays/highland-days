@@ -47,6 +47,8 @@ import type { WorldClock } from '../systems/time/runtime';
 import { TIME } from '../config/balance';
 import { LIGHTING } from '../config/lighting';
 import type { TestApi } from './types';
+import { swashField, swashTime, swashUniforms } from '../render/swash';
+import { fieldDistance, swashAt } from '../world/water/swash';
 
 interface TestHookContext {
   engine: Engine;
@@ -645,6 +647,21 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         });
       });
       return out;
+    },
+    setSwash(on) {
+      swashUniforms.swashOn.value = on && swashField() ? 1 : 0;
+    },
+    swash(x, z) {
+      const field = swashField();
+      if (!field) return null;
+      const distance = fieldDistance(field, x, z);
+      const time = swashTime();
+      return {
+        field: { x0: field.x0, z0: field.z0, cols: field.cols, rows: field.rows },
+        time,
+        distance,
+        ...swashAt(time, x, z, distance),
+      };
     },
     stalls() {
       const out: ReturnType<TestApi['stalls']> = [];

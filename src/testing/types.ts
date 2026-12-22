@@ -55,6 +55,20 @@ export interface TestApi {
     height: number;
     dynamic: boolean;
   }[];
+  setSwash(on: boolean): void;
+  swash(
+    x: number,
+    z: number,
+  ): {
+    field: { x0: number; z0: number; cols: number; rows: number };
+    time: number;
+    distance: number;
+    level: number;
+    rising: boolean;
+    wet: number;
+    film: number;
+    foam: number;
+  } | null;
   stalls(): {
     x: number;
     y: number;

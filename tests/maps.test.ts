@@ -1,10 +1,21 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APRON, AREA_IDS, FISHER_STALL, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, TENDA, TITLE_START } from '../src/config/world';
+import { APRON, AREA_IDS, FISHER_STALL, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, SWASH, TENDA, TITLE_START } from '../src/config/world';
 import { isI18nKey } from '../src/content/i18n';
 import { PLAYER } from '../src/config/balance';
-import { bodyBlocked, bridgesOf, elevation, isBlocked as isBlockedAt, tileIndex, tileLevel, walkLevel } from '../src/world/map/logic';
+import {
+  bodyBlocked,
+  bridgesOf,
+  elevation,
+  heightfieldOf,
+  isBlocked as isBlockedAt,
+  seaAt,
+  tileIndex,
+  tileLevel,
+  walkLevel,
+} from '../src/world/map/logic';
+import { fieldDistance, shoreField } from '../src/world/water/swash';
 import { pockets, reachFrom } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
 import { streamChunkSchema, streamIndexSchema } from '../src/world/vector/schema';
@@ -472,5 +483,33 @@ describe('paving segi enam di seluruh pulau (P1B-07c)', () => {
     expect(count('paving')).toBeGreaterThan(500);
     expect(count('ceramic')).toBe(0);
     expect(count('stone')).toBe(0);
+  });
+});
+
+describe('medan jarak pantai untuk sapuan ombak (P1B-23a)', () => {
+  const area = parsed.get('bandung')?.area;
+  if (!area) throw new Error('area bandung tidak ada');
+  const started = performance.now();
+  const field = shoreField(heightfieldOf(area), (x, z) => seaAt(area, x, z) > 0);
+  const took = performance.now() - started;
+  it('pantai Bandung punya medan pantai kecil (≤ 0,5 MB) & cepat dibuat', () => {
+    expect(field).not.toBeNull();
+    if (!field) return;
+    expect(field.data.byteLength).toBeLessThanOrEqual(512 * 1024);
+    expect(took).toBeLessThan(400);
+  });
+  it('pasir di sekitar dermaga dekat garis air, darat jauh dari laut di luar jangkauan', () => {
+    if (!field) return;
+    const near: [number, number][] = [];
+    for (let y = 270; y < 300; y += 0.5)
+      for (let x = 185; x < 230; x += 0.5) {
+        const d = fieldDistance(field, x, y);
+        if (d > 0.4 && d < 2 && area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'sand') near.push([x, y]);
+      }
+    expect(near.length).toBeGreaterThan(40);
+    expect(fieldDistance(field, 150, 200)).toBeCloseTo(SWASH.field.max, 1);
+  });
+  it('kolam & sungai di daratan tidak ikut menjadi pantai laut', () => {
+    expect(shoreField(heightfieldOf(area), () => false)).toBeNull();
   });
 });

@@ -43,6 +43,7 @@ import { applyGlow } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
 import { SPRAY, WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
+import { shoreField, type ShoreField } from '../world/water/swash';
 import { doorById, neighbours, placeKey } from '../world/travel/logic';
 import type { I18nKey } from '../content/i18n';
 import { walkFactor } from '../systems/needs/logic';
@@ -131,6 +132,7 @@ import { freezeStatic } from '../render/freeze';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
+import { setSwashField, setSwashTime } from '../render/swash';
 import { floatAt } from '../world/props/boat';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
 import { currentTier, profile } from '../render/look';
@@ -282,6 +284,8 @@ export class WorldScene implements GameScene {
   private flight: { track: Track; hour: number; ready: boolean } | null = null;
   private queue: Promise<void> = Promise.resolve();
   private hourSource: (() => number) | null = null;
+  private nowSource: (() => number) | null = null;
+  private readonly shores = new WeakMap<AreaData, ShoreField | null>();
   private hourFixed: number | null = null;
   private glowing = new Set<Material>();
   private readonly nodes = new NodeIndex(lampHead());
@@ -310,8 +314,18 @@ export class WorldScene implements GameScene {
     this.applyGlow(true);
   }
 
-  useClock(source: () => number): void {
+  private shoreOf(area: AreaData): ShoreField | null {
+    if (!this.shores.has(area))
+      this.shores.set(
+        area,
+        shoreField(heightfieldOf(area), (x, z) => seaAt(area, x, z) > 0),
+      );
+    return this.shores.get(area) ?? null;
+  }
+
+  useClock(source: () => number, now?: () => number): void {
     this.hourSource = source;
+    this.nowSource = now ?? null;
   }
 
   followClock(): void {
@@ -409,6 +423,7 @@ export class WorldScene implements GameScene {
     const shot = shotAt(flight.track, distance);
     const focus = streamFocus(shot, CINEMATIC.lead);
     setWaterTime(time);
+    setSwashTime(this.nowSource?.() ?? time * 1000);
     setGrassTime(time);
     this.updateStream(focus, dt);
     this.environment.updateLamps(focus);
@@ -480,6 +495,7 @@ export class WorldScene implements GameScene {
     this.sound.music(moodAt(this.environment.hour));
     worldCurve.update(dt);
     setWaterTime(time);
+    setSwashTime(this.nowSource?.() ?? time * 1000);
     setGrassTime(time);
     const focus = this.player ? { x: this.player.x, z: this.player.y } : null;
     this.updateStream(focus, dt);
@@ -904,6 +920,7 @@ export class WorldScene implements GameScene {
     this.grid.reset();
     this.world.scene.add(this.root, this.falls.object, this.grid.mesh);
     this.area = area;
+    setSwashField(this.shoreOf(area));
     this.debug?.overlay.build(area);
     this.applySettings(area);
     await this.placeNpcs(area);
