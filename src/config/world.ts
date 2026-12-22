@@ -769,7 +769,23 @@ export const BRIDGE = {
   railInset: 0.06,
   postEvery: 1,
   styles: ['wood', 'concrete'],
-  colors: { wood: '#9a6a3f', woodDark: '#6b4223', concrete: '#c9c4b8', concreteDark: '#8f8a80', stripe: '#2f2f33' },
+  colors: { concrete: '#c9c4b8', concreteDark: '#8f8a80' },
+  timber: {
+    bevel: 0.018,
+    gap: 0.1,
+    jitter: { width: 0.05, shift: 0.025, tilt: 0.012, drop: 0.008 },
+    deck: ['#eae2d6', '#ddd2c2', '#d2c4b0', '#e4d8c6', '#c8b8a2'],
+    frame: '#d6c8b4',
+    frameDark: '#b8a690',
+    lift: 1.45,
+    stringer: { height: 0.16, depth: 0.12, inset: 0.28 },
+    post: 0.12,
+    cap: 0.06,
+    rail: { top: [0.1, 0.07], mid: [0.07, 0.05] },
+    pile: { radius: 0.075, sides: 6 },
+    brace: 0.05,
+    density: 1.2,
+  },
 } as const;
 export const TRAVEL = { fadeMs: 260, holdMs: 450 } as const;
 export const DIALOG = { cps: 40, historySize: 60 } as const;

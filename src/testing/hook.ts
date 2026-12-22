@@ -24,6 +24,7 @@ import { APPEARANCE } from '../entities';
 import type { WorldScene } from '../scenes';
 import { SCENE } from '../scenes/keys';
 import { bridgesOf, standHeight } from '../world/map/logic';
+import { bridgeMesh } from '../world/water/bridge';
 import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfaceSet, surfacesReady } from '../render/surfaces';
@@ -592,6 +593,32 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
       });
       return triangles;
+    },
+    bridgeParts(style) {
+      const b = world.area ? bridgesOf(world.area).find((x) => x.style === style) : undefined;
+      if (!b) return null;
+      const root = bridgeMesh(b);
+      const count = (shadow: boolean) => {
+        let meshes = 0;
+        let triangles = 0;
+        let shadowless = 0;
+        const materials = new Set<string>();
+        root.traverse((node) => {
+          if (!(node instanceof Mesh) || (node.userData.shadowOnly === true) !== shadow) return;
+          meshes++;
+          if (!node.castShadow) shadowless++;
+          const geometry = node.geometry as BufferGeometry;
+          triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+          materials.add((node.material as Material).name);
+        });
+        return { meshes, triangles, shadowless, materials: [...materials] };
+      };
+      const shown = count(false);
+      const shadow = count(true);
+      root.traverse((node) => {
+        if (node instanceof Mesh) (node.geometry as BufferGeometry).dispose();
+      });
+      return { length: b.length, ...shown, shadow: shadow.meshes > 0 ? shadow : null };
     },
     props(model) {
       const out: { x: number; y: number; z: number }[] = [];

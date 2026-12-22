@@ -43,6 +43,14 @@ export interface TestApi {
   travelCard(area: string | null): void;
   ground(x: number, y: number): number | null;
   props(model: string): { x: number; y: number; z: number }[];
+  bridgeParts(style: string): {
+    length: number;
+    meshes: number;
+    triangles: number;
+    shadowless: number;
+    materials: string[];
+    shadow: { meshes: number; triangles: number; shadowless: number; materials: string[] } | null;
+  } | null;
   materials(): string[];
   propTriangles(model: PropModel, props?: Props): number;
   renderStats(): { calls: number; triangles: number };

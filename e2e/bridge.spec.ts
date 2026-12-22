@@ -154,3 +154,20 @@ test('snapshot jembatan-miring mengikuti garis jalan', async ({ game: { page } }
   );
   await expect(page).toHaveScreenshot('jembatan-miring.png');
 });
+
+test('jembatan kayu berbalok tumpul & berkayu PBR lapuk, bayangannya dari versi balok polos yang ringan (P1B-35c4)', async ({
+  game: { page },
+}) => {
+  await page.evaluate(() => window.__BB__?.enterArea('sandbox'));
+  const wood = await page.evaluate(() => window.__BB__?.bridgeParts('wood'));
+  expect(wood?.meshes).toBe(2);
+  expect(wood?.shadowless).toBe(2);
+  expect(wood?.materials).toEqual(['bridge:timber']);
+  const perMeter = (wood?.triangles ?? 0) / (wood?.length ?? 1);
+  expect(perMeter).toBeGreaterThan(150);
+  expect(perMeter).toBeLessThan(600);
+  expect(wood?.shadow?.meshes).toBe(1);
+  expect(wood?.shadow?.shadowless).toBe(0);
+  expect((wood?.shadow?.triangles ?? 0) / (wood?.length ?? 1)).toBeLessThan(200);
+  expect((await page.evaluate(() => window.__BB__?.surfaces()))?.pbr).toBeGreaterThan(0);
+});

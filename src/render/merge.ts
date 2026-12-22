@@ -164,6 +164,7 @@ const mergeable = (node: Object3D): node is Mesh =>
   !(node instanceof SkinnedMesh) &&
   !(node instanceof InstancedMesh) &&
   node.userData.dynamic !== true &&
+  node.userData.shadowOnly !== true &&
   !node.morphTargetInfluences;
 
 const isLod = (node: Object3D): node is LOD => node instanceof LOD;
