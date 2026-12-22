@@ -29,4 +29,19 @@ describe('perkiraan memori tekstur GPU (P1B-11d, ADR-039)', () => {
     expect(texturesOf(g).size).toBe(1);
     expect(textureMegabytes(g)).toBeCloseTo((64 * 64 * 4) / (1024 * 1024));
   });
+
+  it('salinan tekstur dari gambar yang sama = satu unggahan GPU, kecuali parameternya beda (P1B-18b)', () => {
+    const map = new DataTexture(new Uint8Array(64 * 64 * 4), 64, 64);
+    map.generateMipmaps = false;
+    const copy = map.clone();
+    const g = new Group();
+    g.add(
+      new Mesh(new BoxGeometry(), new MeshStandardMaterial({ map })),
+      new Mesh(new BoxGeometry(), new MeshStandardMaterial({ map: copy })),
+    );
+    expect(texturesOf(g).size).toBe(2);
+    expect(textureMegabytes(g)).toBeCloseTo((64 * 64 * 4) / (1024 * 1024));
+    copy.flipY = !map.flipY;
+    expect(textureMegabytes(g)).toBeCloseTo((2 * 64 * 64 * 4) / (1024 * 1024));
+  });
 });

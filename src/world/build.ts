@@ -27,6 +27,7 @@ import { assetsFor } from './props/logic';
 import { PROP_FACTORIES, isPropModel } from './props/registry';
 import { roadMesh } from './road/mesh';
 import { bridgeMesh } from './water/bridge';
+import { isWaterTile, waterSurface } from './water/logic';
 import { groundMaterial, type GroundTextures } from '../render/ground';
 import { waterMaterial } from '../render/water';
 import {
@@ -186,7 +187,8 @@ function* partSteps(area: AreaData, ground: GroundTextures, name: string, region
     if (!mine(x, z)) continue;
     const prop = PROP_FACTORIES[o.props.model](o.props, tileHash(Math.round(x * 4), Math.round(z * 4), 7));
     const ramp = o.props.model === 'stairs' ? rampAt(area, x, z) : null;
-    prop.position.set(x, ramp ? ramp.base : elevation(area, x, z), z);
+    const floats = o.props.model === 'boat' && isWaterTile(area, Math.floor(x), Math.floor(z));
+    prop.position.set(x, ramp ? ramp.base : floats ? waterSurface(area, x, z) : elevation(area, x, z), z);
     prop.rotation.y = (-Number(o.props.rotation ?? 0) * Math.PI) / 180;
     prop.name = `prop:${o.props.model}`;
     prop.traverse((n) => {

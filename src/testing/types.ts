@@ -43,6 +43,18 @@ export interface TestApi {
   travelCard(area: string | null): void;
   ground(x: number, y: number): number | null;
   props(model: string): { x: number; y: number; z: number }[];
+  boats(): {
+    style: string;
+    x: number;
+    z: number;
+    y: number;
+    water: number;
+    roll: number;
+    pitch: number;
+    length: number;
+    height: number;
+    dynamic: boolean;
+  }[];
   bridgeParts(style: string): {
     length: number;
     meshes: number;

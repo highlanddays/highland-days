@@ -624,6 +624,14 @@ export const CART = {
     ],
   },
 } as const;
+export const BOATS = {
+  styles: ['fishing', 'row'],
+  models: {
+    fishing: { file: 'coast/boat_fishing', length: 4.6, draft: 0.22 },
+    row: { file: 'coast/boat_row', length: 3.4, draft: 0.05 },
+  },
+  bob: { lift: 0.035, roll: 0.035, pitch: 0.012, speed: 0.85 },
+} as const;
 export const STREET_MODELS = {
   bench: { file: 'street/bench_park', height: 0.82, yaw: 0 },
   haystack: { file: 'street/haystack', height: 1.5, yaw: 0 },
@@ -933,6 +941,7 @@ export const PROP_MODELS = [
   'tea_row',
   'stairs',
   'haystack',
+  'boat',
   'pot',
   'bench',
   'street_lamp',
@@ -1028,6 +1037,7 @@ export const PROP_ASSETS = {
   bench: [STREET_MODELS.bench.file],
   fence: [STREET_MODELS.fence.file],
   haystack: [STREET_MODELS.haystack.file],
+  boat: BOATS.styles.map((style) => BOATS.models[style].file),
   sign: [STREET_MODELS.sign.file],
   bulletin_board: [STREET_MODELS.notice.file],
   warung_tenda: ['street/food_cart'],
@@ -1083,7 +1093,7 @@ export const FURNITURE = {
   rug: { parts: [{ file: I('rug'), size: [2, 0.02, 1.5], yaw: Math.PI / 2 }] },
 } as const satisfies Partial<Record<PropModel, FurnitureSpec>>;
 export const ASSET_LOOK = {
-  keep: ['kos/', 'vehicles/', 'street/', 'interior/'],
+  keep: ['kos/', 'vehicles/', 'street/', 'interior/', 'coast/'],
   colors: {
     leafsGreen: '#5c9a45',
     leafsDark: '#3d7448',

@@ -457,5 +457,16 @@ m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lif
 m.object('spawn', 168, 176, { id: 'start' }).object('spawn', 196, 149.6, { id: 'depan_kos_a' });
 for (const [id, text, x, z] of PLACES) m.object('spawn', x, z, { id }).prop('sign', x + 2.5, z - 1.5, { text });
 m.pier(PIER.x, PIER.z, PIER.angle, PIER.length, PIER.width);
+const BOAT_SPOTS = [
+  ['fishing', 6.4, 2.2, 4],
+  ['row', 8.7, -1.8, -8],
+] as const;
+for (const [style, along, side, turn] of BOAT_SPOTS) {
+  const [dx, dz] = [Math.cos(PIER.angle), Math.sin(PIER.angle)];
+  m.prop('boat', PIER.x + dx * along - dz * side, PIER.z + dz * along + dx * side, {
+    style,
+    rotation: Math.round((PIER.angle * 180) / Math.PI) + turn,
+  });
+}
 
 export default m;

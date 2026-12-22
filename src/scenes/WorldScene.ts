@@ -131,6 +131,7 @@ import { freezeStatic } from '../render/freeze';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
 import { setWaterTime, withWaterLayer } from '../render/water';
+import { floatAt } from '../world/props/boat';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
 import { currentTier, profile } from '../render/look';
 import { STATIC_CELL } from '../config/graphics';
@@ -231,6 +232,7 @@ export class WorldScene implements GameScene {
   private seaWarned = false;
   private readonly preloaded = new Set<string>();
   private exitMarks: { node: Object3D; x: number; z: number }[] = [];
+  private floats: Object3D[] = [];
   private engine: Engine | null = null;
   private climb = 1;
   private readonly stepper = new FixedStepper(SIM.step, SIM.maxSteps);
@@ -490,6 +492,7 @@ export class WorldScene implements GameScene {
     this.falls.update(time);
     this.npcClock += dt;
     this.showNpcs(dt);
+    for (const f of this.floats) floatAt(f, time);
     for (const m of this.exitMarks) {
       m.node.position.y = Number(m.node.userData.baseY) + Math.sin(time * INTERIOR.exit.speed) * INTERIOR.exit.bob;
       const p = this.player;
@@ -994,6 +997,7 @@ export class WorldScene implements GameScene {
     this.rocks = found.rocks;
     this.carts = found.carts;
     this.exitMarks = found.exits;
+    this.floats = found.floats;
     this.occlusion.setCandidates(found.props, found.owned);
     this.environment.setLampHeads(found.lamps);
     this.glowing = new Set(found.glowing);

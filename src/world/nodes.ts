@@ -1,5 +1,6 @@
 import { InstancedMesh, Mesh, Vector3, type BufferGeometry, type Material, type Object3D } from 'three';
 import { glowOf } from '../render/glow';
+import { FLOAT } from './props/boat';
 import { EXIT_MARK } from './props/furniture';
 import type { CartPart } from './props/logic';
 
@@ -18,10 +19,22 @@ export interface SceneNodes {
   carts: { mesh: Mesh; part: CartPart; x: number; z: number }[];
   lamps: Point[];
   exits: { node: Object3D; x: number; z: number }[];
+  floats: Object3D[];
   glowing: Material[];
 }
 
-const empty = (): SceneNodes => ({ props: [], owned: [], flowers: [], reeds: [], rocks: [], carts: [], lamps: [], exits: [], glowing: [] });
+const empty = (): SceneNodes => ({
+  props: [],
+  owned: [],
+  flowers: [],
+  reeds: [],
+  rocks: [],
+  carts: [],
+  lamps: [],
+  exits: [],
+  floats: [],
+  glowing: [],
+});
 
 const isChunk = (node: Object3D): boolean => node.name.startsWith('chunk:');
 
@@ -44,6 +57,7 @@ function visit(n: Object3D, root: Object3D, head: Point, out: SceneNodes): void 
   else if (n.name === 'decor-rocks' && n instanceof InstancedMesh) out.rocks.push(n as InstancedMesh);
   else if (n.name.startsWith('prop:') && (n.parent === root || (n.parent !== null && isChunk(n.parent)))) out.props.push(n);
   else if (n instanceof Mesh && n.userData.owners) out.owned.push(n as Mesh);
+  if (n.name === FLOAT) out.floats.push(n);
   if (n.name !== EXIT_MARK) return;
   const at = n.getWorldPosition(new Vector3());
   out.exits.push({ node: n, x: at.x, z: at.z });

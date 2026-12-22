@@ -25,6 +25,9 @@ import type { WorldScene } from '../scenes';
 import { SCENE } from '../scenes/keys';
 import { bridgesOf, standHeight } from '../world/map/logic';
 import { bridgeMesh } from '../world/water/bridge';
+import { waterSurface } from '../world/water/logic';
+import { FLOAT } from '../world/props/boat';
+import { bounds } from '../world/props/assets';
 import { placeKey } from '../world/travel/logic';
 import { phaseOf } from '../render/lighting/logic';
 import { surfaceSet, surfacesReady } from '../render/surfaces';
@@ -619,6 +622,29 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         if (node instanceof Mesh) (node.geometry as BufferGeometry).dispose();
       });
       return { length: b.length, ...shown, shadow: shadow.meshes > 0 ? shadow : null };
+    },
+    boats() {
+      const out: ReturnType<TestApi['boats']> = [];
+      const area = world.area;
+      if (!area) return out;
+      world.world.scene.traverse((node) => {
+        if (node.name !== FLOAT) return;
+        const p = node.getWorldPosition(new Vector3());
+        const size = bounds(node).getSize(new Vector3());
+        out.push({
+          style: String(node.userData.style),
+          x: p.x,
+          z: p.z,
+          y: p.y,
+          water: waterSurface(area, p.x, p.z),
+          roll: node.rotation.x,
+          pitch: node.rotation.z,
+          length: Math.max(size.x, size.z),
+          height: size.y,
+          dynamic: node.userData.dynamic === true,
+        });
+      });
+      return out;
     },
     props(model) {
       const out: { x: number; y: number; z: number }[] = [];

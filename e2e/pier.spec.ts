@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { manual, until } from './clock';
+import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -64,6 +64,34 @@ test('dermaga dirakit dari kayu lapuk, tali, tiang tambat & pelampung, tetap rin
   const perMeter = (parts?.triangles ?? 0) / (parts?.length ?? 1);
   expect(perMeter).toBeGreaterThan(150);
   expect(perMeter).toBeLessThan(700);
+});
+
+test('dua perahu kayu tertambat di sisi dermaga, mengapung & bergoyang mengikuti jam air (P1B-18b)', async ({ game: { page } }) => {
+  await manual(page);
+  const b = await pier(page);
+  await page.evaluate(
+    async ([x, y]) => {
+      window.__BB__?.placePlayer(x, y, 's');
+      await window.__BB__?.settle();
+    },
+    [b.cx, b.cy] as const,
+  );
+  const first = await page.evaluate(() => window.__BB__?.boats() ?? []);
+  expect(first.map((x) => x.style).sort()).toEqual(['fishing', 'row']);
+  for (const boat of first) {
+    expect(boat.dynamic).toBe(true);
+    expect(Math.hypot(boat.x - b.cx, boat.z - b.cy)).toBeLessThan(b.length);
+    expect(boat.y).toBeLessThan(boat.water);
+    expect(boat.y).toBeGreaterThan(boat.water - 0.4);
+    expect(boat.length).toBeGreaterThan(3);
+    expect(boat.length).toBeLessThan(5);
+    expect(boat.height).toBeLessThan(1.3);
+  }
+  await step(page, 1.5);
+  const later = await page.evaluate(() => window.__BB__?.boats() ?? []);
+  const moved = later.some((x, i) => Math.abs(x.y - (first[i]?.y ?? 0)) > 0.002 || Math.abs(x.roll - (first[i]?.roll ?? 0)) > 0.002);
+  expect(moved).toBe(true);
+  for (const boat of later) expect(Math.abs(boat.roll)).toBeLessThan(0.05);
 });
 
 test('snapshot dermaga-pantai', async ({ game: { page } }) => {

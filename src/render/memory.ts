@@ -31,4 +31,26 @@ export function texturesOf(root: Object3D): Set<Texture> {
   return out;
 }
 
-export const textureMegabytes = (root: Object3D): number => [...texturesOf(root)].reduce((sum, t) => sum + textureBytes(t), 0) / MB;
+export const gpuKey = (t: Texture): string =>
+  [
+    t.source.uuid,
+    t.wrapS,
+    t.wrapT,
+    t.magFilter,
+    t.minFilter,
+    t.anisotropy,
+    t.internalFormat,
+    t.format,
+    t.type,
+    t.generateMipmaps,
+    t.premultiplyAlpha,
+    t.flipY,
+    t.unpackAlignment,
+    t.colorSpace,
+  ].join();
+
+export function textureMegabytes(root: Object3D): number {
+  const uploads = new Map<string, Texture>();
+  for (const t of texturesOf(root)) uploads.set(gpuKey(t), t);
+  return [...uploads.values()].reduce((sum, t) => sum + textureBytes(t), 0) / MB;
+}

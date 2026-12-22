@@ -132,3 +132,15 @@ export const cartShown = (part: CartPart, tier: string, distance: number): boole
   const reach = (CART.reach as Readonly<Record<string, number>>)[tier] ?? Infinity;
   return distance <= reach && (part === 'body' || (CART.detail.tiers as readonly string[]).includes(tier));
 };
+
+export interface Bob {
+  lift: number;
+  roll: number;
+  pitch: number;
+  speed: number;
+}
+
+export function bobAt(time: number, phase: number, bob: Bob): { y: number; roll: number; pitch: number } {
+  const t = time * bob.speed + phase * Math.PI * 2;
+  return { y: bob.lift * Math.sin(t), roll: bob.roll * Math.sin(t * 0.83 + 1.3), pitch: bob.pitch * Math.sin(t * 1.21 + 0.4) };
+}
