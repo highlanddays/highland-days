@@ -1022,7 +1022,6 @@ export interface FurnitureSpec {
   color?: string;
   parts: readonly FurniturePart[];
 }
-const F = (name: string) => `furniture/${name}`;
 const I = (name: string) => `interior/${name}`;
 export const FURNITURE = {
   bed: { parts: [{ file: I('bed'), size: [1.3, 0.95, 2.1], yaw: Math.PI / 2 }] },
@@ -1044,17 +1043,8 @@ export const FURNITURE = {
   },
   coffee_table: { parts: [{ file: I('coffee_table'), size: [1.1, 0.42, 0.55], yaw: Math.PI / 2 }] },
   bookshelf: { parts: [{ file: I('bookshelf'), size: [1.2, 1.8, 0.4] }] },
-  kitchen: {
-    parts: [
-      { file: F('kitchenCabinet'), size: [0.6, 0.9, 0.65], at: [-0.9, 0, 0] },
-      { file: F('kitchenStove'), size: [0.6, 0.9, 0.65], at: [-0.3, 0, 0] },
-      { file: F('kitchenSink'), size: [0.6, 0.98, 0.65], at: [0.3, 0, 0] },
-      { file: F('kitchenCabinet'), size: [0.6, 0.9, 0.65], at: [0.9, 0, 0] },
-      { file: F('kitchenCabinetUpper'), size: [1.2, 0.6, 0.35], at: [-0.6, 1.55, -0.15] },
-      { file: F('kitchenCabinetUpper'), size: [1.2, 0.6, 0.35], at: [0.6, 1.55, -0.15] },
-    ],
-  },
-  fridge: { parts: [{ file: F('kitchenFridge'), size: [0.75, 1.8, 0.7] }] },
+  kitchen: { parts: [{ file: I('kitchen'), size: [3.6, 2.3, 0.7] }] },
+  fridge: { parts: [{ file: I('fridge'), size: [0.75, 1.8, 0.7] }] },
   dining_table: {
     parts: [
       { file: I('dining_table'), size: [1.6, 0.78, 1] },

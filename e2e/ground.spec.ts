@@ -43,11 +43,10 @@ test('rumah memakai kaca reflektif, pintu berpanel bergagang & bubungan bulat de
   expect(await tris({ w: 6, d: 5, roof: 'gable' })).toBeLessThan(1400);
 });
 
-test('interior memakai lantai foto & perabot berbahan kayu, kain & logam PBR (P1B-07a5c)', async ({ game: { page } }) => {
+test('interior memakai lantai foto & permukaan PBR (P1B-07a5c)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain'));
   const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
   expect(materials).toContain('ground');
-  expect(materials.some((m) => m.startsWith('metal:'))).toBe(true);
   const info = await page.evaluate(() => window.__BB__?.surfaces());
   expect(info?.pbr).toBeGreaterThan(10);
 });
@@ -85,4 +84,16 @@ test('perabot kamar memakai model 3D berlisensi yang tetap ringan (P1B-35c3b)', 
   await check('vanity', 800, 2000);
   await page.evaluate(() => window.__BB__?.enterArea('kos_a'));
   await check('desk', 1000, 2200);
+});
+
+test('dapur dan kulkas memakai model 3D berlisensi yang tetap ringan (P1B-35c3c)', async ({ game: { page } }) => {
+  const tris = (model: PropModel) => page.evaluate((m) => window.__BB__?.propTriangles(m) ?? 0, model);
+  await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain'));
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+  const kitchen = await tris('kitchen');
+  const fridge = await tris('fridge');
+  expect(kitchen).toBeGreaterThanOrEqual(1200);
+  expect(kitchen).toBeLessThanOrEqual(2400);
+  expect(fridge).toBeGreaterThanOrEqual(1500);
+  expect(fridge).toBeLessThanOrEqual(2600);
 });
