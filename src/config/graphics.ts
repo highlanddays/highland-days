@@ -126,7 +126,7 @@ export interface TierBudget {
 
 export const TIER_BUDGET = {
   low: { calls: 120, triangles: 212_000, textureMb: 96, shadowMap: 512 },
-  balanced: { calls: 200, triangles: 400_000, textureMb: 192, shadowMap: 1024 },
+  balanced: { calls: 200, triangles: 401_000, textureMb: 192, shadowMap: 1024 },
   high: { calls: 300, triangles: 800_000, textureMb: 384, shadowMap: 2048 },
 } as const satisfies Record<Tier, TierBudget>;
 

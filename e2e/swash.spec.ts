@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { manual, step } from './clock';
 import { expect, test } from './fixtures';
-import { swashAt, swashClock } from '../src/world/water/swash';
+import { SURF, SWASH } from '../src/config/world';
+import { swashAt, swashClock, valueNoise, waveOf } from '../src/world/water/swash';
 
 const SPOT = { x: 196, z: 287 } as const;
 
@@ -97,5 +98,75 @@ test.describe('sapuan ombak & pasir basah di pantai laut (P1B-23a)', () => {
     test.info().annotations.push({ type: 'waktu frame pantai (ms)', description: JSON.stringify({ tanpa: off, dengan: on }) });
     expect(on).toBeGreaterThan(0);
     expect(on).toBeLessThanOrEqual(off * 1.2 + 3);
+  });
+});
+
+const SEA = { x: 196, z: 291 } as const;
+
+function surfPhases(base: number) {
+  const clock0 = swashClock(base);
+  const along = valueNoise(SEA.x / SWASH.spread, SEA.z / SWASH.spread);
+  const mean = (SWASH.reach[0] + SWASH.reach[1]) / 2;
+  for (let k = Math.ceil((clock0 + 20) / SWASH.period); ; k++) {
+    const w = waveOf(k, along);
+    if (w.reach < mean || w.reach > SWASH.reach[1]) continue;
+    const when = (sc: number) => (w.start - sc / SURF.speed + along * SWASH.lag - clock0) * 1000;
+    return { when, start: w.start };
+  }
+}
+
+test.describe('gelombang bergulung pecah berbuih (P1B-23b)', () => {
+  test('puncak ombak datang makin tinggi, pecah berbuih dekat pantai, lalu menyapu pasir', async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+    test.setTimeout(240_000);
+    const base = await goBeach(page);
+    const probe = async (ms: number, x: number, z: number) => {
+      await page.evaluate((t) => window.__BB__?.setWorldTime(t), base + ms);
+      await step(page, 0.05);
+      return page.evaluate(([px, pz]) => window.__BB__?.swash(px, pz), [x, z] as const);
+    };
+    const first = await probe(0, SEA.x, SEA.z);
+    const s = -(first?.distance ?? 0);
+    expect(s).toBeGreaterThan(SURF.breakAt);
+    expect(s).toBeLessThan(SURF.range / 2);
+    const { when } = surfPhases(base);
+    const early = await probe(when(s + 4), SEA.x, SEA.z);
+    const crest = await probe(when(s), SEA.x, SEA.z);
+    expect(early?.surf?.height ?? 1).toBeLessThan(0.05);
+    expect(crest?.surf?.height ?? 0).toBeGreaterThan(0.1);
+    expect(crest?.surf?.height ?? 0).toBeGreaterThan((early?.surf?.height ?? 0) * 3);
+    let foam = 0;
+    for (const z of [288.6, 289.2, 289.8, 290.4]) foam = Math.max(foam, (await probe(when(0.6), SEA.x, z))?.surf?.foam ?? 0);
+    expect(foam).toBeGreaterThan(0.4);
+    let film = 0;
+    for (const z of [286.8, 287.2, 287.6, 288]) {
+      const sand = await probe(when(-SURF.speed * 1.2), SPOT.x, z);
+      if ((sand?.distance ?? 0) > 0) film = Math.max(film, sand?.film ?? 0);
+    }
+    expect(film).toBeGreaterThan(0.5);
+  });
+
+  test('snapshot berurutan: ombak datang, pecah, menyapu', async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+    test.setTimeout(240_000);
+    const base = await goBeach(page);
+    await page.evaluate(() => {
+      window.__BB__?.placePlayer(196, 285.5, 's');
+      window.__BB__?.setCamera({ zoom: 1.3, yaw: 0 });
+    });
+    for (let i = 0; i < 6; i++) await step(page, 0.1);
+    await page.evaluate(() => window.__BB__?.settle());
+    const { when } = surfPhases(base);
+    for (const [name, sc] of [
+      ['ombak-datang', 3.5],
+      ['ombak-pecah', 1.2],
+      ['ombak-menyapu', -1],
+    ] as const) {
+      await page.evaluate((t) => window.__BB__?.setWorldTime(t), base + when(sc));
+      await step(page, 0.05);
+      await page.evaluate(() => window.__BB__?.freeze(true));
+      await expect(page).toHaveScreenshot(`${name}.png`);
+      await page.evaluate(() => window.__BB__?.freeze(false));
+    }
   });
 });

@@ -1,5 +1,6 @@
-import { SWASH, WATER } from '../../config/world';
+import { SURF, SWASH, WATER } from '../../config/world';
 import type { Heightfield } from '../map/height';
+import { seaAt, type AreaData } from '../map/logic';
 
 export interface ShoreField {
   x0: number;
@@ -8,6 +9,7 @@ export interface ShoreField {
   rows: number;
   cell: number;
   max: number;
+  deep: number;
   data: Uint8Array;
 }
 
@@ -20,6 +22,7 @@ export interface SwashState {
 }
 
 export type SwashTuning = typeof SWASH;
+export type SurfTuning = typeof SURF;
 
 const fract = (v: number): number => v - Math.floor(v);
 export function hash1(n: number): number {
@@ -83,88 +86,108 @@ export function swashAt(time: number, x: number, z: number, distance: number, s:
       level = here;
       rising = u < s.rise;
       const front = Math.exp(-(((distance - here) / s.foam.width) ** 2));
-      foam = front * s.foam.amount * (u < s.rise ? 1 : 1 - smoothstep(s.rise, 0.75, u) * (1 - s.foam.trail));
+      foam =
+        front * s.foam.amount * smoothstep(0, s.foam.grow, here) * (u < s.rise ? 1 : 1 - smoothstep(s.rise, 0.75, u) * (1 - s.foam.trail));
     }
-    if (t >= w.peak) wet = Math.max(wet, Math.exp(-(t - w.peak) / s.wet.dry) * (1 - smoothstep(reach - s.edge, reach, distance)));
+    const keep = 1 - smoothstep(2, 3, t / s.period - k);
+    if (t >= w.peak) wet = Math.max(wet, Math.exp(-(t - w.peak) / s.wet.dry) * (1 - smoothstep(reach - s.edge, reach, distance)) * keep);
   }
   const film = level > 0 ? 1 - smoothstep(level - s.edge, level, distance) : 0;
   return { level, rising, wet: Math.max(wet, film), film, foam: level > 0 ? foam : 0 };
 }
 
-export function shoreField(
-  hf: Heightfield,
-  isSea: (x: number, z: number) => boolean,
-  surface: number = WATER.surface,
-  max: number = SWASH.field.max,
-): ShoreField | null {
-  const stride = hf.cols + 1;
-  const wet = new Uint8Array((hf.rows + 1) * stride);
-  let lo: [number, number] = [Infinity, Infinity];
-  let hi: [number, number] = [-Infinity, -Infinity];
-  for (let j = 0; j <= hf.rows; j++)
-    for (let i = 0; i <= hf.cols; i++)
-      if ((hf.data[j * stride + i] ?? 0) < surface && isSea(i * hf.cell, j * hf.cell)) {
-        wet[j * stride + i] = 1;
-        lo = [Math.min(lo[0], i), Math.min(lo[1], j)];
-        hi = [Math.max(hi[0], i), Math.max(hi[1], j)];
-      }
-  if (!Number.isFinite(lo[0])) return null;
-  const pad = Math.ceil(max / hf.cell) + 1;
-  const i0 = Math.max(0, lo[0] - pad);
-  const j0 = Math.max(0, lo[1] - pad);
-  const cols = Math.min(hf.cols, hi[0] + pad) - i0 + 1;
-  const rows = Math.min(hf.rows, hi[1] + pad) - j0 + 1;
-  const height = (i: number, j: number) => hf.data[(j + j0) * stride + i + i0] ?? 0;
-  const seed = (i: number, j: number) => wet[(j + j0) * stride + i + i0] === 1;
-  const dist = new Float32Array(cols * rows).fill(max);
+const NEIGHBOURS = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+
+function spread(
+  cols: number,
+  rows: number,
+  cell: number,
+  limit: number,
+  heights: Float32Array,
+  surface: number,
+  seed: (k: number) => boolean,
+) {
+  const dist = new Float32Array(cols * rows).fill(limit);
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
       const k = j * cols + i;
-      if (seed(i, j)) {
+      if (seed(k)) {
         dist[k] = 0;
         continue;
       }
-      const h = height(i, j);
-      for (const [di, dj] of [
-        [1, 0],
-        [-1, 0],
-        [0, 1],
-        [0, -1],
-      ] as const) {
+      const h = heights[k] ?? 0;
+      for (const [di, dj] of NEIGHBOURS) {
         const ni = i + di;
         const nj = j + dj;
-        if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || !seed(ni, nj)) continue;
-        const low = height(ni, nj);
-        const cross = h > low ? ((h - surface) / (h - low)) * hf.cell : hf.cell / 2;
-        dist[k] = Math.min(dist[k] ?? max, Math.max(0, cross));
+        const n = nj * cols + ni;
+        if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || !seed(n)) continue;
+        const other = heights[n] ?? 0;
+        const ratio = Math.abs(h - surface) / Math.max(1e-6, Math.abs(h - other));
+        dist[k] = Math.min(dist[k] ?? limit, ratio <= 1 ? ratio * cell : cell / 2);
       }
     }
-  const diag = hf.cell * Math.SQRT2;
+  const diag = cell * Math.SQRT2;
   const relax = (k: number, n: number, step: number) => {
-    const v = (dist[n] ?? max) + step;
-    if (v < (dist[k] ?? max)) dist[k] = v;
+    const v = (dist[n] ?? limit) + step;
+    if (v < (dist[k] ?? limit)) dist[k] = v;
   };
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
       const k = j * cols + i;
-      if (i > 0) relax(k, k - 1, hf.cell);
-      if (j > 0) relax(k, k - cols, hf.cell);
+      if (i > 0) relax(k, k - 1, cell);
+      if (j > 0) relax(k, k - cols, cell);
       if (i > 0 && j > 0) relax(k, k - cols - 1, diag);
       if (i < cols - 1 && j > 0) relax(k, k - cols + 1, diag);
     }
   for (let j = rows - 1; j >= 0; j--)
     for (let i = cols - 1; i >= 0; i--) {
       const k = j * cols + i;
-      if (i < cols - 1) relax(k, k + 1, hf.cell);
-      if (j < rows - 1) relax(k, k + cols, hf.cell);
+      if (i < cols - 1) relax(k, k + 1, cell);
+      if (j < rows - 1) relax(k, k + cols, cell);
       if (i < cols - 1 && j < rows - 1) relax(k, k + cols + 1, diag);
       if (i > 0 && j < rows - 1) relax(k, k + cols - 1, diag);
     }
+  return dist;
+}
+
+export const nearSea =
+  (area: Pick<AreaData, 'width' | 'height' | 'sea'>, reach: number = SWASH.field.near) =>
+  (x: number, z: number): boolean => {
+    for (const dz of [-reach, 0, reach]) for (const dx of [-reach, 0, reach]) if (seaAt(area, x + dx, z + dz) > 0) return true;
+    return false;
+  };
+
+export function shoreField(
+  hf: Heightfield,
+  isSea: (x: number, z: number) => boolean,
+  surface: number = WATER.surface,
+  max: number = SWASH.field.max,
+  deep: number = SWASH.field.deep,
+): ShoreField | null {
+  const cols = hf.cols + 1;
+  const rows = hf.rows + 1;
+  const wet = new Uint8Array(cols * rows);
+  let any = false;
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < cols; i++)
+      if ((hf.data[j * cols + i] ?? 0) < surface && isSea(i * hf.cell, j * hf.cell)) {
+        wet[j * cols + i] = 1;
+        any = true;
+      }
+  if (!any) return null;
+  const land = spread(cols, rows, hf.cell, max, hf.data, surface, (k) => wet[k] === 1);
+  const sea = spread(cols, rows, hf.cell, deep, hf.data, surface, (k) => wet[k] !== 1);
   const data = new Uint8Array(cols * rows);
-  dist.forEach((d, k) => {
-    data[k] = Math.round((Math.min(max, d) / max) * 255);
-  });
-  return { x0: i0 * hf.cell, z0: j0 * hf.cell, cols, rows, cell: hf.cell, max, data };
+  for (let k = 0; k < data.length; k++) {
+    const d = Math.min(max, Math.max(-deep, (land[k] ?? 0) - (sea[k] ?? 0)));
+    data[k] = Math.round(((d + deep) / (max + deep)) * 255);
+  }
+  return { x0: 0, z0: 0, cols, rows, cell: hf.cell, max, deep, data };
 }
 
 export function fieldDistance(field: ShoreField, x: number, z: number): number {
@@ -174,6 +197,53 @@ export function fieldDistance(field: ShoreField, x: number, z: number): number {
   const j = Math.max(0, Math.min(field.rows - 2, Math.floor(fz)));
   const u = fx - i;
   const v = fz - j;
-  const g = (a: number, b: number) => ((field.data[b * field.cols + a] ?? 255) / 255) * field.max;
+  const g = (a: number, b: number) => ((field.data[b * field.cols + a] ?? 255) / 255) * (field.max + field.deep) - field.deep;
   return mix(mix(g(i, j), g(i + 1, j), u), mix(g(i, j + 1), g(i + 1, j + 1), u), v);
+}
+
+export interface SurfState {
+  height: number;
+  foam: number;
+  crest: number;
+  slope: number;
+}
+
+export function surfAmp(sc: number, f: SurfTuning = SURF): number {
+  if (sc > f.breakAt)
+    return mix(f.height.peak, f.height.far, smoothstep(f.breakAt, f.range, sc)) * (1 - smoothstep(f.range * 0.75, f.range, sc));
+  return mix(f.height.bore, f.height.peak, Math.max(0, sc) / f.breakAt);
+}
+
+export function surfAt(time: number, x: number, z: number, s: number, w: SwashTuning = SWASH, f: SurfTuning = SURF): SurfState {
+  const along = valueNoise(x / w.spread, z / w.spread);
+  const t = time - along * w.lag;
+  const n = Math.floor(t / w.period);
+  const mean = (w.reach[0] + w.reach[1]) / 2;
+  const out: SurfState = { height: 0, foam: 0, crest: 0, slope: 0 };
+  for (const k of [n - 1, n, n + 1, n + 2]) {
+    const wave = waveOf(k, along, w);
+    const sc = f.speed * (wave.start - t);
+    if (sc > f.range) continue;
+    if (sc >= 0) {
+      const x = s - sc;
+      const a = x < 0 ? f.shape.front : f.shape.back;
+      const shape = Math.exp(-(x * x) / (a * a));
+      const amp = surfAmp(sc, f) * (wave.reach / mean);
+      const h = amp * shape;
+      if (h > out.height) {
+        out.height = h;
+        out.crest = h / f.height.peak;
+        out.slope = (h * -2 * x) / (a * a);
+      }
+      const broken = 1 - smoothstep(f.breakAt * 0.6, f.breakAt * 1.4, sc);
+      const band = smoothstep(-0.3, 0, x) * (1 - smoothstep(0, Math.max(0.05, f.foam.trail * broken), x));
+      out.foam = Math.max(out.foam, broken * band * f.foam.amount);
+    } else {
+      const since = -sc / f.speed;
+      const band = smoothstep(-0.3, 0, s) * (1 - smoothstep(0, f.foam.trail + since * f.foam.spread, s));
+      out.foam = Math.max(out.foam, band * f.foam.amount * Math.exp(-since / f.foam.linger));
+    }
+  }
+  const calm = (1 - smoothstep(f.range * 0.8, f.range, s)) * smoothstep(0, f.settle, s);
+  return { ...out, height: out.height * calm, slope: out.slope * calm };
 }

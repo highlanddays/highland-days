@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SWASH, WATER } from '../../config/world';
+import { SURF, SWASH, WATER } from '../../config/world';
 import type { Heightfield } from '../map/height';
-import { fieldDistance, shoreField, swashAt, swashClock, waveOf } from './swash';
+import { fieldDistance, shoreField, surfAmp, surfAt, swashAt, swashClock, waveOf } from './swash';
 
 const beach = (cols: number, rows: number, shoreX: number): Heightfield => {
   const cell = 0.5;
@@ -71,14 +71,15 @@ describe('sapuan ombak (P1B-23a)', () => {
     expect(swashAt(33.3, 6, 50, 0.4)).toEqual(swashAt(33.3, 6, 50, 0.4));
   });
 
-  it('medan jarak pantai: nol di laut, naik di darat, dipotong di sekitar laut', () => {
+  it('medan jarak pantai bertanda: negatif ke laut, positif ke darat, nol di garis air', () => {
     const hf = beach(80, 10, 5);
     const field = shoreField(hf, (x) => x < 7);
     expect(field).not.toBeNull();
     if (!field) return;
     expect(field.x0).toBe(0);
-    expect(field.cols).toBeLessThan(81);
-    expect(fieldDistance(field, 2, 2)).toBe(0);
+    expect(fieldDistance(field, 2, 2)).toBeCloseTo(-3, 0);
+    expect(fieldDistance(field, 5, 2)).toBeCloseTo(0, 0);
+    expect(fieldDistance(field, 0, 2)).toBeLessThan(fieldDistance(field, 2, 2));
     expect(fieldDistance(field, 8, 2)).toBeCloseTo(3, 0);
     expect(fieldDistance(field, 5.5, 2)).toBeCloseTo(0.5, 0);
     expect(fieldDistance(field, 30, 2)).toBeCloseTo(SWASH.field.max, 1);
@@ -86,5 +87,84 @@ describe('sapuan ombak (P1B-23a)', () => {
 
   it('danau atau sungai bukan laut tidak menghasilkan medan', () => {
     expect(shoreField(beach(20, 10, 5), () => false)).toBeNull();
+  });
+});
+
+describe('gelombang bergulung pecah berbuih (P1B-23b)', () => {
+  const crestOf = (time: number, x: number, z: number) => {
+    let best = { s: 0, h: 0 };
+    for (let s = 0; s <= SURF.range; s += 0.1) {
+      const h = surfAt(time, x, z, s).height;
+      if (h > best.h) best = { s, h };
+    }
+    return best;
+  };
+
+  it('tinggi puncak naik mendekati pantai lalu runtuh setelah titik pecah', () => {
+    expect(surfAmp(SURF.range)).toBeCloseTo(0, 5);
+    expect(surfAmp(SURF.range * 0.6)).toBeLessThan(surfAmp(SURF.breakAt + 0.2));
+    expect(surfAmp(SURF.breakAt)).toBeCloseTo(SURF.height.peak, 5);
+    expect(surfAmp(0)).toBeCloseTo(SURF.height.bore, 5);
+  });
+
+  it('puncak ombak bergerak ke pantai dan tiba tepat saat sapuan dimulai', () => {
+    const along = 0.4;
+    const w = waveOf(20, along);
+    const x = 3;
+    const z = 3;
+    let found = false;
+    for (let t = w.start - 8; t < w.start - 1; t += 0.5) {
+      const a = crestOf(t, x, z);
+      const b = crestOf(t + 0.5, x, z);
+      if (a.h < 0.02 || b.h < 0.02 || a.s < SURF.breakAt) continue;
+      expect(b.s).toBeLessThan(a.s);
+      found = true;
+    }
+    expect(found).toBe(true);
+  });
+
+  it('buih muncul saat ombak pecah dekat pantai, laut lebih jauh tetap tenang tanpa buih', () => {
+    const foams: number[] = [];
+    const far: number[] = [];
+    for (let t = 0; t < 120; t += 0.1) {
+      foams.push(surfAt(t, 9, 9, 0.8).foam);
+      far.push(surfAt(t, 9, 9, SURF.range - 1).foam);
+      expect(surfAt(t, 9, 9, SURF.range + 0.5).height).toBe(0);
+    }
+    expect(Math.max(...foams)).toBeGreaterThan(0.5);
+    expect(Math.max(...far)).toBe(0);
+  });
+
+  it('kemiringan menghadap pantai lebih curam dari punggung ombak', () => {
+    const along = 0.5;
+    const w = waveOf(30, along);
+    for (let t = w.start - 3; t < w.start - 1; t += 0.25) {
+      const c = crestOf(t, 7, 7);
+      if (c.h < 0.05) continue;
+      const front = Math.abs(surfAt(t, 7, 7, c.s - 0.4).slope);
+      const back = Math.abs(surfAt(t, 7, 7, c.s + 0.4).slope);
+      expect(front).toBeGreaterThan(back);
+      return;
+    }
+    throw new Error('tidak ada puncak ombak');
+  });
+});
+
+describe('kontinuitas sapuan (P1B-23b)', () => {
+  it('basah & tinggi sapuan tidak meloncat saat waktu bergeser sedikit', () => {
+    for (let t = 0; t < 200; t += 0.05) {
+      const a = swashAt(t, 11, 13, 0.9);
+      const b = swashAt(t + 0.001, 11, 13, 0.9);
+      expect(Math.abs(a.wet - b.wet)).toBeLessThan(0.02);
+      expect(Math.abs(a.level - b.level)).toBeLessThan(0.02);
+    }
+  });
+  it('buih ombak tidak meloncat saat waktu bergeser sedikit', () => {
+    for (let t = 0; t < 200; t += 0.05) {
+      const a = surfAt(t, 11, 13, 1.2);
+      const b = surfAt(t + 0.001, 11, 13, 1.2);
+      expect(Math.abs(a.foam - b.foam)).toBeLessThan(0.02);
+      expect(Math.abs(a.height - b.height)).toBeLessThan(0.01);
+    }
   });
 });

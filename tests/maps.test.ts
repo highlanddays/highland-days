@@ -10,12 +10,11 @@ import {
   elevation,
   heightfieldOf,
   isBlocked as isBlockedAt,
-  seaAt,
   tileIndex,
   tileLevel,
   walkLevel,
 } from '../src/world/map/logic';
-import { fieldDistance, shoreField } from '../src/world/water/swash';
+import { fieldDistance, nearSea, shoreField } from '../src/world/water/swash';
 import { pockets, reachFrom } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
 import { streamChunkSchema, streamIndexSchema } from '../src/world/vector/schema';
@@ -490,7 +489,7 @@ describe('medan jarak pantai untuk sapuan ombak (P1B-23a)', () => {
   const area = parsed.get('bandung')?.area;
   if (!area) throw new Error('area bandung tidak ada');
   const started = performance.now();
-  const field = shoreField(heightfieldOf(area), (x, z) => seaAt(area, x, z) > 0);
+  const field = shoreField(heightfieldOf(area), nearSea(area));
   const took = performance.now() - started;
   it('pantai Bandung punya medan pantai kecil (≤ 0,5 MB) & cepat dibuat', () => {
     expect(field).not.toBeNull();

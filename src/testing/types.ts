@@ -68,6 +68,7 @@ export interface TestApi {
     wet: number;
     film: number;
     foam: number;
+    surf: { height: number; foam: number; crest: number; slope: number } | null;
   } | null;
   stalls(): {
     x: number;

@@ -119,6 +119,12 @@ describe('tinggi dari bentuk vektor', () => {
     expect(baseHeight(a, 10, 9)).toBeCloseTo(WATER.surface);
     expect(baseHeight(a, 10 - WORLD_VECTOR.pond.slope - 0.1, 9)).toBe(0);
   });
+  it('dasar tetap miring saat melewati garis air supaya tepi air halus, bukan bergerigi (P1B-23b)', () => {
+    const a = parsed({ shapes: [{ kind: 'pond', points: rect(10, 5, 8, 8) }] });
+    const slope = (x: number) => Math.abs(baseHeight(a, x + 0.05, 9) - baseHeight(a, x - 0.05, 9)) / 0.1;
+    expect(slope(10.02)).toBeGreaterThan(0.15);
+    expect(slope(9.98)).toBeGreaterThan(0.15);
+  });
   it('bukit & lembah vektor', () => {
     const a = parsed({ shapes: [{ kind: 'hill', x: 15, z: 10, rx: 4, rz: 3, height: 1.2 }] });
     expect(hillLift(a, 15, 10)).toBeCloseTo(1.2);

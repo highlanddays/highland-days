@@ -2,7 +2,7 @@ import { CompressedArrayTexture, DataTexture, MeshStandardMaterial, ShaderChunk,
 import { GROUND, GROUND_LAYERS } from '../config/ground';
 import { TERRAIN_SHAPE } from '../config/world';
 import { loadKtx2, sizedPath } from './ktx2';
-import { SWASH_APPLY, SWASH_HEAD, SWASH_ROUGH, swashUniforms } from './swash';
+import { SWASH_APPLY, SWASH_COMMON, SWASH_HEAD, SWASH_ROUGH, swashUniforms } from './swash';
 
 export interface GroundTextures {
   albedo: CompressedArrayTexture;
@@ -139,7 +139,7 @@ float gSand;
   vec3 a0 = groundAt( vLayers.x );
   if ( w.y + w.z + w.w < 0.002 ) {
     gAlbedo = a0;
-    gSand = abs( vLayers.x - swashLook.w ) < 0.5 ? 1.0 : 0.0;
+    gSand = swashable( vLayers.x );
   } else {
     vec3 a1 = groundAt( vLayers.y );
     vec3 a2 = a0;
@@ -152,7 +152,7 @@ float gSand;
     vec4 h = pow( max( w * ( 0.55 + lum ), vec4( 1e-4 ) ), vec4( groundSharp ) );
     h /= max( h.x + h.y + h.z + h.w, 1e-4 );
     gAlbedo = a0 * h.x + a1 * h.y + a2 * h.z + a3 * h.w;
-    gSand = dot( h, vec4( 1.0 ) - step( vec4( 0.5 ), abs( vLayers - swashLook.w ) ) );
+    gSand = dot( h, vec4( swashable( vLayers.x ), swashable( vLayers.y ), swashable( vLayers.z ), swashable( vLayers.w ) ) );
     float best = h.x;
     if ( h.y > best ) { best = h.y; top = vLayers.y; }
     if ( h.z > best ) { best = h.z; top = vLayers.z; }
@@ -207,6 +207,7 @@ export function groundMaterial(textures: GroundTextures): MeshStandardMaterial {
       );
     shader.fragmentShader =
       FRAGMENT_HEAD +
+      SWASH_COMMON +
       SWASH_HEAD +
       shader.fragmentShader
         .replace('#include <map_fragment>', SAMPLE)

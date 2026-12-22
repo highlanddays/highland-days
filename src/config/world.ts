@@ -23,7 +23,7 @@ export const WATER = {
     fresnel: { base: 0.02, strength: 1.6 },
     reflect: { min: 0.1, roughness: 0.08, strength: 2.5 },
     shore: { width: 0.07, bands: 2.2, speed: 0.9, noise: 0.45, amount: 0.45 },
-    sea: { reach: 0.6, bands: 3, speed: 0.22, amount: 0.7, abyss: [1.2, 2.6], horizon: 480, fine: 160, cell: 8, coarse: 32, depth: 8 },
+    sea: { abyss: [1.2, 2.6], horizon: 480, fine: 160, cell: 8, coarse: 32, depth: 8 },
     sparkle: { cells: 1.3, rate: 0.1, speed: 2.2, strength: 0.6 },
   },
   view: { layer: 3, refract: 0.03, ssr: { steps: 24, step: 0.25, thickness: 0.8, strength: 2.2, edge: 0.08 } },
@@ -304,11 +304,22 @@ export const SWASH = {
   lag: 1.6,
   wobble: 0.35,
   edge: 0.18,
-  foam: { width: 0.16, amount: 0.75, trail: 0.35 },
+  foam: { width: 0.16, amount: 0.75, trail: 0.35, grow: 0.25 },
   film: { color: '#9fd3cf', opacity: 0.55, gloss: 0.12 },
   wet: { dark: 0.62, gloss: 0.35, dry: 16 },
-  field: { cell: 0.5, max: 8 },
+  field: { cell: 0.5, max: 8, deep: 14, near: 1 },
   wrap: 3600,
+} as const;
+
+export const SURF = {
+  speed: 2.2,
+  range: 13,
+  breakAt: 1.8,
+  settle: 0.8,
+  height: { far: 0.05, peak: 0.22, bore: 0.05 },
+  shape: { front: 0.7, back: 2.4, tilt: 2.2, face: 0.45, body: 0.5 },
+  foam: { trail: 2.2, linger: 2.5, amount: 0.9, spread: 0.6 },
+  tint: { color: '#8fdccc', amount: 0.45 },
 } as const;
 export const WATER_FX = {
   dryTime: 8,

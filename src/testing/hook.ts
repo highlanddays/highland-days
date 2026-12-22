@@ -48,7 +48,7 @@ import { TIME } from '../config/balance';
 import { LIGHTING } from '../config/lighting';
 import type { TestApi } from './types';
 import { swashField, swashTime, swashUniforms } from '../render/swash';
-import { fieldDistance, swashAt } from '../world/water/swash';
+import { fieldDistance, surfAt, swashAt } from '../world/water/swash';
 
 interface TestHookContext {
   engine: Engine;
@@ -660,7 +660,8 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
         field: { x0: field.x0, z0: field.z0, cols: field.cols, rows: field.rows },
         time,
         distance,
-        ...swashAt(time, x, z, distance),
+        ...swashAt(time, x, z, Math.max(0, distance)),
+        surf: distance < 0 ? surfAt(time, x, z, -distance) : null,
       };
     },
     stalls() {

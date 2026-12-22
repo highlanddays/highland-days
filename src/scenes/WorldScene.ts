@@ -43,7 +43,7 @@ import { applyGlow } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
 import { SPRAY, WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
-import { shoreField, type ShoreField } from '../world/water/swash';
+import { nearSea, shoreField, type ShoreField } from '../world/water/swash';
 import { doorById, neighbours, placeKey } from '../world/travel/logic';
 import type { I18nKey } from '../content/i18n';
 import { walkFactor } from '../systems/needs/logic';
@@ -315,11 +315,7 @@ export class WorldScene implements GameScene {
   }
 
   private shoreOf(area: AreaData): ShoreField | null {
-    if (!this.shores.has(area))
-      this.shores.set(
-        area,
-        shoreField(heightfieldOf(area), (x, z) => seaAt(area, x, z) > 0),
-      );
+    if (!this.shores.has(area)) this.shores.set(area, shoreField(heightfieldOf(area), nearSea(area)));
     return this.shores.get(area) ?? null;
   }
 

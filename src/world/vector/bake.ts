@@ -115,6 +115,12 @@ export function riverFlow(area: VectorArea, x: number, z: number): { x: number; 
 
 export const inWater = (area: VectorArea, x: number, z: number): boolean => watersOf(area).some((w) => (w.hit(x, z)?.inside ?? -1) > 0);
 
+const easeIn = (t: number): number => Math.min(1, Math.max(0, t)) ** 2;
+const shelve = (t: number): number => {
+  const u = Math.min(1, Math.max(0, t));
+  return (u + u * u * (3 - 2 * u)) / 2;
+};
+
 export function baseHeight(area: VectorArea, x: number, z: number): number {
   let h = plateauLevel(area, x, z);
   const { slope } = WORLD_VECTOR.pond;
@@ -123,7 +129,7 @@ export function baseHeight(area: VectorArea, x: number, z: number): number {
     if (!hit || hit.inside < -slope) continue;
     const d = hit.inside;
     const bed =
-      d < 0 ? h + WATER.surface * smoothstep(-slope, 0, d) : h + WATER.surface - (hit.depth + WATER.surface) * smoothstep(0, hit.slope, d);
+      d < 0 ? h + WATER.surface * easeIn((d + slope) / slope) : h + WATER.surface - (hit.depth + WATER.surface) * shelve(d / hit.slope);
     h = Math.min(h, bed);
   }
   return h;

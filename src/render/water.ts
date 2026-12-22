@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { WATER, WATER_FX } from '../config/world';
 import { surfaceSet } from './surfaces';
+import { SURF_FRAGMENT, SURF_HEAD, SURF_VERTEX, SWASH_COMMON, swashUniforms } from './swash';
 
 const clock = { value: 0 };
 const view = {
@@ -112,7 +113,6 @@ uniform vec3 waterShallow;
 uniform vec3 waterDeep;
 uniform vec4 waterTone;
 uniform vec4 waterShore;
-uniform vec4 waterSea;
 uniform vec2 waterAbyss;
 uniform float waterFlowBlend;
 uniform vec4 waterSparkle;
@@ -190,10 +190,8 @@ diffuseColor.a = mix( diffuseColor.a, 1.0, smoothstep( waterAbyss.x, waterAbyss.
   float lip = smoothstep( 0.45, 0.75, edge + ( grain - 0.5 ) * waterTone.z );
   float ring = smoothstep( 0.7, 0.9, wave + ( grain - 0.5 ) * waterTone.z ) * band * 0.7;
   wFoam = max( wFoam, max( lip, ring ) * waterTone.w );
-  float surf = 0.5 + 0.5 * sin( vDepth / waterSea.x * waterSea.y + waterTime * waterSea.z * 6.2832 );
-  float swash = smoothstep( 0.72, 0.92, surf + ( grain - 0.5 ) * waterTone.z ) * ( 1.0 - smoothstep( 0.0, waterSea.x, vDepth ) );
-  wFoam = max( wFoam, swash * waterSea.w * vSea );
 }
+${SURF_FRAGMENT}
 diffuseColor.rgb = mix( diffuseColor.rgb, waterFoam, wFoam );
 diffuseColor.a = mix( diffuseColor.a, 1.0, wFoam * 0.8 );
 `;
@@ -284,7 +282,6 @@ export function waterMaterial(): MeshStandardMaterial {
   const { look: L } = WATER;
   const tone = new Vector4(L.range, L.clear, L.shore.noise, L.shore.amount);
   const shore = new Vector4(L.shore.width, L.shore.bands, L.shore.speed, 0);
-  const sea = new Vector4(L.sea.reach, L.sea.bands, L.sea.speed, L.sea.amount);
   const sparkle = new Vector4(L.sparkle.cells, L.sparkle.rate, L.sparkle.speed, L.sparkle.strength);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.waterTime = clock;
@@ -299,7 +296,7 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterDeep = { value: new Color(WATER.look.deep) };
     shader.uniforms.waterTone = { value: tone };
     shader.uniforms.waterShore = { value: shore };
-    shader.uniforms.waterSea = { value: sea };
+    Object.assign(shader.uniforms, swashUniforms);
     shader.uniforms.waterFlowBlend = { value: WATER.flow.blend };
     shader.uniforms.waterAbyss = { value: new Vector2(L.sea.abyss[0], L.sea.abyss[1]) };
     shader.uniforms.waterSparkle = { value: sparkle };
@@ -320,12 +317,18 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterReflect = { value: new Vector3(L.reflect.min, L.reflect.roughness, L.reflect.strength) };
     shader.vertexShader =
       VERTEX_HEAD +
-      shader.vertexShader.replace(
-        '#include <uv_vertex>',
-        '#include <uv_vertex>\nvFlow = vec2( aFlow.x, -aFlow.y );\nvWaterUv = uv;\nvDepth = aDepth;\nvSea = aSea;\nvWaterXz = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
-      );
+      SWASH_COMMON +
+      SURF_HEAD +
+      shader.vertexShader
+        .replace('#include <begin_vertex>', SURF_VERTEX)
+        .replace(
+          '#include <uv_vertex>',
+          '#include <uv_vertex>\nvFlow = vec2( aFlow.x, -aFlow.y );\nvWaterUv = uv;\nvDepth = aDepth;\nvSea = aSea;\nvWaterXz = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
+        );
     shader.fragmentShader =
       FRAGMENT_HEAD +
+      SWASH_COMMON +
+      SURF_HEAD +
       shader.fragmentShader
         .replace('#include <map_fragment>', SAMPLE)
         .replace('#include <emissivemap_fragment>', GLOW)
