@@ -1,0 +1,1751 @@
+{
+  "cursors": { "next": "12", "previous": null },
+  "next": "https:\/\/api.sketchfab.com\/v3\/search?count=12&cursor=12&downloadable=true&license=by&max_face_count=15000&q=bed+realistic&sort_by=-likeCount&type=models",
+  "previous": null,
+  "results": [
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/b1b328f26ff440288cdbeabb26504590",
+      "uid": "b1b328f26ff440288cdbeabb26504590",
+      "name": "Modern Interior Pack",
+      "staffpickedAt": null,
+      "viewCount": 9061,
+      "likeCount": 389,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-b1b328f26ff440288cdbeabb26504590",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/b1b328f26ff440288cdbeabb26504590\/embed",
+      "commentCount": 4,
+      "isDownloadable": true,
+      "publishedAt": "2020-04-12T15:26:05.194455",
+      "tags": [
+        { "name": "modern", "slug": "modern", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/modern" },
+        { "name": "bed", "slug": "bed", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bed" },
+        { "name": "pack", "slug": "pack", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/pack" },
+        { "name": "3dcoat", "slug": "3dcoat", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/3dcoat" },
+        { "name": "table", "slug": "table", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/table" },
+        { "name": "drawer", "slug": "drawer", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/drawer" },
+        { "name": "realistic", "slug": "realistic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic" },
+        { "name": "bookshelf", "slug": "bookshelf", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bookshelf" },
+        { "name": "nightstand", "slug": "nightstand", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/nightstand" },
+        { "name": "dinningchair", "slug": "dinningchair", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/dinningchair" },
+        { "name": "dinningtable", "slug": "dinningtable", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/dinningtable" },
+        { "name": "blender", "slug": "blender", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/blender" },
+        { "name": "pbr", "slug": "pbr", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/pbr" },
+        { "name": "lowpoly", "slug": "lowpoly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/lowpoly" },
+        { "name": "chair", "slug": "chair", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/chair" },
+        { "name": "free", "slug": "free", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/free" },
+        { "name": "interior", "slug": "interior", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/interior" },
+        { "name": "gameready", "slug": "gameready", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/gameready" }
+      ],
+      "categories": [{ "name": "furniture-home" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "78f8610c6d0e419b9f87ea9e72dd71cf",
+            "size": 914,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/b1b328f26ff440288cdbeabb26504590\/thumbnails\/d79591a99d634d99864015efa8fc408f\/3786e745839148cd8d05b22671fcab5f.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "63124cae0d304f5eaee3beebdc2dc9f3",
+            "size": 5518,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/b1b328f26ff440288cdbeabb26504590\/thumbnails\/d79591a99d634d99864015efa8fc408f\/3539adb947fb4bbea8e932fd53bc3724.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "0dc0d50120374d9cb1eff7d2c6a97620",
+            "size": 28784,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/b1b328f26ff440288cdbeabb26504590\/thumbnails\/d79591a99d634d99864015efa8fc408f\/bab52d1e62a6462e932e17add26439d0.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "6591fe1665ac49dfa2bdfccd62ae5bba",
+            "size": 50485,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/b1b328f26ff440288cdbeabb26504590\/thumbnails\/d79591a99d634d99864015efa8fc408f\/1795ca73794e4084a8f23dae7e141465.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "614e638df6a24c8e9af26ad9e6c8049d",
+            "size": 259845,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/b1b328f26ff440288cdbeabb26504590\/thumbnails\/d79591a99d634d99864015efa8fc408f\/fe9f04f5a5d54b85b7d5b5884e95d83b.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "7fe1f1088e3e4a8ca93aed4699468820",
+        "username": "Mumladze28",
+        "displayName": "Mumladze28",
+        "profileUrl": "https:\/\/sketchfab.com\/Mumladze28",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/7b063c661c014ed288d8ed33cc350fc7",
+          "images": [
+            {
+              "size": 10970,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/7b063c661c014ed288d8ed33cc350fc7\/47cf7ab7c3de4313b9b63f345bd63b5a.png",
+              "height": 100
+            },
+            {
+              "size": 9533,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/7b063c661c014ed288d8ed33cc350fc7\/b4043cc2927844dd9440c33ac76c7778.png",
+              "height": 90
+            },
+            {
+              "size": 4135,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/7b063c661c014ed288d8ed33cc350fc7\/deddcf8647ed4e6ea32390f103055d02.png",
+              "height": 48
+            },
+            {
+              "size": 2172,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/7b063c661c014ed288d8ed33cc350fc7\/725c0a3f18bb4688bd0c0751ba7abc5c.png",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/7fe1f1088e3e4a8ca93aed4699468820"
+      },
+      "description": "**[Support me on PayPal](https:\/\/paypal.me\/Mumladze028?country.x=GE&locale.x=en_US)**",
+      "faceCount": 4920,
+      "createdAt": "2020-04-12T14:57:40.232459",
+      "vertexCount": 2721,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": {
+          "textureCount": 29,
+          "size": 67232304,
+          "type": "glb",
+          "textureMaxResolution": 4096,
+          "faceCount": 4910,
+          "vertexCount": 4378
+        },
+        "gltf": {
+          "textureCount": 29,
+          "size": 66349888,
+          "type": "gltf",
+          "textureMaxResolution": 4096,
+          "faceCount": 4910,
+          "vertexCount": 4378
+        },
+        "source": {
+          "textureCount": null,
+          "size": 51605075,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 1773145,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/4b0d66f33ec94374a855b1b7cd454252",
+      "uid": "4b0d66f33ec94374a855b1b7cd454252",
+      "name": "Asylum Bed",
+      "staffpickedAt": null,
+      "viewCount": 10917,
+      "likeCount": 350,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-4b0d66f33ec94374a855b1b7cd454252",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/4b0d66f33ec94374a855b1b7cd454252\/embed",
+      "commentCount": 1,
+      "isDownloadable": true,
+      "publishedAt": "2023-02-04T06:30:46.765923",
+      "tags": [
+        { "name": "bed", "slug": "bed", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bed" },
+        { "name": "prop", "slug": "prop", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/prop" },
+        { "name": "realistic", "slug": "realistic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic" },
+        { "name": "game-ready", "slug": "game-ready", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/game-ready" },
+        { "name": "asylum", "slug": "asylum", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/asylum" },
+        { "name": "substancepainter", "slug": "substancepainter", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/substancepainter" },
+        { "name": "blender", "slug": "blender", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/blender" },
+        { "name": "pbr", "slug": "pbr", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/pbr" }
+      ],
+      "categories": [{ "name": "cultural-heritage-history" }, { "name": "furniture-home" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "c70ab048f3b8473189a817288cd74bcc",
+            "size": 987,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/4b0d66f33ec94374a855b1b7cd454252\/thumbnails\/1fe7bff9596c454abb88df68932763c7\/6c3c4941a5d6497ca61c553c4fd52e74.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "8ce47ab18862497c89509b02b61aa8fd",
+            "size": 3682,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/4b0d66f33ec94374a855b1b7cd454252\/thumbnails\/1fe7bff9596c454abb88df68932763c7\/71fd487e17e84416a8ebd9d0b1dcbb1f.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "f1508e587e504b02b0675876e9728f43",
+            "size": 18096,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/4b0d66f33ec94374a855b1b7cd454252\/thumbnails\/1fe7bff9596c454abb88df68932763c7\/f2f5b0360f3e4ed483974cdd6ae168aa.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "2ba859f7edec42e3a4d8e09cbd97c9f4",
+            "size": 36225,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/4b0d66f33ec94374a855b1b7cd454252\/thumbnails\/1fe7bff9596c454abb88df68932763c7\/79b1bee56efe4a3eb537b004bf4bdca4.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "ebe2e4f489be43649252dab11f9a3332",
+            "size": 277032,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/4b0d66f33ec94374a855b1b7cd454252\/thumbnails\/1fe7bff9596c454abb88df68932763c7\/4389d94ac7f248c5889d3031b9989db8.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "d695b5d888884a6c8ab6d1d08f341079",
+        "username": "FallenBranches",
+        "displayName": "FallenBranches",
+        "profileUrl": "https:\/\/sketchfab.com\/FallenBranches",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/78fa317e46024a5283765aa34df5e508",
+          "images": [
+            {
+              "size": 6421,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/78fa317e46024a5283765aa34df5e508\/aec92fe9a74e499c98d759362cd7f02f.jpeg",
+              "height": 100
+            },
+            {
+              "size": 2518,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/78fa317e46024a5283765aa34df5e508\/17fa177ffaa344a2b2fc8e78efd40fbb.jpeg",
+              "height": 48
+            },
+            {
+              "size": 5653,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/78fa317e46024a5283765aa34df5e508\/02162695bdc840faa3bcb2d418309c5e.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1350,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/78fa317e46024a5283765aa34df5e508\/6fde876cbded4cd48d36a76029e3aa02.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/d695b5d888884a6c8ab6d1d08f341079"
+      },
+      "description": "* A bed you would find in an asylum\n\n* Modeled in Blender and textured in Adobe Substance Painter\n\n* Game-ready asset for games or renders",
+      "faceCount": 10096,
+      "createdAt": "2023-02-04T06:10:21.741359",
+      "vertexCount": 5224,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": {
+          "textureCount": 6,
+          "size": 30209488,
+          "type": "glb",
+          "textureMaxResolution": 2048,
+          "faceCount": 10096,
+          "vertexCount": 6854
+        },
+        "gltf": {
+          "textureCount": 6,
+          "size": 30026631,
+          "type": "gltf",
+          "textureMaxResolution": 2048,
+          "faceCount": 10096,
+          "vertexCount": 6854
+        },
+        "source": {
+          "textureCount": null,
+          "size": 31902642,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 12201825,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/65d0993e7b1741e9ab061d5f97504c31",
+      "uid": "65d0993e7b1741e9ab061d5f97504c31",
+      "name": "Blanket and Pillows - Low Poly",
+      "staffpickedAt": null,
+      "viewCount": 6678,
+      "likeCount": 291,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-65d0993e7b1741e9ab061d5f97504c31",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/65d0993e7b1741e9ab061d5f97504c31\/embed",
+      "commentCount": 4,
+      "isDownloadable": true,
+      "publishedAt": "2018-11-08T17:37:19.967538",
+      "tags": [
+        { "name": "bed", "slug": "bed", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bed" },
+        { "name": "bedroom", "slug": "bedroom", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bedroom" },
+        { "name": "cloth", "slug": "cloth", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/cloth" },
+        { "name": "game-ready", "slug": "game-ready", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/game-ready" },
+        { "name": "game-asset", "slug": "game-asset", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/game-asset" },
+        { "name": "unity5", "slug": "unity5", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/unity5" },
+        { "name": "marvelousdesigner", "slug": "marvelousdesigner", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/marvelousdesigner" },
+        { "name": "unity3d", "slug": "unity3d", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/unity3d" },
+        { "name": "asset", "slug": "asset", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/asset" },
+        { "name": "game", "slug": "game", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/game" },
+        { "name": "substance-painter", "slug": "substance-painter", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/substance-painter" }
+      ],
+      "categories": [{ "name": "architecture" }, { "name": "furniture-home" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "f574396f96c54299a32be1c780a0afcc",
+            "size": 170173,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/65d0993e7b1741e9ab061d5f97504c31\/thumbnails\/010863804b6c49b5914ac907b9ed87ed\/d36ab4b7a164446f957d57d0867c9869.jpeg",
+            "height": 1080
+          },
+          {
+            "uid": "61b6375a934f46ee9c86637dbff97b0f",
+            "size": 785,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/65d0993e7b1741e9ab061d5f97504c31\/thumbnails\/010863804b6c49b5914ac907b9ed87ed\/93be081c7fd44920a62d492c41ef6fb7.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "a3adebf0893c4f88aa23f7273aabe30e",
+            "size": 5482,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/65d0993e7b1741e9ab061d5f97504c31\/thumbnails\/010863804b6c49b5914ac907b9ed87ed\/0566bb46a8bf43438e728b3809955fcc.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "8033624830ad4b65aa93a8e2c3b5a095",
+            "size": 29690,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/65d0993e7b1741e9ab061d5f97504c31\/thumbnails\/010863804b6c49b5914ac907b9ed87ed\/0306488ac4f04f74b554f87dc4600584.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "7569d5efcf544c1eb6c97ee94caa6977",
+            "size": 52988,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/65d0993e7b1741e9ab061d5f97504c31\/thumbnails\/010863804b6c49b5914ac907b9ed87ed\/745abd2f62414158898d9392b62966d1.jpeg",
+            "height": 576
+          }
+        ]
+      },
+      "user": {
+        "uid": "9728f83fb1904da3a4e5af54a3352049",
+        "username": "antipovsoft",
+        "displayName": "Antipov Alexsander",
+        "profileUrl": "https:\/\/sketchfab.com\/antipovsoft",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/3e7524d7b5be4206b1bb37f03945ee2c",
+          "images": [
+            {
+              "size": 2442,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/3e7524d7b5be4206b1bb37f03945ee2c\/f99edbabdd484bc1976acbcf10b632fd.jpeg",
+              "height": 100
+            },
+            {
+              "size": 2224,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/3e7524d7b5be4206b1bb37f03945ee2c\/c320f80020934fc8a5ba7339d814405e.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1226,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/3e7524d7b5be4206b1bb37f03945ee2c\/06c0fc1d5f134bd6afed87f0ccf0247e.jpeg",
+              "height": 48
+            },
+            {
+              "size": 910,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/3e7524d7b5be4206b1bb37f03945ee2c\/8680bed7a6d64c8993e91a4f028923ad.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/9728f83fb1904da3a4e5af54a3352049"
+      },
+      "description": "Hi ! I started to master Marvelous Designer . To create a more realistic environment . I hope you enjoy that !\n Pls Follow me on Twitter @imantipov (https:\/\/twitter.com\/imantipov) \n\n1K Texture PBR Texture Set \n2,736 Triangles",
+      "faceCount": 2736,
+      "createdAt": "2018-11-08T17:16:30.280603",
+      "vertexCount": 1462,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": { "textureCount": 8, "size": 2753748, "type": "glb", "textureMaxResolution": 1024, "faceCount": 2736, "vertexCount": 1542 },
+        "gltf": {
+          "textureCount": 8,
+          "size": 2711543,
+          "type": "gltf",
+          "textureMaxResolution": 1024,
+          "faceCount": 2736,
+          "vertexCount": 1542
+        },
+        "source": {
+          "textureCount": null,
+          "size": 3048220,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 2261593,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/2992da333c5c4033bd28afb51a388fcb",
+      "uid": "2992da333c5c4033bd28afb51a388fcb",
+      "name": "Candlestick \/ Chandelier \/ Candle Holder",
+      "staffpickedAt": null,
+      "viewCount": 4869,
+      "likeCount": 126,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-2992da333c5c4033bd28afb51a388fcb",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/2992da333c5c4033bd28afb51a388fcb\/embed",
+      "commentCount": 0,
+      "isDownloadable": true,
+      "publishedAt": "2022-01-17T16:26:47.328550",
+      "tags": [
+        { "name": "room", "slug": "room", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/room" },
+        { "name": "castle", "slug": "castle", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/castle" },
+        { "name": "bed", "slug": "bed", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bed" },
+        { "name": "textures", "slug": "textures", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/textures" },
+        { "name": "unreal", "slug": "unreal", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/unreal" },
+        { "name": "holder", "slug": "holder", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/holder" },
+        { "name": "flame", "slug": "flame", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/flame" },
+        { "name": "candle", "slug": "candle", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/candle" },
+        { "name": "candlestick", "slug": "candlestick", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/candlestick" },
+        { "name": "resident", "slug": "resident", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/resident" },
+        { "name": "chandelier", "slug": "chandelier", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/chandelier" },
+        { "name": "fire", "slug": "fire", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/fire" },
+        { "name": "realistic", "slug": "realistic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic" },
+        { "name": "old", "slug": "old", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/old" },
+        { "name": "candleholder", "slug": "candleholder", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/candleholder" },
+        { "name": "shaded", "slug": "shaded", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/shaded" },
+        { "name": "chevalier", "slug": "chevalier", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/chevalier" },
+        { "name": "chandeliers", "slug": "chandeliers", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/chandeliers" },
+        { "name": "chandelier4", "slug": "chandelier4", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/chandelier4" },
+        {
+          "name": "candlestick-isolated",
+          "slug": "candlestick-isolated",
+          "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/candlestick-isolated"
+        },
+        { "name": "chandelier-demetra", "slug": "chandelier-demetra", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/chandelier-demetra" },
+        { "name": "candlesticks", "slug": "candlesticks", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/candlesticks" },
+        {
+          "name": "candlesticks-candle-candleholder-gameart",
+          "slug": "candlesticks-candle-candleholder-gameart",
+          "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/candlesticks-candle-candleholder-gameart"
+        },
+        { "name": "unity", "slug": "unity", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/unity" },
+        { "name": "architecture", "slug": "architecture", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/architecture" },
+        { "name": "3d", "slug": "3d", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/3d" },
+        { "name": "home", "slug": "home", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/home" },
+        { "name": "light", "slug": "light", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/light" },
+        { "name": "evil", "slug": "evil", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/evil" },
+        { "name": "candlestick-holder", "slug": "candlestick-holder", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/candlestick-holder" },
+        { "name": "chandelier-design", "slug": "chandelier-design", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/chandelier-design" }
+      ],
+      "categories": [{ "name": "architecture" }, { "name": "furniture-home" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "630d12a420094b6db611001c59ab5b5b",
+            "size": 1042,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/2992da333c5c4033bd28afb51a388fcb\/thumbnails\/e9accdb941a544eaa8fca21d42bb508d\/394d8e7a0cc44435a06e348b048cbffe.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "d514878921184bb98257fab52082eb04",
+            "size": 3846,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/2992da333c5c4033bd28afb51a388fcb\/thumbnails\/e9accdb941a544eaa8fca21d42bb508d\/eda05e7e047d4b0fb7aaf79527c4e23e.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "7081b422270f40dc9bc3c71296a0bb8e",
+            "size": 22418,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/2992da333c5c4033bd28afb51a388fcb\/thumbnails\/e9accdb941a544eaa8fca21d42bb508d\/f2d533f26785462b9844f8cec8b7ad10.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "60613436185f4b349df0d84a4d36e9e1",
+            "size": 49242,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/2992da333c5c4033bd28afb51a388fcb\/thumbnails\/e9accdb941a544eaa8fca21d42bb508d\/3f3bcb4185a74a9a91ff0bb257820f52.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "f701822a4ea647aaa438298cf198bb10",
+            "size": 247549,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/2992da333c5c4033bd28afb51a388fcb\/thumbnails\/e9accdb941a544eaa8fca21d42bb508d\/997e81e821a949b881869b39f60772af.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "2762b9b906d9458b8c6b1d26ab1bbf89",
+        "username": "Archivz",
+        "displayName": "ArchViz",
+        "profileUrl": "https:\/\/sketchfab.com\/Archivz",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/d12d196aba024feeacadc01518db24bc",
+          "images": [
+            {
+              "size": 3861,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/d12d196aba024feeacadc01518db24bc\/1c522f3dff0e4a40be4b68c602ef5f5b.jpeg",
+              "height": 100
+            },
+            {
+              "size": 3362,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/d12d196aba024feeacadc01518db24bc\/3fe2e3c267a54ec1abd0c0902d5274c2.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1495,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/d12d196aba024feeacadc01518db24bc\/d6be86965ae242c2b2a1313a3f5f4d7a.jpeg",
+              "height": 48
+            },
+            {
+              "size": 1046,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/d12d196aba024feeacadc01518db24bc\/48049a47179a4ebba6658f0a4e106490.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/2762b9b906d9458b8c6b1d26ab1bbf89"
+      },
+      "description": "# - Limited Promo -100% \n\n3DS Max \/ Zbrush \/ Substance Painter \/ Photoshop \n\nMade for cin\u00e9matique scenes and can be used in Game \n\nUnreal - Unity Ready \nAsk For Packed Textures \n\nHope You like it",
+      "faceCount": 10448,
+      "createdAt": "2022-01-17T16:02:26.882362",
+      "vertexCount": 5256,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": {
+          "textureCount": 3,
+          "size": 70534360,
+          "type": "glb",
+          "textureMaxResolution": 4096,
+          "faceCount": 10448,
+          "vertexCount": 7289
+        },
+        "gltf": {
+          "textureCount": 3,
+          "size": 70305812,
+          "type": "gltf",
+          "textureMaxResolution": 4096,
+          "faceCount": 10448,
+          "vertexCount": 7289
+        },
+        "source": {
+          "textureCount": null,
+          "size": 144553573,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 6500566,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/0966660311b8474784a38eb1c22a8650",
+      "uid": "0966660311b8474784a38eb1c22a8650",
+      "name": "Old Bed",
+      "staffpickedAt": null,
+      "viewCount": 8934,
+      "likeCount": 124,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-0966660311b8474784a38eb1c22a8650",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/0966660311b8474784a38eb1c22a8650\/embed",
+      "commentCount": 4,
+      "isDownloadable": true,
+      "publishedAt": "2020-10-04T15:17:46.425092",
+      "tags": [
+        { "name": "bed", "slug": "bed", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bed" },
+        { "name": "scary", "slug": "scary", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/scary" },
+        { "name": "map", "slug": "map", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/map" },
+        { "name": "realistic", "slug": "realistic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic" },
+        { "name": "old", "slug": "old", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/old" },
+        { "name": "withered", "slug": "withered", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/withered" },
+        { "name": "low-poly", "slug": "low-poly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/low-poly" },
+        { "name": "lowpoly", "slug": "lowpoly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/lowpoly" },
+        { "name": "low", "slug": "low", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/low" },
+        { "name": "poly", "slug": "poly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/poly" },
+        { "name": "horror", "slug": "horror", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/horror" }
+      ],
+      "categories": [{ "name": "architecture" }, { "name": "furniture-home" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "2fa92279d8a945169aff8aedbe67e6ac",
+            "size": 739,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/0966660311b8474784a38eb1c22a8650\/thumbnails\/cdc878c075704767858a815ffdd933ff\/faa6d13bd32043198ff346b62d53056c.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "c932781e6f7e49309e104693d9cad7e0",
+            "size": 3968,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/0966660311b8474784a38eb1c22a8650\/thumbnails\/cdc878c075704767858a815ffdd933ff\/552401524da44b2ba77e304ad45b4c20.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "159f939c7bad4e8a9598fa99e50bd8e7",
+            "size": 22232,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/0966660311b8474784a38eb1c22a8650\/thumbnails\/cdc878c075704767858a815ffdd933ff\/f62ad5b79399403281b7830ac2c3a9bd.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "e5426545646248048c7070e7374e537e",
+            "size": 40504,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/0966660311b8474784a38eb1c22a8650\/thumbnails\/cdc878c075704767858a815ffdd933ff\/295b1f1e542b4f05a813190c299cdc8c.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "aa3f310f7ac148938856df678d67b290",
+            "size": 192735,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/0966660311b8474784a38eb1c22a8650\/thumbnails\/cdc878c075704767858a815ffdd933ff\/967a047d7270486f9949fafd7a9657c7.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "cba263ffec8247b48a46d5a3de7b5fc0",
+        "username": "Memorie",
+        "displayName": "Memorie",
+        "profileUrl": "https:\/\/sketchfab.com\/Memorie",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/1ed34c0bfaae4fc1ab7f60d8d1ef0a8b",
+          "images": [
+            {
+              "size": 3176,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/1ed34c0bfaae4fc1ab7f60d8d1ef0a8b\/1f9ae5b46dce46dab2ea9598a41e8d65.jpeg",
+              "height": 100
+            },
+            {
+              "size": 2793,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/1ed34c0bfaae4fc1ab7f60d8d1ef0a8b\/b6a6bcf1880a4780b81509266e8afcf8.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1203,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/1ed34c0bfaae4fc1ab7f60d8d1ef0a8b\/c80ccedc9f1043419e5939be103657d9.jpeg",
+              "height": 48
+            },
+            {
+              "size": 720,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/1ed34c0bfaae4fc1ab7f60d8d1ef0a8b\/31c71a50e5014c2fa231663f8b415fa8.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/cba263ffec8247b48a46d5a3de7b5fc0"
+      },
+      "description": "A 3d model of an old bed. [Made With Blender 2.8]",
+      "faceCount": 552,
+      "createdAt": "2020-10-04T15:08:32.159331",
+      "vertexCount": 296,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": { "textureCount": 3, "size": 4265020, "type": "glb", "textureMaxResolution": 1024, "faceCount": 552, "vertexCount": 608 },
+        "gltf": { "textureCount": 3, "size": 4243678, "type": "gltf", "textureMaxResolution": 1024, "faceCount": 552, "vertexCount": 608 },
+        "source": {
+          "textureCount": null,
+          "size": 7736378,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 1515965,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/e64c91106cce4b8882020297ee97640b",
+      "uid": "e64c91106cce4b8882020297ee97640b",
+      "name": "Wall Cats Picture Decoration , Wall decoration",
+      "staffpickedAt": null,
+      "viewCount": 2407,
+      "likeCount": 108,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-e64c91106cce4b8882020297ee97640b",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/e64c91106cce4b8882020297ee97640b\/embed",
+      "commentCount": 2,
+      "isDownloadable": true,
+      "publishedAt": "2024-01-19T16:46:43.926969",
+      "tags": [
+        { "name": "cat", "slug": "cat", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/cat" },
+        { "name": "bed", "slug": "bed", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bed" },
+        { "name": "bedroom", "slug": "bedroom", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bedroom" },
+        { "name": "realistic", "slug": "realistic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic" },
+        { "name": "walldecoration", "slug": "walldecoration", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/walldecoration" },
+        { "name": "walldecor", "slug": "walldecor", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/walldecor" },
+        { "name": "3d", "slug": "3d", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/3d" },
+        { "name": "blender", "slug": "blender", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/blender" },
+        { "name": "free", "slug": "free", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/free" },
+        { "name": "decoration", "slug": "decoration", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/decoration" },
+        { "name": "sketchfab", "slug": "sketchfab", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/sketchfab" },
+        { "name": "wall", "slug": "wall", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/wall" },
+        { "name": "realistic-model", "slug": "realistic-model", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic-model" }
+      ],
+      "categories": [{ "name": "art-abstract" }, { "name": "furniture-home" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "50fb4c60cfd2475e87deb64340040518",
+            "size": 986,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/e64c91106cce4b8882020297ee97640b\/thumbnails\/8cd7c6d536cc44049facde2c382da442\/75b01e401b13494cab86f0e2d7447f0a.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "696b1ce8c3cc4f9ca825d768e2fa8234",
+            "size": 3762,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/e64c91106cce4b8882020297ee97640b\/thumbnails\/8cd7c6d536cc44049facde2c382da442\/1284c56404ef4ddebe30b7b1300ed6a1.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "0950ab3972ff43ccb0eaa0d6ad745ad6",
+            "size": 16180,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/e64c91106cce4b8882020297ee97640b\/thumbnails\/8cd7c6d536cc44049facde2c382da442\/ff4520c505c74b4b97e3978b8ef6e3ae.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "858d64d0650a4c00ad61550c038bdd9c",
+            "size": 28925,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/e64c91106cce4b8882020297ee97640b\/thumbnails\/8cd7c6d536cc44049facde2c382da442\/e3ea3d6d0e03464094f66756299346fc.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "8ff1fec57b114e5181cc2bedf451a615",
+            "size": 280011,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/e64c91106cce4b8882020297ee97640b\/thumbnails\/8cd7c6d536cc44049facde2c382da442\/34ebf33259e74050b8f8e10f366b2fee.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "fc38f141e9bf44e1b445b2c50008a263",
+        "username": "JaaLyy",
+        "displayName": "JaaLyy",
+        "profileUrl": "https:\/\/sketchfab.com\/JaaLyy",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/fa904fae84974da5b2647bdef09afeff",
+          "images": [
+            {
+              "size": 1951,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/fa904fae84974da5b2647bdef09afeff\/5c2f3a448d164346bb28caa89d3ab287.png",
+              "height": 100
+            },
+            {
+              "size": 1793,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/fa904fae84974da5b2647bdef09afeff\/ffd1784ab8a34b3499f8cde806717d8e.png",
+              "height": 90
+            },
+            {
+              "size": 1086,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/fa904fae84974da5b2647bdef09afeff\/799cfab05e3f48eca48082e21c9077ec.png",
+              "height": 48
+            },
+            {
+              "size": 782,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/fa904fae84974da5b2647bdef09afeff\/c74f258ebc5f4612b1a0fe174ad08769.png",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/fc38f141e9bf44e1b445b2c50008a263"
+      },
+      "description": "Real size model for wall decoration.\n2.74m long with 12 picture took for free from internet.\nLow Poly but realistic!\nMade by JaaLyy for free!\nFeel free to give feedback, thats how we improve!!",
+      "faceCount": 5792,
+      "createdAt": "2024-01-19T16:29:40.885936",
+      "vertexCount": 2299,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": {
+          "textureCount": 13,
+          "size": 12393088,
+          "type": "glb",
+          "textureMaxResolution": 4096,
+          "faceCount": 5792,
+          "vertexCount": 5129
+        },
+        "gltf": {
+          "textureCount": 13,
+          "size": 12199773,
+          "type": "gltf",
+          "textureMaxResolution": 4096,
+          "faceCount": 5792,
+          "vertexCount": 5129
+        },
+        "source": {
+          "textureCount": null,
+          "size": 14720837,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 11985874,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/d555006c1b5f4cf3a4fe897e6de3789f",
+      "uid": "d555006c1b5f4cf3a4fe897e6de3789f",
+      "name": "Ben 10 Xlr8 version 2",
+      "staffpickedAt": null,
+      "viewCount": 3867,
+      "likeCount": 86,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-d555006c1b5f4cf3a4fe897e6de3789f",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/d555006c1b5f4cf3a4fe897e6de3789f\/embed",
+      "commentCount": 0,
+      "isDownloadable": true,
+      "publishedAt": "2024-07-01T15:12:21.983007",
+      "tags": [
+        { "name": "ben10", "slug": "ben10", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben10" },
+        { "name": "ben", "slug": "ben", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben" },
+        { "name": "aliens", "slug": "aliens", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/aliens" },
+        { "name": "omnitrix", "slug": "omnitrix", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/omnitrix" },
+        { "name": "xlr8", "slug": "xlr8", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/xlr8" },
+        { "name": "ben10alienforce", "slug": "ben10alienforce", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben10alienforce" },
+        { "name": "ben10classic", "slug": "ben10classic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben10classic" }
+      ],
+      "categories": [{ "name": "characters-creatures" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "b0ef67be182c4beb96dac63bde1a1f8a",
+            "size": 993,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/d555006c1b5f4cf3a4fe897e6de3789f\/thumbnails\/117fb1fed230462c9f2bc0febbff01e0\/6298a3e654814064999fb0c33f61b9c6.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "bc820fb15bad479a83cfae0795a41120",
+            "size": 3339,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/d555006c1b5f4cf3a4fe897e6de3789f\/thumbnails\/117fb1fed230462c9f2bc0febbff01e0\/b41de96be8b44992a5fbdb054ddc8f3a.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "b46ca181921d427bba5364ce85b4ab0a",
+            "size": 14878,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/d555006c1b5f4cf3a4fe897e6de3789f\/thumbnails\/117fb1fed230462c9f2bc0febbff01e0\/775727011bf14a51b95104fbee82229c.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "7da1dfc2ba134293b5c71bddbf3e8236",
+            "size": 25411,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/d555006c1b5f4cf3a4fe897e6de3789f\/thumbnails\/117fb1fed230462c9f2bc0febbff01e0\/6738ab9a28674838a0ff96bf43843b45.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "fac045a509bd4607a07fa8df5e584eab",
+            "size": 83491,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/d555006c1b5f4cf3a4fe897e6de3789f\/thumbnails\/117fb1fed230462c9f2bc0febbff01e0\/79a3413d6b61489ab3861f655fe7aa7f.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "70ac52d5e2d9461d8b458da093fe70f9",
+        "username": "alnmathew",
+        "displayName": "alnmathew",
+        "profileUrl": "https:\/\/sketchfab.com\/alnmathew",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/460ce9e3ab4642e58159924ff91918da",
+          "images": [
+            {
+              "size": 1903,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/e3effce907634087ad63ffd61c413820.jpeg",
+              "height": 100
+            },
+            {
+              "size": 1713,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/894d439a4dcb4b0ab24cb092779314bc.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1023,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/1ded3f95590e4f6ab4c06f9915fca79c.jpeg",
+              "height": 48
+            },
+            {
+              "size": 801,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/6c6e38434f594f72b36ddd40231e8507.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/70ac52d5e2d9461d8b458da093fe70f9"
+      },
+      "description": "Realistic XLR8 from the classic Ben 10 series Rendered Image: https:\/\/www.deviantart.com\/alanmathew21\/art\/1069844252 follow me on instagram: https:\/\/www.instagram.com\/alnmathew\/\n\nThis is a fan-made 3D model inspired by Ben 10. I do not own any rights to Ben 10 or its characters. All intellectual property, including character designs and concepts, belongs to Cartoon Network and its respective creators, Man of Action. This work is purely for fan appreciation and is not intended for commercial use.",
+      "faceCount": 14234,
+      "createdAt": "2024-07-01T14:41:16.144674",
+      "vertexCount": 7389,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": {
+          "textureCount": 28,
+          "size": 50683932,
+          "type": "glb",
+          "textureMaxResolution": 2048,
+          "faceCount": 14234,
+          "vertexCount": 8118
+        },
+        "gltf": {
+          "textureCount": 28,
+          "size": 50268182,
+          "type": "gltf",
+          "textureMaxResolution": 2048,
+          "faceCount": 14234,
+          "vertexCount": 8118
+        },
+        "source": {
+          "textureCount": null,
+          "size": 58004322,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 6451684,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/d04226d30e91492dac1b1e56c9407b3f",
+      "uid": "d04226d30e91492dac1b1e56c9407b3f",
+      "name": "Bed (low poly)",
+      "staffpickedAt": null,
+      "viewCount": 1263,
+      "likeCount": 81,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-d04226d30e91492dac1b1e56c9407b3f",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/d04226d30e91492dac1b1e56c9407b3f\/embed",
+      "commentCount": 1,
+      "isDownloadable": true,
+      "publishedAt": "2023-08-03T09:37:10.597698",
+      "tags": [
+        { "name": "games", "slug": "games", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/games" },
+        { "name": "prefab", "slug": "prefab", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/prefab" },
+        { "name": "rusty", "slug": "rusty", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/rusty" },
+        { "name": "desktop", "slug": "desktop", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/desktop" },
+        { "name": "vr", "slug": "vr", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/vr" },
+        { "name": "ar", "slug": "ar", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ar" },
+        { "name": "metal", "slug": "metal", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/metal" },
+        { "name": "props", "slug": "props", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/props" },
+        { "name": "realistic", "slug": "realistic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic" },
+        { "name": "old", "slug": "old", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/old" },
+        { "name": "game-ready", "slug": "game-ready", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/game-ready" },
+        { "name": "free3dmodel", "slug": "free3dmodel", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/free3dmodel" },
+        { "name": "freedownload", "slug": "freedownload", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/freedownload" },
+        { "name": "game-asset", "slug": "game-asset", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/game-asset" },
+        { "name": "mobilegames", "slug": "mobilegames", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/mobilegames" },
+        { "name": "free-download", "slug": "free-download", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/free-download" },
+        { "name": "pbrtexture", "slug": "pbrtexture", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/pbrtexture" },
+        { "name": "freemodel", "slug": "freemodel", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/freemodel" },
+        { "name": "lowpoly-blender", "slug": "lowpoly-blender", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/lowpoly-blender" },
+        { "name": "pbr-texturing", "slug": "pbr-texturing", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/pbr-texturing" },
+        { "name": "pbr-game-ready", "slug": "pbr-game-ready", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/pbr-game-ready" },
+        { "name": "unity3d", "slug": "unity3d", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/unity3d" },
+        { "name": "low-poly", "slug": "low-poly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/low-poly" },
+        { "name": "pbr", "slug": "pbr", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/pbr" },
+        { "name": "lowpoly", "slug": "lowpoly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/lowpoly" },
+        { "name": "gameasset", "slug": "gameasset", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/gameasset" },
+        { "name": "free", "slug": "free", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/free" },
+        { "name": "gameready", "slug": "gameready", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/gameready" },
+        { "name": "rustymetal", "slug": "rustymetal", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/rustymetal" }
+      ],
+      "categories": [{ "name": "furniture-home" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "120cd97956384c6cb3fe47bd75d5e134",
+            "size": 1397,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/d04226d30e91492dac1b1e56c9407b3f\/thumbnails\/ece1d30c0ab545d0bb8c6e878e2c71d7\/69b76c34eff144899c5a5e883ccc8960.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "f0a8492dc86740efb83c83525160487d",
+            "size": 6744,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/d04226d30e91492dac1b1e56c9407b3f\/thumbnails\/ece1d30c0ab545d0bb8c6e878e2c71d7\/60edaedf37f9463b81e339e638189009.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "daa39d72e0c64e3b83a23b8e5dd21f09",
+            "size": 32139,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/d04226d30e91492dac1b1e56c9407b3f\/thumbnails\/ece1d30c0ab545d0bb8c6e878e2c71d7\/8dd02ed90c2842df9a1493caef648d6a.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "6daf9024940848a1a53c9932c52ea4a7",
+            "size": 55788,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/d04226d30e91492dac1b1e56c9407b3f\/thumbnails\/ece1d30c0ab545d0bb8c6e878e2c71d7\/f7d628226c8a447aa31874307cda50d2.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "9550b086dd814da396fb142bf451d59f",
+            "size": 239149,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/d04226d30e91492dac1b1e56c9407b3f\/thumbnails\/ece1d30c0ab545d0bb8c6e878e2c71d7\/4dd47c9bc75c4cea804e3974c795853a.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "3e2a0f126f204a84918731ff8dd4dd78",
+        "username": "AndreyUEDev",
+        "displayName": "AndreyUEDev",
+        "profileUrl": "https:\/\/sketchfab.com\/AndreyUEDev",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/2c32a064d13c4047831bd90ce60c0a3d",
+          "images": [
+            {
+              "size": 2718,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/2c32a064d13c4047831bd90ce60c0a3d\/b4eaa3fad8704014a8fff8436a5272d7.jpeg",
+              "height": 100
+            },
+            {
+              "size": 2395,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/2c32a064d13c4047831bd90ce60c0a3d\/7b38ed63578f44bf9399deb385836105.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1324,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/2c32a064d13c4047831bd90ce60c0a3d\/e2cee3ff9af64614a7760ae8bae05a1d.jpeg",
+              "height": 48
+            },
+            {
+              "size": 971,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/2c32a064d13c4047831bd90ce60c0a3d\/3839239a802f435db52751f69a68852b.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/3e2a0f126f204a84918731ff8dd4dd78"
+      },
+      "description": "",
+      "faceCount": 2762,
+      "createdAt": "2023-08-03T09:19:00.299701",
+      "vertexCount": 1518,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": { "textureCount": 3, "size": 71104248, "type": "glb", "textureMaxResolution": 4096, "faceCount": 2762, "vertexCount": 2376 },
+        "gltf": {
+          "textureCount": 3,
+          "size": 70560961,
+          "type": "gltf",
+          "textureMaxResolution": 4096,
+          "faceCount": 2762,
+          "vertexCount": 2376
+        },
+        "source": {
+          "textureCount": null,
+          "size": 83371600,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 13870810,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/921b1c222001405ebd7ffc267092864b",
+      "uid": "921b1c222001405ebd7ffc267092864b",
+      "name": "Ben 10 Xlr8",
+      "staffpickedAt": null,
+      "viewCount": 1784,
+      "likeCount": 40,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-921b1c222001405ebd7ffc267092864b",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/921b1c222001405ebd7ffc267092864b\/embed",
+      "commentCount": 1,
+      "isDownloadable": true,
+      "publishedAt": "2024-06-30T14:39:45.592258",
+      "tags": [
+        { "name": "ben10", "slug": "ben10", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben10" },
+        { "name": "ben", "slug": "ben", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben" },
+        { "name": "alien", "slug": "alien", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/alien" },
+        { "name": "xlr8", "slug": "xlr8", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/xlr8" },
+        { "name": "ben10classic", "slug": "ben10classic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben10classic" },
+        { "name": "ben10aliens", "slug": "ben10aliens", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ben10aliens" }
+      ],
+      "categories": [{ "name": "characters-creatures" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "e50f164933304e2591c15f70e7632c8a",
+            "size": 1071,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/921b1c222001405ebd7ffc267092864b\/thumbnails\/8291cf017f894e72825b3e3afb989314\/4f11cc86e0a94aa18b84fcadbdfd3a1a.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "d58929c2974b4f93aebd3d2b612a9667",
+            "size": 4187,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/921b1c222001405ebd7ffc267092864b\/thumbnails\/8291cf017f894e72825b3e3afb989314\/f80584f36bb9420abcb3a33b27e4b4ad.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "63c0dc44cba34e4da9a44961dad7dc39",
+            "size": 19419,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/921b1c222001405ebd7ffc267092864b\/thumbnails\/8291cf017f894e72825b3e3afb989314\/8b995be400c74780ab70122b00efe839.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "c18217aa418d40b6a95e39d4b7a942f9",
+            "size": 33553,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/921b1c222001405ebd7ffc267092864b\/thumbnails\/8291cf017f894e72825b3e3afb989314\/36362a26905d44028ea339e50f2afd75.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "b74ffc8314b54f90b8887e3246220edc",
+            "size": 110413,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/921b1c222001405ebd7ffc267092864b\/thumbnails\/8291cf017f894e72825b3e3afb989314\/eb8fea53e3614b33b688dec60046e7ca.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "70ac52d5e2d9461d8b458da093fe70f9",
+        "username": "alnmathew",
+        "displayName": "alnmathew",
+        "profileUrl": "https:\/\/sketchfab.com\/alnmathew",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/460ce9e3ab4642e58159924ff91918da",
+          "images": [
+            {
+              "size": 1903,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/e3effce907634087ad63ffd61c413820.jpeg",
+              "height": 100
+            },
+            {
+              "size": 1713,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/894d439a4dcb4b0ab24cb092779314bc.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1023,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/1ded3f95590e4f6ab4c06f9915fca79c.jpeg",
+              "height": 48
+            },
+            {
+              "size": 801,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/460ce9e3ab4642e58159924ff91918da\/6c6e38434f594f72b36ddd40231e8507.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/70ac52d5e2d9461d8b458da093fe70f9"
+      },
+      "description": "Realistic XLR8 from the classic Ben 10 series Rendered Image: https:\/\/www.deviantart.com\/alanmathew21\/art\/1069404531 follow me on instagram: https:\/\/www.instagram.com\/alnmathew\/\n\nThis is a fan-made 3D model inspired by Ben 10. I do not own any rights to Ben 10 or its characters. All intellectual property, including character designs and concepts, belongs to Cartoon Network and its respective creators, Man of Action. This work is purely for fan appreciation and is not intended for commercial use.",
+      "faceCount": 14010,
+      "createdAt": "2024-06-30T14:09:21.398199",
+      "vertexCount": 7250,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": {
+          "textureCount": 25,
+          "size": 48699616,
+          "type": "glb",
+          "textureMaxResolution": 2048,
+          "faceCount": 14010,
+          "vertexCount": 7979
+        },
+        "gltf": {
+          "textureCount": 25,
+          "size": 48301421,
+          "type": "gltf",
+          "textureMaxResolution": 2048,
+          "faceCount": 14010,
+          "vertexCount": 7979
+        },
+        "source": {
+          "textureCount": null,
+          "size": 55224074,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 6190871,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/f92ebb77ec8249f8bb53cb9f256f55cc",
+      "uid": "f92ebb77ec8249f8bb53cb9f256f55cc",
+      "name": "C Arm Neurosurgery Operating Table",
+      "staffpickedAt": null,
+      "viewCount": 1636,
+      "likeCount": 28,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-f92ebb77ec8249f8bb53cb9f256f55cc",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/f92ebb77ec8249f8bb53cb9f256f55cc\/embed",
+      "commentCount": 0,
+      "isDownloadable": true,
+      "publishedAt": "2026-02-10T11:28:12.334295",
+      "tags": [
+        { "name": "room", "slug": "room", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/room" },
+        { "name": "instrument", "slug": "instrument", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/instrument" },
+        { "name": "modern", "slug": "modern", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/modern" },
+        { "name": "device", "slug": "device", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/device" },
+        { "name": "bed", "slug": "bed", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bed" },
+        { "name": "operation", "slug": "operation", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/operation" },
+        { "name": "surgical", "slug": "surgical", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/surgical" },
+        { "name": "adjustable", "slug": "adjustable", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/adjustable" },
+        { "name": "clinic", "slug": "clinic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/clinic" },
+        { "name": "doctor", "slug": "doctor", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/doctor" },
+        { "name": "patient", "slug": "patient", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/patient" },
+        { "name": "laboratory", "slug": "laboratory", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/laboratory" },
+        { "name": "theater", "slug": "theater", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/theater" },
+        { "name": "electronic", "slug": "electronic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/electronic" },
+        { "name": "equipment", "slug": "equipment", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/equipment" },
+        { "name": "furniture", "slug": "furniture", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/furniture" },
+        { "name": "table", "slug": "table", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/table" },
+        { "name": "ergonomic", "slug": "ergonomic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ergonomic" },
+        { "name": "high-poly", "slug": "high-poly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/high-poly" },
+        { "name": "emergency", "slug": "emergency", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/emergency" },
+        { "name": "treatment", "slug": "treatment", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/treatment" },
+        { "name": "hospital", "slug": "hospital", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/hospital" },
+        { "name": "realistic", "slug": "realistic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/realistic" },
+        { "name": "science", "slug": "science", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/science" },
+        { "name": "orthopedic", "slug": "orthopedic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/orthopedic" },
+        { "name": "professional", "slug": "professional", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/professional" },
+        { "name": "surgery", "slug": "surgery", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/surgery" },
+        { "name": "health", "slug": "health", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/health" },
+        { "name": "metallic", "slug": "metallic", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/metallic" },
+        { "name": "healthcare", "slug": "healthcare", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/healthcare" },
+        { "name": "icu", "slug": "icu", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/icu" },
+        { "name": "workstation", "slug": "workstation", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/workstation" },
+        { "name": "recovery", "slug": "recovery", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/recovery" },
+        { "name": "hygiene", "slug": "hygiene", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/hygiene" },
+        { "name": "clinical", "slug": "clinical", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/clinical" },
+        { "name": "nursing", "slug": "nursing", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/nursing" },
+        { "name": "trauma", "slug": "trauma", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/trauma" },
+        { "name": "asset", "slug": "asset", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/asset" },
+        { "name": "medical", "slug": "medical", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/medical" },
+        { "name": "interior", "slug": "interior", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/interior" },
+        { "name": "black", "slug": "black", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/black" },
+        { "name": "operating-room", "slug": "operating-room", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/operating-room" }
+      ],
+      "categories": [{ "name": "electronics-gadgets" }, { "name": "science-technology" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "e622bb83a4b641f1a3f785b33ea9e8f8",
+            "size": 1148,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/f92ebb77ec8249f8bb53cb9f256f55cc\/thumbnails\/d714c6a07085447c921143ead08440c0\/044fcf9315ad4c5e858a86c0373e33ca.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "c30e7a4aaa0c41cb89e215190836ce78",
+            "size": 3984,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/f92ebb77ec8249f8bb53cb9f256f55cc\/thumbnails\/d714c6a07085447c921143ead08440c0\/dbf4c3b2039340cfb2b01671d1fabeb6.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "c52fe4a0f18e45bd986c7e32add58677",
+            "size": 15303,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/f92ebb77ec8249f8bb53cb9f256f55cc\/thumbnails\/d714c6a07085447c921143ead08440c0\/c3e25106804d464a8c15aa8f616ac24b.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "5e300c9e10694664bd8c176bbdfd7c81",
+            "size": 24581,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/f92ebb77ec8249f8bb53cb9f256f55cc\/thumbnails\/d714c6a07085447c921143ead08440c0\/b054f5522f8a4a39b19201674c032f8d.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "6a00dca4556342479c3b38a832752ff4",
+            "size": 66715,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/f92ebb77ec8249f8bb53cb9f256f55cc\/thumbnails\/d714c6a07085447c921143ead08440c0\/6936ab920e6f4f37aa394f7c76d4ccb9.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "f83459ef68554352bd36c5026bf4f3d7",
+        "username": "INGSOC1984",
+        "displayName": "INGSOC1984",
+        "profileUrl": "https:\/\/sketchfab.com\/INGSOC1984",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/8efa415087b84b2da0458e1b2eac17a0",
+          "images": [
+            {
+              "size": 10052,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/8efa415087b84b2da0458e1b2eac17a0\/995b0735370947549339ccd8850e21ee.png",
+              "height": 100
+            },
+            {
+              "size": 9107,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/8efa415087b84b2da0458e1b2eac17a0\/604a713e06e34352ac69890346583b66.png",
+              "height": 90
+            },
+            {
+              "size": 4400,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/8efa415087b84b2da0458e1b2eac17a0\/caf778bf252f4ca4b596350e80b8fee6.png",
+              "height": 48
+            },
+            {
+              "size": 2585,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/8efa415087b84b2da0458e1b2eac17a0\/8219d3d4518c4463a0038b2c9a21e6d2.png",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/f83459ef68554352bd36c5026bf4f3d7"
+      },
+      "description": "This high-fidelity 3D model depicts a professional-grade surgical operating table, designed for precision and versatility in a clinical environment. The model features a multi-sectional adjustable platform, finished in a matte black medical-grade upholstery with a sturdy, ergonomic base. It includes essential surgical attachments such as adjustable arm supports and a split-leg configuration to accommodate various surgical positions (Trendelenburg, lateral, or prone). The sleek, metallic hardware and streamlined hydraulic-style lift base make this asset ideal for medical simulations, hospital environment renders, and healthcare training applications.\n\nModel Specifications\nMedical Equipment: Multi-positional Operating Bed.\n\nKey Details: Articulated head\/foot sections, side rails, and heavy-duty pedestal.\n\nUsage: Perfect for ICU, ER, or specialized surgical theater visualizations.",
+      "faceCount": 9230,
+      "createdAt": "2026-02-10T10:55:18.964577",
+      "vertexCount": 4708,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": { "textureCount": 0, "size": 535600, "type": "glb", "textureMaxResolution": 0, "faceCount": 9230, "vertexCount": 13126 },
+        "gltf": { "textureCount": 0, "size": 116901, "type": "gltf", "textureMaxResolution": 0, "faceCount": 9230, "vertexCount": 13126 },
+        "source": {
+          "textureCount": null,
+          "size": 468478,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 291909,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/d336dccdb85442809a0ad48b4f918311",
+      "uid": "d336dccdb85442809a0ad48b4f918311",
+      "name": "Basic FPS Rig",
+      "staffpickedAt": null,
+      "viewCount": 4062,
+      "likeCount": 26,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-d336dccdb85442809a0ad48b4f918311",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/embed",
+      "commentCount": 1,
+      "isDownloadable": true,
+      "publishedAt": "2016-04-24T20:54:26.973425",
+      "tags": [
+        { "name": "full", "slug": "full", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/full" },
+        { "name": "fps", "slug": "fps", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/fps" },
+        { "name": "rig", "slug": "rig", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/rig" },
+        { "name": "arms", "slug": "arms", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/arms" }
+      ],
+      "categories": [{ "name": "characters-creatures" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "2f210b9825e34773ba199d8690008ba3",
+            "size": 1038,
+            "width": 50,
+            "url": "https:\/\/media.sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/thumbnails\/48e4394d138f45b59024cd5eab1265b3\/50x50.jpeg",
+            "height": 50
+          },
+          {
+            "uid": "3be346db9df346199ff67dd1002e1c3b",
+            "size": 2081,
+            "width": 100,
+            "url": "https:\/\/media.sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/thumbnails\/48e4394d138f45b59024cd5eab1265b3\/100x100.jpeg",
+            "height": 100
+          },
+          {
+            "uid": "a361685025264ef48c277e79fb2addd7",
+            "size": 4782,
+            "width": 200,
+            "url": "https:\/\/media.sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/thumbnails\/48e4394d138f45b59024cd5eab1265b3\/200x200.jpeg",
+            "height": 200
+          },
+          {
+            "uid": "b04d5293b30f4486b06ec9e280bb80ab",
+            "size": 9869,
+            "width": 448,
+            "url": "https:\/\/media.sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/thumbnails\/48e4394d138f45b59024cd5eab1265b3\/448x252.jpeg",
+            "height": 252
+          },
+          {
+            "uid": "a4fa15a3145742c5b2aad153cd5760aa",
+            "size": 24209,
+            "width": 864,
+            "url": "https:\/\/media.sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/thumbnails\/48e4394d138f45b59024cd5eab1265b3\/864x486.jpeg",
+            "height": 486
+          },
+          {
+            "uid": "907b51d5b9eb401fb9609adc701581b1",
+            "size": 31243,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/thumbnails\/48e4394d138f45b59024cd5eab1265b3\/1024x576.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "ebd19ff120294f37883f806bc8c402c8",
+            "size": 15975,
+            "width": 640,
+            "url": "https:\/\/media.sketchfab.com\/models\/d336dccdb85442809a0ad48b4f918311\/thumbnails\/48e4394d138f45b59024cd5eab1265b3\/640x360.jpeg",
+            "height": 360
+          }
+        ]
+      },
+      "user": {
+        "uid": "bcdb5a6241294a6e9de79b5ccdfbe443",
+        "username": "Mushroom0",
+        "displayName": "Mushroom0",
+        "profileUrl": "https:\/\/sketchfab.com\/Mushroom0",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/989555c74fc34ec291a2e4b5ad655ece",
+          "images": [
+            {
+              "size": 2320,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/989555c74fc34ec291a2e4b5ad655ece\/daafc1541c624ee4b1d5edf0603383ae.jpeg",
+              "height": 100
+            },
+            {
+              "size": 1951,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/989555c74fc34ec291a2e4b5ad655ece\/9bfb796f0c5a427699365e65672a44de.jpeg",
+              "height": 90
+            },
+            {
+              "size": 816,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/989555c74fc34ec291a2e4b5ad655ece\/17cd37546d2242f2b605e99c0fffd726.jpeg",
+              "height": 48
+            },
+            {
+              "size": 531,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/989555c74fc34ec291a2e4b5ad655ece\/9584689bbefa48828f9e1b2c871dbb1f.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/bcdb5a6241294a6e9de79b5ccdfbe443"
+      },
+      "description": "This is a FPS Rigged arms. The model is fully rigged fingers and arms. Fingers move realistically  (They bend like they should). Also the y axis is currently disabled but can be enabled through the \"N\" menu.",
+      "faceCount": 4164,
+      "createdAt": "2016-04-24T20:50:24.525310",
+      "vertexCount": 4190,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": { "textureCount": 0, "size": 252920, "type": "glb", "textureMaxResolution": 0, "faceCount": 8328, "vertexCount": 4696 },
+        "gltf": { "textureCount": 0, "size": 150703, "type": "gltf", "textureMaxResolution": 0, "faceCount": 8328, "vertexCount": 4696 },
+        "source": {
+          "textureCount": null,
+          "size": 1401772,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 136389,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    },
+    {
+      "uri": "https:\/\/api.sketchfab.com\/v3\/models\/2bbf1d233cc040d7a2fe76c7ed583cda",
+      "uid": "2bbf1d233cc040d7a2fe76c7ed583cda",
+      "name": "\u3010GR02-5\u3011Paintings of Insects - \u866b\u306e\u7d75",
+      "staffpickedAt": null,
+      "viewCount": 387,
+      "likeCount": 19,
+      "animationCount": 0,
+      "viewerUrl": "https:\/\/sketchfab.com\/3d-models\/none-2bbf1d233cc040d7a2fe76c7ed583cda",
+      "embedUrl": "https:\/\/sketchfab.com\/models\/2bbf1d233cc040d7a2fe76c7ed583cda\/embed",
+      "commentCount": 0,
+      "isDownloadable": true,
+      "publishedAt": "2020-08-16T20:17:26.701160",
+      "tags": [
+        { "name": "insect", "slug": "insect", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/insect" },
+        { "name": "fanart", "slug": "fanart", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/fanart" },
+        { "name": "ant", "slug": "ant", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ant" },
+        { "name": "rpg", "slug": "rpg", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/rpg" },
+        { "name": "spider", "slug": "spider", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/spider" },
+        { "name": "bee", "slug": "bee", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/bee" },
+        { "name": "painting", "slug": "painting", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/painting" },
+        { "name": "miniature", "slug": "miniature", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/miniature" },
+        { "name": "butterfly", "slug": "butterfly", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/butterfly" },
+        { "name": "ladybug", "slug": "ladybug", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ladybug" },
+        { "name": "museum", "slug": "museum", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/museum" },
+        { "name": "ib", "slug": "ib", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/ib" },
+        { "name": "voxel_ib", "slug": "voxel_ib", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/voxel_ib" },
+        { "name": "game", "slug": "game", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/game" },
+        { "name": "voxel", "slug": "voxel", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/voxel" },
+        { "name": "magicavoxel", "slug": "magicavoxel", "uri": "https:\/\/api.sketchfab.com\/v3\/tags\/magicavoxel" }
+      ],
+      "categories": [{ "name": "animals-pets" }, { "name": "art-abstract" }],
+      "thumbnails": {
+        "images": [
+          {
+            "uid": "a51e1af7958f4ec799cf89bd38144146",
+            "size": 964,
+            "width": 64,
+            "url": "https:\/\/media.sketchfab.com\/models\/2bbf1d233cc040d7a2fe76c7ed583cda\/thumbnails\/56ee35739e664812958dff7c008a1ef1\/503c3b9c818d4913ae4390c344bc1bc6.jpeg",
+            "height": 36
+          },
+          {
+            "uid": "4e76447ea8b54fcaa811388a0d8d1406",
+            "size": 5816,
+            "width": 256,
+            "url": "https:\/\/media.sketchfab.com\/models\/2bbf1d233cc040d7a2fe76c7ed583cda\/thumbnails\/56ee35739e664812958dff7c008a1ef1\/31a60e58e796414591b60060dbaa6300.jpeg",
+            "height": 144
+          },
+          {
+            "uid": "4e034ade6c9b462bb9bcba7d084f2476",
+            "size": 25812,
+            "width": 720,
+            "url": "https:\/\/media.sketchfab.com\/models\/2bbf1d233cc040d7a2fe76c7ed583cda\/thumbnails\/56ee35739e664812958dff7c008a1ef1\/c74f42a55f974b7aa11eb193b52771b5.jpeg",
+            "height": 405
+          },
+          {
+            "uid": "753e8d5418f246be943ad9a7e3d5ad7d",
+            "size": 40314,
+            "width": 1024,
+            "url": "https:\/\/media.sketchfab.com\/models\/2bbf1d233cc040d7a2fe76c7ed583cda\/thumbnails\/56ee35739e664812958dff7c008a1ef1\/13dcff3a47164ecf8d41ef84629a0cf5.jpeg",
+            "height": 576
+          },
+          {
+            "uid": "beb60fd8ccd9481786307df3d846f014",
+            "size": 100846,
+            "width": 1920,
+            "url": "https:\/\/media.sketchfab.com\/models\/2bbf1d233cc040d7a2fe76c7ed583cda\/thumbnails\/56ee35739e664812958dff7c008a1ef1\/19f3c73c90c84fbe91ed358c193f1125.jpeg",
+            "height": 1080
+          }
+        ]
+      },
+      "user": {
+        "uid": "31cc92508eb1411f9c01c226b3ec4dfd",
+        "username": "knuttunk",
+        "displayName": "Knuttunk",
+        "profileUrl": "https:\/\/sketchfab.com\/knuttunk",
+        "account": "basic",
+        "avatar": {
+          "uri": "https:\/\/api.sketchfab.com\/v3\/avatars\/f673f4a9f36c49659143589f99054d91",
+          "images": [
+            {
+              "size": 2187,
+              "width": 100,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/f673f4a9f36c49659143589f99054d91\/26c507bad7da40f3be7166f93e9b9ba1.jpeg",
+              "height": 100
+            },
+            {
+              "size": 1866,
+              "width": 90,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/f673f4a9f36c49659143589f99054d91\/4f51656161044ab5acecf18559b72a68.jpeg",
+              "height": 90
+            },
+            {
+              "size": 1126,
+              "width": 48,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/f673f4a9f36c49659143589f99054d91\/8db3a0cb59294a24bb45a807a6434e6a.jpeg",
+              "height": 48
+            },
+            {
+              "size": 925,
+              "width": 32,
+              "url": "https:\/\/media.sketchfab.com\/avatars\/f673f4a9f36c49659143589f99054d91\/d70dc881b61447d486a423cec88a1187.jpeg",
+              "height": 32
+            }
+          ]
+        },
+        "uri": "https:\/\/api.sketchfab.com\/v3\/users\/31cc92508eb1411f9c01c226b3ec4dfd"
+      },
+      "description": "A part of my \u201cVoxel Ib Project\u201d. Find more in my Collection: \n\n* All Voxel_Ib works: [Voxel_Ib Project](https:\/\/skfb.ly\/6NVAn)\n\n* Area: [Green Room](https:\/\/sketchfab.com\/knuttunk\/collections\/voxel_ib-3grgreen-room)\n\nPaintings of Ant\/Ladybug\/Bee\/Butterfly\/Spider - put all together as they are one series.\n\nIt was actually fun to make them look 3D and more realistic than what one sees in-game.\n\nI suppose these are some very early works of Guertena. Probably from his young age, even his childhood. This could also explain why the ant talks like a little child...\n\n\nMusic: \"Inquiry\" by http:\/\/www.presence-of-music.com\/\n\nPrevious: [\u3010GR01\u3011Ant Painting - \u30a2\u30ea\u306e\u7d75](https:\/\/sketchfab.com\/3d-models\/gr01ant-painting--672f2400b1e341bd8c190cfb4d2f0174)\n\nNext:[\u3010GR02-5 alt.\u3011Insects Preparate - \u866b\u306e\u6a19\u672c](https:\/\/sketchfab.com\/3d-models\/insects-preparate-7cdb96e9da2f41ed8c083e5983be43a0)",
+      "faceCount": 3540,
+      "createdAt": "2020-08-16T20:09:13.211954",
+      "vertexCount": 1694,
+      "isAgeRestricted": false,
+      "archives": {
+        "glb": { "textureCount": 1, "size": 227216, "type": "glb", "textureMaxResolution": 256, "faceCount": 3540, "vertexCount": 5700 },
+        "gltf": { "textureCount": 1, "size": 30407, "type": "gltf", "textureMaxResolution": 256, "faceCount": 3540, "vertexCount": 5700 },
+        "source": {
+          "textureCount": null,
+          "size": 188916,
+          "type": "source",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        },
+        "usdz": {
+          "textureCount": null,
+          "size": 192738,
+          "type": "usdz",
+          "textureMaxResolution": null,
+          "faceCount": null,
+          "vertexCount": null
+        }
+      },
+      "license": { "uid": "322a749bcfa841b29dff1e8a1bb74b0b", "label": "CC Attribution" }
+    }
+  ]
+}

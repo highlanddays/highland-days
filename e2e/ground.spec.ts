@@ -46,7 +46,7 @@ test('rumah memakai kaca reflektif, pintu berpanel bergagang & bubungan bulat de
 test('interior memakai lantai foto & perabot berbahan kayu, kain & logam PBR (P1B-07a5c)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain'));
   const materials = (await page.evaluate(() => window.__BB__?.materials())) ?? [];
-  for (const name of ['look:wood', 'look:carpet', 'ground']) expect(materials).toContain(name);
+  expect(materials).toContain('ground');
   expect(materials.some((m) => m.startsWith('metal:'))).toBe(true);
   const info = await page.evaluate(() => window.__BB__?.surfaces());
   expect(info?.pbr).toBeGreaterThan(10);
@@ -68,4 +68,21 @@ test('perabot ruang tamu & makan memakai model 3D berlisensi yang tetap ringan (
     expect(n, model).toBeGreaterThanOrEqual(low);
     expect(n, model).toBeLessThanOrEqual(high);
   }
+});
+
+test('perabot kamar memakai model 3D berlisensi yang tetap ringan (P1B-35c3b)', async ({ game: { page } }) => {
+  const tris = (model: PropModel) => page.evaluate((m) => window.__BB__?.propTriangles(m) ?? 0, model);
+  const check = async (model: PropModel, low: number, high: number) => {
+    const n = await tris(model);
+    expect(n, model).toBeGreaterThanOrEqual(low);
+    expect(n, model).toBeLessThanOrEqual(high);
+  };
+  await page.evaluate(() => window.__BB__?.enterArea('rumah_pemain'));
+  expect((await page.evaluate(() => window.__BB__?.models()))?.failed).toEqual([]);
+  await check('bed', 3000, 7500);
+  await check('wardrobe', 1000, 2000);
+  await check('bookshelf', 2000, 3200);
+  await check('vanity', 800, 2000);
+  await page.evaluate(() => window.__BB__?.enterArea('kos_a'));
+  await check('desk', 1000, 2200);
 });

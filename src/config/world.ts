@@ -1025,13 +1025,13 @@ export interface FurnitureSpec {
 const F = (name: string) => `furniture/${name}`;
 const I = (name: string) => `interior/${name}`;
 export const FURNITURE = {
-  bed: { tint: 'carpet', color: '#9cc8e8', parts: [{ file: F('bedSingle'), size: [1.3, 0.95, 2.1] }] },
-  wardrobe: { tint: 'wood', parts: [{ file: F('bookcaseClosedDoors'), size: [1.4, 2.1, 0.6] }] },
+  bed: { parts: [{ file: I('bed'), size: [1.3, 0.95, 2.1], yaw: Math.PI / 2 }] },
+  wardrobe: { parts: [{ file: I('wardrobe'), size: [1.4, 2.05, 0.6] }] },
   desk: {
     parts: [
-      { file: F('desk'), size: [1.4, 0.78, 0.7] },
-      { file: F('laptop'), size: [0.45, 0.32, 0.36], at: [0.25, 0.78, -0.05] },
-      { file: F('books'), size: [0.32, 0.22, 0.22], at: [-0.42, 0.78, -0.12] },
+      { file: I('desk'), size: [1.4, 0.78, 0.7], yaw: Math.PI / 2 },
+      { file: I('laptop'), size: [0.36, 0.24, 0.26], at: [0.25, 0.78, -0.05], yaw: Math.PI },
+      { file: I('books'), size: [0.26, 0.18, 0.2], at: [-0.42, 0.78, -0.12] },
     ],
   },
   chair: { parts: [{ file: I('chair'), size: [0.46, 0.95, 0.52] }] },
@@ -1043,14 +1043,7 @@ export const FURNITURE = {
     ],
   },
   coffee_table: { parts: [{ file: I('coffee_table'), size: [1.1, 0.42, 0.55], yaw: Math.PI / 2 }] },
-  bookshelf: {
-    parts: [
-      { file: F('bookcaseOpen'), size: [1.2, 1.8, 0.4] },
-      { file: F('books'), size: [0.5, 0.3, 0.26], at: [-0.25, 0.08, 0] },
-      { file: F('books'), size: [0.45, 0.3, 0.26], at: [0.2, 0.92, 0], yaw: Math.PI },
-      { file: F('books'), size: [0.5, 0.3, 0.26], at: [-0.2, 1.34, 0] },
-    ],
-  },
+  bookshelf: { parts: [{ file: I('bookshelf'), size: [1.2, 1.8, 0.4] }] },
   kitchen: {
     parts: [
       { file: F('kitchenCabinet'), size: [0.6, 0.9, 0.65], at: [-0.9, 0, 0] },
@@ -1071,14 +1064,7 @@ export const FURNITURE = {
       { file: I('chair'), size: [0.46, 0.95, 0.52], at: [0.42, 0, 0.75], yaw: Math.PI },
     ],
   },
-  vanity: {
-    tint: 'wood',
-    color: '#f4e3d3',
-    parts: [
-      { file: F('sideTableDrawers'), size: [1.1, 0.75, 0.45] },
-      { file: F('bathroomMirror'), size: [0.6, 0.9, 0.1], at: [0, 0.75, -0.17] },
-    ],
-  },
+  vanity: { parts: [{ file: I('vanity'), size: [1, 1.6, 0.35] }] },
   rug: { parts: [{ file: I('rug'), size: [2, 0.02, 1.5], yaw: Math.PI / 2 }] },
 } as const satisfies Partial<Record<PropModel, FurnitureSpec>>;
 export const ASSET_LOOK = {
