@@ -144,4 +144,25 @@ describe('jembatan', () => {
       from = walkLevel(a, x, 3);
     }
   });
+
+  it('dermaga (pier) datar, lantainya sedikit lebih tinggi dari pangkal, dan ujung lautnya berpagar (P1B-18a)', () => {
+    const box = bridgeBox(4, 3, 6, 1.6, 0);
+    const a = river([{ ...bridge(box.x, box.y, box.w, box.h), props: { style: 'pier', angle: 0, length: 6, width: 1.6, rails: true } }]);
+    const [b] = bridgesOf(a);
+    if (!b) throw new Error('dermaga tidak ada');
+    expect(b.arch).toBe(0);
+    expect(archOf('pier', 10)).toBe(0);
+    expect(b.deck).toBeCloseTo(BRIDGE.pier.deck);
+    expect(BRIDGE.pier.deck).toBeLessThanOrEqual(PLAYER.maxStep);
+    expect(deckAt(b, 2, 3)).toBeCloseTo(deckAt(b, 6, 3));
+    expect(railBlocked(a, 6.9, 3, PLAYER.radius)).toBe(true);
+    expect(railBlocked(a, 1.1, 3, PLAYER.radius)).toBe(false);
+    expect(railBlocked(a, 4, 3, PLAYER.radius)).toBe(false);
+    expect(railBlocked(a, 4, 3.75, PLAYER.radius)).toBe(true);
+    let from = walkLevel(a, 0.6, 3);
+    for (let x = 0.6; x <= 6.4; x += 0.05) {
+      expect(bodyBlocked(a, x, 3, from, body), `x=${x.toFixed(2)}`).toBe(false);
+      from = walkLevel(a, x, 3);
+    }
+  });
 });

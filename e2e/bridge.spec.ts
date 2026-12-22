@@ -92,7 +92,7 @@ for (const [name, area, x, y, yaw, zoom] of [
 async function slantedBridge(page: Page) {
   await page.evaluate(() => window.__BB__?.enterArea('bandung'));
   const all = await page.evaluate(() => window.__BB__?.bridges() ?? []);
-  const b = all.find((x) => Math.abs(Math.sin(2 * x.angle)) > 0.2);
+  const b = all.find((x) => x.style !== 'pier' && Math.abs(Math.sin(2 * x.angle)) > 0.2);
   if (!b) throw new Error('jembatan miring tidak ditemukan');
   return b;
 }

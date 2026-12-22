@@ -759,7 +759,7 @@ export const FENCE = {
 export const BRIDGE = {
   deck: 0.1,
   guide: { reach: 0.6, cone: 0.9 },
-  arch: { wood: 0.55, concrete: 0 },
+  arch: { wood: 0.55, concrete: 0, pier: 0 },
   maxSlope: 0.42,
   landing: 0.9,
   minWidth: 1.6,
@@ -768,7 +768,7 @@ export const BRIDGE = {
   rail: 0.7,
   railInset: 0.06,
   postEvery: 1,
-  styles: ['wood', 'concrete'],
+  styles: ['wood', 'concrete', 'pier'],
   colors: { concrete: '#c9c4b8', concreteDark: '#8f8a80' },
   timber: {
     bevel: 0.018,
@@ -785,6 +785,15 @@ export const BRIDGE = {
     pile: { radius: 0.075, sides: 6 },
     brace: 0.05,
     density: 1.2,
+  },
+  pier: {
+    deck: 0.3,
+    seabed: -3.2,
+    pileEvery: 1.5,
+    pile: 0.11,
+    bollard: { radius: 0.12, height: 0.55, every: 3 },
+    rope: { height: 0.62, radius: 0.018, sag: 0.09, color: '#c9b48a', segments: 5 },
+    buoys: { radius: 0.17, length: 0.42, colors: ['#e8622c', '#f2efe6'], every: 3 },
   },
 } as const;
 export const TRAVEL = { fadeMs: 260, holdMs: 450 } as const;

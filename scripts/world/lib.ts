@@ -122,6 +122,14 @@ export class VectorBuilder {
     return w >= h ? this.block(x, y, w, t).block(x, y + h - t, w, t) : this.block(x, y, t, h).block(x + w - t, y, t, h);
   }
 
+  pier(startX: number, startY: number, angle: number, length: number, width: number): this {
+    const cx = startX + Math.cos(angle) * (length / 2);
+    const cy = startY + Math.sin(angle) * (length / 2);
+    const hx = (Math.abs(Math.cos(angle)) * length + Math.abs(Math.sin(angle)) * width) / 2;
+    const hy = (Math.abs(Math.sin(angle)) * length + Math.abs(Math.cos(angle)) * width) / 2;
+    return this.object('bridge', cx - hx, cy - hy, { style: 'pier', angle, length, width, rails: true }, hx * 2, hy * 2);
+  }
+
   exit(cx: number, wallY: number, targetArea: string, targetSpawn: string, targetPlace?: string): this {
     const props: Props = targetPlace ? { targetArea, targetSpawn, targetPlace } : { targetArea, targetSpawn };
     return this.object('door', cx - 0.5, wallY - 0.5, props, 1, 0.5).prop('exit_door', cx, wallY);

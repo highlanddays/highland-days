@@ -165,9 +165,23 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
         const at = (u: number) => isWater(b.cx + b.ux * u, b.cy + b.uy * u);
         const half = b.length / 2;
         const spans = Array.from({ length: Math.ceil(b.length * 2) }, (_, i) => at(-half + (i + 0.5) / 2)).some(Boolean);
+        if (b.style === 'pier') return at(-half - 0.3) || !at(half - 0.5);
         return !spans || at(-half - 0.3) || at(half + 0.3);
       });
       expect(bad.map((b) => `${String(b.x)},${String(b.y)}`)).toEqual([]);
+    });
+    it('dermaga berpangkal di darat & berujung di laut (P1B-18a)', () => {
+      if (!area) return;
+      const isWater = (x: number, y: number) => area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water';
+      for (const b of bridgesOf(area).filter((x) => x.style === 'pier')) {
+        const half = b.length / 2;
+        expect(isWater(b.cx - b.ux * (half + 0.3), b.cy - b.uy * (half + 0.3))).toBe(false);
+        const wet = Array.from({ length: 21 }, (_, i) =>
+          isWater(b.cx + b.ux * (-half + (b.length * i) / 20), b.cy + b.uy * (-half + (b.length * i) / 20)),
+        );
+        expect(wet.at(-1)).toBe(true);
+        expect(wet.filter(Boolean).length).toBeGreaterThan(wet.length / 2);
+      }
     });
     it('properti bangunan dikenal kit (tanpa salah ketik)', () => {
       const known = new Set(['model', 'rotation', ...Object.keys(DEFAULT_BUILDING)]);

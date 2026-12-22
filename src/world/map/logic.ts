@@ -296,7 +296,7 @@ const onDeck = (b: Bridge, x: number, y: number) => {
 };
 
 export function archOf(style: string, length: number, wanted?: number): number {
-  const fallback = style === 'concrete' ? BRIDGE.arch.concrete : BRIDGE.arch.wood;
+  const fallback = (BRIDGE.arch as Readonly<Record<string, number>>)[style] ?? BRIDGE.arch.wood;
   return Math.max(0, Math.min(wanted ?? fallback, (BRIDGE.maxSlope * length) / Math.PI));
 }
 
@@ -322,9 +322,10 @@ export function bridgesOf(area: AreaData): Bridge[] {
       const ux = Math.cos(angle);
       const uy = Math.sin(angle);
       const reach = length / 2 + 0.5;
-      const deck =
-        Math.max(elevation(area, cx - ux * reach, cy - uy * reach), elevation(area, cx + ux * reach, cy + uy * reach)) + BRIDGE.deck;
       const style = String(o.props.style ?? 'wood');
+      const deck =
+        Math.max(elevation(area, cx - ux * reach, cy - uy * reach), elevation(area, cx + ux * reach, cy + uy * reach)) +
+        (style === 'pier' ? BRIDGE.pier.deck : BRIDGE.deck);
       const arch = archOf(style, length, num('arch'));
       return { x: o.x, y: o.y, w: o.w, h: o.h, cx, cy, length, width, angle, ux, uy, rails: o.props.rails === true, deck, arch, style };
     });
@@ -356,7 +357,8 @@ export function railBlocked(area: AreaData, x: number, y: number, r: number): bo
     if (!b.rails) return false;
     const { u, v } = bridgeLocal(b, x, y);
     const side = Math.abs(v);
-    return Math.abs(u) - r < b.length / 2 && side + r > b.width / 2 - t && side - r < b.width / 2;
+    const end = b.style === 'pier' && side < b.width / 2 && u + r > b.length / 2 - t && u - r < b.length / 2;
+    return end || (Math.abs(u) - r < b.length / 2 && side + r > b.width / 2 - t && side - r < b.width / 2);
   });
 }
 

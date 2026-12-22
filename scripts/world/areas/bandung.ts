@@ -111,6 +111,7 @@ const PLACES: [string, string, number, number][] = [
   ['ciwidey', 'place.ciwidey', 96, 240],
   ['pantai', 'place.pantai', 208, 282],
 ];
+const PIER = { x: 203.9, z: 283.2, angle: Math.atan2(0.92, 0.4), length: 10.5, width: 1.8 } as const;
 const FIELDS: [number, number, number, number][] = [
   [106, 84, 14, 10],
   [196, 76, 12, 8],
@@ -455,5 +456,6 @@ m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);
 m.object('spawn', 168, 176, { id: 'start' }).object('spawn', 196, 149.6, { id: 'depan_kos_a' });
 for (const [id, text, x, z] of PLACES) m.object('spawn', x, z, { id }).prop('sign', x + 2.5, z - 1.5, { text });
+m.pier(PIER.x, PIER.z, PIER.angle, PIER.length, PIER.width);
 
 export default m;

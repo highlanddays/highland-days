@@ -8,6 +8,7 @@ import {
   Euler,
   Group,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   type Material,
   Matrix4,
   Mesh,
@@ -22,7 +23,7 @@ import { TEX } from '../props/textures';
 import { projectUVs } from '../props/logic';
 import { SHADOW_LAYER } from '../../render/merge';
 
-const { colors: C, rail: RAIL, thickness: T, timber: W } = BRIDGE;
+const { colors: C, rail: RAIL, thickness: T, timber: W, pier: P } = BRIDGE;
 
 type Piece = [BufferGeometry, Matrix4, string];
 
@@ -107,7 +108,7 @@ function timberSurface(): Material {
   return material;
 }
 
-function assemble(pieces: Piece[]): Mesh {
+function assemble(pieces: Piece[], material: Material = timberSurface(), lift: number = W.lift): Mesh {
   const geometries = pieces.map(([source, matrix, hex], i) => {
     const geometry = source.index ? source.toNonIndexed() : source;
     if (geometry !== source) source.dispose();
@@ -123,13 +124,13 @@ function assemble(pieces: Piece[]): Mesh {
     geometry.applyMatrix4(matrix);
     const tint = new Color(hex);
     const colors = new Float32Array(position.count * 3);
-    for (let k = 0; k < position.count; k++) colors.set([tint.r * W.lift, tint.g * W.lift, tint.b * W.lift], k * 3);
+    for (let k = 0; k < position.count; k++) colors.set([tint.r * lift, tint.g * lift, tint.b * lift], k * 3);
     geometry.setAttribute('color', new BufferAttribute(colors, 3));
     return geometry;
   });
   const merged = mergeGeometries(geometries, false);
   for (const g of geometries) g.dispose();
-  return new Mesh(merged, timberSurface());
+  return new Mesh(merged, material);
 }
 
 function wood(length: number, width: number, deck: number, arch: number, near: boolean): Group {
@@ -236,13 +237,111 @@ function shadowOnly(source: Group): Group {
   return source;
 }
 
+let paintMaterial: Material | null = null;
+
+function paint(): Material {
+  paintMaterial ??= Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 }), {
+    name: 'bridge:paint',
+  });
+  return paintMaterial;
+}
+
+function rope(pieces: Piece[], ax: number, az: number, bx: number, bz: number, y: number): void {
+  const { radius, sag, color, segments } = P.rope;
+  const point = (t: number) => [ax + (bx - ax) * t, y - sag * 4 * t * (1 - t), az + (bz - az) * t] as const;
+  for (let k = 0; k < segments; k++) {
+    const [x0, y0, z0] = point(k / segments);
+    const [x1, y1, z1] = point((k + 1) / segments);
+    const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+    const yaw = -Math.atan2(z1 - z0, x1 - x0);
+    const pitch = Math.atan2(y1 - y0, Math.hypot(x1 - x0, z1 - z0));
+    pieces.push([block(len + radius, radius * 2, radius * 2), place((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, pitch, yaw), color]);
+  }
+}
+
+function pier(length: number, width: number, deck: number, near: boolean): Group {
+  const beam = near ? bevel : block;
+  const pieces: Piece[] = [];
+  const hidden: Piece[] = [];
+  const painted: Piece[] = [];
+  const n = Math.max(2, Math.round(length / BRIDGE.plank));
+  const step = length / n;
+  const half = length / 2;
+  const { jitter } = W;
+  if (near)
+    for (let i = 0; i < n; i++) {
+      const x = -half + step * (i + 0.5) + hash(i, 1) * jitter.shift;
+      const tone = W.deck[Math.floor(((hash(i, 4) + 1) / 2) * W.deck.length) % W.deck.length] ?? W.frame;
+      const y = deck - T / 2 - Math.abs(hash(i, 3)) * jitter.drop;
+      pieces.push([
+        beam(step - W.gap * step, T, width + hash(i, 2) * jitter.width),
+        place(x, y, hash(i, 7) * jitter.shift, hash(i, 8) * jitter.tilt),
+        tone,
+      ]);
+    }
+  else pieces.push([block(length, T, width), place(0, deck - T / 2, 0), W.frame]);
+  const under = width / 2 - W.stringer.inset;
+  const sill = deck - T - W.stringer.height;
+  if (near)
+    for (const z of [-under, under])
+      hidden.push([block(length, W.stringer.height, W.stringer.depth), place(0, sill + W.stringer.height / 2, z), W.frameDark]);
+  const rows = Math.max(2, Math.round(length / P.pileEvery) + 1);
+  const side = width / 2 - P.pile / 2;
+  for (let i = 0; i < rows; i++) {
+    const x = -half + (length * i) / (rows - 1);
+    const top = sill - W.post;
+    if (near) hidden.push([block(W.post, W.post, width), place(x, top + W.post / 2, 0), W.frameDark]);
+    for (const z of [-side, side])
+      (near ? hidden : pieces).push([
+        new CylinderGeometry(P.pile, P.pile * 1.1, top - P.seabed, W.pile.sides, 1, true),
+        place(x, (top + P.seabed) / 2, z),
+        W.frameDark,
+      ]);
+  }
+  const { bollard } = P;
+  const posts = Math.max(2, Math.round(length / bollard.every) + 1);
+  const edge = width / 2 - bollard.radius;
+  const at = (i: number) => -half + 0.25 + ((length - 0.5) * i) / (posts - 1);
+  for (let i = 0; i < posts; i++)
+    for (const z of [-edge, edge]) {
+      const geometry = near
+        ? new CylinderGeometry(bollard.radius, bollard.radius * 1.05, bollard.height, 8)
+        : block(bollard.radius * 2, bollard.height, bollard.radius * 2);
+      pieces.push([geometry, place(at(i), deck + bollard.height / 2, z), W.frameDark]);
+    }
+  if (near) {
+    const y = deck + P.rope.height;
+    for (const z of [-edge, edge]) for (let i = 0; i < posts - 1; i++) rope(painted, at(i), z, at(i + 1), z, y);
+    rope(painted, at(posts - 1), -edge, at(posts - 1), edge, y);
+    const { buoys } = P;
+    const count = Math.max(1, Math.floor(length / buoys.every));
+    for (let i = 0; i < count; i++)
+      for (const z of [-1, 1]) {
+        const x = -half + buoys.every * (i + 0.75);
+        const color = buoys.colors[(i + (z > 0 ? 1 : 0)) % buoys.colors.length] ?? '#ffffff';
+        painted.push([
+          new CylinderGeometry(buoys.radius, buoys.radius, buoys.length, 10),
+          place(x, deck - T - buoys.length / 2 - 0.05, z * (width / 2 + buoys.radius + 0.02)),
+          color,
+        ]);
+      }
+  }
+  const g = new Group();
+  g.add(assemble(pieces));
+  if (hidden.length > 0) g.add(assemble(hidden));
+  if (painted.length > 0) g.add(assemble(painted, paint(), 1));
+  return g;
+}
+
 function timber(b: Bridge): Group {
   const g = new Group();
-  const shown = wood(b.length, b.width, b.deck, b.arch, true);
+  const build = (near: boolean) =>
+    b.style === 'pier' ? pier(b.length, b.width, b.deck, near) : wood(b.length, b.width, b.deck, b.arch, near);
+  const shown = build(true);
   shown.traverse((n) => {
     n.userData.noShadow = true;
   });
-  g.add(shown, shadowOnly(wood(b.length, b.width, b.deck, b.arch, false)));
+  g.add(shown, shadowOnly(build(false)));
   return g;
 }
 

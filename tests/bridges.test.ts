@@ -22,7 +22,7 @@ const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
 
 function spans(area: VectorArea): Span[] {
   const manual = area.objects
-    .filter((o) => o.kind === 'bridge')
+    .filter((o) => o.kind === 'bridge' && o.props.style !== 'pier')
     .map((o) => ({
       cx: o.x + o.w / 2,
       cy: o.y + o.h / 2,
