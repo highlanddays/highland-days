@@ -1,5 +1,6 @@
 import { currentView, installViewScaling } from './config/game';
 import { hashSeed } from './core/rng';
+import { TEST_WORLD } from './config/balance';
 import { GameRuntime } from './core/runtime';
 import { DEFAULT_BINDINGS } from './config/controls';
 import { Engine } from './engine/engine';
@@ -25,7 +26,8 @@ import { LOCAL_PLAYER, energyView, restPort, sameEnergy } from './systems/needs/
 
 const graphics = new GraphicsRuntime();
 const createdAt = new Date().toISOString();
-const runtime = GameRuntime.create({ householdId: 'local', seed: hashSeed(createdAt), createdAt });
+const seed = import.meta.env.MODE === 'test' ? TEST_WORLD.seed : hashSeed(createdAt);
+const runtime = GameRuntime.create({ householdId: 'local', seed, createdAt });
 const worldClock = new WorldClock(runtime);
 runtime.subscribe((state) => {
   if (!sameClock(uiStore.get().clock, state.world.clock)) uiStore.set({ clock: { ...state.world.clock } });

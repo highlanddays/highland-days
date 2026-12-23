@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TIME, WEATHER } from '../../config/balance';
+import { TEST_WORLD, TIME, WEATHER } from '../../config/balance';
 import { createInitialState, type Season } from '../../core/state';
 import { WEATHER_KINDS, dayRoll, forecastFor, pickWeather, weatherFor, weatherOn, type Weather } from './logic';
 
@@ -60,5 +60,11 @@ describe('generator cuaca seeded (P2-05)', () => {
     const ticked = { ...state, world: { ...state.world, weather: { dayIndex: 10, today: 'storm' as const, tomorrow: 'sunny' as const } } };
     expect(weatherOn(ticked, ref(10))).toBe('storm');
     expect(weatherOn(ticked, ref(11))).toBe(weatherFor(3, ref(11)));
+  });
+});
+
+describe('benih tetap build tes (P1B-05j)', () => {
+  it('cuaca hari 1-3 Semi selalu cerah supaya ikon cuaca di snapshot tidak berubah antar sesi', () => {
+    for (const day of [0, 1, 2]) expect(weatherFor(TEST_WORLD.seed, ref(day))).toBe('sunny');
   });
 });

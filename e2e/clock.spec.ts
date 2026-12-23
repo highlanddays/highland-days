@@ -98,3 +98,20 @@ test('snapshot HUD jam', async ({ game: { page } }) => {
   });
   await expect(page.getByTestId('clock-hud')).toHaveScreenshot('hud-jam.png');
 });
+
+test('build tes memakai benih dunia tetap: ikon cuaca sama setiap kali game dimuat (P1B-05j)', async ({ game: { page } }) => {
+  const glyph = async () => {
+    await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
+    await page.evaluate(() => {
+      const api = window.__BB__;
+      api?.setWorldTime(api.worldTimeAt(1, 10, 0));
+    });
+    await expect(page.locator('.clock-time')).toHaveText('10:00');
+    return page.getByTestId('clock-hud').getByTestId('clock-weather').getAttribute('data-glyph');
+  };
+  expect(await glyph()).toBe('sun');
+  await page.reload();
+  await page.waitForFunction(() => window.__BB__ !== undefined);
+  await page.evaluate(() => window.__BB__?.ready());
+  expect(await glyph()).toBe('sun');
+});

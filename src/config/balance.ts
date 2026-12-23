@@ -55,6 +55,8 @@ export const ENERGY = {
   maxSettleMinutes: 30,
 } as const;
 
+export const TEST_WORLD = { seed: 21 } as const;
+
 export const WEATHER = {
   chances: {
     spring: { sunny: 45, cloudy: 20, rain: 25, storm: 3, fog: 5, windy: 2, snow: 0 },
