@@ -48,7 +48,7 @@ test('mode Kamera: Tetap tidak ikut berputar (P1B-31a)', async ({ game: { page }
 
 test('berjalan menuju kos Dago: kamera berbalik sehingga kos terlihat dari depan (P1B-31a)', async ({ game: { page } }) => {
   await start(page, 219, 133);
-  await hold(page, ['KeyS'], 3.2);
+  await hold(page, ['KeyS'], 4.6);
   expect(gap((await camera(page))?.yaw ?? 0, Math.PI)).toBeLessThan(0.5);
   await page.evaluate(() => {
     const api = window.__BB__;

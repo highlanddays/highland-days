@@ -3,7 +3,7 @@ import { CHARACTER, SLEEP, SWIM, WATER_FX } from '../../config/world';
 import { profile } from '../../render/look';
 import type { Appearance, RegionColors } from './appearance';
 import { createCharacter, type Character, type EmoteFrame } from './character';
-import type { EmoteId } from './pose';
+import type { EmoteId, Legs } from './pose';
 import type { FaceLook, Mood } from './face';
 import { calmTime } from './pose';
 import { yawOf, type PlayerMotion } from './logic';
@@ -25,6 +25,7 @@ export interface AvatarInfo {
   thigh: number;
   knee: number;
   seat: number;
+  legs: Legs;
   face: FaceLook & { mood: Mood; talking: boolean };
 }
 
@@ -59,7 +60,10 @@ export class PlayerView {
     this.object.position.set(motion.x, this.height + lift, motion.y);
     const target = yawOf(motion.facing);
     const diff = Math.atan2(Math.sin(target - this.yaw), Math.cos(target - this.yaw));
-    const step = dt === null ? Math.abs(diff) : CHARACTER.turnSpeed * dt;
+    const step =
+      dt === null
+        ? Math.abs(diff)
+        : Math.max(Math.abs(diff) * (1 - Math.exp(-CHARACTER.turnEase * dt)), Math.min(CHARACTER.turnSpeed * dt * 0.15, Math.abs(diff)));
     this.yaw += Math.sign(diff) * Math.min(Math.abs(diff), step);
     const goal = this.lying ? SLEEP.pitch : motion.anim === 'swim' ? SWIM.pitch : 0;
     this.tilt = dt === null ? goal : this.tilt + (goal - this.tilt) * Math.min(1, dt * SWIM.blend);
@@ -69,7 +73,8 @@ export class PlayerView {
     root.rotation.order = 'YXZ';
     root.rotation.set(this.tilt, this.yaw, 0);
     root.position.set(-Math.sin(this.yaw) * back, SWIM.hip * (1 - Math.cos(this.tilt)), -Math.cos(this.yaw) * back);
-    this.character.play(motion.anim, this.lying ? calmTime(motion.animTime) : motion.animTime, dt, this.emote);
+    const gaitTime = (motion.anim === 'walk' || motion.anim === 'run') && motion.gait !== undefined ? motion.gait : motion.animTime;
+    this.character.play(motion.anim, this.lying ? calmTime(motion.animTime) : gaitTime, dt, this.emote);
   }
 
   get stale(): boolean {

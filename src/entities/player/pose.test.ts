@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../config/balance';
 import { AVATAR } from '../../config/world';
-import { blendPose, calmTime, emotePose, emoteWeight, gaitRate, idleAct, idleCues, poseOf, smooth, type Pose } from './pose';
+import {
+  blendPose,
+  calmTime,
+  DEFAULT_LEGS,
+  emotePose,
+  emoteWeight,
+  footAt,
+  footfalls,
+  gaitPlan,
+  idleAct,
+  idleCues,
+  legIK,
+  poseOf,
+  smooth,
+  strideOf,
+  type Legs,
+  type Pose,
+} from './pose';
 
 const bone = (pose: Pose, name: keyof Pose['bones']) => pose.bones[name] ?? [0, 0, 0];
 
@@ -20,22 +37,90 @@ describe('pose prosedural karakter maskot (P1B-08a2)', () => {
     expect(pose.lift).toBe(0);
   });
 
-  it('jalan & lari: kaki bergantian, tangan berlawanan kaki, irama mengikuti kecepatan (kaki tidak meluncur)', () => {
+  const MALE: Legs = { hip: 0.4206, thigh: 0.1608, shin: 0.1127, ankle: 0.1516, toe: 0.1, width: 0.159 };
+  const FEMALE: Legs = { hip: 0.4009, thigh: 0.1672, shin: 0.0949, ankle: 0.144, toe: 0.1, width: 0.152 };
+  const LOOKS: readonly Legs[] = [MALE, FEMALE, DEFAULT_LEGS];
+  const samples = (n: number) => Array.from({ length: n }, (_, i) => i / n);
+
+  it('jalan & lari: kaki menapak tanpa meluncur, telapak diam di tanah selama menapak (P1B-08a4)', () => {
     for (const kind of ['walk', 'run'] as const) {
-      const quarter = 1 / gaitRate(kind) / 4;
-      const pose = poseOf(kind, quarter);
-      const left = bone(pose, 'leftUpperLeg')[0];
-      expect(left).toBeCloseTo(-AVATAR.gait[kind].leg, 6);
-      expect(bone(pose, 'rightUpperLeg')[0]).toBeCloseTo(AVATAR.gait[kind].leg, 6);
-      expect(bone(pose, 'leftUpperArm')[0]).toBeGreaterThan(0);
-      expect(bone(pose, 'rightUpperArm')[0]).toBeLessThan(0);
-      const later = poseOf(kind, quarter * 3);
-      expect(bone(later, 'leftUpperLeg')[0]).toBeCloseTo(AVATAR.gait[kind].leg, 6);
-      expect(pose.lift).toBeLessThanOrEqual(0);
+      const g = AVATAR.gait[kind];
+      for (const legs of LOOKS) {
+        const { half, hip } = gaitPlan(kind, legs);
+        const travel = g.stride * g.duty;
+        expect(Math.abs(travel - 2 * half) / travel).toBeLessThan(0.12);
+        expect(hip).toBeLessThanOrEqual(legs.hip);
+        expect(hip).toBeGreaterThan(legs.hip - (kind === 'walk' ? 0.25 : 0.33) * (legs.thigh + legs.shin));
+        const ground = samples(40).flatMap((u) => {
+          const f = footAt(kind, u, half);
+          if (f.planted) expect(f.y).toBe(0);
+          return f.planted ? [f.z + u * g.stride] : [];
+        });
+        expect(Math.max(...ground) - Math.min(...ground)).toBeLessThan(0.12 * travel);
+      }
     }
-    expect(gaitRate('walk')).toBeCloseTo(PLAYER.walkSpeed / AVATAR.gait.walk.cycle, 6);
-    expect(gaitRate('run')).toBeGreaterThan(gaitRate('walk') * 0.9);
-    expect(bone(poseOf('run', 0.1), 'spine')[0]).toBeGreaterThan(bone(poseOf('walk', 0.1), 'spine')[0]);
+  });
+
+  it('jalan selalu ada kaki menapak; lari ada fase melayang tanpa kaki di tanah (P1B-08a4)', () => {
+    const planted = (kind: 'walk' | 'run', u: number) => [0, 0.5].filter((o) => footAt(kind, u + o, 0.2).planted).length;
+    expect(samples(200).every((u) => planted('walk', u) >= 1)).toBe(true);
+    expect(samples(200).some((u) => planted('walk', u) === 2)).toBe(true);
+    expect(samples(200).some((u) => planted('run', u) === 0)).toBe(true);
+    expect(samples(200).every((u) => planted('run', u) <= 1)).toBe(true);
+    expect(Math.max(...samples(200).map((u) => footAt('run', u, 0.2).y))).toBeGreaterThan(
+      Math.max(...samples(200).map((u) => footAt('walk', u, 0.2).y)),
+    );
+  });
+
+  it('IK kaki: sudut paha & lutut membawa pergelangan tepat ke titik tujuan, lutut menekuk ke depan', () => {
+    const legs = FEMALE;
+    for (const [dz, dy] of [
+      [0.1, -0.24],
+      [-0.12, -0.22],
+      [0, -0.2],
+      [0.05, -0.15],
+    ] as const) {
+      const { thigh, knee } = legIK(legs, dz, dy);
+      expect(knee).toBeGreaterThanOrEqual(0);
+      const z = legs.thigh * Math.sin(thigh) + legs.shin * Math.sin(thigh - knee);
+      const y = -legs.thigh * Math.cos(thigh) - legs.shin * Math.cos(thigh - knee);
+      expect(z).toBeCloseTo(dz, 6);
+      expect(y).toBeCloseTo(dy, 6);
+    }
+    expect(legIK(legs, 0, -1).knee).toBeLessThan(0.05);
+  });
+
+  it('jalan & lari: kaki bergantian, tangan berlawanan kaki, lari condong & siku menekuk', () => {
+    for (const kind of ['walk', 'run'] as const) {
+      const strike = poseOf(kind, 0, MALE);
+      expect(bone(strike, 'leftUpperLeg')[0]).toBeLessThan(0);
+      expect(bone(strike, 'rightUpperLeg')[0]).toBeGreaterThan(bone(strike, 'leftUpperLeg')[0]);
+      expect(bone(strike, 'leftUpperArm')[0]).toBeGreaterThan(bone(strike, 'rightUpperArm')[0]);
+      const other = poseOf(kind, 0.5, MALE);
+      expect(bone(other, 'rightUpperLeg')[0]).toBeCloseTo(bone(strike, 'leftUpperLeg')[0], 6);
+      expect(bone(poseOf(kind, 1, MALE), 'leftUpperLeg')[0]).toBeCloseTo(bone(strike, 'leftUpperLeg')[0], 9);
+    }
+    expect(bone(poseOf('run', 0.1), 'spine')[0]).toBeGreaterThan(bone(poseOf('walk', 0.1), 'spine')[0] + 0.1);
+    expect(-bone(poseOf('run', 0.1), 'leftLowerArm')[1]).toBeGreaterThan(-bone(poseOf('walk', 0.1), 'leftLowerArm')[1] + 0.5);
+    expect(strideOf('run')).toBeGreaterThan(strideOf('walk') * 1.5);
+  });
+
+  it('pinggul naik-turun halus tanpa loncatan antar bingkai (P1B-08a4)', () => {
+    for (const kind of ['walk', 'run'] as const) {
+      const lifts = samples(240).map((u) => poseOf(kind, u, FEMALE).lift);
+      const jumps = lifts.map((v, i) => Math.abs(v - (lifts[(i + 1) % lifts.length] ?? v)));
+      expect(Math.max(...jumps)).toBeLessThan(0.003);
+      expect(Math.max(...lifts) - Math.min(...lifts)).toBeLessThan(0.13 * (FEMALE.thigh + FEMALE.shin));
+      expect(Math.max(...lifts)).toBeLessThanOrEqual(0);
+    }
+  });
+
+  it('bunyi langkah tepat dua kali per siklus, saat kaki menyentuh tanah', () => {
+    expect(footfalls(0, 1)).toBe(2);
+    expect(footfalls(0.1, 0.4)).toBe(0);
+    expect(footfalls(0.4, 0.6)).toBe(1);
+    expect(footfalls(0.9, 3.1)).toBe(5);
+    expect(footfalls(0.3, 0.3)).toBe(0);
   });
 
   it('lompat: kaki terlipat & tangan terangkat paling tinggi di puncak, kembali lurus saat mendarat', () => {

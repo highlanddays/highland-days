@@ -3,8 +3,8 @@ import { PLAYER } from '../src/config/balance';
 import { AVATAR } from '../src/config/world';
 import palette from '../src/content/avatar-palette.json' with { type: 'json' };
 import { AVATAR_REGIONS, type AvatarRegion } from '../src/entities/player/appearance';
-import { gaitRate, idleAct } from '../src/entities/player/pose';
-import { manual, step } from './clock';
+import { idleAct, strideOf } from '../src/entities/player/pose';
+import { manual, step, until } from './clock';
 import { expect, test } from './fixtures';
 
 const SHOTS = process.env.AVATAR_SHOTS;
@@ -49,8 +49,8 @@ test('karakter maskot: model bertulang VRM, A-pose terukur, tinggi sesuai (P1B-0
 });
 
 for (const [name, anim, keys, seconds, poseTime] of [
-  ['jalan', 'walk', ['KeyD'], 0.4, 1 / gaitRate('walk') / 4],
-  ['lari', 'run', ['ShiftLeft', 'KeyD'], 0.35, 1 / gaitRate('run') / 4],
+  ['jalan', 'walk', ['KeyD'], 0.4, 0.02],
+  ['lari', 'run', ['ShiftLeft', 'KeyD'], 0.35, 0.4],
   ['lompat', 'jump', ['KeyD', 'Space'], 0.2, PLAYER.jumpTime / 2],
 ] as const)
   test(`karakter maskot bergerak: ${name} (P1B-08a2)`, async ({ game: { page } }) => {
@@ -67,6 +67,51 @@ for (const [name, anim, keys, seconds, poseTime] of [
     await shoot(page, name);
     for (const key of keys) await page.keyboard.up(key);
   });
+
+test('jalan & lari: langkah mengikuti jarak tempuh, kaki terukur dari model, bunyi langkah tiap kaki menapak (P1B-08a4)', async ({
+  game: { page },
+}) => {
+  await stage(page, 'B', [14.5, 17.5, 'e']);
+  const legs = (await page.evaluate(() => window.__BB__?.avatar()))?.legs;
+  expect(legs?.hip).toBeGreaterThan(0.3);
+  expect(legs?.hip).toBeLessThan(0.55);
+  expect((legs?.thigh ?? 0) + (legs?.shin ?? 0)).toBeGreaterThan(0.2);
+  await page.keyboard.press('KeyQ');
+  await page.keyboard.press('KeyE');
+  expect(await until(page, async () => (await page.evaluate(() => window.__BB__?.audio().unlocked)) === true, 3)).toBe(true);
+  const steps = async () =>
+    Object.entries((await page.evaluate(() => window.__BB__?.audio().played)) ?? {})
+      .filter(([id]) => id.startsWith('step_'))
+      .reduce((n, [, c]) => n + c, 0);
+  const rates: number[] = [];
+  for (const [kind, keys] of [
+    ['walk', ['KeyD']],
+    ['run', ['ShiftLeft', 'KeyD']],
+  ] as const) {
+    for (const key of keys) await page.keyboard.down(key);
+    await step(page, 0.3);
+    const a = await page.evaluate(() => window.__BB__?.player());
+    const heard = await steps();
+    await step(page, 1);
+    const b = await page.evaluate(() => window.__BB__?.player());
+    const after = await steps();
+    for (const key of keys) await page.keyboard.up(key);
+    await step(page, 0.4);
+    expect(b?.anim).toBe(kind);
+    const travel = Math.hypot((b?.x ?? 0) - (a?.x ?? 0), (b?.y ?? 0) - (a?.y ?? 0));
+    const cycles = (b?.gait ?? 0) - (a?.gait ?? 0);
+    expect(travel).toBeGreaterThan(kind === 'walk' ? PLAYER.walkSpeed * 0.9 : PLAYER.runSpeed * 0.9);
+    expect(cycles).toBeCloseTo(travel / strideOf(kind), 2);
+    expect(Math.abs(after - heard - 2 * cycles)).toBeLessThanOrEqual(1.5);
+    rates.push(cycles);
+    await page.evaluate(() => window.__BB__?.placePlayer(14.5, 17.5, 'e'));
+    await step(page, 0.2);
+  }
+  expect(rates[1]).toBeGreaterThan(rates[0] ?? 0);
+  const still = await page.evaluate(() => window.__BB__?.player()?.gait);
+  await step(page, 0.5);
+  expect(await page.evaluate(() => window.__BB__?.player()?.gait)).toBe(still);
+});
 
 for (const [name, anim, still] of [
   ['renang', 'swim', false],

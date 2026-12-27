@@ -27,7 +27,7 @@ import { FACE_FRAGMENT, FACE_FRAGMENT_HEAD, FACE_NORMAL, FACE_VERTEX, FACE_VERTE
 import type { AvatarInfo } from './Player';
 import type { PlayerAnim } from './logic';
 import { armDrop, restPose } from './apose';
-import { blendPose, emotePose, poseOf, smooth, type EmoteId, type Pose, type PoseBone } from './pose';
+import { DEFAULT_LEGS, blendPose, emotePose, poseOf, smooth, type EmoteId, type Legs, type Pose, type PoseBone } from './pose';
 import { MAX_GAIN, REGION_FRAGMENT, emptyTints, readRegionInfo, regionTints, type RegionInfo } from './regions';
 
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little'] as const;
@@ -203,6 +203,28 @@ export interface EmoteFrame {
   length: number;
 }
 
+function measureLegs(humanoid: VRMHumanoid, apply: (pose: Pose) => void, refresh: () => void): Legs {
+  apply({ bones: {}, lift: 0 });
+  refresh();
+  const at = (name: VRMHumanBoneName) => humanoid.getNormalizedBoneNode(name)?.getWorldPosition(new Vector3()) ?? null;
+  const hip = at('leftUpperLeg');
+  const knee = at('leftLowerLeg');
+  const ankle = at('leftFoot');
+  const toes = at('leftToes');
+  const other = at('rightUpperLeg');
+  apply(poseOf('idle', 0));
+  refresh();
+  if (!hip || !knee || !ankle) return DEFAULT_LEGS;
+  return {
+    hip: hip.y,
+    thigh: hip.distanceTo(knee),
+    shin: knee.distanceTo(ankle),
+    ankle: ankle.y,
+    toe: toes ? Math.hypot(toes.x - ankle.x, toes.z - ankle.z) : DEFAULT_LEGS.toe,
+    width: other ? Math.abs(hip.x - other.x) : DEFAULT_LEGS.width,
+  };
+}
+
 export interface Character {
   root: Object3D;
   vrm: AvatarRig;
@@ -297,6 +319,10 @@ export async function createCharacter(look: Appearance, options: CharacterOption
   const ground = -box.min.y * scale;
   body.position.y = ground;
   root.updateMatrixWorld(true);
+  const legs = measureLegs(humanoid, applyPose, () => {
+    vrm.update(0);
+    root.updateMatrixWorld(true);
+  });
   const hips = humanoid.getNormalizedBoneNode('hips');
   const drop = hips ? Math.max(0, hips.getWorldPosition(new Vector3()).y - AVATAR.acts.sit.seat) : 0;
 
@@ -305,6 +331,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
   let from: Pose | null = null;
   let shown: Pose | null = null;
   let span: number = AVATAR.blend;
+  let since = 0;
   const dry = new Color('#ffffff');
   const wet = new Color(WATER_FX.wetTint);
   const mix = new Color();
@@ -331,6 +358,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
         thigh: shown?.bones.leftUpperLeg?.[0] ?? 0,
         knee: shown?.bones.leftLowerLeg?.[0] ?? 0,
         seat: shown?.seat ?? 0,
+        legs,
         face: { ...rig.state, ...rig.look() },
       };
     },
@@ -363,10 +391,12 @@ export async function createCharacter(look: Appearance, options: CharacterOption
         from = dt === null ? null : shown;
         span = (shown?.seat ?? 0) > 0.5 ? AVATAR.acts.sit.rise : AVATAR.blend;
         current = anim;
-      }
+        since = 0;
+      } else since += dt ?? 0;
       acting = emote && anim === 'idle' ? emote.id : null;
-      const target = emote && acting ? emotePose(poseOf(anim, time), emote.id, emote.time, emote.length) : poseOf(anim, time);
-      const k = from ? smooth(time / span) : 1;
+      const base = poseOf(anim, time, legs);
+      const target = emote && acting ? emotePose(base, emote.id, emote.time, emote.length) : base;
+      const k = from ? smooth(since / span) : 1;
       if (k >= 1) from = null;
       shown = from ? blendPose(from, target, k) : target;
       applyPose(shown);

@@ -13,6 +13,17 @@ export interface Pose {
   seat?: number;
 }
 
+export interface Legs {
+  hip: number;
+  thigh: number;
+  shin: number;
+  ankle: number;
+  toe: number;
+  width: number;
+}
+
+export const DEFAULT_LEGS: Legs = { hip: 0.5, thigh: 0.24, shin: 0.2, ankle: 0.06, toe: 0.1, width: 0.16 };
+
 export type IdleAct = 'look' | 'stretch' | 'fidget' | 'sit';
 export const EMOTE_IDS = ['wave', 'nod', 'shake'] as const;
 export type EmoteId = (typeof EMOTE_IDS)[number];
@@ -154,28 +165,123 @@ export function idleCues(from: number, to: number): IdleCue[] {
   return marks.filter(([t]) => t > from && t <= to).map(([, cue]) => cue);
 }
 
-export const gaitRate = (kind: 'walk' | 'run'): number => (kind === 'walk' ? PLAYER.walkSpeed : PLAYER.runSpeed) / AVATAR.gait[kind].cycle;
+export type GaitKind = 'walk' | 'run';
 
-function gait(kind: 'walk' | 'run', time: number): Pose {
+const frac = (v: number): number => v - Math.floor(v);
+const minJerk = (t: number): number => {
+  const u = clamp01(t);
+  return u * u * u * (10 - 15 * u + 6 * u * u);
+};
+
+export const strideOf = (kind: GaitKind): number => AVATAR.gait[kind].stride;
+
+export function footfalls(from: number, to: number): number {
+  if (!(to > from)) return 0;
+  return Math.floor(to * 2) - Math.floor(from * 2);
+}
+
+export interface GaitPlan {
+  half: number;
+  hip: number;
+}
+
+export function gaitPlan(kind: GaitKind, legs: Legs): GaitPlan {
   const g = AVATAR.gait[kind];
-  const phase = TAU * time * gaitRate(kind);
-  const twist = g.twist * Math.sin(phase);
+  const leg = legs.thigh + legs.shin;
+  const half = Math.min((g.stride * g.duty) / 2, g.reach * leg);
+  const top = legs.ankle + Math.sqrt(Math.max(0, (leg * g.straight) ** 2 - half * half));
+  return { half, hip: Math.min(legs.hip, top) - g.crouch * leg };
+}
+
+export interface FootPoint {
+  z: number;
+  y: number;
+  pitch: number;
+  planted: boolean;
+}
+
+export function footAt(kind: GaitKind, s: number, half: number): FootPoint {
+  const g = AVATAR.gait[kind];
+  const u = frac(s);
+  if (u < g.duty) {
+    const t = u / g.duty;
+    const strike = 1 - smooth(t / g.flat);
+    const push = smooth((t - g.heelOff) / (1 - g.heelOff));
+    return { z: half * (1 - 2 * t), y: 0, pitch: -g.heel * strike + g.toe * push, planted: true };
+  }
+  const w = (u - g.duty) / (1 - g.duty);
+  const rise = Math.sin(Math.PI * Math.pow(w, g.tuck));
+  const lead = smooth((w - 0.55) / 0.45);
+  return {
+    z: -half + 2 * half * minJerk(w) - g.kick * rise * (1 - w),
+    y: g.lift * rise,
+    pitch: g.toe * (1 - smooth(w / 0.35)) - g.heel * 0.8 * lead,
+    planted: false,
+  };
+}
+
+export interface LegAngles {
+  thigh: number;
+  knee: number;
+}
+
+export function legIK(legs: Legs, dz: number, dy: number): LegAngles {
+  const t = legs.thigh;
+  const k = legs.shin;
+  const d = Math.min(Math.max(Math.hypot(dz, dy), Math.abs(t - k) + 1e-4), (t + k) * 0.9999);
+  const aim = Math.atan2(dz, -dy);
+  const bend = Math.acos(Math.min(1, Math.max(-1, (t * t + d * d - k * k) / (2 * t * d))));
+  const inner = Math.acos(Math.min(1, Math.max(-1, (t * t + k * k - d * d) / (2 * t * k))));
+  return { thigh: aim + bend, knee: Math.PI - inner };
+}
+
+function ankleOf(legs: Legs, foot: FootPoint): { z: number; y: number } {
+  const ball = legs.toe * 0.75;
+  const heel = legs.toe * 0.3;
+  if (foot.pitch >= 0) return { z: foot.z - ball * (1 - Math.cos(foot.pitch)), y: legs.ankle + foot.y + ball * Math.sin(foot.pitch) };
+  return { z: foot.z + heel * (1 - Math.cos(foot.pitch)), y: legs.ankle + foot.y + heel * Math.sin(-foot.pitch) };
+}
+
+function swingOf(kind: GaitKind, s: number): number {
+  const d = AVATAR.gait[kind].duty;
+  const u = frac(s);
+  return u < d ? Math.cos((Math.PI * u) / d) : -Math.cos((Math.PI * (u - d)) / (1 - d));
+}
+
+function gait(kind: GaitKind, phase: number, legs: Legs): Pose {
+  const g = AVATAR.gait[kind];
+  const plan = gaitPlan(kind, legs);
+  const leg = legs.thigh + legs.shin;
+  const u = frac(phase);
+  const bounce = Math.cos(2 * TAU * (u - g.duty / 2));
+  const hip = plan.hip + g.bob * leg * (kind === 'walk' ? bounce : -bounce);
+  const twist = g.twist * swingOf(kind, u);
+  const roll = g.roll * Math.cos(TAU * (u - g.duty / 2));
   const pose: Pose = {
-    bones: { hips: [0, twist, 0], spine: [g.lean, -twist * 0.5, 0], chest: [0, -twist * 0.6, 0], neck: [-g.lean * 0.6, twist * 0.3, 0] },
-    lift: (g.bob * (Math.cos(2 * phase) - 1)) / 2,
+    bones: {
+      hips: [0, twist, roll],
+      spine: [g.lean, -twist * 0.6, -roll * 0.7],
+      chest: [g.lean * 0.4, -twist * 0.5, -roll * 0.3],
+      neck: [-g.lean * 0.8, twist * 0.1, 0],
+      head: [-g.lean * 0.5 - g.nod * bounce, 0, 0],
+    },
+    lift: hip - legs.hip,
   };
   for (const [side, offset] of SIDES) {
-    const s = Math.sin(phase + offset);
-    const c = Math.cos(phase + offset);
-    const leg = -g.leg * s;
-    const knee = g.plant + g.knee * Math.max(0, c);
+    const s = u + offset / TAU;
+    const foot = footAt(kind, s, plan.half);
+    const ankle = ankleOf(legs, foot);
+    const ik = legIK(legs, ankle.z, ankle.y - hip);
+    const thigh = -ik.thigh;
+    const swing = swingOf(kind, s);
     put(pose, side, {
-      ...rest(),
-      UpperLeg: [leg, 0, 0],
-      LowerLeg: [knee, 0, 0],
-      Foot: [-(leg + knee) * 0.6, 0, 0],
-      UpperArm: [-AVATAR.rest.forward + g.arm * s, 0, -AVATAR.rest.arm],
-      LowerArm: [0, -g.elbow * (1 + 0.35 * Math.max(0, -s)), 0],
+      ...rest(AVATAR.rest.arm - g.tuckArm, AVATAR.rest.forward),
+      UpperLeg: [thigh, 0, -roll * (side === 'left' ? 1 : -1) + g.stance],
+      LowerLeg: [ik.knee, 0, 0],
+      Foot: [foot.pitch - (thigh + ik.knee), 0, -g.stance],
+      UpperArm: [-AVATAR.rest.forward + g.arm * swing, 0, -(AVATAR.rest.arm - g.tuckArm)],
+      LowerArm: [0, -(g.elbow + g.pump * Math.max(0, -swing)), 0],
+      Fingers: [0, 0, -(AVATAR.rest.fingers + g.fist)],
     });
   }
   return pose;
@@ -235,11 +341,11 @@ function tread(time: number): Pose {
   return pose;
 }
 
-export function poseOf(anim: PlayerAnim, time: number): Pose {
+export function poseOf(anim: PlayerAnim, time: number, legs: Legs = DEFAULT_LEGS): Pose {
   switch (anim) {
     case 'walk':
     case 'run':
-      return gait(anim, time);
+      return gait(anim, time, legs);
     case 'jump':
       return jump(time);
     case 'swim':

@@ -13,11 +13,16 @@ test.describe('laut sebagai batas pulau (P1B-09c1)', () => {
     });
     await page.keyboard.down('KeyS');
     let last = 0;
-    for (let i = 0; i < 30; i++) {
+    const warn = page.getByText('Ombaknya makin gede, balik ke pantai yuk!');
+    for (let i = 0; i < 48 && !(await warn.isVisible()); i++) {
       await step(page, 0.25);
       last = (await page.evaluate(() => window.__BB__?.player()?.y)) ?? 0;
     }
-    await expect(page.getByText('Ombaknya makin gede, balik ke pantai yuk!')).toBeVisible();
+    for (let i = 0; i < 4; i++) {
+      await step(page, 0.25);
+      last = (await page.evaluate(() => window.__BB__?.player()?.y)) ?? 0;
+    }
+    await expect(warn).toBeVisible();
     await page.keyboard.up('KeyS');
     const p = await page.evaluate(() => window.__BB__?.player());
     expect(p?.anim).toMatch(/swim|tread/);

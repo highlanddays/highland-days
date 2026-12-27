@@ -49,6 +49,26 @@ describe('stepMotion', () => {
   });
 });
 
+describe('fase langkah mengikuti jarak tempuh (P1B-08a4)', () => {
+  const rules = { ...PLAYER, stride: { walk: 0.6, run: 1.2 }, shuffle: 0.35 };
+  it('satu siklus langkah per panjang langkah, setengah gas berarti langkah setengah cepat', () => {
+    const full = stepMotion(start, { x: 1, y: 0 }, false, 0.1, bounds, rules);
+    expect(full.gait).toBeCloseTo((PLAYER.walkSpeed * 0.1) / 0.6, 6);
+    const half = stepMotion(start, { x: 0.5, y: 0 }, false, 0.1, bounds, rules);
+    expect(half.gait).toBeCloseTo((full.gait ?? 0) / 2, 6);
+    const run = stepMotion(start, { x: 0, y: 1 }, true, 0.1, bounds, rules);
+    expect(run.gait).toBeCloseTo((PLAYER.runSpeed * 0.1) / 1.2, 6);
+  });
+  it('terhalang tembok: melangkah pelan di tempat, diam: fase tidak maju', () => {
+    const wall = stepMotion(start, { x: 1, y: 0 }, false, 0.1, bounds, rules, (x, y, fx, fy) => x !== fx || y !== fy);
+    expect(wall.x).toBe(start.x);
+    expect(wall.gait).toBeCloseTo((PLAYER.walkSpeed * 0.1 * 0.35) / 0.6, 6);
+    const still = stepMotion({ ...start, gait: 2.3 }, { x: 0, y: 0 }, false, 0.1, bounds, rules);
+    expect(still.gait).toBe(2.3);
+    expect(stepMotion(start, { x: 1, y: 0 }, false, 0.1, bounds, PLAYER).gait).toBeUndefined();
+  });
+});
+
 describe('jeda belok', () => {
   const moving: PlayerMotion = { ...start, facing: 'sw', anim: 'walk' };
   it('dari diam langsung berbalik', () => {

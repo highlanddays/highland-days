@@ -12,6 +12,7 @@ export interface PlayerMotion {
   animTime: number;
   turn?: { facing: Direction; time: number };
   air?: number;
+  gait?: number;
 }
 
 export interface MotionRules {
@@ -19,6 +20,8 @@ export interface MotionRules {
   runSpeed: number;
   edgeMargin: number;
   turnDelay: number;
+  stride?: Readonly<Record<'walk' | 'run', number>>;
+  shuffle?: number;
 }
 
 export const MAX_SUBSTEP = 0.1;
@@ -60,12 +63,15 @@ export function stepMotion(
       if (!free || !blocked(x, ny, x, y)) y = ny;
     }
   }
+  const travel = Math.max(Math.hypot(x - m.x, y - m.y), Math.hypot(move.x, move.y) * speed * dt * (rules.shuffle ?? 0));
+  const gait = (m.gait ?? 0) + (moving && rules.stride ? travel / rules.stride[running ? 'run' : 'walk'] : 0);
   return {
     x,
     y,
     facing,
     anim,
     animTime: anim === m.anim ? m.animTime + dt : 0,
+    ...(rules.stride || m.gait !== undefined ? { gait } : {}),
     ...(moving && facing !== wanted ? { turn: { facing: wanted, time: turnTime } } : {}),
     ...(m.air === undefined ? {} : { air: m.air }),
   };
@@ -128,5 +134,6 @@ export function blendMotion(a: PlayerMotion, b: PlayerMotion, t: number): Player
     y: mix(a.y, b.y, k),
     animTime: sameAnim ? mix(a.animTime, b.animTime, k) : b.animTime,
     air: a.air !== undefined && b.air !== undefined && b.air >= a.air ? mix(a.air, b.air, k) : b.air,
+    ...(a.gait !== undefined && b.gait !== undefined ? { gait: mix(a.gait, b.gait, k) } : {}),
   };
 }

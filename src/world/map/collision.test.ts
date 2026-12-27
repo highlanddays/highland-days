@@ -108,7 +108,7 @@ describe('tangga (ramp)', () => {
   it('pemain bisa naik tangga sampai ke dataran tinggi, tapi tidak dari samping tebing', () => {
     let m: PlayerMotion = { x: 3, y: 3, facing: 'e', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER);
-    for (let i = 0; i < 60; i++) m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 90; i++) m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
     expect(m.x).toBeGreaterThan(7.5);
     expect(standHeight(area, m.x, m.y)).toBe(1);
     let side: PlayerMotion = { x: 3, y: 0.6, facing: 'e', anim: 'idle', animTime: 0 };
@@ -216,13 +216,13 @@ describe('air dangkal & dalam', () => {
     let m: PlayerMotion = { x: 2.5, y: 2.5, facing: 'e', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER);
     const seen = new Set<string>();
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 120; i++) {
       m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
       seen.add(waterAt(area, m.x, m.y, 1));
     }
     expect([...seen].sort()).toEqual(['deep', 'none', 'shallow']);
     expect(m.x).toBeGreaterThan(9);
-    for (let i = 0; i < 60; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 90; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, area, PLAYER, blocked);
     expect(m.y).toBeGreaterThan(4.5);
   });
 });
@@ -276,7 +276,7 @@ describe('kedalaman sungai menentukan bisa diarungi (P1B-05a)', () => {
     expect(Math.abs(walkLevel(deep, 10.1, 5.6) - floor)).toBeLessThan(0.02);
     let m: PlayerMotion = { x: 10.5, y: 1.5, facing: 's', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(deep, x, y, walkLevel(deep, fx, fy), PLAYER);
-    for (let i = 0; i < 120; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, deep, PLAYER, blocked);
+    for (let i = 0; i < 180; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, deep, PLAYER, blocked);
     expect(m.y).toBeGreaterThan(10.5);
     const narrow = readBaked(
       bakeVector({

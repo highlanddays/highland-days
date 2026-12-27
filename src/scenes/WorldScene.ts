@@ -22,6 +22,7 @@ import {
 import { visibleCount } from '../world/nature/grass';
 import { PLAYER, SIM } from '../config/balance';
 import {
+  CHARACTER,
   CINEMATIC,
   DEBUG,
   DEFAULT_AREA,
@@ -73,7 +74,7 @@ import {
   type Vec2,
 } from '../world/camera/logic';
 import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entities/player/wet';
-import { idleCues } from '../entities/player/pose';
+import { footfalls, idleCues, strideOf } from '../entities/player/pose';
 import { logger } from '../core/logger';
 import { assetUrl } from '../core/assetUrl';
 import type { Engine, GameScene } from '../engine/engine';
@@ -186,6 +187,8 @@ export interface InteractionEvent {
   action: string;
   area: string;
 }
+const MOTION = { ...PLAYER, stride: { walk: strideOf('walk'), run: strideOf('run') }, shuffle: CHARACTER.shuffle } as const;
+
 const SILENT: SoundCues = {
   step: () => undefined,
   water: () => undefined,
@@ -587,7 +590,7 @@ export class WorldScene implements GameScene {
       engine.input.isDown('run'),
       dt,
       area,
-      PLAYER,
+      MOTION,
       (x, y, fx, fy) =>
         bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER, lift) || npcBlocks(this.solidNpcs(), x, y, fx, fy, PLAYER.radius),
     );
@@ -805,11 +808,13 @@ export class WorldScene implements GameScene {
 
   private cueSound(area: AreaData, before: PlayerMotion, after: PlayerMotion, dt: number, running: boolean): void {
     const speed = dt > 0 ? Math.hypot(after.x - before.x, after.y - before.y) / dt : 0;
-    const tick = stepClock(this.steps, dt, after.air ? 0 : speed, running);
+    const striding = after.air === undefined && (after.anim === 'walk' || after.anim === 'run');
+    const tick = stepClock(this.steps, dt, after.air || striding ? 0 : speed, running);
     this.steps = tick.clock;
+    const landed = striding ? footfalls(before.gait ?? 0, after.gait ?? 0) : 0;
     const idle =
       before.anim === 'idle' && after.anim === 'idle' && !this.playerView.lying ? idleCues(before.animTime, after.animTime).length : 0;
-    if (tick.step || idle > 0) {
+    if (tick.step || landed > 0 || idle > 0) {
       const { x, y } = after;
       this.sound.step({
         terrain: area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))],
@@ -1309,7 +1314,7 @@ export class WorldScene implements GameScene {
     this.showNpcs(null);
     if (!this.player) return;
     this.playerView.resetFace();
-    this.player = { ...this.player, animTime: time };
+    this.player = { ...this.player, animTime: time, gait: time };
     this.showPlayer(null);
   }
 
