@@ -401,6 +401,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
       shown = from ? blendPose(from, target, k) : target;
       applyPose(shown);
       body.position.y = ground + shown.lift - (shown.seat ?? 0) * drop;
+      body.position.x = shown.shift ?? 0;
       rig.advance(dt ?? 0);
       showFace(face, rig.look());
       vrm.update(dt ?? 0);

@@ -14,13 +14,13 @@ async function walkFrom(page: Page, x: number, y: number, keys: string[], second
 test('ruko & minimarket: pemain berhenti di selasar/teras, tidak menembus bangunan (P1B-25b1)', async ({ game: { page } }) => {
   await manual(page);
   await page.evaluate(() => window.__BB__?.enterArea('bandung'));
-  const north = await walkFrom(page, 135.6, roadZ(135.6), ['KeyW'], 3);
+  const north = await walkFrom(page, 135.6, roadZ(135.6), ['KeyW'], 6);
   expect(north?.y).toBeGreaterThan(164.6);
   expect(north?.y).toBeLessThan(166.6);
-  const south = await walkFrom(page, 134.8, roadZ(134.8), ['KeyS'], 3);
+  const south = await walkFrom(page, 134.8, roadZ(134.8), ['KeyS'], 6);
   expect(south?.y).toBeLessThan(173.2);
   expect(south?.y).toBeGreaterThan(171.2);
-  const market = await walkFrom(page, 157, roadZ(157), ['KeyS'], 3.5);
+  const market = await walkFrom(page, 157, roadZ(157), ['KeyS'], 7);
   expect(market?.y).toBeLessThan(176.1);
   expect(market?.y).toBeGreaterThan(174.4);
 });

@@ -10,6 +10,7 @@ export type PoseBone = 'hips' | 'spine' | 'chest' | 'neck' | 'head' | `${Side}${
 export interface Pose {
   bones: Partial<Record<PoseBone, Euler3>>;
   lift: number;
+  shift?: number;
   seat?: number;
 }
 
@@ -253,34 +254,42 @@ function gait(kind: GaitKind, phase: number, legs: Legs): Pose {
   const plan = gaitPlan(kind, legs);
   const leg = legs.thigh + legs.shin;
   const u = frac(phase);
+  const weight = Math.cos(TAU * (u - g.duty / 2));
   const bounce = Math.cos(2 * TAU * (u - g.duty / 2));
   const hip = plan.hip + g.bob * leg * (kind === 'walk' ? bounce : -bounce);
+  const roll = g.roll * weight;
+  const shift = g.sway * leg * Math.cos(TAU * (u - g.duty / 2 - g.armLag));
+  const lean = shift / legs.hip;
   const twist = g.twist * swingOf(kind, u);
-  const roll = g.roll * Math.cos(TAU * (u - g.duty / 2));
+  const turn = g.twist * swingOf(kind, u - g.armLag);
+  const nod = g.nod * Math.cos(2 * TAU * (u - g.duty / 2 - g.elbowLag));
   const pose: Pose = {
     bones: {
-      hips: [0, twist, roll],
-      spine: [g.lean, -twist * 0.6, -roll * 0.7],
-      chest: [g.lean * 0.4, -twist * 0.5, -roll * 0.3],
-      neck: [-g.lean * 0.8, twist * 0.1, 0],
-      head: [-g.lean * 0.5 - g.nod * bounce, 0, 0],
+      hips: [g.lean * 0.7, twist, roll],
+      spine: [g.lean * 0.2, -twist - turn * 0.25, -roll * 0.85],
+      chest: [g.lean * 0.1, -turn * 0.25, -roll * 0.15 - lean * 0.4],
+      neck: [-g.lean * 0.6, turn * 0.25, lean * 0.2],
+      head: [-g.lean * 0.4 - nod, turn * 0.25, lean * 0.2],
     },
     lift: hip - legs.hip,
+    shift,
   };
   for (const [side, offset] of SIDES) {
     const s = u + offset / TAU;
+    const m = side === 'left' ? 1 : -1;
     const foot = footAt(kind, s, plan.half);
     const ankle = ankleOf(legs, foot);
     const ik = legIK(legs, ankle.z, ankle.y - hip);
-    const thigh = -ik.thigh;
-    const swing = swingOf(kind, s);
+    const thigh = -ik.thigh - g.lean * 0.7;
+    const swing = swingOf(kind, s - g.armLag);
+    const follow = swingOf(kind, s - g.elbowLag);
     put(pose, side, {
       ...rest(AVATAR.rest.arm - g.tuckArm, AVATAR.rest.forward),
-      UpperLeg: [thigh, 0, -roll * (side === 'left' ? 1 : -1) + g.stance],
+      UpperLeg: [thigh, 0, -(roll + lean) * m + g.stance],
       LowerLeg: [ik.knee, 0, 0],
-      Foot: [foot.pitch - (thigh + ik.knee), 0, -g.stance],
-      UpperArm: [-AVATAR.rest.forward + g.arm * swing, 0, -(AVATAR.rest.arm - g.tuckArm)],
-      LowerArm: [0, -(g.elbow + g.pump * Math.max(0, -swing)), 0],
+      Foot: [foot.pitch - (thigh + ik.knee) - g.lean * 0.7, 0, -g.stance + lean * m],
+      UpperArm: [-AVATAR.rest.forward + g.arm * swing, 0, -(AVATAR.rest.arm - g.tuckArm) + g.flare * Math.abs(swing)],
+      LowerArm: [0, -(g.elbow + g.pump * Math.max(0, -follow)), 0],
       Fingers: [0, 0, -(AVATAR.rest.fingers + g.fist)],
     });
   }
@@ -402,5 +411,6 @@ export function blendPose(from: Pose, to: Pose, k: number): Pose {
     bones[bone] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
   }
   const seat = (from.seat ?? 0) + ((to.seat ?? 0) - (from.seat ?? 0)) * k;
-  return { bones, lift: from.lift + (to.lift - from.lift) * k, ...(seat > 0 ? { seat } : {}) };
+  const shift = (from.shift ?? 0) + ((to.shift ?? 0) - (from.shift ?? 0)) * k;
+  return { bones, lift: from.lift + (to.lift - from.lift) * k, ...(shift !== 0 ? { shift } : {}), ...(seat > 0 ? { seat } : {}) };
 }

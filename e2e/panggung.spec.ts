@@ -18,7 +18,7 @@ test('rumah panggung di kaki bukit timur: badan & tangga menghalangi, halaman ta
   const p = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(p?.y).toBeGreaterThan(ROW.front);
   await page.evaluate(() => window.__BB__?.placePlayer(241, 128, 'e'));
-  await hold(page, ['KeyD'], 4.5);
+  await hold(page, ['KeyD'], 9);
   const q = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(q?.x).toBeGreaterThan(250);
 });

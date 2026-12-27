@@ -100,7 +100,7 @@ describe('pose prosedural karakter maskot (P1B-08a2)', () => {
       expect(bone(other, 'rightUpperLeg')[0]).toBeCloseTo(bone(strike, 'leftUpperLeg')[0], 6);
       expect(bone(poseOf(kind, 1, MALE), 'leftUpperLeg')[0]).toBeCloseTo(bone(strike, 'leftUpperLeg')[0], 9);
     }
-    expect(bone(poseOf('run', 0.1), 'spine')[0]).toBeGreaterThan(bone(poseOf('walk', 0.1), 'spine')[0] + 0.1);
+    expect(bone(poseOf('run', 0.1), 'hips')[0]).toBeGreaterThan(bone(poseOf('walk', 0.1), 'hips')[0] + 0.1);
     expect(-bone(poseOf('run', 0.1), 'leftLowerArm')[1]).toBeGreaterThan(-bone(poseOf('walk', 0.1), 'leftLowerArm')[1] + 0.5);
     expect(strideOf('run')).toBeGreaterThan(strideOf('walk') * 1.5);
   });
@@ -113,6 +113,34 @@ describe('pose prosedural karakter maskot (P1B-08a2)', () => {
       expect(Math.max(...lifts) - Math.min(...lifts)).toBeLessThan(0.13 * (FEMALE.thigh + FEMALE.shin));
       expect(Math.max(...lifts)).toBeLessThanOrEqual(0);
     }
+  });
+
+  it('berat badan pindah ke kaki tumpu, badan atas mengimbangi sehingga kepala tetap tegak (P1B-08a5)', () => {
+    const g = AVATAR.gait.walk;
+    const left = poseOf('walk', g.duty / 2 + g.armLag, FEMALE);
+    const right = poseOf('walk', 0.5 + g.duty / 2 + g.armLag, FEMALE);
+    expect(left.shift).toBeGreaterThan(0.01);
+    expect(right.shift).toBeLessThan(-0.01);
+    for (const kind of ['walk', 'run'] as const)
+      for (const u of samples(16)) {
+        const pose = poseOf(kind, u, FEMALE);
+        const tilt = (['hips', 'spine', 'chest', 'neck', 'head'] as const).reduce((sum, b) => sum + bone(pose, b)[2], 0);
+        const yaw = (['hips', 'spine', 'chest', 'neck', 'head'] as const).reduce((sum, b) => sum + bone(pose, b)[1], 0);
+        expect(Math.abs(tilt)).toBeLessThan(0.06);
+        expect(Math.abs(yaw)).toBeLessThan(0.03);
+        expect(Math.abs(bone(pose, 'hips')[1])).toBeLessThanOrEqual(AVATAR.gait[kind].twist + 1e-9);
+      }
+    expect(blendPose(left, poseOf('idle', 0), 0.5).shift).toBeCloseTo((left.shift ?? 0) / 2, 9);
+  });
+
+  it('lengan & siku menyusul gerak kaki, tidak serempak', () => {
+    const g = AVATAR.gait.walk;
+    const thigh = samples(64).map((u) => bone(poseOf('walk', u, FEMALE), 'leftUpperLeg')[0]);
+    const arm = samples(64).map((u) => bone(poseOf('walk', u, FEMALE), 'rightUpperArm')[0]);
+    const peak = (v: number[]) => v.indexOf(Math.max(...v)) / v.length;
+    expect(g.armLag).toBeGreaterThan(0);
+    expect(g.elbowLag).toBeGreaterThan(g.armLag);
+    expect(Math.abs(peak(arm) - peak(thigh))).toBeGreaterThan(0);
   });
 
   it('bunyi langkah tepat dua kali per siklus, saat kaki menyentuh tanah', () => {

@@ -24,11 +24,11 @@ test('pemain bisa masuk sampai ke tengah kolam yang dalam (berenang), tanpa bata
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(31, 16.5, 's');
   });
-  const q = await walk(page, ['KeyS'], 4);
+  const q = await walk(page, ['KeyS'], 8);
   expect(q?.y).toBeGreaterThan(22);
   expect(q?.anim).toBe('swim');
   await page.evaluate(() => window.__BB__?.placePlayer(26.4, 22, 'e'));
-  const side = await walk(page, ['KeyD'], 2.5);
+  const side = await walk(page, ['KeyD'], 5);
   expect(side?.x).toBeGreaterThan(29.5);
 });
 
@@ -41,7 +41,7 @@ test('tebing menghalangi, tangga batu membawa pemain naik ke dataran tinggi', as
   const blocked = await walk(page, ['KeyA'], 1.2);
   expect(blocked?.x).toBeGreaterThan(12);
   await page.evaluate(() => window.__BB__?.placePlayer(16, 21, 'w'));
-  const up = await walk(page, ['KeyA'], 4);
+  const up = await walk(page, ['KeyA'], 8);
   expect(up?.x).toBeLessThan(11.5);
 });
 
@@ -93,7 +93,7 @@ test('dataran berlereng rumput bisa didaki tanpa tangga', async ({ game: { page 
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(6.5, 16.5, 's');
   });
-  const p = await walk(page, ['KeyS'], 4);
+  const p = await walk(page, ['KeyS'], 8);
   expect(p?.y).toBeGreaterThan(20.5);
 });
 
@@ -165,7 +165,7 @@ test('semak bisa dilewati: pemain menembus semak & shader daunnya menyibak (P1B-
     await window.__BB__?.enterArea('bandung');
     window.__BB__?.placePlayer(238, 169.6, 'e');
   });
-  const p = await walk(page, ['KeyD'], 1.5);
+  const p = await walk(page, ['KeyD'], 3);
   expect(p?.x).toBeGreaterThan(241);
   const t = await page.evaluate(() => window.__BB__?.trees() ?? null);
   expect(t?.kinds.bush).toBeGreaterThan(0);

@@ -40,7 +40,7 @@ test('dermaga Pantai bisa dijalani dari pasir sampai ujung tanpa tercebur, ujung
       far = Math.max(far, await along());
       return false;
     },
-    7,
+    14,
   );
   await page.keyboard.up('KeyS');
   expect(wet).toBe(false);

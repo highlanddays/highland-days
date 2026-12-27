@@ -60,7 +60,7 @@ test('jembatan kayu sandbox dipasang otomatis di jalan yang memotong sungai & me
       peak = Math.max(peak, (await ground(p?.x ?? 0)) ?? 0);
       return (p?.x ?? 0) > 29.5;
     },
-    5,
+    10,
   );
   await page.keyboard.up('KeyD');
   expect(crossed).toBe(true);

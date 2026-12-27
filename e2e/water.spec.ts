@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
+import { PLAYER } from '../src/config/balance';
 import { SWIM } from '../src/config/world';
 import { buahbatu, expect, lembang, spot, test } from './fixtures';
 
@@ -91,7 +92,7 @@ async function swimTo(page: Page, seconds: number, key: 'KeyS' | 'KeyD' = 'KeyS'
 test('berenang di air dalam: badan miring & kepala di atas air, diam → mengapung, tak bisa lompat, naik ke darat → jalan lagi (P1B-06c)', async ({
   game: { page },
 }) => {
-  await swimTo(page, 3);
+  await swimTo(page, 6);
   const swim = await water(page);
   const p = await player(page);
   expect(p?.anim).toBe('swim');
@@ -123,7 +124,7 @@ for (const [name, still] of [
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     const key = still ? 'KeyS' : 'KeyD';
-    await swimTo(page, 3, key);
+    await swimTo(page, 6, key);
     if (still) {
       await page.keyboard.up(key);
       await step(page, 1.2);
@@ -147,8 +148,8 @@ test('berjalan di air lebih lambat daripada di darat', async ({ game: { page } }
   const b = await sample();
   await page.keyboard.up('KeyD');
   const speed = (b.x - a.x) / (b.t - a.t);
-  expect(speed).toBeGreaterThan(1);
-  expect(speed).toBeLessThan(2.2);
+  expect(speed).toBeCloseTo(PLAYER.walkSpeed * PLAYER.wadeFactor, 1);
+  expect(speed).toBeLessThan(PLAYER.walkSpeed);
 });
 
 test('snapshot pemain terendam & basah di air dangkal', async ({ game: { page } }) => {

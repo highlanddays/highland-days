@@ -10,7 +10,7 @@ test('warung tenda di simpang Buahbatu: gerobak & meja menghalangi, bagian depan
   });
   const kinds = await page.evaluate(() => window.__BB__?.trees().kinds ?? {});
   expect(kinds.warung_tenda).toBeGreaterThan(0);
-  await hold(page, ['KeyA'], 2);
+  await hold(page, ['KeyA'], 4);
   const p = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(p?.x).toBeGreaterThan(193.6);
   expect(p?.x).toBeLessThan(194.6);

@@ -23,14 +23,14 @@ async function start(page: Page, x: number, y: number) {
 test('berjalan ke samping: kamera berputar ke belakang karakter & langkah tetap lurus (P1B-31a)', async ({ game: { page } }) => {
   await start(page, 160, 176);
   const a = await player(page);
-  await hold(page, ['KeyD'], 3);
+  await hold(page, ['KeyD'], 6);
   const b = await player(page);
   const dx = (b?.x ?? 0) - (a?.x ?? 0);
   const dy = (b?.y ?? 0) - (a?.y ?? 0);
   expect(dx).toBeGreaterThan(4);
   expect(Math.abs(dy)).toBeLessThan(dx * 0.15);
   expect(gap((await camera(page))?.yaw ?? 0, -Math.PI / 2)).toBeLessThan(0.25);
-  await hold(page, ['KeyW'], 1);
+  await hold(page, ['KeyW'], 2);
   const c = await player(page);
   expect((c?.x ?? 0) - (b?.x ?? 0)).toBeGreaterThan(1);
 });
@@ -48,7 +48,7 @@ test('mode Kamera: Tetap tidak ikut berputar (P1B-31a)', async ({ game: { page }
 
 test('berjalan menuju kos Dago: kamera berbalik sehingga kos terlihat dari depan (P1B-31a)', async ({ game: { page } }) => {
   await start(page, 219, 133);
-  await hold(page, ['KeyS'], 4.6);
+  await hold(page, ['KeyS'], 9.2);
   expect(gap((await camera(page))?.yaw ?? 0, Math.PI)).toBeLessThan(0.5);
   await page.evaluate(() => {
     const api = window.__BB__;

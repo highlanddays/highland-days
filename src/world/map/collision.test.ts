@@ -21,6 +21,7 @@ import {
   type MapObject,
 } from './logic';
 
+const STRIDE = { ...PLAYER, walkSpeed: 3.2, runSpeed: 5 };
 const W = 10;
 const H = 6;
 const body = { radius: 0.28, maxStep: 0.35, shallowTiles: 1, ledge: 0.6, ledgeProbe: 0.6 };
@@ -108,11 +109,11 @@ describe('tangga (ramp)', () => {
   it('pemain bisa naik tangga sampai ke dataran tinggi, tapi tidak dari samping tebing', () => {
     let m: PlayerMotion = { x: 3, y: 3, facing: 'e', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER);
-    for (let i = 0; i < 90; i++) m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 60; i++) m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, STRIDE, blocked);
     expect(m.x).toBeGreaterThan(7.5);
     expect(standHeight(area, m.x, m.y)).toBe(1);
     let side: PlayerMotion = { x: 3, y: 0.6, facing: 'e', anim: 'idle', animTime: 0 };
-    for (let i = 0; i < 60; i++) side = stepMotion(side, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 60; i++) side = stepMotion(side, { x: 1, y: 0 }, false, 1 / 30, area, STRIDE, blocked);
     expect(side.x).toBeLessThan(7);
   });
 });
@@ -168,7 +169,7 @@ describe('tangga & undakan menapak (P1B-07a3a)', () => {
     expect(DOOR_STEP.building.h).toBeLessThan(PLAYER.maxStep);
     let m: PlayerMotion = { x: 3, y: 5, facing: 'n', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER);
-    for (let i = 0; i < 40; i++) m = stepMotion(m, { x: 0, y: -1 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 40; i++) m = stepMotion(m, { x: 0, y: -1 }, false, 1 / 30, area, STRIDE, blocked);
     expect(m.y).toBeLessThan(2.8);
     expect(standHeight(area, m.x, m.y)).toBeCloseTo(DOOR_STEP.building.h);
   });
@@ -180,21 +181,21 @@ describe('stepMotion dengan tabrakan', () => {
 
   it('berhenti di depan dinding tanpa menembus walau frame lambat', () => {
     let m: PlayerMotion = { x: 2, y: 1, facing: 'e', anim: 'idle', animTime: 0 };
-    for (let i = 0; i < 10; i++) m = stepMotion(m, { x: 1, y: 0 }, true, 0.25, area, PLAYER, blocked);
+    for (let i = 0; i < 10; i++) m = stepMotion(m, { x: 1, y: 0 }, true, 0.25, area, STRIDE, blocked);
     expect(m.x).toBeLessThanOrEqual(4 - PLAYER.radius + 1e-9);
     expect(m.x).toBeGreaterThan(3.5);
   });
 
   it('meluncur sepanjang dinding saat bergerak diagonal', () => {
     let m: PlayerMotion = { x: 3.6, y: 1, facing: 'se', anim: 'idle', animTime: 0 };
-    for (let i = 0; i < 30; i++) m = stepMotion(m, { x: Math.SQRT1_2, y: Math.SQRT1_2 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 30; i++) m = stepMotion(m, { x: Math.SQRT1_2, y: Math.SQRT1_2 }, false, 1 / 30, area, STRIDE, blocked);
     expect(m.y).toBeGreaterThan(2);
     expect(m.x).toBeLessThan(4);
   });
 
   it('kalau sudah terjebak di dalam objek, pemain tetap bisa keluar', () => {
     let m: PlayerMotion = { x: 4.5, y: 1, facing: 'w', anim: 'idle', animTime: 0 };
-    for (let i = 0; i < 30; i++) m = stepMotion(m, { x: -1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 30; i++) m = stepMotion(m, { x: -1, y: 0 }, false, 1 / 30, area, STRIDE, blocked);
     expect(m.x).toBeLessThan(4);
   });
 });
@@ -216,13 +217,13 @@ describe('air dangkal & dalam', () => {
     let m: PlayerMotion = { x: 2.5, y: 2.5, facing: 'e', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(area, x, y, walkLevel(area, fx, fy), PLAYER);
     const seen = new Set<string>();
-    for (let i = 0; i < 120; i++) {
-      m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 80; i++) {
+      m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 30, area, STRIDE, blocked);
       seen.add(waterAt(area, m.x, m.y, 1));
     }
     expect([...seen].sort()).toEqual(['deep', 'none', 'shallow']);
     expect(m.x).toBeGreaterThan(9);
-    for (let i = 0; i < 90; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, area, PLAYER, blocked);
+    for (let i = 0; i < 60; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, area, STRIDE, blocked);
     expect(m.y).toBeGreaterThan(4.5);
   });
 });
@@ -276,7 +277,7 @@ describe('kedalaman sungai menentukan bisa diarungi (P1B-05a)', () => {
     expect(Math.abs(walkLevel(deep, 10.1, 5.6) - floor)).toBeLessThan(0.02);
     let m: PlayerMotion = { x: 10.5, y: 1.5, facing: 's', anim: 'idle', animTime: 0 };
     const blocked = (x: number, y: number, fx: number, fy: number) => bodyBlocked(deep, x, y, walkLevel(deep, fx, fy), PLAYER);
-    for (let i = 0; i < 180; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, deep, PLAYER, blocked);
+    for (let i = 0; i < 120; i++) m = stepMotion(m, { x: 0, y: 1 }, false, 1 / 30, deep, STRIDE, blocked);
     expect(m.y).toBeGreaterThan(10.5);
     const narrow = readBaked(
       bakeVector({

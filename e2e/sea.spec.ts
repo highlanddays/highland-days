@@ -14,7 +14,7 @@ test.describe('laut sebagai batas pulau (P1B-09c1)', () => {
     await page.keyboard.down('KeyS');
     let last = 0;
     const warn = page.getByText('Ombaknya makin gede, balik ke pantai yuk!');
-    for (let i = 0; i < 48 && !(await warn.isVisible()); i++) {
+    for (let i = 0; i < 96 && !(await warn.isVisible()); i++) {
       await step(page, 0.25);
       last = (await page.evaluate(() => window.__BB__?.player()?.y)) ?? 0;
     }
@@ -29,7 +29,7 @@ test.describe('laut sebagai batas pulau (P1B-09c1)', () => {
     expect(last).toBeGreaterThan(298);
     expect(last).toBeLessThan(312);
     await page.keyboard.down('KeyW');
-    for (let i = 0; i < 6; i++) await step(page, 0.25);
+    for (let i = 0; i < 12; i++) await step(page, 0.25);
     await page.keyboard.up('KeyW');
     expect((await page.evaluate(() => window.__BB__?.player()?.y)) ?? 0).toBeLessThan(last - 2);
   });

@@ -56,6 +56,62 @@
       "amount": 0.55,
       "min": [-0.3, -1, 0.24],
       "max": [0.3, 1, 0.37]
+    },
+    {
+      "to": "chest",
+      "from": [
+        "hips",
+        "spine",
+        "neck",
+        "leftUpperArm",
+        "leftLowerArm",
+        "leftHand",
+        "rightUpperArm",
+        "rightLowerArm",
+        "rightHand",
+        "leftUpperLeg",
+        "rightUpperLeg"
+      ],
+      "amount": 0.25,
+      "min": [-0.14, 0.02, 0.36],
+      "max": [0.14, 0.35, 0.41]
+    },
+    {
+      "to": "chest",
+      "from": [
+        "hips",
+        "spine",
+        "neck",
+        "leftUpperArm",
+        "leftLowerArm",
+        "leftHand",
+        "rightUpperArm",
+        "rightLowerArm",
+        "rightHand",
+        "leftUpperLeg",
+        "rightUpperLeg"
+      ],
+      "amount": 0.6,
+      "min": [-0.14, 0.02, 0.41],
+      "max": [0.14, 0.35, 0.46]
+    },
+    {
+      "to": "chest",
+      "from": [
+        "hips",
+        "spine",
+        "neck",
+        "leftUpperArm",
+        "leftLowerArm",
+        "leftHand",
+        "rightUpperArm",
+        "rightLowerArm",
+        "rightHand",
+        "leftUpperLeg",
+        "rightUpperLeg"
+      ],
+      "min": [-0.14, 0.02, 0.46],
+      "max": [0.14, 0.35, 0.6]
     }
   ],
   "regions": {

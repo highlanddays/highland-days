@@ -16,7 +16,7 @@ test('deretan kos di Dago: badan & tangga menghalangi, gang depan kos bisa dilal
   const p = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(p?.y).toBeLessThan(GANG.front);
   await page.evaluate(() => window.__BB__?.placePlayer(200, 141.3, 'e'));
-  await hold(page, ['KeyD'], 5);
+  await hold(page, ['KeyD'], 10);
   const q = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(q?.x).toBeGreaterThan(210);
   expect(Math.abs((q?.y ?? 0) - GANG.z)).toBeLessThan(1.2);
@@ -182,7 +182,7 @@ test('kos bergang: masuk lewat lorong samping sampai pelataran, deret kamar meng
   await manual(page);
   const kinds = await page.evaluate(() => window.__BB__?.trees().kinds ?? {});
   expect(kinds.kos_gang).toBeGreaterThan(0);
-  await hold(page, ['KeyS'], 5);
+  await hold(page, ['KeyS'], 10);
   const p = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(p?.y).toBeGreaterThan(GANG_KOS.court.from);
   expect(p?.y).toBeLessThan(GANG_KOS.court.to);
@@ -201,7 +201,7 @@ test('kos bergang: gang beratap fiber bisa disusuri, atap tembus pandang tidak m
     [GANG_KOS.x, (GANG_KOS.court.from + GANG_KOS.court.to) / 2] as const,
   );
   await manual(page);
-  await hold(page, ['KeyW'], 2);
+  await hold(page, ['KeyW'], 4);
   const p = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(p?.y).toBeGreaterThan(GANG_KOS.court.to + 2);
   expect(Math.abs((p?.x ?? 0) - GANG_KOS.x)).toBeLessThan(0.5);
