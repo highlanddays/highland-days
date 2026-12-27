@@ -535,7 +535,10 @@ describe('tidak ada rumah atau benda di tengah jalan (P1B-38)', () => {
       const bad = area.collisions
         .map((r) => ({ r, hits: roadTiles(area, r) }))
         .filter((c) => c.hits.length > 0)
-        .map(({ r, hits }) => `${r.x.toFixed(1)},${r.y.toFixed(1)} ${r.w.toFixed(1)}×${r.h.toFixed(1)} (${String(hits.length)} ${hits[0] ?? ''})`);
+        .map(
+          ({ r, hits }) =>
+            `${r.x.toFixed(1)},${r.y.toFixed(1)} ${r.w.toFixed(1)}×${r.h.toFixed(1)} (${String(hits.length)} ${hits[0] ?? ''})`,
+        );
       expect(bad).toEqual([]);
     });
     it(`${id}: bangunan, pohon & prop tidak berdiri di jalan`, () => {
