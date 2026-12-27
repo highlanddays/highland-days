@@ -31,7 +31,7 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     });
     await page.keyboard.down('KeyD');
     let missing = 0;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       await step(page, 0.25);
       const p = await player(page);
       const s = await stream(page);

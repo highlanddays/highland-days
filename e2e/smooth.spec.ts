@@ -19,7 +19,7 @@ test.describe('gerak mulus tanpa patah-patah (P1B-36a)', () => {
     });
     await page.keyboard.down('KeyD');
     let missing = 0;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       await step(page, 0.25);
       const p = await page.evaluate(() => window.__BB__?.player() ?? null);
       const meshes = await page.evaluate(() => window.__BB__?.stream()?.meshes ?? []);
