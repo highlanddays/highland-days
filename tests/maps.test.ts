@@ -512,3 +512,38 @@ describe('medan jarak pantai untuk sapuan ombak (P1B-23a)', () => {
     expect(shoreField(heightfieldOf(area), () => false)).toBeNull();
   });
 });
+
+describe('tidak ada rumah atau benda di tengah jalan (P1B-38)', () => {
+  const ROAD = new Set(['asphalt', 'path']);
+  const ON_ROAD = new Set(['stairs', 'power_line']);
+  const SMALL = 2;
+  const EDGE = 0.2;
+  const roadTiles = (area: NonNullable<ReturnType<typeof readBaked>['area']>, r: { x: number; y: number; w: number; h: number }) => {
+    const hits: string[] = [];
+    for (let ty = Math.floor(r.y); ty < Math.ceil(r.y + r.h); ty++)
+      for (let tx = Math.floor(r.x); tx < Math.ceil(r.x + r.w); tx++) {
+        const [cx, cy] = [tx + 0.5, ty + 0.5];
+        if (cx < r.x + EDGE || cx > r.x + r.w - EDGE || cy < r.y + EDGE || cy > r.y + r.h - EDGE) continue;
+        const ground = area.terrain[tileIndex(area, tx, ty)] ?? '';
+        if (ground === 'asphalt' || (ROAD.has(ground) && r.w * r.h >= SMALL)) hits.push(ground);
+      }
+    return hits;
+  };
+  for (const [id, { area }] of parsed) {
+    if (!area?.terrain.some((t) => ROAD.has(t))) continue;
+    it(`${id}: tidak ada tapak penghalang di atas aspal/jalan setapak`, () => {
+      const bad = area.collisions
+        .map((r) => ({ r, hits: roadTiles(area, r) }))
+        .filter((c) => c.hits.length > 0)
+        .map(({ r, hits }) => `${r.x.toFixed(1)},${r.y.toFixed(1)} ${r.w.toFixed(1)}×${r.h.toFixed(1)} (${String(hits.length)} ${hits[0] ?? ''})`);
+      expect(bad).toEqual([]);
+    });
+    it(`${id}: bangunan, pohon & prop tidak berdiri di jalan`, () => {
+      const bad = area.objects
+        .filter((o) => o.kind === 'prop' && !ON_ROAD.has(String(o.props.model)))
+        .filter((o) => ROAD.has(area.terrain[tileIndex(area, Math.floor(o.x), Math.floor(o.y))] ?? ''))
+        .map((o) => `${String(o.props.model)} @ ${o.x.toFixed(1)},${o.y.toFixed(1)}`);
+      expect(bad).toEqual([]);
+    });
+  }
+});

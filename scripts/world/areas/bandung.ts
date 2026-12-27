@@ -187,7 +187,7 @@ const HOUSES: [number, number, number, number, Look, { targetArea: string; targe
   [104, 152, 5, 4, { wall: 'plaster', wallColor: '#f2d0a4', roof: 'hip', roofColor: '#3f6e9a', windows: 2, awning: '#c9473d' }],
   [112, 152, 5, 4, { wall: 'plaster', wallColor: '#cfe2f0', roof: 'flat', roofColor: '#5a7f9a', windows: 2, awning: '#3f8f4a' }],
   [120, 153, 4.5, 4, { wall: 'brick', roof: 'gable', roofColor: '#8e2f2a', windows: 1, floors: 2 }],
-  [182, 186, 5, 4, { wall: 'plaster', wallColor: '#f6e7b8', roof: 'hip', roofColor: '#a0522d', windows: 2 }],
+  [187.5, 180, 5, 4, { wall: 'plaster', wallColor: '#f6e7b8', roof: 'hip', roofColor: '#a0522d', windows: 2 }],
   [214, 274, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
   [192, 262, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
 ];

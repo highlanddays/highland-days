@@ -27,3 +27,13 @@ test('snapshot setapak tanah berhenti di tepi jalan aspal (P1B-12)', async ({ ga
   });
   await expect(page).toHaveScreenshot('setapak-ke-aspal.png');
 });
+
+test('snapshot jalan Braga–Buahbatu bebas rumah (P1B-38)', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung');
+    window.__BB__?.placePlayer(177, 179.5, 'e');
+    window.__BB__?.setCamera({ yaw: 0.8, zoom: 1.6 });
+    await window.__BB__?.freeze(true);
+  });
+  await expect(page).toHaveScreenshot('jalan-braga-buahbatu.png');
+});
