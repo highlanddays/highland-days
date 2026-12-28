@@ -540,6 +540,10 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     },
     playerScreen: () => world.playerScreen(),
     npcs: () => world.npcInfo(),
+    npcFace(id, face) {
+      world.npcFace(id, face);
+      engine.renderNow();
+    },
     portrait(distance, npc) {
       world.portrait(distance, npc);
       engine.renderNow();

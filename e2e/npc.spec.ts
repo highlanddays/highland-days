@@ -24,7 +24,8 @@ test('warga NPC berdiri di titiknya memakai karakter baru dengan warna masing-ma
     expect(n.blocked, `${n.id} tidak berdiri di dalam tembok/air`).toBe(false);
     expect(n.avatar, n.id).toMatchObject({ vrm: true, body: def?.body, materials: 1, meshes: 1 });
     expect(n.avatar?.anim, n.id).toBe(n.visible ? 'idle' : null);
-    expect(n.avatar?.regions, n.id).toBeGreaterThan(0);
+    if (def && 'model' in def) expect(n.avatar?.regions, `${n.id} memakai model sendiri tanpa ganti warna`).toBe(0);
+    else expect(n.avatar?.regions, n.id).toBeGreaterThan(0);
   }
   expect(new Set(list.map((n) => JSON.stringify(n.colors))).size).toBe(list.length);
   const shown = list.filter((n) => n.visible).map((n) => n.id);
@@ -50,6 +51,18 @@ for (const [spawn, id] of [
     await page.evaluate((n) => window.__BB__?.portrait(2.6, n), id);
     await expect(page).toHaveScreenshot(`npc-${id.slice(4).replaceAll('_', '-')}.png`);
   });
+
+test('Kang Asep memakai model sendiri: kedip & bicara pas di mata dan mulutnya (P1B-08d3c1)', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');
+  await visit(page, 'lembang');
+  const asep = (await npcs(page)).find((n) => n.id === 'npc_kang_asep');
+  expect(asep?.avatar).toMatchObject({ vrm: true, regions: 0 });
+  expect(asep?.avatar?.height).toBeGreaterThan(1.4);
+  await page.evaluate(() => window.__BB__?.freeze(true));
+  await page.evaluate(() => window.__BB__?.npcFace('npc_kang_asep', { mood: 'smile', talking: true }));
+  await page.evaluate(() => window.__BB__?.portrait(1.6, 'npc_kang_asep'));
+  await expect(page).toHaveScreenshot('npc-kang-asep-senyum-bicara.png');
+});
 
 test('snapshot Revy menunggu di depan Toko Bibit bersama pemain (P1B-08d1)', async ({ game: { page } }, info) => {
   test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');

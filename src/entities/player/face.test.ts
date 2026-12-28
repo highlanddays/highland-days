@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AVATAR } from '../../config/world';
-import { BLINK_LENGTH, FaceRig, MOODS, blinkAt, blinkStart, FACE_FRAGMENT, mixLook, moodLook, talkAt } from './face';
+import { BLINK_LENGTH, FaceRig, MOODS, blinkAt, blinkStart, FACE_FRAGMENT, mixLook, moodLook, readFaceMarks, talkAt } from './face';
 
 const FACE = AVATAR.face;
 const samples = (from: number, to: number, step = 0.01): number[] =>
@@ -104,5 +104,19 @@ describe('jam wajah NPC (P1B-08d1)', () => {
     rig.reset();
     expect(rig.clock).toBe(7.5);
     expect(new FaceRig().clock).toBe(0);
+  });
+});
+
+describe('tanda wajah per model warga (P1B-08d3c1)', () => {
+  const face = { eyes: [-0.06, 0.83, 0.06, 0.83], eye: [0.03, 0.03], mouth: [0, 0.79], lips: [0.02, 0.01], front: -0.07, skin: '#fad4b2' };
+  it('tanda wajah lengkap dari extras GLB terbaca', () => {
+    expect(readFaceMarks({ face })).toEqual(face);
+  });
+  it('tanda wajah rusak atau tidak ada → null (memakai tanda bawaan tubuh)', () => {
+    expect(readFaceMarks(undefined)).toBeNull();
+    expect(readFaceMarks({})).toBeNull();
+    expect(readFaceMarks({ face: { ...face, eyes: [0, 1] } })).toBeNull();
+    expect(readFaceMarks({ face: { ...face, skin: 'merah' } })).toBeNull();
+    expect(readFaceMarks({ face: { ...face, mouth: [0, Number.NaN] } })).toBeNull();
   });
 });

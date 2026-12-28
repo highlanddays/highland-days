@@ -9,7 +9,9 @@ import { treeJobs } from '../scripts/models/trees/species';
 import { PROP_ASSETS } from '../src/config/world';
 import { assetFile, assetNode } from '../src/world/props/logic';
 import { GRAPHICS, TIERS } from '../src/config/graphics';
-import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES } from '../src/config/models';
+import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES, NPC_PIPELINE, npcModelOf } from '../src/config/models';
+import { readFaceMarks } from '../src/entities/player/face';
+import { npcDefs } from '../src/systems/npc/content';
 import { REQUIRED_BONES, extrasOf, humanBones } from '../scripts/models/humanoid';
 import { readRegionInfo } from '../src/entities/player/regions';
 import { AVATAR_REGIONS } from '../src/entities/player/appearance';
@@ -34,7 +36,8 @@ const sources = models(SOURCE, SOURCE_FILE);
 const allOutputs = models(OUTPUT, /\.glb$/);
 const isAvatar = (out: string) => out.startsWith(`${AVATAR_PIPELINE.output}/`);
 const outputs = allOutputs.filter((o) => !isAvatar(o));
-const avatars = allOutputs.filter(isAvatar);
+const avatars = allOutputs.filter((o) => isAvatar(o) && !o.startsWith(`${AVATAR_PIPELINE.output}/${NPC_PIPELINE.prefix}`));
+const npcModels = allOutputs.filter((o) => o.startsWith(`${AVATAR_PIPELINE.output}/${NPC_PIPELINE.prefix}`));
 const generated = [
   ...treeJobs(MODEL_PIPELINE.generated.dir, MODEL_PIPELINE.generated.kinds).map((j) => j.stem),
   ...MODEL_PIPELINE.plants.kinds.map((kind) => `${MODEL_PIPELINE.plants.dir}/${kind}`),
@@ -118,6 +121,32 @@ describe('model hasil npm run assets', () => {
     for (let i = 0; i < png.data.length; i += 4) ids.add(png.data[i] ?? 0);
     expect([...ids].every((v) => v % 16 === 0 && v / 16 <= AVATAR_REGIONS.length)).toBe(true);
     expect(ids.size).toBe(AVATAR_REGIONS.length + 1);
+  });
+
+  it('warga bermodel sendiri: model sesuai id, file ada, tinggi diisi (P1B-08d3c1)', () => {
+    const placed = npcDefs().filter((d) => d.model);
+    expect(placed.length).toBeGreaterThan(0);
+    for (const def of placed) {
+      expect(def.model, def.id).toBe(npcModelOf(def.id));
+      expect(def.height, def.id).toBeDefined();
+      expect(npcModels, def.id).toContain(`${AVATAR_PIPELINE.output}/${def.model ?? ''}.glb`);
+    }
+  });
+
+  it.each(npcModels)('%s: VRM bertulang lengkap, tanda wajah, tanpa peta bagian, ≤ 1 MB (P1B-08d3c1)', (out) => {
+    const bytes = readFileSync(join(OUTPUT, out));
+    expect(bytes.length).toBeLessThan(MB);
+    const info = glbInfo(bytes);
+    expect(info.extensionsUsed).toContain('VRMC_vrm');
+    expect(info.images.every((i) => i.mimeType === 'image/ktx2')).toBe(true);
+    expect(Object.keys(humanBones(bytes)).sort()).toEqual([...AVATAR_PIPELINE.bones].sort());
+    const marks = readFaceMarks(extrasOf(bytes));
+    expect(marks).not.toBeNull();
+    if (!marks) return;
+    expect(marks.eyes[0]).toBeLessThan(0);
+    expect(marks.eyes[2]).toBeGreaterThan(0);
+    expect(marks.mouth[1]).toBeLessThan(marks.eyes[1]);
+    expect(readRegionInfo(extrasOf(bytes))).toBeNull();
   });
 
   it('setiap rujukan varian di PROP_ASSETS (file#bagian) ada di semua ukuran file-nya', () => {

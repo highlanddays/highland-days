@@ -22,8 +22,19 @@ import { clone as cloneScene } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { AVATAR, WATER_FX } from '../../config/world';
 import { assetUrl } from '../../core/assetUrl';
 import { ktx2Loader, modelPath } from '../../render/ktx2';
-import type { Appearance, AvatarBody, RegionColors } from './appearance';
-import { FACE_FRAGMENT, FACE_FRAGMENT_HEAD, FACE_NORMAL, FACE_VERTEX, FACE_VERTEX_HEAD, FaceRig, type FaceLook, type Mood } from './face';
+import type { Appearance, AvatarModel, RegionColors } from './appearance';
+import {
+  FACE_FRAGMENT,
+  FACE_FRAGMENT_HEAD,
+  FACE_NORMAL,
+  FACE_VERTEX,
+  FACE_VERTEX_HEAD,
+  FaceRig,
+  readFaceMarks,
+  type FaceLook,
+  type FaceMarks,
+  type Mood,
+} from './face';
 import type { AvatarInfo } from './Player';
 import type { PlayerAnim } from './logic';
 import { armDrop, restPose } from './apose';
@@ -59,16 +70,17 @@ function vrmLoader(): GLTFLoader {
   return loader;
 }
 
-export const avatarFile = (body: AvatarBody): string => `avatars/base-${body}`;
+export const avatarFile = (look: AvatarModel): string => (look.model ? `avatars/${look.model}` : `avatars/base-${look.body}`);
 
 export interface LoadedAvatar {
   vrm: VRM;
   regions: RegionInfo | null;
   mask: Texture | null;
+  marks: FaceMarks | null;
 }
 
-async function loadMask(body: AvatarBody): Promise<Texture> {
-  const texture = await new TextureLoader().loadAsync(assetUrl(`models/${avatarFile(body)}-regions.png`));
+async function loadMask(look: AvatarModel): Promise<Texture> {
+  const texture = await new TextureLoader().loadAsync(assetUrl(`models/${avatarFile(look)}-regions.png`));
   texture.flipY = false;
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestFilter;
@@ -77,14 +89,15 @@ async function loadMask(body: AvatarBody): Promise<Texture> {
   return texture;
 }
 
-export async function loadAvatar(body: AvatarBody, texture?: number): Promise<LoadedAvatar> {
-  const gltf = await vrmLoader().loadAsync(assetUrl(modelPath(avatarFile(body), texture)));
+export async function loadAvatar(look: AvatarModel, texture?: number): Promise<LoadedAvatar> {
+  const gltf = await vrmLoader().loadAsync(assetUrl(modelPath(avatarFile(look), texture)));
   const vrm = (gltf.userData as { vrm?: VRM }).vrm;
-  if (!vrm) throw new Error(`model ${body} bukan VRM`);
+  if (!vrm) throw new Error(`model ${avatarFile(look)} bukan VRM`);
   VRMUtils.removeUnnecessaryVertices(gltf.scene);
   VRMUtils.combineSkeletons(gltf.scene);
-  const regions = readRegionInfo((gltf.parser.json as { extras?: unknown }).extras);
-  return { vrm, regions, mask: regions ? await loadMask(body) : null };
+  const extras = (gltf.parser.json as { extras?: unknown }).extras;
+  const regions = readRegionInfo(extras);
+  return { vrm, regions, mask: regions ? await loadMask(look) : null, marks: readFaceMarks(extras) };
 }
 
 export interface AvatarRig {
@@ -96,11 +109,11 @@ export interface AvatarRig {
 
 const shared = new Map<string, Promise<LoadedAvatar>>();
 
-function sharedAvatar(body: AvatarBody, texture?: number): Promise<LoadedAvatar> {
-  const key = modelPath(avatarFile(body), texture);
+function sharedAvatar(look: AvatarModel, texture?: number): Promise<LoadedAvatar> {
+  const key = modelPath(avatarFile(look), texture);
   let loading = shared.get(key);
   if (!loading) {
-    loading = loadAvatar(body, texture);
+    loading = loadAvatar(look, texture);
     shared.set(key, loading);
     loading.catch(() => shared.delete(key));
   }
@@ -149,16 +162,15 @@ interface FaceUniforms {
   faceTongue: { value: Color };
 }
 
-function faceUniforms(body: AvatarBody): FaceUniforms {
-  const mark = FACE.marks[body];
+function faceUniforms(mark: FaceMarks): FaceUniforms {
   return {
     faceMatrix: { value: new Matrix4() },
     faceEyes: { value: new Vector4(...mark.eyes) },
-    faceSize: { value: new Vector4(mark.eye[0], mark.eye[1], FACE.front, 0) },
+    faceSize: { value: new Vector4(mark.eye[0], mark.eye[1], mark.front ?? FACE.front, mark.keep ?? 0) },
     faceMouth: { value: new Vector4(mark.mouth[0], mark.mouth[1], mark.lips[0], mark.lips[1]) },
     faceLids: { value: new Vector4() },
     faceLips: { value: new Vector4() },
-    faceSkin: { value: new Color(FACE.skin) },
+    faceSkin: { value: new Color(mark.skin ?? FACE.skin) },
     faceLash: { value: new Color(FACE.lash) },
     faceLip: { value: new Color(FACE.lip) },
     faceInside: { value: new Color(FACE.inside) },
@@ -174,21 +186,21 @@ function faceSkin(tint: Vector4 | undefined, out: Color): void {
   else out.setRGB(tint.x, tint.y, tint.z).multiplyScalar(Math.min(BASE_SKIN_LUMA * tint.w, MAX_GAIN));
 }
 
-function recolor(material: MeshStandardMaterial, mask: Texture, tints: Vector4[], face: FaceUniforms): void {
+function recolor(material: MeshStandardMaterial, mask: Texture | null, tints: Vector4[], face: FaceUniforms): void {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, face, { regionMap: { value: mask }, regionTints: { value: tints } });
+    Object.assign(shader.uniforms, face, mask ? { regionMap: { value: mask }, regionTints: { value: tints } } : {});
     shader.vertexShader = shader.vertexShader
       .replace('void main() {', `${FACE_VERTEX_HEAD}void main() {`)
       .replace('#include <begin_vertex>', FACE_VERTEX);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         'void main() {',
-        `uniform sampler2D regionMap;\nuniform vec4 regionTints[${tints.length}];\n${FACE_FRAGMENT_HEAD}void main() {`,
+        `${mask ? `uniform sampler2D regionMap;\nuniform vec4 regionTints[${tints.length}];\n` : ''}${FACE_FRAGMENT_HEAD}void main() {`,
       )
-      .replace('#include <map_fragment>', REGION_FRAGMENT + FACE_FRAGMENT)
+      .replace('#include <map_fragment>', (mask ? REGION_FRAGMENT : '#include <map_fragment>\n') + FACE_FRAGMENT)
       .replace('#include <normal_fragment_maps>', FACE_NORMAL);
   };
-  material.customProgramCacheKey = () => 'avatar-regions-face';
+  material.customProgramCacheKey = () => (mask ? 'avatar-regions-face' : 'avatar-face');
   material.needsUpdate = true;
 }
 
@@ -246,15 +258,15 @@ export interface CharacterOptions {
 }
 
 export async function createCharacter(look: Appearance, options: CharacterOptions = {}): Promise<Character> {
-  const loaded = options.shared ? await sharedAvatar(look.body, options.texture) : await loadAvatar(look.body, options.texture);
-  const { regions, mask } = loaded;
+  const loaded = options.shared ? await sharedAvatar(look, options.texture) : await loadAvatar(look, options.texture);
+  const { regions, mask, marks } = loaded;
   const vrm: AvatarRig = options.shared ? cloneRig(loaded.vrm) : loaded.vrm;
   const tints = emptyTints();
   if (regions) regionTints(regions, look.colors, tints);
   const skinRegion = (regions?.regions.indexOf('skin') ?? -1) + 1;
-  const face = faceUniforms(look.body);
+  const face = faceUniforms(marks ?? FACE.marks[look.body]);
   const rig = new FaceRig(options.faceStart);
-  faceSkin(tints[skinRegion], face.faceSkin.value);
+  if (!marks) faceSkin(tints[skinRegion], face.faceSkin.value);
   const humanoid = vrm.humanoid;
   vrm.scene.updateMatrixWorld(true);
   const shoulder = humanoid.getRawBoneNode('leftUpperArm');
@@ -280,7 +292,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
     for (const material of list)
       if (material instanceof MeshStandardMaterial && !seen.has(material)) {
         seen.add(material);
-        if (mask) recolor(material, mask, tints, face);
+        recolor(material, mask, tints, face);
         tinted.push({ material, lit: material.color.clone() });
       }
   });
@@ -314,7 +326,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
     });
   }
   const box = new Box3().setFromObject(vrm.scene, true);
-  const scale = AVATAR.height[look.body] / Math.max(0.01, box.max.y - box.min.y);
+  const scale = (look.height ?? AVATAR.height[look.body]) / Math.max(0.01, box.max.y - box.min.y);
   body.scale.setScalar(scale);
   const ground = -box.min.y * scale;
   body.position.y = ground;

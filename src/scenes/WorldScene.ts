@@ -1278,6 +1278,13 @@ export class WorldScene implements GameScene {
     this.world.camera.updateMatrixWorld(true);
   }
 
+  npcFace(id: string, face: { mood: Mood; talking: boolean }): void {
+    const npc = this.npcs.find((n) => n.spot.id === id);
+    npc?.setFace(face.mood, face.talking);
+    npc?.resetFace();
+    this.showNpcs(null);
+  }
+
   forceFace(face: { mood: Mood; talking: boolean } | null): void {
     this.faceOverride = face;
     const shown = face ?? this.dialog.face();

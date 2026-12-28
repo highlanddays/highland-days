@@ -4,6 +4,8 @@
       "id": "npc_kang_asep",
       "name": "Kang Asep",
       "body": "male",
+      "model": "npc-kang-asep",
+      "height": 1.5,
       "area": "bandung",
       "anchor": "kang_asep_rumah",
       "offset": [0, 1],

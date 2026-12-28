@@ -127,6 +127,20 @@ export const AVATAR_PIPELINE = {
   },
 } as const;
 
+export const NPC_PIPELINE = {
+  source: 'docs/maskot/warga',
+  folder: /^npc_([a-z_]+)$/,
+  prefix: 'npc-',
+  blender: '.tools/blender/blender-5.3.1-windows-x64/blender.exe',
+  work: '.cache/npc',
+  height: 1.11,
+  faces: 16_000,
+  apose: 0.75,
+  cap: 512,
+} as const;
+
+export const npcModelOf = (id: string): string => `${NPC_PIPELINE.prefix}${id.replace(/^npc_/, '').replace(/_/g, '-')}`;
+
 export const textureCapOf = (stem: string): number | null =>
   Object.entries(MODEL_PIPELINE.textureCap).find(([prefix]) => stem.startsWith(prefix))?.[1] ?? null;
 

@@ -7,7 +7,11 @@ export type RegionColors = Partial<Record<AvatarRegion, string>>;
 export interface Appearance {
   body: AvatarBody;
   colors: RegionColors;
+  model?: string;
+  height?: number;
 }
+
+export type AvatarModel = Pick<Appearance, 'body' | 'model'>;
 
 export const APPEARANCE: Record<'A' | 'B', Appearance> = {
   A: { body: 'male', colors: {} },

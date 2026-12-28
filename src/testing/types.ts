@@ -268,6 +268,7 @@ export interface TestApi {
   avatar(): AvatarInfo | null;
   playerFace(face: { mood: Mood; talking: boolean } | null): void;
   portrait(distance: number, npc?: string): void;
+  npcFace(id: string, face: { mood: Mood; talking: boolean }): void;
   playerScreen(): { x: number; y: number } | null;
   npcs(): NpcInfo[];
   move(): MoveVector;

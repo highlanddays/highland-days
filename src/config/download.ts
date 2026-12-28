@@ -8,6 +8,7 @@ export const DOWNLOAD = {
     /^audio\/(ambience\/sea|sfx\/surf-)/,
     /^world\/[a-z0-9_]+\//,
     /^models\/(kos|vehicles|interior|coast)\//,
+    /^models\/avatars\/npc-/,
   ],
   budgetMb: { low: 20, balanced: 43, high: 60 },
 } as const;

@@ -30,7 +30,12 @@ export const missingColors = (def: Pick<NpcDef, 'colors'>, palette: AvatarPalett
     .filter(([region, id]) => !palette.regions[region].some((s) => s.id === id))
     .map(([region, id]) => `${region}:${id}`);
 
-export const npcLook = (def: NpcDef, palette: AvatarPalette): Appearance => ({ body: def.body, colors: npcColors(def, palette) });
+export const npcLook = (def: NpcDef, palette: AvatarPalette): Appearance => ({
+  body: def.body,
+  colors: npcColors(def, palette),
+  ...(def.model ? { model: def.model } : {}),
+  ...(def.height ? { height: def.height } : {}),
+});
 
 export function anchorOf(area: Anchors, id: string): { x: number; y: number } | null {
   const mark = area.objects.find((o) => o.kind === 'npc_anchor' && o.props.id === id);

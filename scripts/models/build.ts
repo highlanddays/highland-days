@@ -16,7 +16,7 @@ import {
 } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import { GRAPHICS, TIERS } from '../../src/config/graphics.ts';
-import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES, textureCapOf } from '../../src/config/models.ts';
+import { AVATAR_PIPELINE, MODEL_PIPELINE, MODEL_SOURCES, NPC_PIPELINE, textureCapOf } from '../../src/config/models.ts';
 import { decodeImage, resize, type Rgba } from '../lib/image.ts';
 import { encodeKtx2 } from '../lib/ktx.ts';
 import { levelsFrom, mipChain } from '../textures/mips.ts';
@@ -190,29 +190,34 @@ for (const job of [...sourceJobs, ...generatedJobs, ...plantJobs].filter((j) => 
   }
 }
 const avatarDir = join(root, AVATAR_PIPELINE.source);
-const avatarRegions = (file: string): RegionSpec =>
-  (
-    JSON.parse(readFileSync(join(root, AVATAR_PIPELINE.specs, `${file.replace(MODEL_FILE, '').replace(/^base-/, '')}.json`), 'utf8')) as {
-      regions: RegionSpec;
-    }
-  ).regions;
+const avatarSpec = (file: string): { regions?: RegionSpec; face?: Record<string, unknown> } =>
+  JSON.parse(readFileSync(join(root, AVATAR_PIPELINE.specs, `${file.replace(MODEL_FILE, '').replace(/^base-/, '')}.json`), 'utf8')) as {
+    regions?: RegionSpec;
+    face?: Record<string, unknown>;
+  };
 const avatars = existsSync(avatarDir) ? readdirSync(avatarDir).filter((f) => MODEL_FILE.test(f)) : [];
 for (const file of avatars.filter((f) => !only || f.includes(only))) {
   const stem = `${AVATAR_PIPELINE.output}/${file.replace(MODEL_FILE, '')}`;
-  const mask = regionMask(await io.read(join(avatarDir, file)), avatarRegions(file));
-  const maskOut = `${stem}-regions.png`;
-  writeFileSync(join(outputDir, maskOut), mask.png);
-  console.log(`${maskOut} ${(mask.png.length / 1024).toFixed(0)} kB`);
-  for (const size of modelSizes(AVATAR_PIPELINE.cap, tiers)) {
+  const spec = avatarSpec(file);
+  const mask = spec.regions ? regionMask(await io.read(join(avatarDir, file)), spec.regions) : null;
+  if (mask) {
+    const maskOut = `${stem}-regions.png`;
+    writeFileSync(join(outputDir, maskOut), mask.png);
+    written.add(maskOut);
+    console.log(`${maskOut} ${(mask.png.length / 1024).toFixed(0)} kB`);
+  }
+  const cap = file.startsWith(NPC_PIPELINE.prefix) ? NPC_PIPELINE.cap : AVATAR_PIPELINE.cap;
+  for (const size of modelSizes(cap, tiers)) {
     const job: Job = {
       stem,
       simplify: undefined,
-      triangles: AVATAR_PIPELINE.triangles[size ?? AVATAR_PIPELINE.cap],
+      triangles: AVATAR_PIPELINE.triangles[size ?? cap],
       source: statSync(join(avatarDir, file)).size,
       load: () => io.read(join(avatarDir, file)),
     };
-    const bytes = addExtras(addHumanoid(await build(job, size ?? AVATAR_PIPELINE.cap), AVATAR_PIPELINE.meta, AVATAR_PIPELINE.bones), {
-      regions: { regions: mask.regions, luma: mask.luma },
+    const bytes = addExtras(addHumanoid(await build(job, size ?? cap), AVATAR_PIPELINE.meta, AVATAR_PIPELINE.bones), {
+      ...(mask ? { regions: { regions: mask.regions, luma: mask.luma } } : {}),
+      ...(spec.face ? { face: spec.face } : {}),
     });
     const out = outputName(stem, size);
     mkdirSync(dirname(join(outputDir, out)), { recursive: true });

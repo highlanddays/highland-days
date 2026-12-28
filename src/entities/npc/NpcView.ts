@@ -5,6 +5,7 @@ import { createCharacter, type Character } from '../player/character';
 import type { AvatarInfo } from '../player/Player';
 import { yawOf, type Direction } from '../player/logic';
 import { profile } from '../../render/look';
+import type { Mood } from '../player/face';
 
 const npcTexture = (): number => Math.min(profile().texture, NPC.texture);
 
@@ -79,6 +80,11 @@ export class NpcView {
 
   resetFace(): void {
     this.character?.resetFace();
+  }
+
+  setFace(mood: Mood, talking: boolean): void {
+    this.character?.setFace(mood, talking);
+    this.posed = false;
   }
 
   get shadows(): boolean {

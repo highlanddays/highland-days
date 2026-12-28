@@ -15,6 +15,36 @@ export interface FaceLook {
 }
 
 const FACE = AVATAR.face;
+
+export interface FaceMarks {
+  eyes: readonly [number, number, number, number];
+  eye: readonly [number, number];
+  mouth: readonly [number, number];
+  lips: readonly [number, number];
+  front?: number;
+  skin?: string;
+  keep?: number;
+}
+
+const numbers = (value: unknown, length: number): value is number[] =>
+  Array.isArray(value) && value.length === length && value.every((v) => typeof v === 'number' && Number.isFinite(v));
+
+export function readFaceMarks(extras: unknown): FaceMarks | null {
+  const face = (extras as { face?: unknown } | null | undefined)?.face;
+  if (!face || typeof face !== 'object') return null;
+  const { eyes, eye, mouth, lips, front, skin, keep } = face as Record<string, unknown>;
+  if (!numbers(eyes, 4) || !numbers(eye, 2) || !numbers(mouth, 2) || !numbers(lips, 2)) return null;
+  if (typeof front !== 'number' || typeof skin !== 'string' || !/^#[0-9a-f]{6}$/i.test(skin)) return null;
+  return {
+    eyes: [eyes[0] ?? 0, eyes[1] ?? 0, eyes[2] ?? 0, eyes[3] ?? 0],
+    eye: [eye[0] ?? 0, eye[1] ?? 0],
+    mouth: [mouth[0] ?? 0, mouth[1] ?? 0],
+    lips: [lips[0] ?? 0, lips[1] ?? 0],
+    front,
+    skin,
+    ...(typeof keep === 'number' && keep > 0 && keep < 2 ? { keep } : {}),
+  };
+}
 const KEYS = ['close', 'curve', 'slant', 'mouth', 'smile', 'open', 'width'] as const;
 
 export const moodLook = (mood: Mood): FaceLook => ({ ...FACE.moods[mood] });
@@ -161,6 +191,7 @@ float faceCover = 0.0;
     }
     vec2 m = (vFace.xz - faceMouth.xy) / faceMouth.zw;
     if (faceLips.x > 0.001 && abs(m.x) < 1.6 && abs(m.y) < 2.4) {
+      vec3 texel = diffuseColor.rgb;
       float aa = fwidth(m.y) * 1.2 + 0.004;
       float box = (1.0 - smoothstep(1.2, 1.5, abs(m.x))) * (1.0 - smoothstep(1.5, 2.2, abs(m.y)));
       diffuseColor.rgb = mix(diffuseColor.rgb, skin, box * faceLips.x);
@@ -175,6 +206,11 @@ float faceCover = 0.0;
       float line = (1.0 - smoothstep(0.2 - aa, 0.2 + aa, min(abs(m.y - top), abs(m.y - bottom)))) * (1.0 - smoothstep(0.9, 1.04, abs(x)));
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * mix(faceInside, faceTongue, tongue * 0.8), inner * faceLips.x);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * faceLip, line * faceLips.x);
+      if (faceSize.w > 0.0) {
+        float hair = smoothstep(faceSize.w * 0.8, faceSize.w, distance(texel, skin));
+        diffuseColor.rgb = mix(diffuseColor.rgb, texel, hair);
+        faceCover *= 1.0 - hair;
+      }
     }
   }
 }`;
