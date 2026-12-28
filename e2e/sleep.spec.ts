@@ -58,8 +58,8 @@ test('tidur di kasur memulihkan energi tanpa lompat waktu, Ngantuk setelah 24:00
 
   await page.keyboard.down('KeyD');
   await expect.poll(async () => (await needs(page))?.sleeping).toBe(false);
+  await expect.poll(async () => (await page.evaluate(() => window.__BB__?.player()))?.x ?? 0).toBeGreaterThan(2.3);
   await page.keyboard.up('KeyD');
-  expect((await page.evaluate(() => window.__BB__?.player()))?.x).toBeGreaterThan(2.2);
   await expect.poll(() => pitch(page)).toBeGreaterThan(-0.05);
   await expect(status).toHaveText('Ngantuk');
 });

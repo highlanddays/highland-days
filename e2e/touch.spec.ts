@@ -72,7 +72,7 @@ test.describe('kontrol sentuh di HP/tablet', () => {
   test('tombol Aksi berinteraksi & prompt memakai ikon tangan, tombol Lompat melompat', async ({ game: { page } }) => {
     await page.evaluate(async () => {
       await window.__BB__?.enterArea('kos_a', 'pintu');
-      window.__BB__?.placePlayer(2.6, 2.2, 'w');
+      window.__BB__?.placePlayer(2.1, 1.6, 'w');
     });
     const prompt = page.locator('.interact-prompt');
     await expect(prompt).toHaveText('Tidur');
