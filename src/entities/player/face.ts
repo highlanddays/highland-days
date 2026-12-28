@@ -47,6 +47,13 @@ export function readFaceMarks(extras: unknown): FaceMarks | null {
     ...(painted === true ? { painted } : {}),
   };
 }
+export const mouthMarks = (mark: FaceMarks): [number, number, number, number] => [
+  mark.mouth[0],
+  mark.mouth[1],
+  mark.lips[0],
+  mark.painted ? -mark.lips[1] : mark.lips[1],
+];
+
 const KEYS = ['close', 'curve', 'slant', 'mouth', 'smile', 'open', 'width'] as const;
 
 export const moodLook = (mood: Mood): FaceLook => ({ ...FACE.moods[mood] });
@@ -150,13 +157,23 @@ export class FaceRig {
   }
 }
 
-export const FACE_NORMAL = `#include <normal_fragment_maps>
-normal = normalize(mix(normal, nonPerturbedNormal, faceCover));`;
+export const FACE_NORMAL = `#define FACE_MATTE 0.9
+#include <normal_fragment_maps>
+normal = normalize(mix(normal, nonPerturbedNormal, faceCover));
+normal = normalize(mix(normal, normalize(vFaceFront) * faceDirection, faceMatte));
+roughnessFactor = mix(roughnessFactor, FACE_MATTE, max(faceCover, faceMatte));`;
 
-export const FACE_VERTEX_HEAD = `uniform mat4 faceMatrix;\nvarying vec3 vFace;\n`;
-export const FACE_VERTEX = `#include <begin_vertex>\nvFace = (faceMatrix * vec4(position, 1.0)).xyz;`;
+export const FACE_VERTEX_HEAD = `uniform mat4 faceMatrix;\nvarying vec3 vFace;\nvarying vec3 vFaceFront;\n`;
+export const FACE_VERTEX = `#include <begin_vertex>
+vFace = (faceMatrix * vec4(position, 1.0)).xyz;
+vec3 faceFront = -vec3(faceMatrix[0][1], faceMatrix[1][1], faceMatrix[2][1]);
+#ifdef USE_SKINNING
+faceFront = (skinMatrix * vec4(faceFront, 0.0)).xyz;
+#endif
+vFaceFront = normalMatrix * faceFront;`;
 
 export const FACE_FRAGMENT_HEAD = `varying vec3 vFace;
+varying vec3 vFaceFront;
 uniform vec4 faceEyes;
 uniform vec4 faceSize;
 uniform vec4 faceMouth;
@@ -170,7 +187,10 @@ uniform vec3 faceTongue;
 `;
 
 export const FACE_FRAGMENT = `
+#define FACE_RIM 1.6
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 float faceCover = 0.0;
+float faceMatte = 0.0;
 {
   if (vFace.y < faceSize.z) {
     vec3 skin = diffuse * faceSkin;
@@ -178,21 +198,27 @@ float faceCover = 0.0;
       vec2 c = i == 0 ? faceEyes.xy : faceEyes.zw;
       vec2 n = (vFace.xz - c) / faceSize.xy;
       float r = dot(n, n);
-      if (r < 1.0 && faceLids.x > 0.001) {
+      if (r < FACE_RIM && faceLids.x > 0.001) {
         float side = c.x < 0.0 ? -1.0 : 1.0;
         float shut = faceLids.y * (1.0 - n.x * n.x) - 0.1;
         float upper = mix(1.05, shut, faceLids.x) - faceLids.z * n.x * side;
         float lower = mix(-1.05, shut, faceLids.x);
         float aa = fwidth(n.y) * 1.2 + 0.002;
-        float covered = clamp(smoothstep(upper - aa, upper + aa, n.y) + 1.0 - smoothstep(lower - aa, lower + aa, n.y), 0.0, 1.0);
+        float covered = clamp(smoothstep(upper - aa, upper + aa, n.y) + 1.0 - smoothstep(lower - aa, lower + aa, n.y), 0.0, 1.0) * step(r, 1.0);
+        covered = max(covered, faceLids.x * step(1.0, r) * (1.0 - smoothstep(1.15, FACE_RIM, r)) * (1.0 - smoothstep(0.2, 0.7, n.y - 0.6 * abs(n.x))));
         float lash = (1.0 - smoothstep(0.13 - aa, 0.13 + aa, abs(n.y - upper))) * (1.0 - smoothstep(0.75, 1.0, r)) * smoothstep(0.0, 0.25, faceLids.x);
         diffuseColor.rgb = mix(diffuseColor.rgb, skin, covered);
         faceCover = max(faceCover, covered);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * faceLash, lash);
       }
     }
-    vec2 m = (vFace.xz - faceMouth.xy) / faceMouth.zw;
-    if (faceLips.x > 0.001 && faceMouth.z > 0.0 && abs(m.x) < 1.6 && abs(m.y) < 2.4) {
+    vec2 m = (vFace.xz - faceMouth.xy) / abs(faceMouth.zw);
+    if (faceMouth.w < 0.0) {
+      float zone = (1.0 - smoothstep(3.0, 4.0, abs(m.x))) * (1.0 - smoothstep(1.6, 2.4, abs(m.y)));
+      float glow = dot(diffuseColor.rgb, LUMA) / max(dot(skin, LUMA), 0.01);
+      faceMatte = zone * smoothstep(1.1, 1.3, glow);
+    }
+    if (faceLips.x > 0.001 && faceMouth.w > 0.0 && abs(m.x) < 1.6 && abs(m.y) < 2.4) {
       vec3 texel = diffuseColor.rgb;
       float aa = fwidth(m.y) * 1.2 + 0.004;
       float box = (1.0 - smoothstep(1.2, 1.5, abs(m.x))) * (1.0 - smoothstep(1.5, 2.2, abs(m.y)));

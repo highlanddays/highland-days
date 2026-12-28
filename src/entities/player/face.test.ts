@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { AVATAR } from '../../config/world';
-import { BLINK_LENGTH, FaceRig, MOODS, blinkAt, blinkStart, FACE_FRAGMENT, mixLook, moodLook, readFaceMarks, talkAt } from './face';
+import {
+  BLINK_LENGTH,
+  FaceRig,
+  MOODS,
+  blinkAt,
+  blinkStart,
+  FACE_FRAGMENT,
+  FACE_NORMAL,
+  mixLook,
+  moodLook,
+  mouthMarks,
+  readFaceMarks,
+  talkAt,
+} from './face';
 
 const FACE = AVATAR.face;
 const samples = (from: number, to: number, step = 0.01): number[] =>
@@ -128,7 +141,29 @@ describe('mulut asli dari gambar model (P1B-08d3c2)', () => {
     expect(readFaceMarks({ face: { ...face, painted: 'ya' } })).not.toHaveProperty('painted');
     expect(readFaceMarks({ face })).not.toHaveProperty('painted');
   });
-  it('shader tidak menggambar mulut bila lebar mulut 0 (mulut asli dibiarkan)', () => {
-    expect(FACE_FRAGMENT).toContain('faceMouth.z > 0.0');
+  it('mulut asli ditandai tinggi bibir negatif, shader tidak menggambar mulut di atasnya', () => {
+    const marks = readFaceMarks({ face });
+    expect(marks).not.toBeNull();
+    if (!marks) return;
+    expect(mouthMarks(marks)).toEqual([0, 0.79, 0.02, 0.01]);
+    expect(mouthMarks({ ...marks, painted: true })).toEqual([0, 0.79, 0.02, -0.01]);
+    expect(FACE_FRAGMENT).toContain('faceMouth.w > 0.0');
+    expect(FACE_FRAGMENT).toContain('abs(faceMouth.zw)');
+  });
+});
+
+describe('wajah warga tanpa cacat (P1B-08d3c3a)', () => {
+  it('kelopak & gigi lukisan dibuat tidak mengilap (kubah mata licin tidak memantulkan langit)', () => {
+    expect(FACE_NORMAL).toContain('#define FACE_MATTE 0.9');
+    expect(FACE_NORMAL).toContain('roughnessFactor = mix(roughnessFactor, FACE_MATTE, max(faceCover, faceMatte))');
+    expect(FACE_FRAGMENT).toContain('if (faceMouth.w < 0.0) {');
+    expect(FACE_FRAGMENT).toContain('faceMatte = zone * smoothstep(1.1, 1.3, glow);');
+    expect(FACE_NORMAL).toContain('normalize(vFaceFront) * faceDirection');
+  });
+  it('kelopak tertutup menutupi garis tepi mata lukisan di samping & bawah, memudar lembut, alis tidak ikut tertutup', () => {
+    expect(FACE_FRAGMENT).toContain('#define FACE_RIM 1.6');
+    expect(FACE_FRAGMENT).toContain(
+      'faceLids.x * step(1.0, r) * (1.0 - smoothstep(1.15, FACE_RIM, r)) * (1.0 - smoothstep(0.2, 0.7, n.y - 0.6 * abs(n.x)))',
+    );
   });
 });
