@@ -259,6 +259,7 @@ export interface TestApi {
   };
   drops(): { shape: string; triangles: number; opacity: number; scales: number[] };
   player(): (PlayerMotion & { area: string }) | null;
+  playerYaw(): number;
   playerShown(): { x: number; y: number; alpha: number } | null;
   perfReport(): PerfReportRow | null;
   perfFeed(frames: number, gapMs: number): void;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../../config/balance';
 import { SWIM } from '../../config/world';
-import { blendMotion, bodyHeight, facingOf, jumpHeight, stepJump, stepMotion, swimPose, yawOf, type PlayerMotion } from './logic';
+import { blendMotion, bodyHeight, bodyYaw, facingOf, jumpHeight, stepJump, stepMotion, swimPose, yawOf, type PlayerMotion } from './logic';
 
 const start: PlayerMotion = { x: 5, y: 5, facing: 's', anim: 'idle', animTime: 0 };
 const bounds = { width: 10, height: 8 };
@@ -187,5 +187,55 @@ describe('blendMotion (interpolasi tampilan langkah tetap)', () => {
     expect(m.air).toBeUndefined();
     const again = blendMotion({ ...a, air: 0.5 }, { ...b, air: 0.02 }, 0.5);
     expect(again.air).toBe(0.02);
+  });
+});
+
+describe('badan menghadap tepat ke arah jalan (P1B-45)', () => {
+  const wide = { width: 100, height: 100 };
+  const from: PlayerMotion = { x: 50, y: 50, facing: 's', anim: 'idle', animTime: 0 };
+  const turn = (x: number, y: number, yaw: number) => ({
+    x: x * Math.cos(yaw) - y * Math.sin(yaw),
+    y: x * Math.sin(yaw) + y * Math.cos(yaw),
+  });
+  const unit = (x: number, y: number) => ({ x: x / Math.hypot(x, y), y: y / Math.hypot(x, y) });
+  const angle = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  const walk = (move: { x: number; y: number }, running: boolean, seconds = 1) => {
+    let m = from;
+    for (let t = 0; t < seconds; t += 1 / 60) m = stepMotion(m, move, running, 1 / 60, wide, PLAYER);
+    return m;
+  };
+
+  it.each([
+    ['W', 0, -1],
+    ['W+A', -1, -1],
+    ['W+D', 1, -1],
+    ['S+A', -1, 1],
+  ] as const)('%s dengan kamera diputar: badan sejajar arah gerak, jalan maupun lari', (_, kx, ky) => {
+    for (const yaw of [0, 0.3, -0.7, 1.9])
+      for (const running of [false, true]) {
+        const move = turn(unit(kx, ky).x, unit(kx, ky).y, yaw);
+        const m = walk(move, running);
+        const travelled = Math.atan2(m.x - from.x, m.y - from.y);
+        expect(angle(bodyYaw(m), travelled)).toBeLessThan(1e-6);
+        expect(facingOf(Math.sin(bodyYaw(m)), Math.cos(bodyYaw(m)), m.facing)).toBe(m.facing);
+      }
+  });
+
+  it('W+A menghadapkan badan serong 45° dari arah W', () => {
+    const straight = bodyYaw(walk({ x: 0, y: -1 }, false));
+    const diagonal = bodyYaw(walk(unit(-1, -1), false));
+    expect(angle(straight, diagonal)).toBeCloseTo(Math.PI / 4, 6);
+  });
+
+  it('melepas dua tombol tidak bersamaan tidak membelokkan badan', () => {
+    let m = walk(unit(1, -1), false);
+    const diagonal = bodyYaw(m);
+    m = stepMotion(m, { x: 1, y: 0 }, false, 1 / 60, wide, PLAYER);
+    m = stepMotion(m, { x: 0, y: 0 }, false, 1 / 60, wide, PLAYER);
+    expect(angle(bodyYaw(m), diagonal)).toBeLessThan(1e-6);
+  });
+
+  it('tanpa arah gerak, badan mengikuti arah hadap yang ditetapkan', () => {
+    expect(bodyYaw({ facing: 'e' })).toBe(yawOf('e'));
   });
 });

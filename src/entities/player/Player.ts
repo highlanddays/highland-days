@@ -6,7 +6,7 @@ import { createCharacter, type Character, type EmoteFrame } from './character';
 import type { EmoteId, Legs } from './pose';
 import type { FaceLook, Mood } from './face';
 import { calmTime } from './pose';
-import { yawOf, type PlayerMotion } from './logic';
+import { bodyYaw, type PlayerMotion } from './logic';
 
 export interface AvatarInfo {
   body: string;
@@ -33,6 +33,10 @@ export class PlayerView {
   readonly object = new Group();
   private character: Character | null = null;
   private yaw = 0;
+
+  get facingYaw(): number {
+    return this.yaw;
+  }
   private height: number | null = null;
   private wet = 0;
   private tilt = 0;
@@ -58,7 +62,7 @@ export class PlayerView {
   apply(motion: PlayerMotion, ground: number, dt: number | null, lift = 0): void {
     this.height = dt === null || this.height === null ? ground : this.height + (ground - this.height) * Math.min(1, dt * WATER_FX.sink);
     this.object.position.set(motion.x, this.height + lift, motion.y);
-    const target = yawOf(motion.facing);
+    const target = bodyYaw(motion);
     const diff = Math.atan2(Math.sin(target - this.yaw), Math.cos(target - this.yaw));
     const step =
       dt === null

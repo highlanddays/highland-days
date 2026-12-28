@@ -66,3 +66,45 @@ test('snapshot pemain menghadap barat setelah berjalan', async ({ game: { page }
   expect(await player(page)).toMatchObject({ facing: 'w', anim: 'idle' });
   await expect(page).toHaveScreenshot('player-west.png');
 });
+
+for (const [name, keys, camera] of [
+  ['W+D', ['KeyW', 'KeyD'], 0.4],
+  ['W+A sambil lari', ['ShiftLeft', 'KeyW', 'KeyA'], -0.6],
+  ['W', ['KeyW'], 0.9],
+] as const)
+  test(`badan menghadap tepat ke arah jalan saat ${name} dengan kamera diputar (P1B-45)`, async ({ game: { page } }) => {
+    await manual(page);
+    await page.evaluate(async (yaw) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(153, 110, 's');
+      window.__BB__?.setCamera({ yaw });
+    }, camera);
+    for (const k of keys) await page.keyboard.down(k);
+    await step(page, 0.4);
+    const a = await player(page);
+    await step(page, 0.8);
+    const b = await player(page);
+    const yaw = await page.evaluate(() => window.__BB__?.playerYaw() ?? 0);
+    for (const k of keys) await page.keyboard.up(k);
+    const travel = Math.atan2((b?.x ?? 0) - (a?.x ?? 0), (b?.y ?? 0) - (a?.y ?? 0));
+    const off = Math.abs(Math.atan2(Math.sin(yaw - travel), Math.cos(yaw - travel)));
+    expect(Math.hypot((b?.x ?? 0) - (a?.x ?? 0), (b?.y ?? 0) - (a?.y ?? 0))).toBeGreaterThan(0.5);
+    expect(off).toBeLessThan(0.03);
+  });
+
+test('snapshot berjalan serong W+D: badan menghadap serong, bukan menyamping (P1B-45)', async ({ game: { page } }, info) => {
+  test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');
+  await manual(page);
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung');
+    window.__BB__?.placePlayer(153, 110, 's');
+    window.__BB__?.setCamera({ yaw: 0.4, zoom: 0.8 });
+  });
+  await page.keyboard.down('KeyW');
+  await page.keyboard.down('KeyD');
+  await step(page, 1.2);
+  await page.evaluate(() => window.__BB__?.freeze(true, 0.3));
+  await page.keyboard.up('KeyW');
+  await page.keyboard.up('KeyD');
+  await expect(page).toHaveScreenshot('jalan-serong-wd.png');
+});

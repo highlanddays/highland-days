@@ -599,6 +599,10 @@ export class WorldScene implements GameScene {
     return swimPose(player, jumped, this.medium(area, jumped.x, jumped.y) === 'deep', dt);
   }
 
+  get bodyYaw(): number {
+    return this.playerView.facingYaw;
+  }
+
   get shown(): { x: number; y: number; alpha: number } | null {
     const s = this.shownPlayer();
     return s ? { x: s.x, y: s.y, alpha: this.stepper.alpha } : null;
@@ -1328,7 +1332,8 @@ export class WorldScene implements GameScene {
   place(x: number, y: number, facing: Direction): void {
     if (!this.player) return;
     if (this.bed) this.getUp();
-    this.player = { ...this.player, x, y, facing, anim: 'idle', animTime: 0 };
+    const { heading: _heading, ...rest } = this.player;
+    this.player = { ...rest, x, y, facing, anim: 'idle', animTime: 0 };
     this.showPlayer(null);
   }
 

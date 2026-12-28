@@ -713,6 +713,7 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
     grid: () => world.gridState(),
     player: () => (world.player && world.area ? { ...world.player, area: world.area.id } : null),
     playerShown: () => world.shown,
+    playerYaw: () => world.bodyYaw,
     perfReport: () => reporter.preview(),
     perfFeed: (frames, gapMs) => {
       for (let i = 0; i < frames; i++) engine.perf.session.add(gapMs, null);
@@ -780,6 +781,7 @@ const QUERIES = new Set<keyof TestApi>([
   'drops',
   'player',
   'playerShown',
+  'playerYaw',
   'playerScreen',
   'npcs',
   'perfReport',

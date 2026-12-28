@@ -13,6 +13,7 @@ export interface PlayerMotion {
   turn?: { facing: Direction; time: number };
   air?: number;
   gait?: number;
+  heading?: number;
 }
 
 export interface MotionRules {
@@ -51,6 +52,7 @@ export function stepMotion(
   const turnTime = wanted === m.turn?.facing ? m.turn.time + step : step;
   const instant = m.anim === 'idle' || wanted === m.facing;
   const facing = instant || turnTime >= rules.turnDelay ? wanted : m.facing;
+  const heading = moving && facing === wanted ? Math.atan2(move.x, move.y) : m.heading;
   let x = m.x;
   let y = m.y;
   if (moving) {
@@ -74,6 +76,7 @@ export function stepMotion(
     ...(rules.stride || m.gait !== undefined ? { gait } : {}),
     ...(moving && facing !== wanted ? { turn: { facing: wanted, time: turnTime } } : {}),
     ...(m.air === undefined ? {} : { air: m.air }),
+    ...(heading === undefined ? {} : { heading }),
   };
 }
 
@@ -81,6 +84,8 @@ export function yawOf(facing: Direction): number {
   const i = DIRECTIONS.indexOf(facing);
   return (-i * Math.PI) / 4;
 }
+
+export const bodyYaw = (m: Pick<PlayerMotion, 'facing' | 'heading'>): number => m.heading ?? yawOf(m.facing);
 
 export interface JumpRules {
   jumpTime: number;
