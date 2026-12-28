@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { hold, manual, step } from './clock';
 import { buahbatu, expect, lembang, test } from './fixtures';
+import { rockBlock } from '../src/world/props/rock-plan';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
@@ -170,4 +171,21 @@ test('semak bisa dilewati: pemain menembus semak & shader daunnya menyibak (P1B-
   const t = await page.evaluate(() => window.__BB__?.trees() ?? null);
   expect(t?.kinds.bush).toBeGreaterThan(0);
   expect(t?.programs).toContain('tree:true:true:brush|bbCurve');
+});
+
+test('batu besar padat: pemain berhenti di permukaan batu, badan tidak masuk ke dalamnya (P1B-43)', async ({ game: { page } }) => {
+  const rock = rockBlock(159, 105, 1.3);
+  await manual(page);
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('bandung');
+    window.__BB__?.placePlayer(159, 108, 'n');
+  });
+  const p = await walk(page, ['KeyW'], 3);
+  expect(p?.y).toBeGreaterThanOrEqual(rock.y + rock.h + PLAYER.radius - 0.01);
+  expect(p?.y).toBeLessThan(rock.y + rock.h + PLAYER.radius + 0.1);
+  await page.evaluate(async () => {
+    window.__BB__?.setCamera({ zoom: 1.5, yaw: 0 });
+    await window.__BB__?.freeze(true);
+  });
+  await expect(page).toHaveScreenshot('batu-besar-padat.png');
 });

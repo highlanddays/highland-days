@@ -4,7 +4,7 @@ import { ASSET_LOOK, FAR_VIEW } from '../../config/world';
 import { logger } from '../../core/logger';
 import { heightAt } from '../map/height';
 import type { MapObject } from '../map/logic';
-import { tileHash } from '../map/terrain';
+import { propSeed, tileHash } from '../map/hash';
 import { PROP_FACTORIES, isPropModel } from '../props/registry';
 import type { FarField } from './logic';
 import { hexRgb, type Rgb, type Shape } from './shapes';
@@ -37,7 +37,7 @@ function house(o: MapObject, far: FarField): Shape | null {
   const z = o.y + o.h / 2;
   let prop: Object3D;
   try {
-    prop = PROP_FACTORIES[model](o.props, tileHash(Math.round(x * 4), Math.round(z * 4), 7));
+    prop = PROP_FACTORIES[model](o.props, propSeed(x, z));
   } catch (error) {
     logger.warn(error);
     return null;

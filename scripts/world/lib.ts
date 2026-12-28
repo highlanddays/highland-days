@@ -7,6 +7,7 @@ import { kosGangBlocks, kosGangShape, type KosGangSpec } from '../../src/world/p
 import { tendaBlocks, type TendaSpec } from '../../src/world/props/tenda-plan.ts';
 import { fisherBlocks, turnPoint } from '../../src/world/props/fisher-plan.ts';
 import { CART, FISHER_STALL, NATURE, TENDA } from '../../src/config/world.ts';
+import { rockBlock } from '../../src/world/props/rock-plan.ts';
 type Value = string | number | boolean;
 type Props = Record<string, Value>;
 export type Point = [number, number];
@@ -61,6 +62,7 @@ export class VectorBuilder {
   private readonly shapes: object[] = [];
   private readonly objects: object[] = [];
   private readonly collisions: { x: number; y: number; w: number; h: number }[] = [];
+  private readonly rocks: { x: number; y: number; scale: number }[] = [];
   private nextId = 1;
   private base = 'grass';
   readonly id: string;
@@ -163,6 +165,8 @@ export class VectorBuilder {
         (c) => within(c.x + c.w / 2, c.y + c.h / 2) && Math.hypot(c.x + c.w / 2 - o.x, c.y + c.h / 2 - o.y) < 0.05,
       );
       if (hit >= 0) this.collisions.splice(hit, 1);
+      const rock = this.rocks.findIndex((r) => r.x === o.x && r.y === o.y);
+      if (rock >= 0) this.rocks.splice(rock, 1);
     }
     return this;
   }
@@ -287,6 +291,11 @@ export class VectorBuilder {
     return this.block(x - size / 2, y - size / 2, size, size);
   }
 
+  rock(x: number, y: number, scale = 1): this {
+    this.rocks.push({ x, y, scale });
+    return this.prop('rock', x, y, scale === 1 ? {} : { scale });
+  }
+
   tree(model: 'tree' | 'pine' | 'bamboo' | 'banana', x: number, y: number, scale = 1): this {
     this.prop(model, x, y, { scale });
     return this.block(x - 0.3, y - 0.3, 0.6, 0.6);
@@ -313,6 +322,7 @@ export class VectorBuilder {
     }
     for (const o of src.objects as Placed[]) this.objects.push({ ...o, id: this.nextId++, x: o.x + ox, y: o.y + oz });
     for (const c of src.collisions as Box[]) this.collisions.push({ ...c, x: c.x + ox, y: c.y + oz });
+    for (const r of src.rocks) this.rocks.push({ ...r, x: r.x + ox, y: r.y + oz });
     return this;
   }
 
@@ -324,7 +334,7 @@ export class VectorBuilder {
       base: this.base,
       settings: this.settings,
       shapes: this.shapes,
-      collisions: this.collisions,
+      collisions: [...this.collisions, ...this.rocks.map((r) => rockBlock(r.x, r.y, r.scale))],
       objects: this.objects,
     };
   }

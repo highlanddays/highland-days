@@ -163,13 +163,18 @@ export function asset(file: string, tint: Tint = {}): Group {
           ASSET_LOOK.keep.some((p) => file.startsWith(p)),
         )
       : lodModel([source, ...lods.map((name) => scene.getObjectByName(name) ?? source)], tint, brush);
-  const box = bounds(model);
-  const center = box.getCenter(new Vector3());
-  model.position.set(-center.x, -box.min.y, -center.z);
+  seat(model);
   const holder = new Group();
   holder.add(model);
   holder.name = `asset:${file}`;
   return holder;
+}
+
+export function seat(model: Object3D): Object3D {
+  const box = bounds(model);
+  const center = box.getCenter(new Vector3());
+  model.position.set(model.position.x - center.x, model.position.y - box.min.y, model.position.z - center.z);
+  return model;
 }
 
 export function bounds(object: Object3D): Box3 {

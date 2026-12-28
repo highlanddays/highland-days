@@ -338,7 +338,7 @@ for (const [x, z] of scatter(
   ([x, z]) => keep.free(x, z, 1),
 )) {
   keep.circle(x, z, 1);
-  m.solid('rock', x, z, 0.8, { scale: 0.7 + ground() * 0.7 });
+  m.rock(x, z, 0.7 + ground() * 0.7);
 }
 
 const PANGGUNG_ROW = { z: 123, path: { z: 127.9, x0: 240, x1: 268, width: 3.2 } } as const;
@@ -457,7 +457,7 @@ m.fisherStall(208.3, 277.1, -21, 'nelayan_pantai', { label: 'sign.tokoPancing', 
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);
 m.object('spawn', 168, 176, { id: 'start' }).object('spawn', 196, 149.6, { id: 'depan_kos_a' });
-for (const [id, text, x, z] of PLACES) m.object('spawn', x, z, { id }).prop('sign', x + 2.5, z - 1.5, { text });
+for (const [id, text, x, z] of PLACES) m.object('spawn', x, z, { id }).item('sign', x + 2.5, z - 1.5, 1.6, 0.3, { text });
 m.pier(PIER.x, PIER.z, PIER.angle, PIER.length, PIER.width);
 const BOAT_SPOTS = [
   ['fishing', 6.4, 2.2, 4],

@@ -1239,6 +1239,18 @@ export const ASSET_LOOK = {
   uvDensity: 3,
   jitter: 0.12,
 } as const;
+export const ROCK_FOOT = {
+  shape: [
+    [0.66, 1],
+    [0.82, 1],
+    [1, 0.99],
+    [1, 0.92],
+    [0.6, 1],
+    [0.78, 1],
+    [0.52, 1],
+  ],
+  ground: 0.9,
+} as const;
 export const TEA_ROW = {
   width: 1.05,
   height: 0.85,

@@ -20,7 +20,8 @@ import { drain, type Steps } from '../engine/slicer';
 import { centerOf } from '../render/bounds';
 import { release } from '../render/segments';
 import { bridgesOf, elevation, rampAt, type AreaData } from './map/logic';
-import { buildHorizon, tileHash, type TerrainMesh, type TileRegion, type WaterMesh } from './map/terrain';
+import { propSeed } from './map/hash';
+import { buildHorizon, type TerrainMesh, type TileRegion, type WaterMesh } from './map/terrain';
 import { buildSkirt } from './map/skirt';
 import { preloadAssets } from './props/assets';
 import { assetsFor } from './props/logic';
@@ -185,7 +186,7 @@ function* partSteps(area: AreaData, ground: GroundTextures, name: string, region
     const x = o.x + o.w / 2;
     const z = o.y + o.h / 2;
     if (!mine(x, z)) continue;
-    const prop = PROP_FACTORIES[o.props.model](o.props, tileHash(Math.round(x * 4), Math.round(z * 4), 7));
+    const prop = PROP_FACTORIES[o.props.model](o.props, propSeed(x, z));
     const ramp = o.props.model === 'stairs' ? rampAt(area, x, z) : null;
     const floats = o.props.model === 'boat' && isWaterTile(area, Math.floor(x), Math.floor(z));
     prop.position.set(x, ramp ? ramp.base : floats ? waterSurface(area, x, z) : elevation(area, x, z), z);

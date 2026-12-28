@@ -1,6 +1,7 @@
 import { GRAPHICS } from '../../config/graphics';
 import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
 import { cornerMix, layerIndex, quadBlend } from './blend';
+import { tileHash } from './hash';
 import { elevation, heightfieldOf, seaAt, tileIndex, tileLevel, type AreaData } from './logic';
 import { heightAt, normalAt, sampleAt, valueNoise, type Heightfield } from './height';
 import { exitRect, riverExits } from '../water/logic';
@@ -34,11 +35,7 @@ export const clampRegion = (area: { width: number; height: number }, r?: TileReg
   y1: Math.min(area.height, r?.y1 ?? area.height),
 });
 
-export function tileHash(x: number, y: number, salt = 0): number {
-  let h = (x * 374761393 + y * 668265263 + salt * 2246822519) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
+export { tileHash };
 
 export type Weights = [number, number, number, number];
 type Layers = [number, number, number, number];

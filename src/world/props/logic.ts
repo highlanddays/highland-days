@@ -1,8 +1,6 @@
 import { CART, FLOWERS, FURNITURE, PROP_ASSETS, type PropModel } from '../../config/world';
 
-export const pickIndex = (count: number, seed: number): number => (count <= 0 ? 0 : Math.min(count - 1, Math.floor(seed * count)));
-
-export const varied = (seed: number, amount: number): number => 1 + amount * (2 * ((seed * 7.31) % 1) - 1);
+export { pickIndex, varied } from './pick';
 
 export const fitScale = (size: number, target: number): number => (size > 0 ? target / size : 1);
 

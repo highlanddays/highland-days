@@ -200,9 +200,9 @@ m.solid('haystack', 41, 17, 1.4)
   .solid('pot', 12, 15.8, 0.5, { flower: '#e04a5a' })
   .solid('bench', 39.5, 16.6, 1)
   .item('warung', 29.6, 15.4, 3, 3, { label: 'sign.warung' })
-  .solid('rock', 19, 33, 1, { scale: 1.3 })
-  .solid('rock', 27, 31.5, 0.8)
-  .solid('rock', 2, 33, 1, { scale: 1.1 });
+  .rock(19, 33, 1.3)
+  .rock(27, 31.5)
+  .rock(2, 33, 1.1);
 for (let x = 4; x < 48; x += 9) m.solid('power_pole', x, 17.3, 0.3);
 for (let x = 4; x + 9 < 48; x += 9) m.prop('power_line', x + 4.5, 17.3, { length: 9 });
 for (const [x, y, s] of [
