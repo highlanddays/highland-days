@@ -1,0 +1,35 @@
+{
+  "source": "docs/maskot/warga/npc_pak_dadang/Meshy_AI_Dapper_Office_Gentleman_20261227_texture.glb",
+  "height": 1.11,
+  "faces": 16000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.008, 0.36],
+    "spine": [0, -0.008, 0.43],
+    "chest": [0, -0.008, 0.51],
+    "neck": [0, 0.002, 0.643],
+    "head": [0, 0.007, 0.683],
+    "headTop": [0, 0.007, 1.11],
+    "leftUpperLeg": [0.0747, 0.002, 0.34],
+    "leftLowerLeg": [0.0947, 0.002, 0.205],
+    "leftFoot": [0.1097, -0.0007, 0.12],
+    "leftToes": [0.1097, -0.1436, 0.03],
+    "leftUpperArm": [0.11, -0.013, 0.525],
+    "leftLowerArm": [0.2078, -0.0061, 0.4668],
+    "leftHand": [0.2982, 0.0003, 0.413],
+    "leftHandTip": [0.3452, 0.0036, 0.385]
+  },
+  "face": {
+    "eyes": [-0.0715, 0.863, 0.0694, 0.8627],
+    "eye": [0.0409, 0.041],
+    "mouth": [-0.001, 0.773],
+    "lips": [0.0224, 0.0108],
+    "front": -0.0889,
+    "skin": "#fdbc90",
+    "keep": 0.35
+  },
+  "faceFix": {
+    "mouth": [-0.001, 0.773],
+    "keep": 0.35
+  }
+}

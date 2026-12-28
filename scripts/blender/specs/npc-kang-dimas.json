@@ -1,0 +1,35 @@
+{
+  "source": "docs/maskot/warga/npc_kang_dimas/Meshy_AI_Little_Red_Beret_Painter_20261227_texture.glb",
+  "height": 1.11,
+  "faces": 16000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.0581, 0.36],
+    "spine": [0, -0.0581, 0.43],
+    "chest": [0, -0.0581, 0.51],
+    "neck": [0, -0.0481, 0.643],
+    "head": [0, -0.0431, 0.683],
+    "headTop": [0, -0.0431, 1.11],
+    "leftUpperLeg": [0.0538, -0.0481, 0.34],
+    "leftLowerLeg": [0.0738, -0.0481, 0.205],
+    "leftFoot": [0.0888, -0.045, 0.12],
+    "leftToes": [0.0888, -0.1856, 0.03],
+    "leftUpperArm": [0.11, -0.0631, 0.525],
+    "leftLowerArm": [0.1761, -0.0526, 0.4442],
+    "leftHand": [0.237, -0.0429, 0.3697],
+    "leftHandTip": [0.2688, -0.0379, 0.3308]
+  },
+  "face": {
+    "eyes": [-0.0801, 0.7681, 0.0778, 0.7684],
+    "eye": [0.0459, 0.0459],
+    "mouth": [-0.0012, 0.682],
+    "lips": [0.0251, 0.0121],
+    "front": -0.0918,
+    "skin": "#feb684",
+    "keep": 0.35
+  },
+  "faceFix": {
+    "mouth": [-0.0012, 0.682],
+    "keep": 0.35
+  }
+}

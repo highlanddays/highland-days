@@ -1,0 +1,34 @@
+{
+  "source": "docs/maskot/warga/npc_abah_karta/Meshy_AI_Batik_Grandfather_20261227_texture.glb",
+  "height": 1.11,
+  "faces": 16000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.0439, 0.36],
+    "spine": [0, -0.0439, 0.43],
+    "chest": [0, -0.0439, 0.51],
+    "neck": [0, -0.0339, 0.643],
+    "head": [0, -0.0289, 0.683],
+    "headTop": [0, -0.0289, 1.11],
+    "leftUpperLeg": [0.0897, -0.0339, 0.34],
+    "leftLowerLeg": [0.1097, -0.0339, 0.205],
+    "leftFoot": [0.1247, -0.0323, 0.12],
+    "leftToes": [0.1247, -0.1711, 0.03],
+    "leftUpperArm": [0.11, -0.0489, 0.525],
+    "leftLowerArm": [0.1952, -0.0481, 0.4658],
+    "leftHand": [0.2739, -0.0474, 0.4111],
+    "leftHandTip": [0.3149, -0.0471, 0.3826]
+  },
+  "face": {
+    "eyes": [-0.082, 0.8236, 0.082, 0.8236],
+    "eye": [0.0477, 0.0444],
+    "mouth": [0, 0.7356],
+    "lips": [0.0261, 0.0125],
+    "front": -0.0894,
+    "skin": "#f7b288",
+    "keep": 0.35
+  },
+  "faceFix": {
+    "keep": 0.35
+  }
+}

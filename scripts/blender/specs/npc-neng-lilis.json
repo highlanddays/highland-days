@@ -1,0 +1,30 @@
+{
+  "source": "docs/maskot/warga/npc_neng_lilis/Meshy_AI_Little_Seamstress_20261227_texture.glb",
+  "height": 1.11,
+  "faces": 16000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.0363, 0.36],
+    "spine": [0, -0.0363, 0.43],
+    "chest": [0, -0.0363, 0.51],
+    "neck": [0, -0.0263, 0.643],
+    "head": [0, -0.0213, 0.683],
+    "headTop": [0, -0.0213, 1.11],
+    "leftUpperLeg": [0.0401, -0.0263, 0.34],
+    "leftLowerLeg": [0.0601, -0.0263, 0.205],
+    "leftFoot": [0.0751, -0.0443, 0.12],
+    "leftToes": [0.0751, -0.157, 0.03],
+    "leftUpperArm": [0.0765, -0.0413, 0.525],
+    "leftLowerArm": [0.1603, -0.0538, 0.474],
+    "leftHand": [0.2377, -0.0653, 0.4269],
+    "leftHandTip": [0.278, -0.0713, 0.4023]
+  },
+  "face": {
+    "eyes": [-0.0685, 0.8394, 0.0657, 0.8393],
+    "eye": [0.039, 0.039],
+    "mouth": [-0.0014, 0.7665],
+    "lips": [0.0213, 0.0102],
+    "front": -0.085,
+    "skin": "#fedbb3"
+  }
+}

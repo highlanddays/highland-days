@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import warga from '../src/content/npcs/warga.json' with { type: 'json' };
 import { PLAYER } from '../src/config/balance';
 import { TIER_BUDGET, TIERS } from '../src/config/graphics';
-import { NPC } from '../src/config/world';
+import { AVATAR, NPC } from '../src/config/world';
 import { hold, manual, step } from './clock';
 import { expect, test } from './fixtures';
 
@@ -145,3 +145,38 @@ test('anggaran warga per tingkat: draw call & segitiga lolos dengan warga tampak
     for (const n of list.filter((v) => !v.visible)) expect(n.animating, n.id).toBe(false);
   }
 });
+
+for (const [model, body, height] of [
+  ['npc-abah-karta', 'male', 1.45],
+  ['npc-bu-dewi', 'female', 1.45],
+  ['npc-bu-guru-nining', 'female', 1.45],
+  ['npc-ceu-popon', 'female', 1.4],
+  ['npc-dokter-sari', 'female', 1.45],
+  ['npc-kang-dimas', 'male', 1.5],
+  ['npc-mang-engkos', 'male', 1.5],
+  ['npc-mang-oleh', 'male', 1.5],
+  ['npc-neng-lilis', 'female', 1.4],
+  ['npc-pak-dadang', 'male', 1.5],
+  ['npc-pak-rt', 'male', 1.5],
+  ['npc-teh-rina', 'female', 1.45],
+] as const)
+  test(`galeri model warga ${model}: kedip & bicara pas di wajahnya (P1B-08d3c3)`, async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');
+    await manual(page);
+    await page.evaluate(
+      async ([m, b, h]) => {
+        await window.__BB__?.enterArea('sandbox');
+        await window.__BB__?.playerLook({ body: b, colors: {}, model: m, height: h });
+        window.__BB__?.placePlayer(20.5, 17.5, 's');
+        window.__BB__?.setCamera({ yaw: 0, zoom: 0.55 });
+      },
+      [model, body, height] as const,
+    );
+    await step(page, 0.5);
+    expect(await page.evaluate(() => window.__BB__?.avatar())).toMatchObject({ vrm: true, regions: 0 });
+    await page.evaluate(() => window.__BB__?.playerFace({ mood: 'smile', talking: true }));
+    await step(page, AVATAR.face.blend * 2);
+    await page.evaluate(() => window.__BB__?.freeze(true, 0));
+    await page.evaluate(() => window.__BB__?.portrait(1.6));
+    await expect(page).toHaveScreenshot(`galeri-${model}.png`);
+  });

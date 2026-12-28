@@ -1,0 +1,34 @@
+{
+  "source": "docs/maskot/warga/npc_ceu_popon/Meshy_AI_Curl_Charm_20261227_texture.glb",
+  "height": 1.11,
+  "faces": 16000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.0687, 0.36],
+    "spine": [0, -0.0687, 0.43],
+    "chest": [0, -0.0687, 0.51],
+    "neck": [0, -0.0587, 0.643],
+    "head": [0, -0.0537, 0.683],
+    "headTop": [0, -0.0537, 1.11],
+    "leftUpperLeg": [0.0572, -0.0587, 0.34],
+    "leftLowerLeg": [0.0772, -0.0587, 0.205],
+    "leftFoot": [0.0922, -0.0503, 0.12],
+    "leftToes": [0.0922, -0.1769, 0.03],
+    "leftUpperArm": [0.11, -0.0737, 0.525],
+    "leftLowerArm": [0.1855, -0.075, 0.4519],
+    "leftHand": [0.2552, -0.0762, 0.3845],
+    "leftHandTip": [0.2915, -0.0768, 0.3493]
+  },
+  "face": {
+    "eyes": [-0.0763, 0.7712, 0.0734, 0.771],
+    "eye": [0.0436, 0.0436],
+    "mouth": [-0.0015, 0.6915],
+    "lips": [0.0238, 0.0114],
+    "front": -0.1138,
+    "skin": "#feccb0",
+    "painted": true
+  },
+  "faceFix": {
+    "painted": true
+  }
+}
