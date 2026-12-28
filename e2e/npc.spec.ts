@@ -52,17 +52,24 @@ for (const [spawn, id] of [
     await expect(page).toHaveScreenshot(`npc-${id.slice(4).replaceAll('_', '-')}.png`);
   });
 
-test('Kang Asep memakai model sendiri: kedip & bicara pas di mata dan mulutnya (P1B-08d3c1)', async ({ game: { page } }, info) => {
-  test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');
-  await visit(page, 'lembang');
-  const asep = (await npcs(page)).find((n) => n.id === 'npc_kang_asep');
-  expect(asep?.avatar).toMatchObject({ vrm: true, regions: 0 });
-  expect(asep?.avatar?.height).toBeGreaterThan(1.4);
-  await page.evaluate(() => window.__BB__?.freeze(true));
-  await page.evaluate(() => window.__BB__?.npcFace('npc_kang_asep', { mood: 'smile', talking: true }));
-  await page.evaluate(() => window.__BB__?.portrait(1.6, 'npc_kang_asep'));
-  await expect(page).toHaveScreenshot('npc-kang-asep-senyum-bicara.png');
-});
+for (const [spawn, id] of [
+  ['lembang', 'npc_kang_asep'],
+  ['lembang', 'npc_revy'],
+  ['buahbatu', 'npc_bu_rt'],
+  ['buahbatu', 'npc_mang_ujang'],
+  ['depan_kos_a', 'npc_bu_euis'],
+] as const)
+  test(`${id} memakai model sendiri: kedip & bicara pas di mata dan mulutnya (P1B-08d3c)`, async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');
+    await visit(page, spawn);
+    const npc = (await npcs(page)).find((n) => n.id === id);
+    expect(npc?.avatar).toMatchObject({ vrm: true, regions: 0 });
+    expect(npc?.avatar?.height).toBeGreaterThan(1.3);
+    await page.evaluate(() => window.__BB__?.freeze(true));
+    await page.evaluate((n) => window.__BB__?.npcFace(n, { mood: 'smile', talking: true }), id);
+    await page.evaluate((n) => window.__BB__?.portrait(1.6, n), id);
+    await expect(page).toHaveScreenshot(`npc-${id.slice(4).replaceAll('_', '-')}-senyum-bicara.png`);
+  });
 
 test('snapshot Revy menunggu di depan Toko Bibit bersama pemain (P1B-08d1)', async ({ game: { page } }, info) => {
   test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');

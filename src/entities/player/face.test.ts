@@ -120,3 +120,15 @@ describe('tanda wajah per model warga (P1B-08d3c1)', () => {
     expect(readFaceMarks({ face: { ...face, mouth: [0, Number.NaN] } })).toBeNull();
   });
 });
+
+describe('mulut asli dari gambar model (P1B-08d3c2)', () => {
+  const face = { eyes: [-0.06, 0.83, 0.06, 0.83], eye: [0.03, 0.03], mouth: [0, 0.79], lips: [0.02, 0.01], front: -0.07, skin: '#a5795d' };
+  it('painted terbaca hanya bila true, nilai lain diabaikan', () => {
+    expect(readFaceMarks({ face: { ...face, painted: true } })?.painted).toBe(true);
+    expect(readFaceMarks({ face: { ...face, painted: 'ya' } })).not.toHaveProperty('painted');
+    expect(readFaceMarks({ face })).not.toHaveProperty('painted');
+  });
+  it('shader tidak menggambar mulut bila lebar mulut 0 (mulut asli dibiarkan)', () => {
+    expect(FACE_FRAGMENT).toContain('faceMouth.z > 0.0');
+  });
+});

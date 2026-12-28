@@ -1,0 +1,32 @@
+{
+  "source": "docs/maskot/warga/npc_mang_ujang/Meshy_AI_Cheerful_Village_Uncle_20261227_texture.glb",
+  "height": 1.11,
+  "faces": 16000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, -0.0056, 0.36],
+    "spine": [0, -0.0056, 0.43],
+    "chest": [0, -0.0056, 0.51],
+    "neck": [0, 0.0044, 0.643],
+    "head": [0, 0.0094, 0.683],
+    "headTop": [0, 0.0094, 1.11],
+    "leftUpperLeg": [0.1142, 0.0044, 0.34],
+    "leftLowerLeg": [0.1342, 0.0044, 0.205],
+    "leftFoot": [0.1492, 0.0321, 0.12],
+    "leftToes": [0.1492, -0.1447, 0.03],
+    "leftUpperArm": [0.11, -0.0106, 0.525],
+    "leftLowerArm": [0.209, -0.0027, 0.4514],
+    "leftHand": [0.3003, 0.0047, 0.3834],
+    "leftHandTip": [0.3479, 0.0085, 0.348]
+  },
+  "face": {
+    "eyes": [-0.0644, 0.8669, 0.0606, 0.8675],
+    "eye": [0.0339, 0.0333],
+    "mouth": [-0.0019, 0.8002],
+    "lips": [0.0199, 0.0096],
+    "front": -0.066,
+    "skin": "#ef9e69",
+    "painted": true
+  },
+  "faceFix": { "painted": true }
+}

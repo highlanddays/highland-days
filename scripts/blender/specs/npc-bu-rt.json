@@ -1,0 +1,31 @@
+{
+  "source": "docs/maskot/warga/npc_bu_rt/Meshy_AI_Lavender_Bloom_Girl_20261227_texture.glb",
+  "height": 1.11,
+  "faces": 16000,
+  "apose": 0.75,
+  "joints": {
+    "hips": [0, 0.0005, 0.36],
+    "spine": [0, 0.0005, 0.43],
+    "chest": [0, 0.0005, 0.51],
+    "neck": [0, 0.0105, 0.643],
+    "head": [0, 0.0155, 0.683],
+    "headTop": [0, 0.0155, 1.11],
+    "leftUpperLeg": [0.0469, 0.0105, 0.34],
+    "leftLowerLeg": [0.0669, 0.0105, 0.205],
+    "leftFoot": [0.0819, 0.0067, 0.12],
+    "leftToes": [0.0819, -0.1228, 0.03],
+    "leftUpperArm": [0.11, -0.0045, 0.525],
+    "leftLowerArm": [0.1974, -0.0043, 0.4834],
+    "leftHand": [0.278, -0.004, 0.445],
+    "leftHandTip": [0.32, -0.0039, 0.425]
+  },
+  "face": {
+    "eyes": [-0.0692, 0.879, 0.0672, 0.879],
+    "eye": [0.0397, 0.0397],
+    "mouth": [-0.001, 0.8051],
+    "lips": [0.025, 0.0104],
+    "front": -0.0813,
+    "skin": "#fdd2ae"
+  },
+  "faceFix": { "lips": [0.025, 0.0104] }
+}

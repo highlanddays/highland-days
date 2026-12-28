@@ -1,3 +1,4 @@
+import collections
 import json
 import os
 import statistics
@@ -32,6 +33,7 @@ MOUTH = (0.35, 0.85)
 FLAT = 0.6
 KEEP = 0.35
 TUCK = 0.45
+BINS = 24
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 obj = import_normalized(source, height)
@@ -196,7 +198,16 @@ mustache = mouth is not None and dark_share(mouth) > 0.4
 mouth_z = (mouth["z"] - mouth["h"] * TUCK if mustache else mouth["z"]) if mouth else expect
 
 
-skin = "#" + "".join(f"{round(max(0.0, min(1.0, statistics.median(c[k] for c in cheeks))) * 255):02x}" for k in range(3))
+bridge = []
+for j in range(SIZE):
+    for i in range(SIZE):
+        x, z = to_world(i, j)
+        if abs(x - mouth_x) < spacing * 0.12 and abs(z - eye_z) < spacing * 0.12 and pixel(i, j)[3] > 0.5 and not dark[j][i]:
+            bridge.append(pixel(i, j))
+bins = collections.Counter(tuple(int(c[k] * BINS) for k in range(3)) for c in cheeks + bridge)
+common = bins.most_common(1)[0][0]
+bare = [c for c in cheeks + bridge if tuple(int(c[k] * BINS) for k in range(3)) == common]
+skin = "#" + "".join(f"{round(max(0.0, min(1.0, statistics.median(c[k] for c in bare))) * 255):02x}" for k in range(3))
 r = lambda v: round(float(v), 4)
 lift = RAISE * max(left["h"], right["h"])
 face = {

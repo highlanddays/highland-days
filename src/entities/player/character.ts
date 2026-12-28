@@ -167,7 +167,7 @@ function faceUniforms(mark: FaceMarks): FaceUniforms {
     faceMatrix: { value: new Matrix4() },
     faceEyes: { value: new Vector4(...mark.eyes) },
     faceSize: { value: new Vector4(mark.eye[0], mark.eye[1], mark.front ?? FACE.front, mark.keep ?? 0) },
-    faceMouth: { value: new Vector4(mark.mouth[0], mark.mouth[1], mark.lips[0], mark.lips[1]) },
+    faceMouth: { value: new Vector4(mark.mouth[0], mark.mouth[1], mark.painted ? 0 : mark.lips[0], mark.lips[1]) },
     faceLids: { value: new Vector4() },
     faceLips: { value: new Vector4() },
     faceSkin: { value: new Color(mark.skin ?? FACE.skin) },

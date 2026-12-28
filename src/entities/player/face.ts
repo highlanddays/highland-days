@@ -24,6 +24,7 @@ export interface FaceMarks {
   front?: number;
   skin?: string;
   keep?: number;
+  painted?: boolean;
 }
 
 const numbers = (value: unknown, length: number): value is number[] =>
@@ -32,7 +33,7 @@ const numbers = (value: unknown, length: number): value is number[] =>
 export function readFaceMarks(extras: unknown): FaceMarks | null {
   const face = (extras as { face?: unknown } | null | undefined)?.face;
   if (!face || typeof face !== 'object') return null;
-  const { eyes, eye, mouth, lips, front, skin, keep } = face as Record<string, unknown>;
+  const { eyes, eye, mouth, lips, front, skin, keep, painted } = face as Record<string, unknown>;
   if (!numbers(eyes, 4) || !numbers(eye, 2) || !numbers(mouth, 2) || !numbers(lips, 2)) return null;
   if (typeof front !== 'number' || typeof skin !== 'string' || !/^#[0-9a-f]{6}$/i.test(skin)) return null;
   return {
@@ -43,6 +44,7 @@ export function readFaceMarks(extras: unknown): FaceMarks | null {
     front,
     skin,
     ...(typeof keep === 'number' && keep > 0 && keep < 2 ? { keep } : {}),
+    ...(painted === true ? { painted } : {}),
   };
 }
 const KEYS = ['close', 'curve', 'slant', 'mouth', 'smile', 'open', 'width'] as const;
@@ -190,7 +192,7 @@ float faceCover = 0.0;
       }
     }
     vec2 m = (vFace.xz - faceMouth.xy) / faceMouth.zw;
-    if (faceLips.x > 0.001 && abs(m.x) < 1.6 && abs(m.y) < 2.4) {
+    if (faceLips.x > 0.001 && faceMouth.z > 0.0 && abs(m.x) < 1.6 && abs(m.y) < 2.4) {
       vec3 texel = diffuseColor.rgb;
       float aa = fwidth(m.y) * 1.2 + 0.004;
       float box = (1.0 - smoothstep(1.2, 1.5, abs(m.x))) * (1.0 - smoothstep(1.5, 2.2, abs(m.y)));
