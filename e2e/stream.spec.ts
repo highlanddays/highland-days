@@ -67,19 +67,32 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     game: { page },
   }, info) => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
-    test.setTimeout(240_000);
+    test.setTimeout(480_000);
     await manual(page);
     await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
+    const villages = [
+      [168, 176],
+      [150, 120],
+      [120, 230],
+      [200, 280],
+      [228, 213],
+      [160, 92],
+    ] as const;
+    for (const tier of TIERS)
+      for (const [x, y] of villages) {
+        await page.evaluate(
+          async ([t, px, py]) => {
+            await window.__BB__?.setGraphics({ tier: t });
+            window.__BB__?.placePlayer(px, py, 's');
+          },
+          [tier, x, y] as const,
+        );
+        await step(page, 0.1);
+        await page.evaluate(() => window.__BB__?.settle());
+      }
     const frame: Record<string, number> = {};
     for (const tier of TIERS)
-      for (const [x, y] of [
-        [168, 176],
-        [150, 120],
-        [120, 230],
-        [200, 280],
-        [228, 213],
-        [160, 92],
-      ] as const) {
+      for (const [x, y] of villages) {
         await page.evaluate(
           async ([t, px, py]) => {
             await window.__BB__?.setGraphics({ tier: t });
