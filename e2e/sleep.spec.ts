@@ -20,7 +20,7 @@ async function worldDays(page: Page) {
 async function besideBed(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('rumah_pemain', 'kamar');
-    window.__BB__?.placePlayer(2.7, 2.4, 'w');
+    window.__BB__?.placePlayer(2.2, 2.4, 'w');
   });
 }
 
@@ -45,7 +45,10 @@ test('tidur di kasur memulihkan energi tanpa lompat waktu, Ngantuk setelah 24:00
   await expect.poll(async () => (await needs(page))?.sleeping).toBe(true);
   await expect(status).toHaveText('Tidur… Zzz');
   await expect.poll(() => promptText(page)).toBe('prompt.wake');
-  expect(await page.evaluate(() => window.__BB__?.player())).toMatchObject({ x: 1.65, area: 'rumah_pemain' });
+  const lying = await page.evaluate(() => window.__BB__?.player());
+  expect(lying?.area).toBe('rumah_pemain');
+  expect(lying?.x).toBeCloseTo(1);
+  expect(lying?.y).toBeCloseTo(1.4);
   await expect.poll(() => pitch(page)).toBeLessThan(-1.4);
 
   const clock = await at(5, 20);
@@ -56,7 +59,7 @@ test('tidur di kasur memulihkan energi tanpa lompat waktu, Ngantuk setelah 24:00
   await page.keyboard.down('KeyD');
   await expect.poll(async () => (await needs(page))?.sleeping).toBe(false);
   await page.keyboard.up('KeyD');
-  expect((await page.evaluate(() => window.__BB__?.player()))?.x).toBeGreaterThan(2.5);
+  expect((await page.evaluate(() => window.__BB__?.player()))?.x).toBeGreaterThan(2.2);
   await expect.poll(() => pitch(page)).toBeGreaterThan(-0.05);
   await expect(status).toHaveText('Ngantuk');
 });
@@ -74,4 +77,22 @@ test('snapshot tidur di kasur & bar energi', async ({ game: { page } }) => {
   });
   await expect(page.getByTestId('energy-hud')).toHaveScreenshot('hud-energi-tidur.png');
   await expect(page).toHaveScreenshot('tidur-di-kasur.png');
+});
+
+test('snapshot tidur di kasur kos: badan rebah di atas kasur, tidak melayang (P1B-41)', async ({ game: { page } }) => {
+  await page.evaluate(async () => {
+    await window.__BB__?.enterArea('kos_a', 'kasur');
+    window.__BB__?.setWorldTime(window.__BB__.worldTimeAt(2, 22));
+  });
+  await expect.poll(() => promptText(page)).toBe('prompt.sleep');
+  await page.keyboard.press('KeyE');
+  await expect.poll(() => pitch(page)).toBeLessThan(-1.55);
+  await page.evaluate(async () => {
+    await window.__BB__?.freeze(true);
+  });
+  const lying = await page.evaluate(() => window.__BB__?.player());
+  expect(lying?.area).toBe('kos_a');
+  expect(lying?.x).toBeCloseTo(0.9);
+  expect(lying?.y).toBeCloseTo(1.3);
+  await expect(page).toHaveScreenshot('tidur-di-kasur-kos.png');
 });

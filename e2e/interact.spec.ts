@@ -10,7 +10,7 @@ test('prompt muncul di dekat pintu & kasur, hilang saat menjauh, E mencatat inte
   await expect.poll(() => prompt(page)).toMatchObject({ key: 'E', text: 'prompt.exit' });
   await expect(page.locator('.interact-prompt')).toHaveText(isMobile ? 'Keluar' : 'EKeluar');
 
-  await page.evaluate(() => window.__BB__?.placePlayer(2.6, 2.2, 'w'));
+  await page.evaluate(() => window.__BB__?.placePlayer(2.1, 1.6, 'w'));
   await expect.poll(() => prompt(page)).toMatchObject({ text: 'prompt.sleep' });
   await expect(page.locator('.interact-prompt')).toContainText('Tidur');
   await page.keyboard.press('KeyE');
@@ -41,7 +41,7 @@ test('prompt mengikuti objek di layar & label tombol dari pengaturan tombol', as
 test('snapshot prompt interaksi di samping kasur', async ({ game: { page } }) => {
   await page.evaluate(async () => {
     await window.__BB__?.enterArea('rumah_pemain', 'kamar');
-    window.__BB__?.placePlayer(2.7, 2.4, 'w');
+    window.__BB__?.placePlayer(2.2, 2.4, 'w');
     await window.__BB__?.freeze(true);
   });
   await expect(page.locator('.interact-prompt')).toContainText('Tidur');

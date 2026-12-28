@@ -1002,7 +1002,7 @@ export const AVATAR = {
   },
 } as const;
 export const SWIM = { tread: 1.12, lie: 0.2, hip: 0.75, pitch: 0.95, blend: 7 } as const;
-export const SLEEP = { pitch: -Math.PI / 2, lift: -0.05, along: 0.1, facing: 's' } as const;
+export const SLEEP = { pitch: -Math.PI / 2, lift: -0.13, along: 0.1, facing: 's' } as const;
 export const WORLD_FOG = { near: 30, far: 70 } as const;
 export const NPC = {
   idleCycle: 50.4,
@@ -1173,7 +1173,7 @@ export interface FurnitureSpec {
 }
 const I = (name: string) => `interior/${name}`;
 export const FURNITURE = {
-  bed: { parts: [{ file: I('bed'), size: [1.3, 0.95, 2.1], yaw: Math.PI / 2 }] },
+  bed: { parts: [{ file: I('bed'), size: [1.3, 0.95, 2.1], yaw: -Math.PI / 2 }] },
   wardrobe: { parts: [{ file: I('wardrobe'), size: [1.4, 2.05, 0.6] }] },
   desk: {
     parts: [

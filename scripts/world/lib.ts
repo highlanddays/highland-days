@@ -271,6 +271,11 @@ export class VectorBuilder {
     return this.block(x - w / 2, y - d / 2, w, d);
   }
 
+  bed(x: number, y: number, w: number, d: number, props: Props = {}): this {
+    this.item('bed', x, y, w, d, props);
+    return this.object('interact', x - w / 2, y - d / 2, { action: 'bed' }, w, d);
+  }
+
   cart(x: number, y: number, props: Props = {}): this {
     const { w, d } = CART.block;
     this.prop('food_cart', x, y, props);
