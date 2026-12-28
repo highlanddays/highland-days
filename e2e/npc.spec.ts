@@ -181,22 +181,12 @@ for (const [model, body, height] of [
     await expect(page).toHaveScreenshot(`galeri-${model}.png`);
   });
 
-test('snapshot pembeli mendekati gerobak batagor dari jalan: Mang Ujang menghadap pembeli, bukan tembok (P1B-42)', async ({
+test('snapshot pembeli di depan gerobak batagor: Mang Ujang berjaga di balik gerobak menghadap pembeli (P1B-42b)', async ({
   game: { page },
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');
   await visit(page, 'buahbatu');
-  const ujang = (await npcs(page)).find((n) => n.id === 'npc_mang_ujang');
-  expect(ujang).toBeDefined();
-  if (!ujang) return;
-  await page.evaluate(
-    ([x, y]) => {
-      window.__BB__?.placePlayer(x, y, 's');
-      window.__BB__?.setCamera({ yaw: Math.PI, zoom: 0.8 });
-    },
-    [ujang.x - 1, ujang.y - 2.4] as const,
-  );
-  await step(page, 0.5);
   await page.evaluate(() => window.__BB__?.freeze(true));
+  await page.evaluate(() => window.__BB__?.portrait(5, 'npc_mang_ujang'));
   await expect(page).toHaveScreenshot('pembeli-gerobak-batagor.png');
 });

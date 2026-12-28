@@ -226,7 +226,7 @@ m.fence(31, 25.5, 31, 33, 'bamboo').fence(43, 25.5, 43, 33, 'bamboo');
 
 m.item('sign', 1.2, 17.4, 0.4, 0.4, { text: 'sign.buahbatu', style: 'street' })
   .item('sign', 34, 25.6, 1.6, 0.3, { text: 'sign.tamanKompleks' })
-  .cart(12, 17.1, { color: '#c62828', label: 'sign.batagor' })
+  .cart(12, 17.1, { color: '#c62828', label: 'sign.batagor', rotation: 180 })
   .cart(33, 10.9, { color: '#2f5f8a', label: 'sign.cilok' })
   .item('pos_ronda', 42.3, 8.2, 2.6, 2.2)
   .solid('bench', 34, 29.5, 1)

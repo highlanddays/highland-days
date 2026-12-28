@@ -52,7 +52,7 @@
       "height": 1.5,
       "area": "bandung",
       "anchor": "pedagang_batagor",
-      "offset": [1.7, 0.3],
+      "offset": [0, 1.05],
       "facing": "n",
       "colors": {
         "hair": "cokelat-tua",
