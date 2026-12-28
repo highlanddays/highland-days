@@ -148,7 +148,7 @@ test('berjalan di air lebih lambat daripada di darat', async ({ game: { page } }
   const b = await sample();
   await page.keyboard.up('KeyD');
   const speed = (b.x - a.x) / (b.t - a.t);
-  expect(speed).toBeCloseTo(PLAYER.walkSpeed * PLAYER.wadeFactor, 1);
+  expect(Math.abs(speed / (PLAYER.walkSpeed * PLAYER.wadeFactor) - 1)).toBeLessThan(0.08);
   expect(speed).toBeLessThan(PLAYER.walkSpeed);
 });
 

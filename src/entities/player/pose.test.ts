@@ -105,6 +105,23 @@ describe('pose prosedural karakter maskot (P1B-08a2)', () => {
     expect(strideOf('run')).toBeGreaterThan(strideOf('walk') * 1.5);
   });
 
+  it('jalan kaki secepat jalan manusia biasa, irama langkah wajar, lari tetap jauh lebih cepat (P1B-44)', () => {
+    expect(PLAYER.walkSpeed).toBeGreaterThanOrEqual(1.3);
+    expect(PLAYER.walkSpeed).toBeLessThanOrEqual(1.5);
+    expect(PLAYER.runSpeed).toBe(3.5);
+    expect(PLAYER.runSpeed / PLAYER.walkSpeed).toBeGreaterThan(2.4);
+    const steps = (kind: 'walk' | 'run', speed: number) => (2 * speed) / strideOf(kind);
+    expect(steps('walk', PLAYER.walkSpeed)).toBeGreaterThan(3);
+    expect(steps('walk', PLAYER.walkSpeed)).toBeLessThan(4.5);
+    expect(steps('run', PLAYER.runSpeed)).toBeGreaterThan(steps('walk', PLAYER.walkSpeed));
+    for (const legs of LOOKS) {
+      const { half } = gaitPlan('walk', legs);
+      const g = AVATAR.gait.walk;
+      const slip = Math.abs(g.stride * g.duty - 2 * half);
+      expect(slip).toBeLessThan(0.04);
+    }
+  });
+
   it('pinggul naik-turun halus tanpa loncatan antar bingkai (P1B-08a4)', () => {
     for (const kind of ['walk', 'run'] as const) {
       const lifts = samples(240).map((u) => poseOf(kind, u, FEMALE).lift);

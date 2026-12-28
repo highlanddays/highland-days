@@ -36,7 +36,8 @@ test('pemain muncul di spawn menghadap kamera, jalan & lari dengan keyboard', as
   expect(await press(page, ['ShiftLeft', 'KeyA'], 0.3)).toMatchObject({ facing: 'w', anim: 'run' });
   const walk = await speed(page, ['KeyD']);
   const run = await speed(page, ['ShiftLeft', 'KeyA']);
-  expect(walk).toBeCloseTo(PLAYER.walkSpeed, 0);
+  expect(walk).toBeCloseTo(PLAYER.walkSpeed, 1);
+  expect(walk).toBeGreaterThan(1.3);
   expect(-run).toBeCloseTo(PLAYER.runSpeed, 0);
 
   await page.evaluate(() => window.__BB__?.placePlayer(20.5, 17.5, 's'));

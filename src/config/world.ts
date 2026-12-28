@@ -892,8 +892,8 @@ export const AVATAR = {
   idle: { period: 3.6, chest: 0.03, arm: 0.03, head: 0.025, sway: 7.2, hip: 0.035, knee: 0.16, stance: 0.05, tilt: 0.05 },
   gait: {
     walk: {
-      stride: 0.6,
-      duty: 0.58,
+      stride: 0.64,
+      duty: 0.54,
       reach: 0.6,
       straight: 0.97,
       crouch: 0.02,
@@ -910,7 +910,7 @@ export const AVATAR = {
       nod: 0.02,
       lean: 0.05,
       twist: 0.06,
-      armLag: 0.04,
+      armLag: 0.06,
       elbowLag: 0.1,
       flare: 0.04,
       stance: 0.03,
