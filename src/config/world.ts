@@ -283,6 +283,14 @@ export const DEFAULT_AREA = 'sandbox';
 export const KAWASAN = {
   lembang: { area: 'bandung', x: 140, z: 72, w: 48, h: 36, lift: 2 },
   buahbatu: { area: 'bandung', x: 206, z: 196, w: 44, h: 34, lift: 0 },
+  tangkuban: { area: 'bandung', x: 150, z: 56, w: 20, h: 20, lift: 0 },
+  dago: { area: 'bandung', x: 184, z: 134, w: 18, h: 26, lift: 0 },
+  kos: { area: 'bandung', x: 183, z: 126, w: 94, h: 30, lift: 0 },
+  panggung: { area: 'bandung', x: 240, z: 118, w: 30, h: 12, lift: 0 },
+  braga: { area: 'bandung', x: 128, z: 140, w: 64, h: 44, lift: 0 },
+  cihampelas: { area: 'bandung', x: 90, z: 148, w: 34, h: 30, lift: 0 },
+  ciwidey: { area: 'bandung', x: 90, z: 230, w: 50, h: 24, lift: 0 },
+  pantai: { area: 'bandung', x: 186, z: 256, w: 34, h: 40, lift: 0 },
 } as const;
 export const TITLE_START = { area: 'bandung', spawn: 'buahbatu' } as const;
 export const CINEMATIC = {

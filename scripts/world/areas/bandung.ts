@@ -1,13 +1,18 @@
-import { HOUSE, KAWASAN, KOS, KOS_GANG, KOS_MINIMALIS, KOS_RUMAH, MINIMARKET, PANGGUNG, RUKO, TENDA } from '../../../src/config/world.ts';
-import { distinctLook, minimarketBlocks, rukoBlocks, rukoSize, type HouseLook } from '../../../src/world/props/variety.ts';
-import { kosExtent } from '../../../src/world/props/kos-plan.ts';
-import { DEFAULT_RUMAH_KOS } from '../../../src/world/props/kos-rumah-plan.ts';
-import { DEFAULT_KOS_MINIMALIS } from '../../../src/world/props/kos-minimalis-plan.ts';
-import { DEFAULT_KOS_GANG, kosGangShape } from '../../../src/world/props/kos-gang-plan.ts';
-import buahbatu from '../kawasan/buahbatu.ts';
+import { HOUSE, KAWASAN } from '../../../src/config/world.ts';
+import { distinctLook, type HouseLook } from '../../../src/world/props/variety.ts';
+import braga from '../kawasan/braga.ts';
+import buahbatu, { jalan } from '../kawasan/buahbatu.ts';
+import cihampelas from '../kawasan/cihampelas.ts';
+import ciwidey from '../kawasan/ciwidey.ts';
+import dago from '../kawasan/dago.ts';
+import kos from '../kawasan/kos.ts';
 import lembang from '../kawasan/lembang.ts';
+import panggung from '../kawasan/panggung.ts';
+import pantai from '../kawasan/pantai.ts';
+import tangkuban from '../kawasan/tangkuban.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 import { Keepout, inDisc, random, scatter } from '../scatter.ts';
+import { Site, type Anchor, type Kawasan } from '../site.ts';
 
 const SIZE = 320;
 const m = new VectorBuilder('bandung', SIZE, SIZE, { stream: true });
@@ -104,15 +109,6 @@ const PATHS: { points: Point[]; width: number; material: string }[] = [
     material: 'path',
   },
 ];
-const PLACES: [string, string, number, number][] = [
-  ['tangkuban', 'place.tangkuban', 160, 66],
-  ['dago', 'place.dago', 190, 140],
-  ['braga', 'place.braga', 170, 174],
-  ['cihampelas', 'place.cihampelas', 102, 172],
-  ['ciwidey', 'place.ciwidey', 96, 240],
-  ['pantai', 'place.pantai', 208, 282],
-];
-const PIER = { x: 203.9, z: 283.2, angle: Math.atan2(0.92, 0.4), length: 10.5, width: 1.8 } as const;
 const FIELDS: [number, number, number, number][] = [
   [106, 84, 14, 10],
   [196, 76, 12, 8],
@@ -145,11 +141,6 @@ for (const p of PONDS)
     ...(p.grass ? { shoreWidth: 0.3 } : {}),
   });
 for (const p of PATHS) m.shape({ kind: 'path', ...p });
-m.shape({ kind: 'patch', points: roundedRect(158, 162, 20, 16, 3), material: 'paving' }).shape({
-  kind: 'patch',
-  points: roundedRect(92, 158, 16, 12, 2),
-  material: 'paving',
-});
 for (const [x, y, w, h] of FIELDS) m.shape({ kind: 'field', x, y, w, h });
 for (const [x, z, rx, rz, seed] of [
   [140, 140, 9, 6, 31],
@@ -166,62 +157,23 @@ const keep = new Keepout(coast, 9);
 for (const r of RIVERS) keep.line(r.points, Math.max(...r.points.map((p) => p[2] ?? 2)) / 2 + 2.5);
 for (const p of PONDS) keep.circle(p.x, p.z, Math.max(p.rx, p.rz) + 2.5);
 for (const p of PATHS) keep.line(p.points, p.width / 2 + 1.5);
-for (const [, , x, z] of PLACES) keep.circle(x, z, 6);
 for (const [x, z, w, h] of FIELDS) keep.box(x, z, w, h, 2);
-for (const k of Object.values(KAWASAN)) keep.box(k.x, k.z, k.w, k.h, 4);
-keep.box(158, 162, 20, 16, 2).box(92, 158, 16, 12, 2).box(150, 120, 22, 14, 3);
+for (const k of [KAWASAN.lembang, KAWASAN.buahbatu]) keep.box(k.x, k.z, k.w, k.h, 4);
+keep.box(150, 120, 22, 14, 3);
 
 const rand = random(2026);
-type Look = Record<string, string | number | boolean>;
-const HOUSES: [number, number, number, number, Look, { targetArea: string; targetSpawn: string }?][] = [
-  [
-    196,
-    146,
-    6,
-    4.5,
-    { wall: 'plaster', wallColor: '#f4e3c6', roof: 'hip', roofColor: '#9b3b2f', windows: 2, porch: true },
-    { targetArea: 'kos_a', targetSpawn: 'pintu' },
-  ],
-  [197, 155, 5, 4, { wall: 'plaster', wallColor: '#dfe9d6', roof: 'gable', roofColor: '#4a6b8a', windows: 2 }],
-  [175, 146, 5.5, 4.5, { wall: 'brick', roof: 'gable', roofColor: '#7a3a2a', windows: 2, floors: 2 }],
-  [104, 152, 5, 4, { wall: 'plaster', wallColor: '#f2d0a4', roof: 'hip', roofColor: '#3f6e9a', windows: 2, awning: '#c9473d' }],
-  [112, 152, 5, 4, { wall: 'plaster', wallColor: '#cfe2f0', roof: 'flat', roofColor: '#5a7f9a', windows: 2, awning: '#3f8f4a' }],
-  [120, 153, 4.5, 4, { wall: 'brick', roof: 'gable', roofColor: '#8e2f2a', windows: 1, floors: 2 }],
-  [187.5, 180, 5, 4, { wall: 'plaster', wallColor: '#f6e7b8', roof: 'hip', roofColor: '#a0522d', windows: 2 }],
-  [214, 274, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
-  [192, 262, 4.5, 3.5, { wall: 'bamboo', roof: 'gable', zinc: true, windows: 1, trim: '#7a4a28' }],
+const PLACED: [Kawasan, Anchor][] = [
+  [dago, KAWASAN.dago],
+  [braga, KAWASAN.braga],
+  [cihampelas, KAWASAN.cihampelas],
+  [pantai, KAWASAN.pantai],
+  [ciwidey, KAWASAN.ciwidey],
+  [tangkuban, KAWASAN.tangkuban],
+  [jalan, KAWASAN.buahbatu],
+  [panggung, KAWASAN.panggung],
+  [kos, KAWASAN.kos],
 ];
-for (const [x, z, w, d, look, door] of HOUSES) {
-  m.building(x, z, w, d, look, door);
-  keep.box(x - w / 2, z - d / 2, w, d, 2.5);
-}
-const MAIN: [Point, Point] = [
-  [126, 168],
-  [166, 170],
-];
-const roadside = (x: number, off: number): { at: Point; deg: number } => {
-  const [[ax, az], [bx, bz]] = MAIN;
-  const a = Math.atan2(bz - az, bx - ax);
-  const z = az + (x - ax) * Math.tan(a);
-  return { at: [x + off * Math.sin(a), z - off * Math.cos(a)], deg: (a * 180) / Math.PI };
-};
-const ROAD_HALF = 1.5;
-const RUKO_ROWS: [number, 1 | -1, number, number, number, string][] = [
-  [135.4, 1, 4, 3, 11, 'sign.fotokopi,sign.apotek,sign.bakso,sign.optik'],
-  [135.2, -1, 3, 2, 12, 'sign.tokoKain,sign.roti,sign.bangunan'],
-];
-for (const [x, side, units, floors, seed, signs] of RUKO_ROWS) {
-  const { at, deg } = roadside(x, side * (ROAD_HALF + RUKO.curb + RUKO.walk + RUKO.d / 2));
-  const { w } = rukoSize(units, floors);
-  m.turned('ruko', at[0], at[1], side > 0 ? deg : deg + 180, rukoBlocks(units, RUKO.d), { units, floors, d: RUKO.d, seed, signs });
-  keep.box(at[0] - w / 2, at[1] - RUKO.d / 2 - RUKO.walk, w, RUKO.d + RUKO.walk * 2, 2);
-}
-{
-  const { d, teras, parking } = MINIMARKET;
-  const { at, deg } = roadside(157, -(ROAD_HALF + parking.gap + parking.d + teras.d + d / 2));
-  m.turned('minimarket', at[0], at[1], deg + 180, minimarketBlocks(), { seed: 21 });
-  keep.box(at[0] - MINIMARKET.w / 2 - 0.2, at[1] - d / 2 - teras.d - parking.d, MINIMARKET.w + 0.4, d + teras.d + parking.d, 1.5);
-}
+for (const [k, at] of PLACED) k.build?.(new Site(m, keep, at));
 const KAMPUNG: [number, number, number, number][] = [
   [50, 148, 30, 28],
   [116, 262, 32, 20],
@@ -255,14 +207,6 @@ for (const [k, [x0, z0, w0, h0]] of KAMPUNG.entries())
       above.set(slot, look);
     }
   }
-for (const [x, z] of [
-  [108, 236],
-  [126, 239],
-  [136, 248],
-] as const) {
-  m.item('farmhouse', x, z, 5, 4);
-  keep.box(x - 2.5, z - 2, 5, 4, 2.5);
-}
 
 type TreeKind = 'tree' | 'pine' | 'bamboo' | 'banana';
 const plant = (model: TreeKind, [x, z]: Point, spacing: number) => {
@@ -341,134 +285,9 @@ for (const [x, z] of scatter(
   m.rock(x, z, 0.7 + ground() * 0.7);
 }
 
-const PANGGUNG_ROW = { z: 123, path: { z: 127.9, x0: 240, x1: 268, width: 3.2 } } as const;
-for (const [x, spec] of [
-  [245.5, { w: 6, d: 4.4, roof: 'ijuk', stair: 'depan', bilik: PANGGUNG.bilik[0], mirror: false }],
-  [254.6, { w: 5.5, d: 4.2, roof: 'genteng', stair: 'samping', bilik: PANGGUNG.bilik[1], mirror: true }],
-  [263.6, { w: 6.4, d: 4.6, roof: 'ijuk', stair: 'depan', bilik: PANGGUNG.bilik[2], mirror: true }],
-] as const)
-  m.panggung(x, PANGGUNG_ROW.z, spec);
-const { path } = PANGGUNG_ROW;
-m.clearNature(path.x0, path.z - path.width, path.x1 - path.x0, path.width * 2).shape({
-  kind: 'path',
-  points: [
-    [path.x0, path.z],
-    [path.x1, path.z],
-  ],
-  width: path.width,
-  material: 'path',
-});
-
-const KOS_ROW = { z: 145.85, left: 201, gap: 2.4, gang: { z: 141.3, x0: 183, x1: 277, width: 3 }, link: { x: 243.6, z: 127.9 } } as const;
-let kosLeft: number = KOS_ROW.left;
-const fence = KOS_ROW.gang.z + KOS_ROW.gang.width / 2 + 0.2;
-const deret = (spec: Parameters<typeof m.kos>[2]): void => {
-  const { x0, x1 } = kosExtent(spec);
-  m.kos(kosLeft + x1, KOS_ROW.z, spec, 'utara');
-  kosLeft += x1 - x0 + KOS_ROW.gap;
-};
-deret({ rooms: 3, floors: 2, roof: 'genteng', wall: KOS.walls[0], door: KOS.doors[0], mirror: false, seed: 31, sign: 'sign.kosPutri' });
-const gangKos = { d: DEFAULT_KOS_GANG.d, rooms: 3, mirror: false } as const;
-const gangHalf = kosGangShape(gangKos).w / 2 + 0.08;
-m.kosGang(
-  kosLeft + gangHalf,
-  fence + kosGangShape(gangKos).line,
-  {
-    ...gangKos,
-    roof: 'hip',
-    cover: 'fiber',
-    wall: KOS_GANG.walls[1],
-    roofColor: '#7a3a2a',
-    door: KOS.doors[2],
-    seed: 36,
-    sign: 'sign.kosPutra',
-  },
-  'utara',
-);
-kosLeft += gangHalf * 2 + KOS_ROW.gap;
-deret({ rooms: 4, floors: 3, roof: 'datar', wall: KOS.walls[1], door: KOS.doors[1], mirror: true, seed: 32, sign: 'sign.kosKosong' });
-m.rumahKos(
-  251,
-  KOS_ROW.gang.z + KOS_ROW.gang.width / 2 + 0.2 + KOS_RUMAH.yard + DEFAULT_RUMAH_KOS.d / 2,
-  {
-    w: DEFAULT_RUMAH_KOS.w,
-    d: DEFAULT_RUMAH_KOS.d,
-    floors: 2,
-    roof: 'gable',
-    wall: KOS_RUMAH.walls[1],
-    roofColor: KOS_RUMAH.roofColors[0],
-    door: KOS.doors[1],
-    window: 'kupu',
-    mirror: false,
-    seed: 34,
-    sign: 'sign.kosPutri',
-  },
-  'utara',
-);
-m.kosMinimalis(
-  270.5,
-  KOS_ROW.gang.z + KOS_ROW.gang.width / 2 + 0.2 + KOS_MINIMALIS.yard + DEFAULT_KOS_MINIMALIS.d / 2,
-  {
-    w: DEFAULT_KOS_MINIMALIS.w,
-    d: DEFAULT_KOS_MINIMALIS.d,
-    floors: 3,
-    wall: KOS_MINIMALIS.walls[0],
-    frame: KOS_MINIMALIS.frames[0],
-    wood: KOS_MINIMALIS.woods[0],
-    cladding: 'batu',
-    mirror: false,
-    seed: 35,
-    sign: 'sign.kosGriyaAsri',
-  },
-  'utara',
-);
-const { gang, link } = KOS_ROW;
-m.clearNature(gang.x0, gang.z - gang.width, gang.x1 - gang.x0, gang.width * 2)
-  .clearNature(link.x - gang.width, link.z, gang.width * 2, gang.z - link.z)
-  .shape({
-    kind: 'path',
-    points: [
-      [gang.x0, gang.z],
-      [link.x, gang.z],
-      [link.x, link.z],
-    ],
-    width: gang.width,
-    material: 'path',
-  })
-  .shape({
-    kind: 'path',
-    points: [
-      [link.x, gang.z],
-      [gang.x1, gang.z],
-    ],
-    width: gang.width,
-    material: 'path',
-  });
-
-const TENDA_SPOTS = [
-  [193.3, 204, -90, { label: 'sign.pecelLele', terpal: TENDA.terpal[0], mirror: false, seed: 41 }],
-  [193.3, 216.5, -90, { label: 'sign.nasiGoreng', terpal: TENDA.terpal[3], mirror: true, seed: 42 }],
-  [198.6, 281.4, -21, { label: 'sign.seafood', terpal: TENDA.terpal[1], mirror: false, seed: 43 }],
-  [193.4, 283.4, -21, { label: 'sign.esKelapa', terpal: TENDA.terpal[2], mirror: true, seed: 44 }],
-] as const;
-for (const [x, z, deg, spec] of TENDA_SPOTS) m.tenda(x, z, deg, spec);
-m.fisherStall(208.3, 277.1, -21, 'nelayan_pantai', { label: 'sign.tokoPancing', seed: 45 });
+for (const [k, at] of PLACED) k.finish?.(new Site(m, keep, at));
 
 m.include(lembang, KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.lift);
 m.include(buahbatu, KAWASAN.buahbatu.x, KAWASAN.buahbatu.z, KAWASAN.buahbatu.lift);
-m.object('spawn', 168, 176, { id: 'start' }).object('spawn', 196, 149.6, { id: 'depan_kos_a' });
-for (const [id, text, x, z] of PLACES) m.object('spawn', x, z, { id }).item('sign', x + 2.5, z - 1.5, 1.6, 0.3, { text });
-m.pier(PIER.x, PIER.z, PIER.angle, PIER.length, PIER.width);
-const BOAT_SPOTS = [
-  ['fishing', 6.4, 2.2, 4],
-  ['row', 8.7, -1.8, -8],
-] as const;
-for (const [style, along, side, turn] of BOAT_SPOTS) {
-  const [dx, dz] = [Math.cos(PIER.angle), Math.sin(PIER.angle)];
-  m.prop('boat', PIER.x + dx * along - dz * side, PIER.z + dz * along + dx * side, {
-    style,
-    rotation: Math.round((PIER.angle * 180) / Math.PI) + turn,
-  });
-}
 
 export default m;

@@ -1,4 +1,6 @@
+import { TENDA } from '../../../src/config/world.ts';
 import { VectorBuilder, ellipse } from '../lib.ts';
+import type { Kawasan } from '../site.ts';
 
 const URBAN = 0.25;
 const m = new VectorBuilder('buahbatu', 44, 34);
@@ -269,4 +271,10 @@ for (const [model, x, y, s] of [
   ['banana', 32.8, 20.2, 1],
 ] as const)
   m.tree(model, x, y, s);
+export const jalan: Kawasan = {
+  finish: (s) =>
+    s
+      .tenda(-12.7, 8, -90, { label: 'sign.pecelLele', terpal: TENDA.terpal[0], mirror: false, seed: 41 })
+      .tenda(-12.7, 20.5, -90, { label: 'sign.nasiGoreng', terpal: TENDA.terpal[3], mirror: true, seed: 42 }),
+};
 export default m;

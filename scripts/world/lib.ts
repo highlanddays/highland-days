@@ -51,6 +51,17 @@ export function roundedRect(x: number, z: number, w: number, d: number, r: numbe
   );
 }
 
+export function shiftShape<T extends object>(shape: T, ox: number, oz: number, lift = 0): T {
+  const move = (p: number[]) => [(p[0] ?? 0) + ox, (p[1] ?? 0) + oz, ...p.slice(2)];
+  const s: Loose = { ...(shape as Loose) };
+  if (Array.isArray(s.points)) s.points = (s.points as number[][]).map(move);
+  if (Array.isArray(s.edges)) s.edges = (s.edges as { points: number[][] }[]).map((e) => ({ ...e, points: e.points.map(move) }));
+  if (s.kind === 'hill') Object.assign(s, { x: Number(s.x) + ox, z: Number(s.z) + oz });
+  if (s.kind === 'field') Object.assign(s, { x: Number(s.x) + ox, y: Number(s.y) + oz });
+  if (s.kind === 'plateau') s.height = Number(s.height) + lift;
+  return s as T;
+}
+
 interface Entry {
   kind: string;
   x: number;
@@ -309,16 +320,9 @@ export class VectorBuilder {
   }
 
   include(src: VectorBuilder, ox: number, oz: number, lift = 0): this {
-    const move = (p: number[]) => [(p[0] ?? 0) + ox, (p[1] ?? 0) + oz, ...p.slice(2)];
     for (const shape of src.shapes as Loose[]) {
       if (shape.kind === 'flowers' && !shape.points) continue;
-      const s: Loose = { ...shape };
-      if (Array.isArray(s.points)) s.points = (s.points as number[][]).map(move);
-      if (Array.isArray(s.edges)) s.edges = (s.edges as { points: number[][] }[]).map((e) => ({ ...e, points: e.points.map(move) }));
-      if (s.kind === 'hill') Object.assign(s, { x: Number(s.x) + ox, z: Number(s.z) + oz });
-      if (s.kind === 'field') Object.assign(s, { x: Number(s.x) + ox, y: Number(s.y) + oz });
-      if (s.kind === 'plateau') s.height = Number(s.height) + lift;
-      this.shapes.push(s);
+      this.shapes.push(shiftShape(shape, ox, oz, lift));
     }
     for (const o of src.objects as Placed[]) this.objects.push({ ...o, id: this.nextId++, x: o.x + ox, y: o.y + oz });
     for (const c of src.collisions as Box[]) this.collisions.push({ ...c, x: c.x + ox, y: c.y + oz });
