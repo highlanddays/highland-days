@@ -6,6 +6,7 @@ import { elevation, heightfieldOf, seaAt, tileIndex, tileLevel, type AreaData } 
 import { heightAt, normalAt, sampleAt, valueNoise, type Heightfield } from './height';
 import { exitRect, riverExits } from '../water/logic';
 import { flowAt, flowField, smoothFlow, type FlowField } from '../water/flow';
+import { cellOf, type Cells } from './pages';
 
 export interface TerrainMesh {
   positions: number[];
@@ -76,7 +77,7 @@ export function withLayer(layers: Layers, weights: Weights[], amounts: number[],
 }
 
 export function splatBlend(
-  splat: Uint8Array,
+  splat: Cells<Uint8Array>,
   hf: Heightfield,
   i0: number,
   j0: number,
@@ -88,10 +89,10 @@ export function splatBlend(
     [i0 + 1, j0 + 1],
     [i0 + 1, j0],
   ].map(([i, j]) => {
-    const k = ((j ?? 0) * (hf.cols + 1) + (i ?? 0)) * 3;
-    const w = (splat[k + 2] ?? 0) / 255;
-    const mix = new Map<number, number>([[splat[k] ?? 0, 1 - w]]);
-    const second = splat[k + 1] ?? 0;
+    const at = (k: number) => cellOf(splat, hf.cols + 1, 3, i ?? 0, j ?? 0, k);
+    const w = at(2) / 255;
+    const mix = new Map<number, number>([[at(0), 1 - w]]);
+    const second = at(1);
     return mix.set(second, (mix.get(second) ?? 0) + w);
   });
   const totals = new Map<number, number>();

@@ -905,6 +905,11 @@ export class WorldScene implements GameScene {
             onData: () => {
               this.dataDirty = true;
             },
+            onDrop: (key) => {
+              const { cx, cz } = parseKey(key);
+              this.chunkWorker?.drop(area.id, cx, cz);
+              this.dataDirty = true;
+            },
             rush: (on) => {
               this.rushing = Math.max(0, this.rushing + (on ? 1 : -1));
               if (on) this.engine?.slicer.flush();

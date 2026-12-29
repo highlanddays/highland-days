@@ -11,6 +11,7 @@ import { PROP_FACTORIES, isPropModel } from '../src/world/props/registry';
 import { loadBaked, type LoadedArea } from '../src/world/vector/load';
 import { streamIndexSchema } from '../src/world/vector/schema';
 import { lotsOf, sideGaps } from '../src/world/vector/seal';
+import { flat } from '../src/world/map/pages';
 import { streamChunk } from '../src/world/vector/pack';
 import { chunkFile, joinBaked } from '../src/world/vector/stream';
 import { readChunk } from './world-files';
@@ -33,7 +34,8 @@ const areas = readdirSync(worldDir)
   .map((f) => loadBaked(readWorld(f.slice(0, -'.json'.length))).loaded)
   .filter((a): a is LoadedArea => a !== null);
 
-const layerAt = ({ field, splat }: LoadedArea, x: number, z: number) => {
+const layerAt = ({ field, splat: cells }: LoadedArea, x: number, z: number) => {
+  const splat = flat(cells);
   const k = (Math.round(z / field.cell) * (field.cols + 1) + Math.round(x / field.cell)) * 3;
   return GROUND_LAYERS[(splat[k + 2] ?? 0) > 127 ? (splat[k + 1] ?? 0) : (splat[k] ?? 0)] ?? 'grass';
 };

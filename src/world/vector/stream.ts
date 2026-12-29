@@ -90,9 +90,9 @@ export function splitBaked(b: BakedArea): { index: StreamIndex; chunks: StreamCh
   return { index, chunks };
 }
 
-export function emptyGrid(index: Dims, fill: Partial<Record<GridKey, number>> = {}): Bytes {
+export function emptyGrid(index: Dims, fill: Partial<Record<GridKey, number>> = {}, skip: readonly GridKey[] = []): Bytes {
   const p = planes(index);
-  return mapGrid(p, (q, k) => new Uint8Array(q.w * q.h * q.bytes).fill(fill[k] ?? 0));
+  return mapGrid(p, (q, k) => (skip.includes(k) ? new Uint8Array(0) : new Uint8Array(q.w * q.h * q.bytes).fill(fill[k] ?? 0)));
 }
 
 export function pasteChunk(grid: Bytes, index: Dims, c: StreamChunk): void {
@@ -100,8 +100,13 @@ export function pasteChunk(grid: Bytes, index: Dims, c: StreamChunk): void {
   for (const k of GRID_KEYS) paste(grid[k], p[k], spanOf(p[k], index.chunk, c.cx, c.cz), fromBase64(c.grid[k]));
 }
 
-export function joinBaked(index: StreamIndex, chunks: readonly StreamChunk[], fill: Partial<Record<GridKey, number>> = {}): BakedArea {
-  const grid = emptyGrid(index, fill);
+export function joinBaked(
+  index: StreamIndex,
+  chunks: readonly StreamChunk[],
+  fill: Partial<Record<GridKey, number>> = {},
+  skip: readonly GridKey[] = [],
+): BakedArea {
+  const grid = emptyGrid(index, fill, skip);
   for (const c of chunks) pasteChunk(grid, index, c);
   return {
     version: 1,

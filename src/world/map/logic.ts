@@ -10,6 +10,7 @@ import {
   WORLD_VECTOR,
 } from '../../config/world';
 import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
+import { cellOf, type Cells } from './pages';
 import { buildingDeck, buildingDoorX } from '../props/variety';
 
 export type ObjectKind = keyof typeof OBJECT_RULES;
@@ -41,8 +42,8 @@ export interface AreaData {
   spawns: Record<string, { x: number; y: number }>;
   settings: Props;
   field?: Heightfield;
-  splat?: Uint8Array;
-  ledges?: Uint8Array;
+  splat?: Cells<Uint8Array>;
+  ledges?: Cells<Uint8Array>;
   flow?: Float32Array;
   sea?: Uint8Array;
 }
@@ -474,7 +475,7 @@ export function ledgeAt(area: AreaData, x: number, y: number): number {
   const i = Math.floor(x / f.cell);
   const j = Math.floor(y / f.cell);
   if (i < 0 || j < 0 || i >= f.cols || j >= f.rows) return 0;
-  return (area.ledges[j * f.cols + i] ?? 0) / LEDGE_SCALE;
+  return cellOf(area.ledges, f.cols, 1, i, j) / LEDGE_SCALE;
 }
 
 export function seaAt(area: Pick<AreaData, 'width' | 'height' | 'sea'>, x: number, y: number): number {

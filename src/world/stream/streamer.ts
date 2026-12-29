@@ -2,13 +2,14 @@ import { Group } from 'three';
 import { logger } from '../../core/logger';
 import { freezeStatic } from '../../render/freeze';
 import type { AreaData } from '../map/logic';
-import { applyChunk, type StreamedArea } from '../vector/load';
+import { applyChunk, dropChunk, type StreamedArea } from '../vector/load';
 import type { ChunkBytes } from '../vector/pack';
 import { chunkFile } from '../vector/stream';
-import { chunkAt, evict, gridOf, inside, keyOf, ring, wanted, type ChunkGrid, type ChunkKey, type StreamRule } from './logic';
+import { chunkAt, evict, gridOf, inside, keyOf, parseKey, ring, wanted, type ChunkGrid, type ChunkKey, type StreamRule } from './logic';
 
 export interface StreamStats {
   data: number;
+  dataDropped: number;
   meshes: number;
   pending: number;
   building: number;
@@ -21,6 +22,7 @@ export interface StreamDeps {
   build: (area: AreaData, cx: number, cz: number, size: number) => Group | Promise<Group>;
   dispose: (group: Group) => void;
   onData: (key: string) => void;
+  onDrop?: (key: string) => void;
   rush?: (on: boolean) => void;
 }
 
@@ -32,6 +34,7 @@ export class ChunkStreamer {
   private readonly grid: ChunkGrid;
   private readonly meshes = new Map<string, Group>();
   private readonly used = new Map<string, number>();
+  private readonly dataUsed = new Map<string, number>();
   private readonly pending = new Map<string, Promise<void>>();
   private readonly building = new Map<string, Promise<void>>();
   private closed = false;
@@ -39,6 +42,7 @@ export class ChunkStreamer {
   private clock = 0;
   private built = 0;
   private dropped = 0;
+  private dataDropped = 0;
 
   constructor(stream: StreamedArea, deps: StreamDeps, rule: StreamRule) {
     this.stream = stream;
@@ -76,10 +80,12 @@ export class ChunkStreamer {
   update(x: number, z: number, vx: number, vz: number, budget = 1): void {
     this.clock++;
     const dataRule = { ...this.rule, radius: this.rule.radius + 1 };
-    for (const c of wanted(this.grid, x, z, vx, vz, dataRule))
+    const needed = wanted(this.grid, x, z, vx, vz, dataRule);
+    for (const c of needed)
       this.fetchData(c).catch((error: unknown) => {
         logger.warn(error);
       });
+    this.trimData(new Set(needed.map(keyOf)));
     const want = wanted(this.grid, x, z, vx, vz, this.rule);
     const keys = new Set(want.map(keyOf));
     this.wantKeys = keys;
@@ -128,6 +134,20 @@ export class ChunkStreamer {
     this.building.set(key, job);
   }
 
+  private trimData(protect: ReadonlySet<string>): void {
+    for (const k of protect) this.dataUsed.set(k, this.clock);
+    const limit = this.rule.data;
+    if (limit === undefined) return;
+    for (const k of evict(this.dataUsed, Math.max(limit, protect.size), protect)) {
+      if (this.pending.has(k)) continue;
+      const { cx, cz } = parseKey(k);
+      this.dataUsed.delete(k);
+      dropChunk(this.stream, cx, cz);
+      this.dataDropped++;
+      this.deps.onDrop?.(k);
+    }
+  }
+
   private trim(): void {
     for (const k of evict(this.used, Math.max(this.rule.keep, this.wantKeys.size), this.wantKeys)) this.drop(k);
   }
@@ -167,6 +187,7 @@ export class ChunkStreamer {
   stats(): StreamStats {
     return {
       data: this.stream.loaded.size,
+      dataDropped: this.dataDropped,
       meshes: this.meshes.size,
       pending: this.pending.size,
       building: this.building.size,

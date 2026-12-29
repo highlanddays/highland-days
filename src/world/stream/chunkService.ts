@@ -1,4 +1,4 @@
-import { applyChunk, openStream, type StreamedArea } from '../vector/load';
+import { applyChunk, dropChunk, openStream, type StreamedArea } from '../vector/load';
 import { flowField, type FlowField } from '../water/flow';
 import { chunkRegion, partData, transferList, type WorkerReply, type WorkerRequest } from './chunkData';
 
@@ -29,6 +29,13 @@ export class ChunkService {
       const replica = this.replicas.get(request.id);
       if (!replica) return null;
       applyChunk(replica.stream, request.data);
+      replica.field = null;
+      return null;
+    }
+    if (request.type === 'drop') {
+      const replica = this.replicas.get(request.id);
+      if (!replica) return null;
+      dropChunk(replica.stream, request.cx, request.cz);
       replica.field = null;
       return null;
     }

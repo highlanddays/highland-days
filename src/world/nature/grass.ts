@@ -2,6 +2,7 @@ import { GRASS, WORLD_SKIRT } from '../../config/world';
 import { heightAt, type Heightfield } from '../map/height';
 import type { AreaData, Rect } from '../map/logic';
 import { roadLayout } from '../road/logic';
+import { cellOf, type Cells } from '../map/pages';
 
 export type GrassArea = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects' | 'farmable'> &
   Partial<Pick<AreaData, 'field' | 'splat' | 'settings'>>;
@@ -13,12 +14,12 @@ export const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-function splatWeight(layers: ReadonlySet<number>, splat: Uint8Array, hf: Heightfield, i: number, j: number): number {
+function splatWeight(layers: ReadonlySet<number>, splat: Cells<Uint8Array>, hf: Heightfield, i: number, j: number): number {
   const ci = Math.min(hf.cols, Math.max(0, i));
   const cj = Math.min(hf.rows, Math.max(0, j));
-  const k = (cj * (hf.cols + 1) + ci) * 3;
-  const w = (splat[k + 2] ?? 0) / 255;
-  return (layers.has(splat[k] ?? -1) ? 1 - w : 0) + (layers.has(splat[k + 1] ?? -1) ? w : 0);
+  const at = (k: number) => cellOf(splat, hf.cols + 1, 3, ci, cj, k);
+  const w = at(2) / 255;
+  return (layers.has(at(0)) ? 1 - w : 0) + (layers.has(at(1)) ? w : 0);
 }
 
 function tileWeight(terrains: ReadonlySet<string>, area: GrassArea, tx: number, ty: number): number {

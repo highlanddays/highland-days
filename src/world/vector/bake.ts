@@ -18,6 +18,7 @@ import { bytesOf, toBase64 } from './codec';
 import { riverHit, riverMouth, riverPath } from './river';
 import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
 import { lotsOf, sealGaps } from './seal';
+import { flat } from '../map/pages';
 
 type Shape<K extends VectorShape['kind']> = Extract<VectorShape, { kind: K }>;
 
@@ -564,7 +565,7 @@ export function bakeVector(input: unknown): BakeResult {
         for (let i = 0; i <= cols; i++) {
           const src = (j0 + j) * (field.cols + 1) + i0 + i;
           const dst = j * (cols + 1) + i;
-          h[dst] = field.data[src] ?? 0;
+          h[dst] = flat(field.data)[src] ?? 0;
           s.set(splat.subarray(src * 3, src * 3 + 3), dst * 3);
         }
       chunks.push({ cx, cz, cols, rows, heights: toBase64(bytesOf(h)), splat: toBase64(s) });

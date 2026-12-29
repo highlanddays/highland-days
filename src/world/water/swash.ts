@@ -1,5 +1,6 @@
 import { SURF, SWASH, WATER } from '../../config/world';
-import type { Heightfield } from '../map/height';
+import { sampleAt, type Heightfield } from '../map/height';
+import { CellPages } from '../map/pages';
 import { seaAt, type AreaData } from '../map/logic';
 
 export interface ShoreField {
@@ -162,6 +163,12 @@ export const nearSea =
     return false;
   };
 
+function copied(hf: Heightfield, cols: number, rows: number): Float32Array {
+  const h = new Float32Array(cols * rows);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) h[j * cols + i] = sampleAt(hf, i, j);
+  return h;
+}
+
 export function shoreField(
   hf: Heightfield,
   isSea: (x: number, z: number) => boolean,
@@ -172,16 +179,17 @@ export function shoreField(
   const cols = hf.cols + 1;
   const rows = hf.rows + 1;
   const wet = new Uint8Array(cols * rows);
+  const h = hf.data instanceof CellPages ? copied(hf, cols, rows) : hf.data;
   let any = false;
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++)
-      if ((hf.data[j * cols + i] ?? 0) < surface && isSea(i * hf.cell, j * hf.cell)) {
+      if ((h[j * cols + i] ?? 0) < surface && isSea(i * hf.cell, j * hf.cell)) {
         wet[j * cols + i] = 1;
         any = true;
       }
   if (!any) return null;
-  const land = spread(cols, rows, hf.cell, max, hf.data, surface, (k) => wet[k] === 1);
-  const sea = spread(cols, rows, hf.cell, deep, hf.data, surface, (k) => wet[k] !== 1);
+  const land = spread(cols, rows, hf.cell, max, h, surface, (k) => wet[k] === 1);
+  const sea = spread(cols, rows, hf.cell, deep, h, surface, (k) => wet[k] !== 1);
   const data = new Uint8Array(cols * rows);
   for (let k = 0; k < data.length; k++) {
     const d = Math.min(max, Math.max(-deep, (land[k] ?? 0) - (sea[k] ?? 0)));

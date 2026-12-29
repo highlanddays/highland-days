@@ -141,6 +141,7 @@ export interface BuildJob {
 export type WorkerRequest =
   | { type: 'open'; id: string; index: unknown }
   | { type: 'chunk'; id: string; data: ChunkBytes }
+  | { type: 'drop'; id: string; cx: number; cz: number }
   | { type: 'build'; job: number; build: BuildJob };
 
 export type WorkerReply = { type: 'built'; job: number; data: PartData } | { type: 'failed'; job: number; message: string };

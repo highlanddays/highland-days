@@ -1,7 +1,13 @@
+import { cellOf, type Cells } from './pages';
+
 export interface Heightfield {
   cols: number;
   rows: number;
   cell: number;
+  data: Cells<Float32Array>;
+}
+
+export interface FlatField extends Heightfield {
   data: Float32Array;
 }
 
@@ -60,7 +66,7 @@ function touching(width: number, height: number, x: number, z: number): [number,
   return out;
 }
 
-export function bakeHeights(input: HeightInput): Heightfield {
+export function bakeHeights(input: HeightInput): FlatField {
   const { width, height, cell } = input;
   const cols = Math.round(width / cell);
   const rows = Math.round(height / cell);
@@ -117,15 +123,15 @@ export function heightAt(hf: Heightfield, x: number, z: number): number {
   const u = fx - i;
   const v = fz - j;
   const stride = hf.cols + 1;
-  const a = hf.data[j * stride + i] ?? 0;
-  const b = hf.data[(j + 1) * stride + i] ?? 0;
-  const c = hf.data[(j + 1) * stride + i + 1] ?? 0;
-  const d = hf.data[j * stride + i + 1] ?? 0;
+  const a = cellOf(hf.data, stride, 1, i, j);
+  const b = cellOf(hf.data, stride, 1, i, j + 1);
+  const c = cellOf(hf.data, stride, 1, i + 1, j + 1);
+  const d = cellOf(hf.data, stride, 1, i + 1, j);
   return v >= u ? a + (c - b) * u + (b - a) * v : a + (d - a) * u + (c - d) * v;
 }
 
 export const sampleAt = (hf: Heightfield, i: number, j: number): number =>
-  hf.data[Math.min(hf.rows, Math.max(0, j)) * (hf.cols + 1) + Math.min(hf.cols, Math.max(0, i))] ?? 0;
+  cellOf(hf.data, hf.cols + 1, 1, Math.min(hf.cols, Math.max(0, i)), Math.min(hf.rows, Math.max(0, j)));
 
 export function normalAt(hf: Heightfield, i: number, j: number): [number, number, number] {
   const dx = (sampleAt(hf, i + 1, j) - sampleAt(hf, i - 1, j)) / (2 * hf.cell);

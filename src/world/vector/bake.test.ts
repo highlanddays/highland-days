@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flat } from '../map/pages';
 import { GROUND_LAYERS, type GroundLayer } from '../../config/ground';
 import { BRIDGE, HEIGHT_STEP, HILL, TERRAIN_SHAPE, WATER, WORLD_VECTOR } from '../../config/world';
 import { heightAt } from '../map/height';
@@ -305,7 +306,7 @@ describe('pemanggang → hasil panggang → dimuat lagi', () => {
     expect(heightAt(loaded.field, 62, 6)).toBeGreaterThan(0.9);
     const seam = [63.75, 64, 64.25].map((x) => heightAt(loaded.field, x, 9.3));
     expect(Math.abs((seam[0] ?? 0) - (seam[1] ?? 0)) + Math.abs((seam[1] ?? 0) - (seam[2] ?? 0))).toBeLessThan(0.2);
-    expect(loaded.splat.length).toBe(141 * 25 * 3);
+    expect(flat(loaded.splat).length).toBe(141 * 25 * 3);
     expect(loaded.area.terrain[2 * 70 + 52]).toBe('tilled');
     expect(loaded.area.farmable[2 * 70 + 52]).toBe(true);
     expect(loaded.area.terrain[4 * 70 + 8]).toBe('water');

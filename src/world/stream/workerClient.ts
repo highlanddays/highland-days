@@ -40,6 +40,10 @@ export class ChunkWorkerClient {
     this.worker.postMessage({ type: 'chunk', id, data });
   }
 
+  drop(id: string, cx: number, cz: number): void {
+    this.worker.postMessage({ type: 'drop', id, cx, cz });
+  }
+
   build(build: BuildJob): Promise<PartData> {
     if (this.broken) return Promise.reject(this.broken);
     const job = this.next++;

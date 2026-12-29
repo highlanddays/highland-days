@@ -222,7 +222,7 @@ export const WORLD_CAMERA = {
     teleport: 2,
   },
 } as const;
-export const STREAM = { radius: 1, preload: 24, keep: 12, perFrame: 1, parallel: 2, drop: 10 } as const;
+export const STREAM = { radius: 1, preload: 24, keep: 12, data: 36, perFrame: 1, parallel: 2, drop: 10 } as const;
 export const FAR_VIEW = {
   cell: 2,
   quantum: 0.05,

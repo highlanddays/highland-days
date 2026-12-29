@@ -13,6 +13,7 @@ export interface StreamRule {
   radius: number;
   preload: number;
   keep: number;
+  data?: number;
   parallel?: number;
 }
 

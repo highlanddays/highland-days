@@ -9,6 +9,7 @@ import { buildTerrain, buildWater, type TileRegion } from '../map/terrain';
 import { scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from '../nature/decor';
 import { bakeVector } from '../vector/bake';
 import { applyChunk, openStream, readBaked } from '../vector/load';
+import { CellPages, cellOf, type Cells } from '../map/pages';
 import { chunkBytes } from '../vector/pack';
 import { chunkFile, splitBaked } from '../vector/stream';
 
@@ -109,10 +110,20 @@ describe('data chunk ditulis langsung ke area yang sedang dimainkan (P1B-09b)', 
     expect(stream.area.terrain).toEqual(all.terrain);
     expect(stream.area.heights).toEqual(all.heights);
     expect(stream.area.farmable).toEqual(all.farmable);
-    expect(stream.area.ledges).toEqual(all.ledges);
     expect(stream.area.flow).toEqual(all.flow);
-    expect(stream.area.field?.data).toEqual(all.field?.data);
-    expect(stream.area.splat).toEqual(all.splat);
+    const field = all.field;
+    if (!field || !all.splat || !all.ledges || !stream.area.field || !stream.area.splat || !stream.area.ledges)
+      throw new Error('data sel kurang');
+    expect(stream.area.field.data).toBeInstanceOf(CellPages);
+    const read = (cells: Cells<Float32Array> | Cells<Uint8Array>, w: number, h: number, depth: number) => {
+      const out: number[] = [];
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let k = 0; k < depth; k++) out.push(cellOf(cells, w, depth, i, j, k));
+      return out;
+    };
+    const v = [field.cols + 1, field.rows + 1] as const;
+    expect(read(stream.area.field.data, ...v, 1)).toEqual(read(field.data, ...v, 1));
+    expect(read(stream.area.splat, ...v, 3)).toEqual(read(all.splat, ...v, 3));
+    expect(read(stream.area.ledges, field.cols, field.rows, 1)).toEqual(read(all.ledges, field.cols, field.rows, 1));
     expect([...stream.loaded].sort()).toEqual(['0:0', '0:1', '1:0', '1:1']);
   });
 });

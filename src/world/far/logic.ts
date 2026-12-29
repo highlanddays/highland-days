@@ -1,13 +1,14 @@
 import { FAR_VIEW, HEIGHT_STEP, WATER } from '../../config/world';
 import { layerIndex } from '../map/blend';
-import { normalAt, type Heightfield } from '../map/height';
+import { normalAt, type FlatField, type Heightfield } from '../map/height';
 import { tileIndex, type AreaData } from '../map/logic';
 import { lerpWeights, rockAmount, splatBlend, steepQuads, withLayer, type TerrainMesh, type WaterMesh } from '../map/terrain';
 import { fromBase64, toBase64 } from '../vector/codec';
 import type { FarData } from '../vector/schema';
+import { cellOf, flat, type Cells } from '../map/pages';
 
 export interface FarField {
-  field: Heightfield;
+  field: FlatField;
   splat: Uint8Array;
   water: Int8Array;
 }
@@ -19,10 +20,11 @@ export interface FarRegion {
   z1: number;
 }
 
-type Source = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'> & { field: Heightfield; splat: Uint8Array };
+type Source = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'> & { field: Heightfield; splat: Cells<Uint8Array> };
 
 export function bakeFar(area: Source, cell: number = FAR_VIEW.cell): FarData {
   const src = area.field;
+  const sp = flat(area.splat);
   const step = Math.max(1, Math.round(cell / src.cell));
   const cols = Math.floor(src.cols / step);
   const rows = Math.floor(src.rows / step);
@@ -32,9 +34,9 @@ export function bakeFar(area: Source, cell: number = FAR_VIEW.cell): FarData {
     for (let i = 0; i <= cols; i++) {
       const k = j * (cols + 1) + i;
       const from = j * step * (src.cols + 1) + i * step;
-      heights[k] = Math.round((src.data[from] ?? 0) / FAR_VIEW.quantum);
-      const w = area.splat[from * 3 + 2] ?? 0;
-      splat[k] = (w < 128 ? area.splat[from * 3] : area.splat[from * 3 + 1]) ?? 0;
+      heights[k] = Math.round((flat(src.data)[from] ?? 0) / FAR_VIEW.quantum);
+      const w = sp[from * 3 + 2] ?? 0;
+      splat[k] = (w < 128 ? sp[from * 3] : sp[from * 3 + 1]) ?? 0;
     }
   const meters = step * src.cell;
   const water = new Int8Array(cols * rows).fill(FAR_VIEW.noWater);
@@ -123,7 +125,7 @@ const span = (far: FarField, r: FarRegion) => {
   return { i0: clamp(r.x0, cols), j0: clamp(r.z0, rows), i1: clamp(r.x1, cols), j1: clamp(r.z1, rows) };
 };
 
-const heightOf = (hf: Heightfield, i: number, j: number) => hf.data[j * (hf.cols + 1) + i] ?? 0;
+const heightOf = (hf: Heightfield, i: number, j: number) => cellOf(hf.data, hf.cols + 1, 1, i, j);
 
 const UNIT: { u: number; v: number }[] = [
   { u: 0, v: 0 },
