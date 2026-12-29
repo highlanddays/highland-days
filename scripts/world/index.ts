@@ -1,11 +1,13 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import type { bakeVector as BakeVector } from '../../src/world/vector/bake.ts';
 import type { chunkFile as ChunkFile, splitBaked as SplitBaked } from '../../src/world/vector/stream.ts';
 import type { bakeFar as BakeFar } from '../../src/world/far/logic.ts';
 import type { readBaked as ReadBaked } from '../../src/world/vector/load.ts';
+import type { chunkBytes as ChunkBytesOf, encodeChunk as EncodeChunk } from '../../src/world/vector/pack.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const out = join(root, 'public', 'assets', 'world');
@@ -19,6 +21,10 @@ try {
   };
   const { bakeFar } = (await server.ssrLoadModule('/src/world/far/logic.ts')) as { bakeFar: typeof BakeFar };
   const { readBaked } = (await server.ssrLoadModule('/src/world/vector/load.ts')) as { readBaked: typeof ReadBaked };
+  const { chunkBytes, encodeChunk } = (await server.ssrLoadModule('/src/world/vector/pack.ts')) as {
+    chunkBytes: typeof ChunkBytesOf;
+    encodeChunk: typeof EncodeChunk;
+  };
   mkdirSync(out, { recursive: true });
   const dir = join(import.meta.dirname, 'areas');
   for (const file of readdirSync(dir)
@@ -35,7 +41,13 @@ try {
     if (baked.settings.stream === true) {
       const { index, chunks } = splitBaked(baked);
       mkdirSync(join(out, baked.id), { recursive: true });
-      for (const c of chunks) writeFileSync(join(out, chunkFile(baked.id, c.cx, c.cz)), JSON.stringify(c) + '\n');
+      let bytes = 0;
+      for (const c of chunks) {
+        const packed = gzipSync(encodeChunk(chunkBytes(c)), { level: 9 });
+        bytes += packed.length;
+        writeFileSync(join(out, chunkFile(baked.id, c.cx, c.cz)), packed);
+      }
+      console.log(`${baked.id}/ ${String(chunks.length)} chunk biner, rata-rata ${(bytes / chunks.length / 1024).toFixed(1)} KB`);
       const { area } = readBaked(baked);
       const far = area?.field && area.splat ? bakeFar({ ...area, field: area.field, splat: area.splat }) : undefined;
       json = JSON.stringify(far ? { ...index, far } : index);

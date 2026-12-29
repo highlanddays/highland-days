@@ -8,6 +8,7 @@
 *.mp3 binary
 *.m4a binary
 *.woff2 binary
+*.bin binary
 *.ttf binary
 *.glb binary
 *.ktx2 binary

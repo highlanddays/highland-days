@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import { FLOWERS, LILIES } from '../../config/world';
 import { buildBeds } from '../map/bed';
 import { isBlocked, onStructure } from '../map/logic';
 import { buildTerrain, buildWater } from '../map/terrain';
 import { obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from '../nature/decor';
 import { applyChunk, openStream, type StreamedArea } from '../vector/load';
+import type { ChunkBytes } from '../vector/pack';
 import { chunkFile } from '../vector/stream';
 import { chunkRegion, metersOf, packIndices, partData, terrainPieces, transferList } from './chunkData';
 import { ChunkService } from './chunkService';
@@ -14,16 +16,16 @@ import { ChunkService } from './chunkService';
 const dir = join(import.meta.dirname, '..', '..', '..', 'public', 'assets', 'world');
 const read = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
 
-function island(): { stream: StreamedArea; index: unknown; chunks: unknown[] } {
+function island(): { stream: StreamedArea; index: unknown; chunks: ChunkBytes[] } {
   const index = read('bandung.json');
   const { stream } = openStream(index);
   if (!stream) throw new Error('indeks pulau tidak terbaca');
-  const chunks: unknown[] = [];
+  const chunks: ChunkBytes[] = [];
   for (let cz = 2; cz <= 4; cz++)
     for (let cx = 2; cx <= 4; cx++) {
-      const json = read(chunkFile(stream.index.id, cx, cz));
-      applyChunk(stream, json);
-      chunks.push(json);
+      const data = readChunk(chunkFile(stream.index.id, cx, cz));
+      applyChunk(stream, data);
+      chunks.push(data);
     }
   return { stream, index, chunks };
 }

@@ -39,6 +39,13 @@ export const TERRAIN_SHAPE = {
   shore: { band: 0.22, wet: 0.22, deep: 0.42 },
   budget: { triangles: 40000, meshes: 2 },
 } as const;
+export const CHUNK_PACK = {
+  magic: 0x31434242,
+  version: 1,
+  heightScale: 100,
+  budget: 16 * 1024,
+} as const;
+
 export const WORLD_VECTOR = {
   chunk: 64,
   edge: { cliff: 0.5, slope: 3 },

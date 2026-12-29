@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import type { PartData, WorkerReply, WorkerRequest } from './chunkData';
 import { ChunkWorkerClient, type WorkerLike } from './workerClient';
 
@@ -29,7 +30,7 @@ describe('ChunkWorkerClient (P1B-22b1)', () => {
     const w = new FakeWorker();
     const c = new ChunkWorkerClient(w);
     c.open('bandung', { a: 1 });
-    c.chunk('bandung', { b: 2 });
+    c.chunk('bandung', readChunk('bandung/0-0.bin'));
     void c.build(job);
     expect(w.sent.map((m) => m.type)).toEqual(['open', 'chunk', 'build']);
     expect(c.waiting).toBe(1);

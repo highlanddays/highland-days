@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import { TERRAIN_SHAPE } from '../../config/world';
 import { buildBeds } from '../map/bed';
 import { isBlocked, type AreaData } from '../map/logic';
@@ -8,6 +9,7 @@ import { buildTerrain, buildWater, type TileRegion } from '../map/terrain';
 import { scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from '../nature/decor';
 import { bakeVector } from '../vector/bake';
 import { applyChunk, openStream, readBaked } from '../vector/load';
+import { chunkBytes } from '../vector/pack';
 import { chunkFile, splitBaked } from '../vector/stream';
 
 const source = {
@@ -102,7 +104,7 @@ describe('data chunk ditulis langsung ke area yang sedang dimainkan (P1B-09b)', 
     const { stream } = openStream(index);
     if (!stream) throw new Error('indeks tidak terbaca');
     expect(stream.area.terrain.every((t) => t === 'grass')).toBe(true);
-    for (const c of chunks) expect(applyChunk(stream, c)).toBe(`${String(c.cx)}:${String(c.cz)}`);
+    for (const c of chunks) expect(applyChunk(stream, chunkBytes(c))).toBe(`${String(c.cx)}:${String(c.cz)}`);
     const all = full();
     expect(stream.area.terrain).toEqual(all.terrain);
     expect(stream.area.heights).toEqual(all.heights);
@@ -121,7 +123,7 @@ describe('anggaran segitiga medan per chunk di pulau (P1B-09b)', { timeout: 60_0
     const read = (f: string): unknown => JSON.parse(readFileSync(join(dir, f), 'utf8'));
     const { stream } = openStream(read('bandung.json'));
     if (!stream) throw new Error('indeks pulau tidak terbaca');
-    for (const c of stream.index.chunks) applyChunk(stream, read(chunkFile('bandung', c.cx, c.cz)));
+    for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
     const size = stream.index.chunk;
     const worst = Math.max(
       ...stream.index.chunks.map(

@@ -47,7 +47,7 @@ describe('dunia per chunk untuk streaming (P1B-09a)', { timeout: 30_000 }, () =>
     expect(streamIndexSchema.parse(index).chunks).toHaveLength(6);
     expect(index).not.toHaveProperty('grid');
     for (const c of chunks) expect(streamChunkSchema.safeParse(c).success).toBe(true);
-    expect(chunkFile('uji_pulau', 2, 1)).toBe('uji_pulau/2-1.json');
+    expect(chunkFile('uji_pulau', 2, 1)).toBe('uji_pulau/2-1.bin');
   });
 
   it('menyambung lagi chunk menghasilkan area yang sama persis', () => {

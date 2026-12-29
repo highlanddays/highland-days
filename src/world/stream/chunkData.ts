@@ -16,6 +16,7 @@ import {
   type Rock,
 } from '../nature/decor';
 import { FLOWERS, LILIES } from '../../config/world';
+import type { ChunkBytes } from '../vector/pack';
 import { flowField, type FlowField } from '../water/flow';
 
 export type Indices = Uint16Array | Uint32Array;
@@ -139,7 +140,7 @@ export interface BuildJob {
 
 export type WorkerRequest =
   | { type: 'open'; id: string; index: unknown }
-  | { type: 'chunk'; id: string; data: unknown }
+  | { type: 'chunk'; id: string; data: ChunkBytes }
   | { type: 'build'; job: number; build: BuildJob };
 
 export type WorkerReply = { type: 'built'; job: number; data: PartData } | { type: 'failed'; job: number; message: string };

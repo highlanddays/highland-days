@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import type { AreaData } from '../map/logic';
 import { applyChunk, openStream, readBaked } from '../vector/load';
 import { chunkFile } from '../vector/stream';
@@ -22,7 +23,7 @@ const load = (id: string): AreaData => {
   if (baked) return baked;
   const { stream } = openStream(read(`${id}.json`));
   if (!stream) throw new Error(id);
-  for (const c of stream.index.chunks) applyChunk(stream, read(chunkFile(id, c.cx, c.cz)));
+  for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile(id, c.cx, c.cz)));
   return stream.area;
 };
 

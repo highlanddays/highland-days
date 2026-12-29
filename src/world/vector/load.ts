@@ -2,7 +2,8 @@ import { WORLD_VECTOR } from '../../config/world';
 import type { Heightfield } from '../map/height';
 import { forgetGround, type AreaData, type MapObject } from '../map/logic';
 import { fromBase64 } from './codec';
-import { bakedAreaSchema, streamChunkSchema, streamIndexSchema, type StreamIndex } from './schema';
+import type { ChunkBytes } from './pack';
+import { bakedAreaSchema, streamIndexSchema, type StreamIndex } from './schema';
 import { joinBaked, paste, planes, spanOf } from './stream';
 
 export interface LoadedArea {
@@ -88,16 +89,15 @@ export function openStream(input: unknown): { stream: StreamedArea | null; issue
   return { stream: area ? { area, index, loaded: new Set() } : null, issues };
 }
 
-export function applyChunk(stream: StreamedArea, input: unknown): string {
-  const c = streamChunkSchema.parse(input);
+export function applyChunk(stream: StreamedArea, c: ChunkBytes): string {
   const { area, index } = stream;
   const p = planes(index);
   const span = (k: keyof typeof p) => spanOf(p[k], index.chunk, c.cx, c.cz);
   const t = span('terrain');
-  const terrain = fromBase64(c.grid.terrain);
-  const levels = new Int8Array(fromBase64(c.grid.levels).buffer);
-  const farm = fromBase64(c.grid.farmable);
-  const flow = new Int8Array(fromBase64(c.grid.flow).buffer);
+  const terrain = c.grid.terrain;
+  const levels = new Int8Array(c.grid.levels.buffer, c.grid.levels.byteOffset, c.grid.levels.byteLength);
+  const farm = c.grid.farmable;
+  const flow = new Int8Array(c.grid.flow.buffer, c.grid.flow.byteOffset, c.grid.flow.byteLength);
   for (let j = 0; j < t.h; j++)
     for (let i = 0; i < t.w; i++) {
       const src = j * t.w + i;
@@ -110,13 +110,13 @@ export function applyChunk(stream: StreamedArea, input: unknown): string {
         area.flow[dst * 2 + 1] = (flow[src * 2 + 1] ?? 0) / WORLD_VECTOR.river.flowScale;
       }
     }
-  if (area.ledges) paste(area.ledges, p.ledges, span('ledges'), fromBase64(c.grid.ledges));
-  if (area.sea) paste(area.sea, p.sea, t, fromBase64(c.grid.sea));
+  if (area.ledges) paste(area.ledges, p.ledges, span('ledges'), c.grid.ledges);
+  if (area.sea) paste(area.sea, p.sea, t, c.grid.sea);
   const field = area.field;
   if (field && area.splat) {
     const per = Math.round(index.chunk / index.cell);
-    const h = new Float32Array(fromBase64(c.heights).slice().buffer);
-    const s = fromBase64(c.splat);
+    const h = c.heights;
+    const s = c.splat;
     for (let j = 0; j <= c.rows; j++)
       for (let i = 0; i <= c.cols; i++) {
         const dst = (c.cz * per + j) * (field.cols + 1) + c.cx * per + i;

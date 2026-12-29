@@ -1,0 +1,118 @@
+import { CHUNK_PACK } from '../../config/world';
+import { bytesOf, fromBase64, toBase64 } from './codec';
+import type { StreamChunk } from './schema';
+import { GRID_KEYS, type GridKey } from './stream';
+
+export interface ChunkBytes {
+  cx: number;
+  cz: number;
+  cols: number;
+  rows: number;
+  heights: Float32Array;
+  splat: Uint8Array;
+  grid: Record<GridKey, Uint8Array>;
+}
+
+const HEAD = 16;
+const LIMIT = 32767;
+
+const gridOf = (f: (k: GridKey) => Uint8Array): Record<GridKey, Uint8Array> =>
+  Object.fromEntries(GRID_KEYS.map((k) => [k, f(k)])) as Record<GridKey, Uint8Array>;
+
+export function chunkBytes(c: StreamChunk): ChunkBytes {
+  const h = fromBase64(c.heights);
+  return {
+    cx: c.cx,
+    cz: c.cz,
+    cols: c.cols,
+    rows: c.rows,
+    heights: new Float32Array(h.buffer, h.byteOffset, h.byteLength / 4),
+    splat: fromBase64(c.splat),
+    grid: gridOf((k) => fromBase64(c.grid[k])),
+  };
+}
+
+export const streamChunk = (c: ChunkBytes): StreamChunk => ({
+  cx: c.cx,
+  cz: c.cz,
+  cols: c.cols,
+  rows: c.rows,
+  heights: toBase64(bytesOf(c.heights)),
+  splat: toBase64(c.splat),
+  grid: Object.fromEntries(GRID_KEYS.map((k) => [k, toBase64(c.grid[k])])) as StreamChunk['grid'],
+});
+
+const predict = (q: ArrayLike<number>, i: number, x: number, side: number): number =>
+  x > 0 ? (q[i - 1] ?? 0) : i >= side ? (q[i - side] ?? 0) : 0;
+
+export function encodeChunk(c: ChunkBytes): Uint8Array {
+  const side = c.cols + 1;
+  const n = side * (c.rows + 1);
+  if (c.heights.length !== n || c.splat.length !== n * 3) throw new Error(`chunk ${String(c.cx)}-${String(c.cz)}: ukuran data tidak cocok`);
+  const extra = GRID_KEYS.reduce((sum, k) => sum + 4 + c.grid[k].length, 0);
+  const out = new Uint8Array(HEAD + n * 2 + n * 3 + extra);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, CHUNK_PACK.magic, true);
+  view.setUint16(4, CHUNK_PACK.version, true);
+  view.setUint16(6, c.cx, true);
+  view.setUint16(8, c.cz, true);
+  view.setUint16(10, c.cols, true);
+  view.setUint16(12, c.rows, true);
+  const q = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    q[i] = Math.round((c.heights[i] ?? 0) * CHUNK_PACK.heightScale);
+    if (Math.abs(q[i] ?? 0) > LIMIT) throw new Error(`chunk ${String(c.cx)}-${String(c.cz)}: tinggi di luar jangkauan`);
+  }
+  let at = HEAD;
+  for (let i = 0; i < n; i++, at += 2) {
+    const d = (q[i] ?? 0) - predict(q, i, i % side, side);
+    if (Math.abs(d) > LIMIT) throw new Error(`chunk ${String(c.cx)}-${String(c.cz)}: beda tinggi terlalu besar`);
+    view.setInt16(at, d, true);
+  }
+  out.set(c.splat, at);
+  at += c.splat.length;
+  for (const k of GRID_KEYS) {
+    view.setUint32(at, c.grid[k].length, true);
+    out.set(c.grid[k], at + 4);
+    at += 4 + c.grid[k].length;
+  }
+  return out;
+}
+
+export function decodeChunk(bytes: Uint8Array): ChunkBytes {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fail = (why: string): never => {
+    throw new Error(`berkas chunk rusak: ${why}`);
+  };
+  if (bytes.length < HEAD || view.getUint32(0, true) !== CHUNK_PACK.magic) fail('penanda salah');
+  if (view.getUint16(4, true) !== CHUNK_PACK.version) fail('versi tidak dikenal');
+  const cols = view.getUint16(10, true);
+  const rows = view.getUint16(12, true);
+  const side = cols + 1;
+  const n = side * (rows + 1);
+  if (bytes.length < HEAD + n * 5) fail('terpotong');
+  const q = new Int32Array(n);
+  const heights = new Float32Array(n);
+  let at = HEAD;
+  for (let i = 0; i < n; i++, at += 2) {
+    q[i] = predict(q, i, i % side, side) + view.getInt16(at, true);
+    heights[i] = (q[i] ?? 0) / CHUNK_PACK.heightScale;
+  }
+  const splat = bytes.slice(at, at + n * 3);
+  at += n * 3;
+  const grid = gridOf(() => {
+    if (at + 4 > bytes.length) fail('terpotong');
+    const len = view.getUint32(at, true);
+    if (at + 4 + len > bytes.length) fail('terpotong');
+    const part = bytes.slice(at + 4, at + 4 + len);
+    at += 4 + len;
+    return part;
+  });
+  if (at !== bytes.length) fail('sisa data tak dikenal');
+  return { cx: view.getUint16(6, true), cz: view.getUint16(8, true), cols, rows, heights, splat, grid };
+}
+
+export async function gunzip(data: ArrayBuffer | Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}

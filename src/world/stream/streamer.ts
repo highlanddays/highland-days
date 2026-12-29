@@ -3,6 +3,7 @@ import { logger } from '../../core/logger';
 import { freezeStatic } from '../../render/freeze';
 import type { AreaData } from '../map/logic';
 import { applyChunk, type StreamedArea } from '../vector/load';
+import type { ChunkBytes } from '../vector/pack';
 import { chunkFile } from '../vector/stream';
 import { chunkAt, evict, gridOf, inside, keyOf, ring, wanted, type ChunkGrid, type ChunkKey, type StreamRule } from './logic';
 
@@ -16,7 +17,7 @@ export interface StreamStats {
 }
 
 export interface StreamDeps {
-  fetchJson: (file: string) => Promise<unknown>;
+  fetchChunk: (file: string) => Promise<ChunkBytes>;
   build: (area: AreaData, cx: number, cz: number, size: number) => Group | Promise<Group>;
   dispose: (group: Group) => void;
   onData: (key: string) => void;
@@ -153,9 +154,9 @@ export class ChunkStreamer {
     const running = this.pending.get(key);
     if (running) return running;
     const job = this.deps
-      .fetchJson(chunkFile(this.stream.index.id, c.cx, c.cz))
-      .then((json) => {
-        applyChunk(this.stream, json);
+      .fetchChunk(chunkFile(this.stream.index.id, c.cx, c.cz))
+      .then((data) => {
+        applyChunk(this.stream, data);
         this.deps.onData(key);
       })
       .finally(() => this.pending.delete(key));

@@ -1,4 +1,5 @@
 import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
+import { decodeChunk, gunzip, type ChunkBytes } from '../world/vector/pack';
 import { ChunkStreamer } from '../world/stream/streamer';
 import { decodeFar } from '../world/far/logic';
 import { Reveal } from '../world/far/reveal';
@@ -202,10 +203,10 @@ const AWAKE: RestPort = { energy: () => 100, sleeping: () => false, sleep: () =>
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
 const mapUrl = (id: string) => new URL(assetUrl(`world/${id}.json`), location.href);
-const worldJson = async (file: string): Promise<unknown> => {
+const worldChunk = async (file: string): Promise<ChunkBytes> => {
   const r = await fetch(new URL(assetUrl(`world/${file}`), location.href));
   if (!r.ok) throw new Error(`chunk ${file} tidak ditemukan (${String(r.status)})`);
-  return r.json();
+  return decodeChunk(await gunzip(await r.arrayBuffer()));
 };
 
 const waterZonesOf = (stream: readonly Box[], still: readonly Box[], falls: readonly Box[], sea: readonly Box[]) => ({
@@ -870,10 +871,10 @@ export class WorldScene implements GameScene {
         new ChunkStreamer(
           stream,
           {
-            fetchJson: async (file) => {
-              const json = await worldJson(file);
-              this.chunkWorker?.chunk(area.id, json);
-              return json;
+            fetchChunk: async (file) => {
+              const data = await worldChunk(file);
+              this.chunkWorker?.chunk(area.id, data);
+              return data;
             },
             build: (a, cx, cz, size) => {
               const worker = this.chunkWorker;

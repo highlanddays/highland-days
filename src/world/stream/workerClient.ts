@@ -1,3 +1,4 @@
+import type { ChunkBytes } from '../vector/pack';
 import type { BuildJob, PartData, WorkerReply, WorkerRequest } from './chunkData';
 
 export interface WorkerLike {
@@ -35,7 +36,7 @@ export class ChunkWorkerClient {
     this.worker.postMessage({ type: 'open', id, index });
   }
 
-  chunk(id: string, data: unknown): void {
+  chunk(id: string, data: ChunkBytes): void {
     this.worker.postMessage({ type: 'chunk', id, data });
   }
 

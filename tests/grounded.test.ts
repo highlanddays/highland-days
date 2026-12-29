@@ -9,9 +9,11 @@ import { elevation } from '../src/world/map/logic';
 import { tileHash } from '../src/world/map/terrain';
 import { PROP_FACTORIES, isPropModel } from '../src/world/props/registry';
 import { loadBaked, type LoadedArea } from '../src/world/vector/load';
-import { streamChunkSchema, streamIndexSchema } from '../src/world/vector/schema';
+import { streamIndexSchema } from '../src/world/vector/schema';
 import { lotsOf, sideGaps } from '../src/world/vector/seal';
+import { streamChunk } from '../src/world/vector/pack';
 import { chunkFile, joinBaked } from '../src/world/vector/stream';
+import { readChunk } from './world-files';
 
 const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
 const GROUNDED = new Set<string>([...SEAL.models, 'ruko', 'minimarket']);
@@ -20,8 +22,7 @@ const readWorld = (id: string): unknown => {
   const json: unknown = JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'));
   const index = streamIndexSchema.safeParse(json);
   if (!index.success) return json;
-  const chunk = (cx: number, cz: number) =>
-    streamChunkSchema.parse(JSON.parse(readFileSync(join(worldDir, chunkFile(id, cx, cz)), 'utf8')));
+  const chunk = (cx: number, cz: number) => streamChunk(readChunk(chunkFile(id, cx, cz)));
   return joinBaked(
     index.data,
     index.data.chunks.map((c) => chunk(c.cx, c.cz)),

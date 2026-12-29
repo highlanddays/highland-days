@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Group } from 'three';
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import { openStream } from '../vector/load';
 import { ChunkStreamer, type StreamDeps } from './streamer';
 
@@ -12,7 +13,7 @@ const flush = async () => {
   for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-function setup(fetchJson: StreamDeps['fetchJson'] = (f) => Promise.resolve(read(f))) {
+function setup(fetchChunk: StreamDeps['fetchChunk'] = (f) => Promise.resolve(readChunk(f))) {
   const { stream } = openStream(read('bandung.json'));
   if (!stream) throw new Error('indeks pulau tidak terbaca');
   const asked: string[] = [];
@@ -20,9 +21,9 @@ function setup(fetchJson: StreamDeps['fetchJson'] = (f) => Promise.resolve(read(
   const streamer = new ChunkStreamer(
     stream,
     {
-      fetchJson: (f) => {
+      fetchChunk: (f) => {
         asked.push(f);
-        return fetchJson(f);
+        return fetchChunk(f);
       },
       build: (_area, cx, cz) => {
         const g = new Group();
@@ -67,11 +68,11 @@ describe('ChunkStreamer (P1B-09b)', { timeout: 60_000 }, () => {
   });
 
   it('chunk baru dibangun setelah data semua tetangganya ada (tanpa sambungan bolong)', async () => {
-    const { streamer, asked } = setup((f) => (f.endsWith('/3-2.json') ? new Promise(() => undefined) : Promise.resolve(read(f))));
+    const { streamer, asked } = setup((f) => (f.endsWith('/3-2.bin') ? new Promise(() => undefined) : Promise.resolve(readChunk(f))));
     streamer.update(168, 176, 0, 0);
     await flush();
     for (let i = 0; i < 12; i++) streamer.update(168, 176, 0, 0);
-    expect(asked.filter((f) => f.endsWith('/3-2.json'))).toHaveLength(1);
+    expect(asked.filter((f) => f.endsWith('/3-2.bin'))).toHaveLength(1);
     const built = streamer.loadedMeshes();
     expect(built).toContain('1:1');
     expect(built).not.toContain('2:2');
@@ -87,7 +88,7 @@ describe('ChunkStreamer (P1B-09b)', { timeout: 60_000 }, () => {
     const streamer = new ChunkStreamer(
       stream,
       {
-        fetchJson: (f) => Promise.resolve(read(f)),
+        fetchChunk: (f) => Promise.resolve(readChunk(f)),
         build: (_area, cx, cz) => {
           const g = new Group();
           g.name = `chunk:${String(cx)}:${String(cz)}`;
@@ -123,7 +124,7 @@ describe('ChunkStreamer (P1B-09b)', { timeout: 60_000 }, () => {
     const streamer = new ChunkStreamer(
       stream,
       {
-        fetchJson: (f) => Promise.resolve(read(f)),
+        fetchChunk: (f) => Promise.resolve(readChunk(f)),
         build: (_area, cx, cz) => {
           const g = new Group();
           g.name = `chunk:${String(cx)}:${String(cz)}`;

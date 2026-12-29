@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import { PLAYER } from '../../config/balance';
 import { WATER, WORLD_VECTOR } from '../../config/world';
 import { nearSea, scatterLilies, scatterReeds } from '../nature/decor';
@@ -51,7 +52,7 @@ const island = (): AreaData => {
   const read = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
   const { stream } = openStream(read('bandung.json'));
   if (!stream) throw new Error('indeks pulau tidak terbaca');
-  for (const c of stream.index.chunks) applyChunk(stream, read(chunkFile('bandung', c.cx, c.cz)));
+  for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
   return stream.area;
 };
 

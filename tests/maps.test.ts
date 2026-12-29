@@ -17,8 +17,10 @@ import {
 import { fieldDistance, nearSea, shoreField } from '../src/world/water/swash';
 import { pockets, reachFrom } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
-import { streamChunkSchema, streamIndexSchema } from '../src/world/vector/schema';
+import { streamIndexSchema } from '../src/world/vector/schema';
+import { streamChunk } from '../src/world/vector/pack';
 import { chunkFile, joinBaked } from '../src/world/vector/stream';
+import { readChunk } from './world-files';
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
@@ -39,8 +41,7 @@ const readWorld = (id: string): unknown => {
   const json: unknown = JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'));
   const index = streamIndexSchema.safeParse(json);
   if (!index.success) return json;
-  const chunk = (cx: number, cz: number) =>
-    streamChunkSchema.parse(JSON.parse(readFileSync(join(worldDir, chunkFile(id, cx, cz)), 'utf8')));
+  const chunk = (cx: number, cz: number) => streamChunk(readChunk(chunkFile(id, cx, cz)));
   return joinBaked(
     index.data,
     index.data.chunks.map((c) => chunk(c.cx, c.cz)),

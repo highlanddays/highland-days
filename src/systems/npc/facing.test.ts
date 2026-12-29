@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import warga from '../../content/npcs/warga.json';
 import type { Direction } from '../../entities/player/logic';
 import type { AreaData } from '../../world/map/logic';
@@ -36,7 +37,7 @@ const areaOf = (id: string): AreaData => {
   const read = (file: string): unknown => JSON.parse(readFileSync(`public/assets/world/${file}`, 'utf8'));
   const baked = readBaked(read(`${id}.json`)).area;
   const { stream } = baked ? { stream: null } : openStream(read(`${id}.json`));
-  if (stream) for (const c of stream.index.chunks) applyChunk(stream, read(chunkFile(id, c.cx, c.cz)));
+  if (stream) for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile(id, c.cx, c.cz)));
   const area = baked ?? stream?.area;
   if (!area) throw new Error(id);
   areas.set(id, area);

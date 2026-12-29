@@ -65,7 +65,7 @@ const mapGrid = <A, B>(g: Record<GridKey, A>, f: (v: A, k: GridKey) => B): Recor
   sea: f(g.sea, 'sea'),
 });
 
-export const chunkFile = (id: string, cx: number, cz: number): string => `${id}/${String(cx)}-${String(cz)}.json`;
+export const chunkFile = (id: string, cx: number, cz: number): string => `${id}/${String(cx)}-${String(cz)}.bin`;
 
 export function splitBaked(b: BakedArea): { index: StreamIndex; chunks: StreamChunk[] } {
   const p = planes(b);

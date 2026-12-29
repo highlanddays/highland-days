@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readChunk } from '../../../tests/world-files';
 import { GRAPHICS } from '../../config/graphics';
 import { FAR_VIEW, STREAM, WATER, WORLD_CAMERA, WORLD_VECTOR } from '../../config/world';
 import { decodeFar } from '../far/logic';
@@ -28,7 +29,7 @@ describe('tanpa lubang di luar cincin chunk (P1B-09c2)', { timeout: 60_000 }, ()
     const read = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
     const { stream } = openStream(read('bandung.json'));
     if (!stream) throw new Error('indeks pulau tidak terbaca');
-    for (const c of stream.index.chunks) applyChunk(stream, read(chunkFile('bandung', c.cx, c.cz)));
+    for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
     const area = stream.area;
     const step = 8;
     const span = WORLD_VECTOR.chunk;
@@ -60,7 +61,7 @@ describe('tanpa lubang di luar cincin chunk (P1B-09c2)', { timeout: 60_000 }, ()
     const read = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
     const { stream } = openStream(read('bandung.json'));
     if (!stream?.index.far) throw new Error('data medan jauh tidak ada');
-    for (const c of stream.index.chunks) applyChunk(stream, read(chunkFile('bandung', c.cx, c.cz)));
+    for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
     const far = decodeFar(stream.index.far);
     const { cols, rows, cell, data } = far.field;
     expect(cols * cell).toBe(stream.area.width);
