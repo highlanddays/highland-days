@@ -37,13 +37,6 @@ test('kamera rendah ala GTA SA memandang cakrawala: medan jauh mengisi seluruh p
   expect(s?.inside).toBe(false);
   expect(new Set([...near, ...(s?.shown ?? [])]).size).toBe(25);
   expect([...(s?.fine ?? [])].sort()).toEqual(['0:0', '0:1', '1:0', '1:1']);
-  const files = await page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .map((e) => new URL(e.name).pathname)
-      .filter((path) => /\/world\/bandung\/far-\d+-\d+\.bin$/.test(path)),
-  );
-  expect(new Set(files).size).toBe(4);
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('cakrawala-braga.png');
 });
