@@ -75,3 +75,14 @@ test('chunk Bandung diunduh sebagai berkas biner kecil, bukan JSON (P1B-37a1)', 
   expect(stream?.data ?? 0).toBeGreaterThanOrEqual(4);
   expect(stream?.meshes.length ?? 0).toBeGreaterThan(0);
 });
+
+test('medan ombak pantai Bandung diunduh jadi, tidak dihitung dari peta setengah termuat (P1B-37a2b)', async ({ game: { page } }) => {
+  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
+  const shore = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map((e) => new URL(e.name).pathname)
+      .filter((path) => path.endsWith('/world/bandung/shore.bin')),
+  );
+  expect(shore.length).toBeGreaterThanOrEqual(1);
+});

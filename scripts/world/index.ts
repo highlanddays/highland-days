@@ -8,6 +8,9 @@ import type { chunkFile as ChunkFile, splitBaked as SplitBaked } from '../../src
 import type { bakeFar as BakeFar } from '../../src/world/far/logic.ts';
 import type { readBaked as ReadBaked } from '../../src/world/vector/load.ts';
 import type { chunkBytes as ChunkBytesOf, encodeChunk as EncodeChunk } from '../../src/world/vector/pack.ts';
+import type { heightfieldOf as HeightfieldOf } from '../../src/world/map/logic.ts';
+import type { nearSea as NearSea, shoreField as ShoreFieldOf } from '../../src/world/water/swash.ts';
+import type { cropShore as CropShore, encodeShore as EncodeShore, shoreFile as ShoreFile } from '../../src/world/water/shoreFile.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const out = join(root, 'public', 'assets', 'world');
@@ -24,6 +27,16 @@ try {
   const { chunkBytes, encodeChunk } = (await server.ssrLoadModule('/src/world/vector/pack.ts')) as {
     chunkBytes: typeof ChunkBytesOf;
     encodeChunk: typeof EncodeChunk;
+  };
+  const { heightfieldOf } = (await server.ssrLoadModule('/src/world/map/logic.ts')) as { heightfieldOf: typeof HeightfieldOf };
+  const { nearSea, shoreField } = (await server.ssrLoadModule('/src/world/water/swash.ts')) as {
+    nearSea: typeof NearSea;
+    shoreField: typeof ShoreFieldOf;
+  };
+  const { cropShore, encodeShore, shoreFile } = (await server.ssrLoadModule('/src/world/water/shoreFile.ts')) as {
+    cropShore: typeof CropShore;
+    encodeShore: typeof EncodeShore;
+    shoreFile: typeof ShoreFile;
   };
   mkdirSync(out, { recursive: true });
   const dir = join(import.meta.dirname, 'areas');
@@ -50,7 +63,13 @@ try {
       console.log(`${baked.id}/ ${String(chunks.length)} chunk biner, rata-rata ${(bytes / chunks.length / 1024).toFixed(1)} KB`);
       const { area } = readBaked(baked);
       const far = area?.field && area.splat ? bakeFar({ ...area, field: area.field, splat: area.splat }) : undefined;
-      json = JSON.stringify(far ? { ...index, far } : index);
+      const shore = area ? shoreField(heightfieldOf(area), nearSea(area)) : null;
+      if (shore) {
+        const packed = gzipSync(encodeShore(cropShore(shore)), { level: 9 });
+        writeFileSync(join(out, shoreFile(baked.id)), packed);
+        console.log(`${baked.id}/ pantai ${String(shore.cols)}×${String(shore.rows)} sel, ${(packed.length / 1024).toFixed(1)} KB`);
+      }
+      json = JSON.stringify({ ...index, ...(far ? { far } : {}), shore: shore !== null });
     }
     writeFileSync(join(out, `${baked.id}.json`), json + '\n');
     console.log(

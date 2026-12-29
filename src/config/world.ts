@@ -8,7 +8,7 @@ export const WATER = {
   roughness: 0.06,
   normalScale: 0.9,
   textureTiles: 3,
-  flow: { speed: 0.9, steep: 0.35, cycle: 1.8, smoothing: 2, blend: 0.25 },
+  flow: { speed: 0.9, steep: 0.35, cycle: 1.8, smoothing: 2, blend: 0.25, margin: 8 },
   still: { drift: 0.018, calm: 0.35 },
   foam: { color: '#eef5f2', amount: 0.45, cut: [0.6, 0.95], stretch: [2.2, 0.55] },
   glow: { crest: 0.22, strength: 0.18, facing: 0.08, fallback: '#bfe3ff' },
@@ -39,6 +39,8 @@ export const TERRAIN_SHAPE = {
   shore: { band: 0.22, wet: 0.22, deep: 0.42 },
   budget: { triangles: 40000, meshes: 2 },
 } as const;
+export const SHORE_FILE = { magic: 0x31534242, version: 1, name: 'shore.bin' } as const;
+
 export const CHUNK_PACK = {
   magic: 0x31434242,
   version: 1,

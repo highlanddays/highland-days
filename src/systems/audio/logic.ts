@@ -229,6 +229,39 @@ export function waterBodies(
   return out;
 }
 
+export interface RegionWater {
+  flowing: Box[];
+  still: Box[];
+  sea: Box[];
+}
+
+export function regionWater(
+  area: { width: number; height: number; terrain: readonly string[]; flow?: Float32Array; sea?: Uint8Array },
+  region: { x0: number; y0: number; x1: number; y1: number },
+): RegionWater {
+  const out: RegionWater = { flowing: [], still: [], sea: [] };
+  const lists = [null, out.flowing, out.still, out.sea] as const;
+  const kind = (i: number): number => {
+    if (area.terrain[i] !== 'water') return 0;
+    if ((area.sea?.[i] ?? 0) > 0) return 3;
+    return Math.hypot(area.flow?.[i * 2] ?? 0, area.flow?.[i * 2 + 1] ?? 0) > 1e-6 ? 1 : 2;
+  };
+  const x0 = Math.max(0, region.x0);
+  const x1 = Math.min(area.width, region.x1);
+  for (let y = Math.max(0, region.y0); y < Math.min(area.height, region.y1); y++) {
+    let start = x0;
+    let run = 0;
+    for (let x = x0; x <= x1; x++) {
+      const k = x < x1 ? kind(y * area.width + x) : 0;
+      if (k === run) continue;
+      if (run > 0) lists[run]?.push({ x: start, y, w: x - start, h: 1 });
+      start = x;
+      run = k;
+    }
+  }
+  return out;
+}
+
 export function splitSea(boxes: readonly Box[], isSea: (x: number, y: number) => boolean): { sea: Box[]; rest: Box[] } {
   const out: { sea: Box[]; rest: Box[] } = { sea: [], rest: [] };
   for (const b of boxes) (isSea(b.x + b.w / 2, b.y + b.h / 2) ? out.sea : out.rest).push(b);

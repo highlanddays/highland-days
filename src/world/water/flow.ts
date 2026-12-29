@@ -6,6 +6,10 @@ type Surface = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain'> & Part
 export interface FlowField {
   width: number;
   height: number;
+  left: number;
+  top: number;
+  cols: number;
+  rows: number;
   x: Float32Array;
   z: Float32Array;
   body: Int32Array;
@@ -25,19 +29,89 @@ const STEPS = [
 
 const RING = [...STEPS, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const;
 
+export interface FlowWindow {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export function flowIndex(field: FlowField, tx: number, ty: number): number {
+  const x = tx - field.left;
+  const y = ty - field.top;
+  return x < 0 || y < 0 || x >= field.cols || y >= field.rows ? -1 : y * field.cols + x;
+}
+
+function windowField(area: Surface & { flow: Float32Array }, window: FlowWindow, margin: number): FlowField {
+  const { width: W, height: H } = area;
+  const left = Math.max(0, Math.floor(window.x0) - margin);
+  const top = Math.max(0, Math.floor(window.y0) - margin);
+  const cols = Math.max(0, Math.min(W, Math.ceil(window.x1) + margin) - left);
+  const rows = Math.max(0, Math.min(H, Math.ceil(window.y1) + margin) - top);
+  const size = cols * rows;
+  const field: FlowField = {
+    width: W,
+    height: H,
+    left,
+    top,
+    cols,
+    rows,
+    x: new Float32Array(size),
+    z: new Float32Array(size),
+    body: new Int32Array(size).fill(-1),
+  };
+  const global = (li: number) => (top + Math.floor(li / cols)) * W + left + (li % cols);
+  const isWater = (li: number) => area.terrain[global(li)] === 'water';
+  let bodies = 0;
+  const tiles: number[] = [];
+  for (let start = 0; start < size; start++) {
+    if (!isWater(start) || field.body[start] !== -1) continue;
+    const id = bodies++;
+    field.body[start] = id;
+    tiles.length = 0;
+    tiles.push(start);
+    for (const t of tiles) {
+      const x = t % cols;
+      const y = (t - x) / cols;
+      for (const [dx, dz] of STEPS) {
+        const nx = x + dx;
+        const ny = y + dz;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        const n = ny * cols + nx;
+        if (field.body[n] === -1 && isWater(n)) {
+          field.body[n] = id;
+          tiles.push(n);
+        }
+      }
+    }
+    for (const t of tiles) {
+      const g = global(t);
+      field.x[t] = area.flow[g * 2] ?? 0;
+      field.z[t] = area.flow[g * 2 + 1] ?? 0;
+    }
+  }
+  return field;
+}
+
 export interface FlowOptions {
   speed?: number;
   steep?: number;
   smoothing?: number;
 }
 
-export function flowField(area: Surface, options: FlowOptions = {}): FlowField {
+export function flowField(area: Surface, options: FlowOptions = {}, window?: FlowWindow): FlowField {
   const { speed = WATER.flow.speed, steep = WATER.flow.steep, smoothing = WATER.flow.smoothing } = options;
+  const baked = area.flow;
+  if (window && baked) return windowField({ ...area, flow: baked }, window, WATER.flow.margin);
   const { width: W, height: H } = area;
   const size = W * H;
   const field: FlowField = {
     width: W,
     height: H,
+    left: 0,
+    top: 0,
+    cols: W,
+    rows: H,
     x: new Float32Array(size),
     z: new Float32Array(size),
     body: new Int32Array(size).fill(-1),
@@ -91,7 +165,6 @@ export function flowField(area: Surface, options: FlowOptions = {}): FlowField {
           tiles.push(n.i);
         }
     tiles.sort((a, b) => a - b);
-    const baked = area.flow;
     if (baked) {
       for (const t of tiles) {
         field.x[t] = baked[t * 2] ?? 0;
@@ -175,20 +248,19 @@ export function flowField(area: Surface, options: FlowOptions = {}): FlowField {
 const clampTile = (n: number, max: number) => Math.min(max - 1, Math.max(0, Math.floor(n)));
 
 export function flowAt(field: FlowField, x: number, z: number): Flow {
-  const i = clampTile(z, field.height) * field.width + clampTile(x, field.width);
-  return { x: field.x[i] ?? 0, z: field.z[i] ?? 0 };
+  const i = flowIndex(field, clampTile(x, field.width), clampTile(z, field.height));
+  return i < 0 ? { x: 0, z: 0 } : { x: field.x[i] ?? 0, z: field.z[i] ?? 0 };
 }
 
 export function cornerFlow(field: FlowField, tx: number, ty: number, cx: number, cy: number): Flow {
-  const own = field.body[ty * field.width + tx] ?? -1;
+  const own = field.body[flowIndex(field, tx, ty)] ?? -1;
   let x = 0;
   let z = 0;
   let k = 0;
   for (let y = cy - 1; y <= cy; y++)
     for (let xx = cx - 1; xx <= cx; xx++) {
-      if (xx < 0 || y < 0 || xx >= field.width || y >= field.height) continue;
-      const i = y * field.width + xx;
-      if (field.body[i] !== own) continue;
+      const i = flowIndex(field, xx, y);
+      if (i < 0 || field.body[i] !== own) continue;
       x += field.x[i] ?? 0;
       z += field.z[i] ?? 0;
       k++;
@@ -214,9 +286,8 @@ export function smoothFlow(field: FlowField, x: number, z: number): Flow {
   ] as const) {
     const cx = x0 + dx;
     const cz = z0 + dz;
-    if (w <= 0 || cx < 0 || cz < 0 || cx >= field.width || cz >= field.height) continue;
-    const i = cz * field.width + cx;
-    if (field.body[i] === -1) continue;
+    const i = flowIndex(field, cx, cz);
+    if (w <= 0 || i < 0 || field.body[i] === -1) continue;
     sx += (field.x[i] ?? 0) * w;
     sz += (field.z[i] ?? 0) * w;
     sw += w;
@@ -224,4 +295,7 @@ export function smoothFlow(field: FlowField, x: number, z: number): Flow {
   return sw > 0 ? { x: sx / sw, z: sz / sw } : flowAt(field, x, z);
 }
 
-export const isFlowing = (field: FlowField, i: number): boolean => Math.hypot(field.x[i] ?? 0, field.z[i] ?? 0) > 1e-6;
+export function isFlowing(field: FlowField, i: number): boolean {
+  const k = flowIndex(field, i % field.width, Math.floor(i / field.width));
+  return k >= 0 && Math.hypot(field.x[k] ?? 0, field.z[k] ?? 0) > 1e-6;
+}

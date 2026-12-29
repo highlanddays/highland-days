@@ -408,26 +408,47 @@ export function shoreDistance(area: AreaData): number[] {
   return dist;
 }
 
-const deepCache = new WeakMap<AreaData, Uint8Array>();
+const deepCache = new WeakMap<AreaData, Map<number, Uint8Array>>();
+
+const deepTile = (area: AreaData, x: number, y: number): boolean => {
+  const i = tileIndex(area, x, y);
+  if (area.terrain[i] !== 'water') return false;
+  return (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface - elevation(area, x + 0.5, y + 0.5) >= WATER.deep;
+};
+
+function deepBlock(area: AreaData, bx: number, by: number): Uint8Array {
+  let blocks = deepCache.get(area);
+  if (!blocks) deepCache.set(area, (blocks = new Map<number, Uint8Array>()));
+  const size = WORLD_VECTOR.chunk;
+  const key = by * Math.ceil(area.width / size) + bx;
+  const hit = blocks.get(key);
+  if (hit) return hit;
+  const out = new Uint8Array(size * size);
+  for (let y = by * size; y < Math.min(area.height, (by + 1) * size); y++)
+    for (let x = bx * size; x < Math.min(area.width, (bx + 1) * size); x++)
+      if (deepTile(area, x, y)) out[(y - by * size) * size + x - bx * size] = 1;
+  blocks.set(key, out);
+  return out;
+}
+
+export function deepAt(area: AreaData, i: number): boolean {
+  const size = WORLD_VECTOR.chunk;
+  const x = i % area.width;
+  const y = (i - x) / area.width;
+  const bx = Math.floor(x / size);
+  const by = Math.floor(y / size);
+  return deepBlock(area, bx, by)[(y - by * size) * size + x - bx * size] === 1;
+}
 
 export function deepWater(area: AreaData): Uint8Array {
-  const cached = deepCache.get(area);
-  if (cached) return cached;
   const out = new Uint8Array(area.width * area.height);
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) {
-      const i = tileIndex(area, x, y);
-      if (area.terrain[i] !== 'water') continue;
-      const depth = (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface - elevation(area, x + 0.5, y + 0.5);
-      if (depth >= WATER.deep) out[i] = 1;
-    }
-  deepCache.set(area, out);
+  for (let i = 0; i < out.length; i++) if (deepAt(area, i)) out[i] = 1;
   return out;
 }
 
 export function isDeep(area: AreaData, i: number, shallowTiles: number): boolean {
   if (area.terrain[i] !== 'water') return false;
-  return area.field ? deepWater(area)[i] === 1 : (shoreDistance(area)[i] ?? 0) > shallowTiles;
+  return area.field ? deepAt(area, i) : (shoreDistance(area)[i] ?? 0) > shallowTiles;
 }
 
 export function waterAt(area: AreaData, x: number, y: number, shallowTiles: number): WaterDepth {

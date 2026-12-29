@@ -130,6 +130,7 @@ export const farSchema = z.object({
 export const streamIndexSchema = bakedAreaSchema.omit({ version: true, grid: true, chunks: true }).extend({
   version: z.literal(2),
   far: farSchema.optional(),
+  shore: z.boolean().optional(),
   chunks: z.array(z.object({ cx: z.number().int().nonnegative(), cz: z.number().int().nonnegative() })).min(1),
 });
 

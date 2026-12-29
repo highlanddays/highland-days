@@ -3,7 +3,7 @@ import { FLOWERS, GRASS, LILIES, REEDS, ROCKS } from '../../config/world';
 import { heightAt, valueNoise, type Heightfield } from '../map/height';
 import { heightfieldOf, seaAt, type AreaData } from '../map/logic';
 import { tileHash } from '../map/terrain';
-import { flowField, type FlowField } from '../water/flow';
+import { flowField, flowIndex, type FlowField } from '../water/flow';
 import { isWaterTile, waterSurface } from '../water/logic';
 import { clamp01, clearings, inRect, layerWeight, nearField, slopeAt, smoothstep, type GrassArea } from './grass';
 
@@ -350,8 +350,8 @@ export function scatterLilies(
   if (area.settings.interior === true) return [];
   const clear = clearings(area, GRASS.clear);
   const still = (x: number, z: number) => {
-    const i = Math.floor(z) * area.width + Math.floor(x);
-    return Math.hypot(field.x[i] ?? 0, field.z[i] ?? 0) < rules.calm;
+    const i = flowIndex(field, Math.floor(x), Math.floor(z));
+    return i < 0 || Math.hypot(field.x[i] ?? 0, field.z[i] ?? 0) < rules.calm;
   };
   const out: Lily[] = [];
   const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);

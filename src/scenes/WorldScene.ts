@@ -45,6 +45,7 @@ import { applyGlow } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
 import { SPRAY, WaterfallView } from '../world/water/mesh';
 import { waterSurface } from '../world/water/logic';
+import { decodeShore, shoreFile } from '../world/water/shoreFile';
 import { nearSea, shoreField, surfCues, type ShoreField } from '../world/water/swash';
 import { doorById, neighbours, placeKey } from '../world/travel/logic';
 import type { I18nKey } from '../content/i18n';
@@ -119,7 +120,17 @@ import {
 } from '../world/map/logic';
 import { climbFactor, gradeAlong } from '../world/map/height';
 import { AUDIO } from '../config/audio';
-import { BoxIndex, moodAt, splitSea, type Box, stepClock, waterBodies, type StepClock } from '../systems/audio/logic';
+import {
+  BoxIndex,
+  moodAt,
+  regionWater,
+  splitSea,
+  type Box,
+  type RegionWater,
+  stepClock,
+  waterBodies,
+  type StepClock,
+} from '../systems/audio/logic';
 import type { SoundCues } from '../systems/audio/runtime';
 import { SCENE } from './keys';
 import { DebugOverlay } from '../debug/overlay';
@@ -203,11 +214,12 @@ const AWAKE: RestPort = { energy: () => 100, sleeping: () => false, sleep: () =>
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
 const mapUrl = (id: string) => new URL(assetUrl(`world/${id}.json`), location.href);
-const worldChunk = async (file: string): Promise<ChunkBytes> => {
+const worldBytes = async (file: string): Promise<Uint8Array> => {
   const r = await fetch(new URL(assetUrl(`world/${file}`), location.href));
-  if (!r.ok) throw new Error(`chunk ${file} tidak ditemukan (${String(r.status)})`);
-  return decodeChunk(await gunzip(await r.arrayBuffer()));
+  if (!r.ok) throw new Error(`berkas ${file} tidak ditemukan (${String(r.status)})`);
+  return gunzip(await r.arrayBuffer());
 };
+const worldChunk = async (file: string): Promise<ChunkBytes> => decodeChunk(await worldBytes(file));
 
 const waterZonesOf = (stream: readonly Box[], still: readonly Box[], falls: readonly Box[], sea: readonly Box[]) => ({
   stream: new BoxIndex(stream, AUDIO.water.cell),
@@ -220,6 +232,16 @@ function areaWaterZones(area: AreaData, falls: readonly Box[]) {
   const bodies = waterBodies(area, falls);
   const flowing = splitSea(bodies.flowing, (x, y) => seaAt(area, x, y) > 0);
   return waterZonesOf(flowing.rest, bodies.still, falls, flowing.sea);
+}
+
+function chunkWaterZones(chunks: Iterable<RegionWater>, falls: readonly Box[]) {
+  const all: RegionWater = { flowing: [], still: [], sea: [] };
+  for (const c of chunks) {
+    all.flowing.push(...c.flowing);
+    all.still.push(...c.still);
+    all.sea.push(...c.sea);
+  }
+  return waterZonesOf(all.flowing, all.still, falls, all.sea);
 }
 
 export class WorldScene implements GameScene {
@@ -293,6 +315,7 @@ export class WorldScene implements GameScene {
   private bed: { from: PlayerMotion; area: string } | null = null;
   private steps: StepClock = { left: 0 };
   private waterZones = waterZonesOf([], [], [], []);
+  private readonly waterChunks = new Map<string, Map<string, RegionWater>>();
   private surfClock: number | null = null;
   private flight: { track: Track; hour: number; ready: boolean } | null = null;
   private queue: Promise<void> = Promise.resolve();
@@ -788,6 +811,7 @@ export class WorldScene implements GameScene {
     }
     const { area, issues } = stream ? { area: stream.area, issues: [] } : readBaked(json);
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
+    if (stream) this.shores.set(area, stream.index.shore === true ? decodeShore(await worldBytes(shoreFile(id))) : null);
     await Promise.all([groundTextures(), loadSurfaces(), loadFlowerAtlas(), preloadArea(area)]);
     return area;
   }
@@ -849,8 +873,7 @@ export class WorldScene implements GameScene {
     const area = await this.fetchArea(id);
     const stream = this.streams.get(id);
     this.sound.silence();
-    const falls = area.objects.filter((o) => o.kind === 'waterfall');
-    this.waterZones = areaWaterZones(area, falls);
+    this.waterZones = this.zonesOf(area);
     this.surfClock = null;
     const ground = await groundTextures();
     this.occlusion.clear();
@@ -902,12 +925,18 @@ export class WorldScene implements GameScene {
               this.chunksDirty = true;
               disposeTree(g);
             },
-            onData: () => {
+            onData: (key) => {
+              const { cx, cz } = parseKey(key);
+              const size = stream.index.chunk;
+              const chunks = this.waterChunks.get(area.id) ?? new Map<string, RegionWater>();
+              this.waterChunks.set(area.id, chunks);
+              chunks.set(key, regionWater(area, { x0: cx * size, y0: cz * size, x1: (cx + 1) * size, y1: (cz + 1) * size }));
               this.dataDirty = true;
             },
             onDrop: (key) => {
               const { cx, cz } = parseKey(key);
               this.chunkWorker?.drop(area.id, cx, cz);
+              this.waterChunks.get(area.id)?.delete(key);
               this.dataDirty = true;
             },
             rush: (on) => {
@@ -1063,12 +1092,17 @@ export class WorldScene implements GameScene {
     this.applyDetail();
   }
 
+  private zonesOf(area: AreaData) {
+    const falls = area.objects.filter((o) => o.kind === 'waterfall');
+    if (!this.streams.has(area.id)) return areaWaterZones(area, falls);
+    return chunkWaterZones(this.waterChunks.get(area.id)?.values() ?? [], falls);
+  }
+
   private applyData(): void {
     const area = this.area;
     if (!this.dataDirty || !area) return;
     this.dataDirty = false;
-    const falls = area.objects.filter((o) => o.kind === 'waterfall');
-    this.waterZones = areaWaterZones(area, falls);
+    this.waterZones = this.zonesOf(area);
     this.falls.build(area);
     this.debug?.overlay.build(area);
   }

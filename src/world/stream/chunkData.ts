@@ -98,7 +98,12 @@ export const packWater = (m: WaterMesh): WaterArrays => ({
   indices: packIndices(m.indices),
 });
 
-export function partData(area: AreaData, region: TileRegion | undefined, rock: number, field: FlowField = flowField(area)): PartData {
+export function partData(
+  area: AreaData,
+  region: TileRegion | undefined,
+  rock: number,
+  field: FlowField = flowField(area, {}, region),
+): PartData {
   const pieces = terrainPieces(region).map((piece) => packGround(buildTerrain(area, piece, rock)));
   const bedMesh = buildBeds(area, undefined, region);
   const beds = bedMesh.indices.length > 0 ? packGround(bedMesh) : null;
