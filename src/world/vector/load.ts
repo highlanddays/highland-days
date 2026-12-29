@@ -65,7 +65,7 @@ export function loadBaked(input: unknown, paged = false): { loaded: LoadedArea |
   for (const c of b.chunks)
     writeCells(data, splat, cols, per, c, new Float32Array(fromBase64(c.heights).slice().buffer), fromBase64(c.splat));
   const terrain = terrainCodes(b.layers, fromBase64(b.grid.terrain));
-  const heights = new Int8Array(fromBase64(b.grid.levels).buffer);
+  const heights = int16(fromBase64(b.grid.levels));
   const farmable = fromBase64(b.grid.farmable);
   const ledges: Cells<Uint8Array> = paged ? new CellPages(shape(1, false), (n) => new Uint8Array(n)) : fromBase64(b.grid.ledges);
   const flow = new Int8Array(fromBase64(b.grid.flow).buffer);
@@ -92,6 +92,12 @@ export function loadBaked(input: unknown, paged = false): { loaded: LoadedArea |
   };
   return { loaded: issues.length === 0 ? { area, ledges, flow, sea, field: { cols, rows, cell: b.cell, data }, splat } : null, issues };
 }
+
+const int16 = (bytes: Uint8Array): Int16Array => {
+  const copy = new Uint8Array(bytes.length);
+  copy.set(bytes);
+  return new Int16Array(copy.buffer);
+};
 
 export function readBaked(input: unknown, paged = false): { area: AreaData | null; issues: string[] } {
   const { loaded, issues } = loadBaked(input, paged);
@@ -149,7 +155,7 @@ export function applyChunk(stream: StreamedArea, c: ChunkBytes): string {
   const t = span('terrain');
   const kinds = c.grid.terrain;
   const codes = (area.terrain as TerrainCodes).codes;
-  const levels = new Int8Array(c.grid.levels.buffer, c.grid.levels.byteOffset, c.grid.levels.byteLength);
+  const levels = int16(c.grid.levels);
   const farm = c.grid.farmable;
   const flow = new Int8Array(c.grid.flow.buffer, c.grid.flow.byteOffset, c.grid.flow.byteLength);
   for (let j = 0; j < t.h; j++)

@@ -90,17 +90,17 @@ describe('memori dunia luas sebanding chunk termuat, bukan luas peta (P1B-37a2a)
     expect(streamer.stats().dataDropped).toBe(dropped.length);
   });
 
-  it('data petak dunia 2,24 km berupa array bertipe: ±6 byte per petak, bukan array string/angka JS (P1B-37a2c)', () => {
+  it('data petak dunia 2,24 km berupa array bertipe: ±7 byte per petak (tingkat 16-bit P1B-37b2b1), bukan array string/angka JS (P1B-37a2c)', () => {
     const { stream } = openStream(index);
     if (!stream) throw new Error('indeks dunia uji tidak terbaca');
     const { area } = stream;
     const tiles = W * W;
-    expect(area.heights).toBeInstanceOf(Int8Array);
+    expect(area.heights).toBeInstanceOf(Int16Array);
     expect(area.farmable).toBeInstanceOf(Uint8Array);
     expect(area.flow).toBeInstanceOf(Int8Array);
     expect(Array.isArray(area.terrain)).toBe(false);
     expect(terrainSize(area.terrain)).toBe(tiles);
-    expect(tileBytes(area)).toBeLessThanOrEqual(6 * tiles);
+    expect(tileBytes(area)).toBeLessThanOrEqual(7 * tiles);
     expect(kindAt(area.terrain, 0)).toBe('grass');
     const c = chunkOf(3, 4);
     c.grid.terrain.fill(0);

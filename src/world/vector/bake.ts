@@ -716,7 +716,7 @@ export function bakeVector(input: unknown): BakeResult {
     settings: only(area, 'coast').length > 0 ? { ...area.settings, sea: true } : area.settings,
     grid: {
       terrain: toBase64(Uint8Array.from(grid.terrain, (t) => palette.indexOf(t))),
-      levels: toBase64(bytesOf(Int8Array.from(grid.heights))),
+      levels: toBase64(bytesOf(Int16Array.from(grid.heights))),
       farmable: toBase64(Uint8Array.from(grid.farmable, Number)),
       ledges: toBase64(ledgeBand(area, field, ramps, local)),
       flow: toBase64(bytesOf(bakeFlow(area, grid.terrain))),

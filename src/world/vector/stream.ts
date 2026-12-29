@@ -27,7 +27,7 @@ export function planes(b: Dims): Record<GridKey, Plane> {
   const tile = { w: b.width, h: b.height, size: 1, bytes: 1 };
   return {
     terrain: tile,
-    levels: tile,
+    levels: { ...tile, bytes: 2 },
     farmable: tile,
     sea: tile,
     flow: { ...tile, bytes: 2 },

@@ -112,11 +112,13 @@ describe('pemadatan data medan jauh (anggaran unduhan)', () => {
   });
 
   it('air run-length bolak-balik tanpa rugi, deret panjang dipecah per 255', () => {
-    const water = new Int8Array(600).fill(FAR_VIEW.noWater);
+    const water = new Int16Array(600).fill(FAR_VIEW.noWater);
     water[10] = 0;
     water[11] = 2;
+    water[12] = 220;
+    water[13] = -300;
     const packed = packRuns(water);
     expect([...unpackRuns(packed, water.length)]).toEqual([...water]);
-    expect(packed.length).toBeLessThan(20);
+    expect(packed.length).toBeLessThan(30);
   });
 });

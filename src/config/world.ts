@@ -43,7 +43,7 @@ export const SHORE_FILE = { magic: 0x31534242, version: 1, name: 'shore.bin' } a
 
 export const CHUNK_PACK = {
   magic: 0x31434242,
-  version: 2,
+  version: 3,
   heightScale: 100,
   budget: 16 * 1024,
 } as const;
@@ -236,7 +236,7 @@ export const FAR_VIEW = {
   quantum: 0.05,
   skirt: 3,
   sink: 0.06,
-  noWater: -128,
+  noWater: -32768,
   fog: { near: 70, far: 300 },
   cameraFar: 460,
   detail: { terrain: 28, step: 2 },

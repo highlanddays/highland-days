@@ -11,7 +11,7 @@ import { wetTile } from '../map/tiles';
 export interface FarField {
   field: FlatField;
   splat: Uint8Array;
-  water: Int8Array;
+  water: Int16Array;
   origin: { x: number; z: number };
 }
 
@@ -49,7 +49,7 @@ export function bakeFar(area: Source, cell: number = FAR_VIEW.cell, region?: Far
       splat[k] = (w < 128 ? sp[from * 3] : sp[from * 3 + 1]) ?? 0;
     }
   const meters = step * src.cell;
-  const water = new Int8Array(cols * rows).fill(FAR_VIEW.noWater);
+  const water = new Int16Array(cols * rows).fill(FAR_VIEW.noWater);
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++)
       for (let ty = Math.floor(oz + j * meters); ty < Math.ceil(oz + (j + 1) * meters); ty++)
@@ -105,22 +105,24 @@ export function unpackDeltas(bytes: Uint8Array, count: number): Int32Array {
   return out;
 }
 
-export function packRuns(values: Int8Array): Uint8Array {
+export function packRuns(values: Int16Array): Uint8Array {
   const out: number[] = [];
   for (let i = 0; i < values.length;) {
     const v = values[i] ?? 0;
     let n = 1;
     while (n < 255 && values[i + n] === v) n++;
-    out.push(v + 128, n);
+    const u = v + 32768;
+    out.push(u & 255, u >> 8, n);
     i += n;
   }
   return Uint8Array.from(out);
 }
 
-export function unpackRuns(bytes: Uint8Array, count: number): Int8Array {
-  const out = new Int8Array(count);
+export function unpackRuns(bytes: Uint8Array, count: number): Int16Array {
+  const out = new Int16Array(count);
   let at = 0;
-  for (let i = 0; i + 1 < bytes.length && at < count; i += 2) out.fill((bytes[i] ?? 128) - 128, at, (at += bytes[i + 1] ?? 0));
+  for (let i = 0; i + 2 < bytes.length && at < count; i += 3)
+    out.fill((bytes[i] ?? 0) + (bytes[i + 1] ?? 128) * 256 - 32768, at, (at += bytes[i + 2] ?? 0));
   return out;
 }
 
@@ -326,7 +328,7 @@ export function coarsen(far: FarField, k: number): FarField {
       heights[to] = data[from] ?? 0;
       splat.set(far.splat.subarray(from * 3, from * 3 + 3), to * 3);
     }
-  const water = new Int8Array(c * r).fill(FAR_VIEW.noWater);
+  const water = new Int16Array(c * r).fill(FAR_VIEW.noWater);
   for (let j = 0; j < r; j++)
     for (let i = 0; i < c; i++)
       for (let b = 0; b < k; b++)
