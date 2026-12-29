@@ -39,6 +39,8 @@ const chunkOf = (cx: number, cz: number): ChunkBytes => {
     cols: PER,
     rows: PER,
     heights: new Float32Array(n).fill(lift(cx, cz)),
+    objects: [],
+    collisions: [],
     splat: new Uint8Array(n * 3),
     grid: Object.fromEntries(
       GRID_KEYS.map((k) => {

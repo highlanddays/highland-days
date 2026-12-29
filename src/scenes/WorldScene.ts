@@ -102,7 +102,7 @@ import { uiClock } from '../ui/clock';
 import { uiStore } from '../ui/uiState';
 import { drain } from '../engine/slicer';
 import { uploadSteps } from '../render/upload';
-import { buildArea, buildChunk, chunkSteps, disposeTree, horizonMesh, preloadArea, setGrassDensity } from '../world/build';
+import { buildArea, buildChunk, chunkSteps, disposeTree, horizonMesh, preloadArea, preloadModels, setGrassDensity } from '../world/build';
 import { Environment, type Grade } from '../world/environment';
 import {
   beyondSea,
@@ -813,7 +813,8 @@ export class WorldScene implements GameScene {
     const { area, issues } = stream ? { area: stream.area, issues: [] } : readBaked(json);
     if (!area) throw new Error(`peta ${id} tidak valid: ${issues.join('; ')}`);
     if (stream) this.shores.set(area, stream.index.shore === true ? decodeShore(await worldBytes(shoreFile(id))) : null);
-    await Promise.all([groundTextures(), loadSurfaces(), loadFlowerAtlas(), preloadArea(area)]);
+    const models = stream ? preloadModels(stream.index.models ?? []) : preloadArea(area);
+    await Promise.all([groundTextures(), loadSurfaces(), loadFlowerAtlas(), models]);
     return area;
   }
 
@@ -960,7 +961,7 @@ export class WorldScene implements GameScene {
           decodeFar(stream.index.far),
           gridOf(area.width, area.height, stream.index.chunk),
           ground,
-          area.objects,
+          stream.index.landmarks ?? [],
           STATIC_CELL.size,
         );
         this.root.add(this.far.root);

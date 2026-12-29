@@ -527,4 +527,6 @@ export function bodyBlocked(area: AreaData, x: number, y: number, from: number, 
 export function forgetGround(area: AreaData): void {
   shoreCache.delete(area);
   deepCache.delete(area);
+  rampCache.delete(area);
+  stepCache.delete(area);
 }

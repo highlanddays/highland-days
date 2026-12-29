@@ -1,6 +1,6 @@
 import { CHUNK_PACK } from '../../config/world';
 import { bytesOf, fromBase64, toBase64 } from './codec';
-import type { StreamChunk } from './schema';
+import type { PlacedObject, PlacedRect, StreamChunk } from './schema';
 import { GRID_KEYS, type GridKey } from './stream';
 
 export interface ChunkBytes {
@@ -11,6 +11,8 @@ export interface ChunkBytes {
   heights: Float32Array;
   splat: Uint8Array;
   grid: Record<GridKey, Uint8Array>;
+  objects: PlacedObject[];
+  collisions: PlacedRect[];
 }
 
 const HEAD = 16;
@@ -29,6 +31,8 @@ export function chunkBytes(c: StreamChunk): ChunkBytes {
     heights: new Float32Array(h.buffer, h.byteOffset, h.byteLength / 4),
     splat: fromBase64(c.splat),
     grid: gridOf((k) => fromBase64(c.grid[k])),
+    objects: c.objects ?? [],
+    collisions: c.collisions ?? [],
   };
 }
 
@@ -40,6 +44,8 @@ export const streamChunk = (c: ChunkBytes): StreamChunk => ({
   heights: toBase64(bytesOf(c.heights)),
   splat: toBase64(c.splat),
   grid: Object.fromEntries(GRID_KEYS.map((k) => [k, toBase64(c.grid[k])])) as StreamChunk['grid'],
+  objects: c.objects,
+  collisions: c.collisions,
 });
 
 const predict = (q: ArrayLike<number>, i: number, x: number, side: number): number =>
@@ -49,7 +55,8 @@ export function encodeChunk(c: ChunkBytes): Uint8Array {
   const side = c.cols + 1;
   const n = side * (c.rows + 1);
   if (c.heights.length !== n || c.splat.length !== n * 3) throw new Error(`chunk ${String(c.cx)}-${String(c.cz)}: ukuran data tidak cocok`);
-  const extra = GRID_KEYS.reduce((sum, k) => sum + 4 + c.grid[k].length, 0);
+  const placed = new TextEncoder().encode(JSON.stringify({ objects: c.objects, collisions: c.collisions }));
+  const extra = GRID_KEYS.reduce((sum, k) => sum + 4 + c.grid[k].length, 0) + 4 + placed.length;
   const out = new Uint8Array(HEAD + n * 2 + n * 3 + extra);
   const view = new DataView(out.buffer);
   view.setUint32(0, CHUNK_PACK.magic, true);
@@ -76,6 +83,8 @@ export function encodeChunk(c: ChunkBytes): Uint8Array {
     out.set(c.grid[k], at + 4);
     at += 4 + c.grid[k].length;
   }
+  view.setUint32(at, placed.length, true);
+  out.set(placed, at + 4);
   return out;
 }
 
@@ -100,16 +109,28 @@ export function decodeChunk(bytes: Uint8Array): ChunkBytes {
   }
   const splat = bytes.slice(at, at + n * 3);
   at += n * 3;
-  const grid = gridOf(() => {
+  const part = () => {
     if (at + 4 > bytes.length) fail('terpotong');
     const len = view.getUint32(at, true);
     if (at + 4 + len > bytes.length) fail('terpotong');
-    const part = bytes.slice(at + 4, at + 4 + len);
+    const out = bytes.slice(at + 4, at + 4 + len);
     at += 4 + len;
-    return part;
-  });
+    return out;
+  };
+  const grid = gridOf(part);
+  const placed = JSON.parse(new TextDecoder().decode(part())) as { objects: PlacedObject[]; collisions: PlacedRect[] };
   if (at !== bytes.length) fail('sisa data tak dikenal');
-  return { cx: view.getUint16(6, true), cz: view.getUint16(8, true), cols, rows, heights, splat, grid };
+  return {
+    cx: view.getUint16(6, true),
+    cz: view.getUint16(8, true),
+    cols,
+    rows,
+    heights,
+    splat,
+    grid,
+    objects: placed.objects,
+    collisions: placed.collisions,
+  };
 }
 
 export async function gunzip(data: ArrayBuffer | Uint8Array): Promise<Uint8Array> {

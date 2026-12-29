@@ -43,7 +43,7 @@ export const SHORE_FILE = { magic: 0x31534242, version: 1, name: 'shore.bin' } a
 
 export const CHUNK_PACK = {
   magic: 0x31434242,
-  version: 1,
+  version: 2,
   heightScale: 100,
   budget: 16 * 1024,
 } as const;

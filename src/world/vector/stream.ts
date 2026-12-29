@@ -1,5 +1,6 @@
 import { fromBase64, toBase64 } from './codec';
-import type { BakedArea, StreamChunk, StreamIndex } from './schema';
+import { FAR_VIEW } from '../../config/world';
+import type { BakedArea, PlacedObject, PlacedRect, StreamChunk, StreamIndex } from './schema';
 
 export const GRID_KEYS = ['terrain', 'levels', 'farmable', 'ledges', 'flow', 'sea'] as const;
 export type GridKey = (typeof GRID_KEYS)[number];
@@ -67,13 +68,34 @@ const mapGrid = <A, B>(g: Record<GridKey, A>, f: (v: A, k: GridKey) => B): Recor
 
 export const chunkFile = (id: string, cx: number, cz: number): string => `${id}/${String(cx)}-${String(cz)}.bin`;
 
+const LANDMARKS = new Set<string>([...FAR_VIEW.shapes.houses, ...Object.keys(FAR_VIEW.shapes.trees)]);
+
+export const isLandmark = (o: PlacedObject): boolean => o.kind === 'prop' && LANDMARKS.has(String(o.props.model));
+
 export function splitBaked(b: BakedArea): { index: StreamIndex; chunks: StreamChunk[] } {
   const p = planes(b);
   const full: Bytes = mapGrid(b.grid, (v) => fromBase64(v));
+  const keyOf = (cx: number, cz: number) => `${String(cx)}:${String(cz)}`;
+  const homes = new Map(b.chunks.map((c) => [keyOf(c.cx, c.cz), { objects: [] as PlacedObject[], collisions: [] as PlacedRect[] }]));
+  const home = (r: { x: number; y: number; w: number; h: number }) =>
+    homes.get(keyOf(Math.floor((r.x + r.w / 2) / b.chunk), Math.floor((r.y + r.h / 2) / b.chunk)));
+  const objects: PlacedObject[] = [];
+  const collisions: PlacedRect[] = [];
+  for (const o of b.objects) {
+    const h = o.kind === 'prop' ? home(o) : undefined;
+    (h ? h.objects : objects).push(o);
+  }
+  for (const r of b.collisions) {
+    const h = home(r);
+    (h ? h.collisions : collisions).push(r);
+  }
   const chunks = b.chunks.map((c): StreamChunk => ({
     ...c,
     grid: mapGrid(full, (v, k) => toBase64(cut(v, p[k], spanOf(p[k], b.chunk, c.cx, c.cz)))),
+    objects: homes.get(keyOf(c.cx, c.cz))?.objects ?? [],
+    collisions: homes.get(keyOf(c.cx, c.cz))?.collisions ?? [],
   }));
+  const props = b.objects.filter((o) => o.kind === 'prop');
   const index: StreamIndex = {
     version: 2,
     id: b.id,
@@ -84,8 +106,10 @@ export function splitBaked(b: BakedArea): { index: StreamIndex; chunks: StreamCh
     layers: b.layers,
     settings: b.settings,
     chunks: b.chunks.map(({ cx, cz }) => ({ cx, cz })),
-    collisions: b.collisions,
-    objects: b.objects,
+    collisions,
+    objects,
+    landmarks: props.filter(isLandmark),
+    models: [...new Set(props.map((o) => String(o.props.model)))].sort(),
   };
   return { index, chunks };
 }
@@ -119,7 +143,7 @@ export function joinBaked(
     settings: index.settings,
     grid: mapGrid(grid, (v): string => toBase64(v)) satisfies Grid,
     chunks: chunks.map((c) => ({ cx: c.cx, cz: c.cz, cols: c.cols, rows: c.rows, heights: c.heights, splat: c.splat })),
-    collisions: index.collisions,
-    objects: index.objects,
+    collisions: [...index.collisions, ...chunks.flatMap((c) => c.collisions ?? [])],
+    objects: [...index.objects, ...chunks.flatMap((c) => c.objects ?? [])],
   };
 }

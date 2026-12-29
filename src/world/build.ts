@@ -133,8 +133,10 @@ export function setGrassDensity(grass: Object3D | null, density: number, focus: 
   });
 }
 
+export const preloadModels = (models: Iterable<unknown>): Promise<void> => preloadAssets(assetsFor(models));
+
 export const preloadArea = (area: AreaData): Promise<void> =>
-  preloadAssets(assetsFor(area.objects.filter((o) => o.kind === 'prop').map((o) => o.props.model)));
+  preloadModels(area.objects.filter((o) => o.kind === 'prop').map((o) => o.props.model));
 
 export const buildArea = (area: AreaData, ground: GroundTextures): Group =>
   buildPart(area, ground, `area:${area.id}`, undefined, partData(area, undefined, profile().terrainRock));

@@ -103,10 +103,23 @@ export function readBaked(input: unknown, paged = false): { area: AreaData | nul
   };
 }
 
+interface Placed {
+  objects: MapObject[];
+  collisions: AreaData['collisions'];
+}
+
 export interface StreamedArea {
   area: AreaData;
   index: StreamIndex;
   loaded: Set<string>;
+  globals: Placed;
+  parts: Map<string, Placed>;
+}
+
+function place(stream: StreamedArea): void {
+  const parts = [...stream.parts.values()];
+  stream.area.objects = [...stream.globals.objects, ...parts.flatMap((p) => p.objects)];
+  stream.area.collisions = [...stream.globals.collisions, ...parts.flatMap((p) => p.collisions)];
 }
 
 export function openStream(input: unknown): { stream: StreamedArea | null; issues: string[] } {
@@ -115,7 +128,18 @@ export function openStream(input: unknown): { stream: StreamedArea | null; issue
   const index = parsed.data;
   const grass = Math.max(0, index.layers.indexOf('grass'));
   const { area, issues } = readBaked(joinBaked(index, [], { terrain: grass }, ['ledges']), true);
-  return { stream: area ? { area, index, loaded: new Set() } : null, issues };
+  return {
+    stream: area
+      ? {
+          area,
+          index,
+          loaded: new Set(),
+          globals: { objects: area.objects, collisions: area.collisions },
+          parts: new Map<string, Placed>(),
+        }
+      : null,
+    issues,
+  };
 }
 
 export function applyChunk(stream: StreamedArea, c: ChunkBytes): string {
@@ -147,8 +171,10 @@ export function applyChunk(stream: StreamedArea, c: ChunkBytes): string {
   if (area.sea) paste(area.sea, p.sea, t, c.grid.sea);
   const field = area.field;
   if (field && area.splat) writeCells(field.data, area.splat, field.cols, Math.round(index.chunk / index.cell), c, c.heights, c.splat);
-  forgetGround(area);
   const key = `${String(c.cx)}:${String(c.cz)}`;
+  stream.parts.set(key, { objects: c.objects, collisions: c.collisions });
+  place(stream);
+  forgetGround(area);
   stream.loaded.add(key);
   return key;
 }
@@ -156,7 +182,9 @@ export function applyChunk(stream: StreamedArea, c: ChunkBytes): string {
 export function dropChunk(stream: StreamedArea, cx: number, cz: number): void {
   const { area } = stream;
   for (const cells of [area.field?.data, area.splat, area.ledges]) if (cells instanceof CellPages) cells.drop(cx, cz);
-  stream.loaded.delete(`${String(cx)}:${String(cz)}`);
+  const key = `${String(cx)}:${String(cz)}`;
+  stream.loaded.delete(key);
+  if (stream.parts.delete(key)) place(stream);
   forgetGround(area);
 }
 

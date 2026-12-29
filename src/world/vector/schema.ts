@@ -99,6 +99,8 @@ const chunkSchema = z.object({
   splat: z.string(),
 });
 
+const placedObject = vectorObjectSchema.required({ id: true });
+
 export const bakedAreaSchema = z.object({
   version: z.literal(1),
   id: z.string().regex(AREA_ID_PATTERN),
@@ -111,7 +113,7 @@ export const bakedAreaSchema = z.object({
   grid: z.object({ terrain: z.string(), levels: z.string(), farmable: z.string(), ledges: z.string(), flow: z.string(), sea: z.string() }),
   chunks: z.array(chunkSchema),
   collisions: z.array(rect),
-  objects: z.array(vectorObjectSchema.required({ id: true })),
+  objects: z.array(placedObject),
 });
 
 export type BakedArea = z.infer<typeof bakedAreaSchema>;
@@ -131,11 +133,19 @@ export const streamIndexSchema = bakedAreaSchema.omit({ version: true, grid: tru
   version: z.literal(2),
   far: farSchema.optional(),
   shore: z.boolean().optional(),
+  landmarks: z.array(placedObject).optional(),
+  models: z.array(z.string()).optional(),
   chunks: z.array(z.object({ cx: z.number().int().nonnegative(), cz: z.number().int().nonnegative() })).min(1),
 });
 
-export const streamChunkSchema = chunkSchema.extend({ grid: gridSchema });
+export const streamChunkSchema = chunkSchema.extend({
+  grid: gridSchema,
+  objects: z.array(placedObject).optional(),
+  collisions: z.array(rect).optional(),
+});
 
 export type StreamIndex = z.infer<typeof streamIndexSchema>;
 export type FarData = z.infer<typeof farSchema>;
 export type StreamChunk = z.infer<typeof streamChunkSchema>;
+export type PlacedObject = z.infer<typeof placedObject>;
+export type PlacedRect = z.infer<typeof rect>;
