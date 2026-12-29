@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test';
-import { CHUNK_PACK } from '../src/config/world';
+import { CHUNK_BUNDLE, CHUNK_PACK } from '../src/config/world';
 import { expect, test, watchConsole } from './fixtures';
 
 test('masuk area sandbox: tanah, tebing & semua prop terbangun tanpa error', async ({ game: { page } }) => {
@@ -60,17 +60,21 @@ test('aset peta, tekstur & model diminta dengan versi (?v=) supaya cache tidak b
   expect(urls.filter((u) => !/^[0-9a-f]{10}$/.test(new URL(u).searchParams.get('v') ?? ''))).toEqual([]);
 });
 
-test('chunk Bandung diunduh sebagai berkas biner kecil, bukan JSON (P1B-37a1)', async ({ game: { page } }) => {
+test('chunk Bandung diunduh sebagai paket biner kecil per 4×4 chunk, bukan JSON (P1B-37a1, P1B-37b2b2a)', async ({ game: { page } }) => {
+  await page.evaluate(() => {
+    performance.setResourceTimingBufferSize(5000);
+    performance.clearResourceTimings();
+  });
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'lembang'));
   const chunks = await page.evaluate(() =>
     performance
       .getEntriesByType('resource')
       .map((e) => ({ path: new URL(e.name).pathname, size: (e as PerformanceResourceTiming).encodedBodySize }))
-      .filter((e) => /\/world\/bandung\/\d+-\d+\.\w+$/.test(e.path)),
+      .filter((e) => /\/world\/bandung\/(pack-)?\d+-\d+\.\w+$/.test(e.path)),
   );
-  expect(chunks.length).toBeGreaterThanOrEqual(4);
-  for (const c of chunks) expect(c.path).toMatch(/\.bin$/);
-  for (const c of chunks.filter((x) => x.size > 0)) expect(c.size).toBeLessThan(CHUNK_PACK.budget * 2);
+  expect(chunks.length).toBeGreaterThanOrEqual(1);
+  for (const c of chunks) expect(c.path).toMatch(/\/pack-\d+-\d+\.bin$/);
+  for (const c of chunks.filter((x) => x.size > 0)) expect(c.size).toBeLessThan(CHUNK_PACK.budget * CHUNK_BUNDLE.side ** 2);
   const stream = await page.evaluate(() => window.__BB__?.stream());
   expect(stream?.data ?? 0).toBeGreaterThanOrEqual(4);
   expect(stream?.meshes.length ?? 0).toBeGreaterThan(0);

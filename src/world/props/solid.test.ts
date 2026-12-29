@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { readChunk } from '../../../tests/world-files';
 import type { AreaData } from '../map/logic';
 import { applyChunk, openStream, readBaked } from '../vector/load';
-import { chunkFile } from '../vector/stream';
 
 const PASSABLE = new Set([
   'bush',
@@ -23,11 +22,11 @@ const load = (id: string): AreaData => {
   if (baked) return baked;
   const { stream } = openStream(read(`${id}.json`));
   if (!stream) throw new Error(id);
-  for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile(id, c.cx, c.cz)));
+  for (const c of stream.index.chunks) applyChunk(stream, readChunk(id, c.cx, c.cz));
   return stream.area;
 };
 
-describe.each(['bandung', 'sandbox', 'kos_a', 'rumah_pemain'])('benda di %s tidak bisa ditembus (P1B-43)', (id) => {
+describe.each(['bandung', 'sandbox', 'kos_a', 'rumah_pemain'])('benda di %s tidak bisa ditembus (P1B-43)', { timeout: 120_000 }, (id) => {
   it('setiap benda padat punya bagian padat di titik pasangnya, kecuali yang wajar dilewati', () => {
     const area = load(id);
     const hollow = area.objects

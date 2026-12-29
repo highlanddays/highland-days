@@ -5,9 +5,11 @@ import {
   bakeFar,
   coarsen,
   decodeFar,
+  drowned,
   farTerrain,
   farWater,
   mergeFar,
+  openSea,
   packDeltas,
   packRuns,
   pickInto,
@@ -120,5 +122,75 @@ describe('pemadatan data medan jauh (anggaran unduhan)', () => {
     const packed = packRuns(water);
     expect([...unpackRuns(packed, water.length)]).toEqual([...water]);
     expect(packed.length).toBeLessThan(30);
+  });
+});
+
+describe('laut lepas di medan jauh (P1B-37b2b2a)', () => {
+  const field = (deep: (i: number) => number) => {
+    const n = 8;
+    const data = new Float32Array((n + 1) * (n + 1));
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) data[j * (n + 1) + i] = deep(i);
+    const water = new Int16Array(n * n).fill(0);
+    return { field: { cols: n, rows: n, cell: 2, data }, splat: new Uint8Array(data.length * 3), water, origin: { x: 0, z: 0 } };
+  };
+
+  it('dasar laut di bawah air pekat tidak digambar & laut dalam satu baris jadi satu persegi', () => {
+    const far = field(() => -6);
+    expect(drowned(far, 3, 3)).toBe(true);
+    expect(farTerrain(far, { x0: 0, z0: 0, x1: 16, z1: 16 }).indices).toHaveLength(0);
+    const sea = farWater(far, { x0: 0, z0: 0, x1: 16, z1: 16 });
+    expect(sea.indices).toHaveLength(8 * 6);
+    expect(sea.depths.every((d) => d === WATER.look.sea.abyss[1])).toBe(true);
+  });
+
+  it('dasar laut rata & air sama dalam digabung per baris tanpa mengubah tinggi, warna, atau kedalaman', () => {
+    const flat = field(() => -2);
+    const slope = field((i) => -0.1 * i - 1);
+    const box = { x0: 0, z0: 0, x1: 16, z1: 16 };
+    expect(drowned(flat, 3, 3)).toBe(false);
+    const ground = farTerrain(flat, box);
+    expect(ground.quads.top).toBe(64);
+    expect(farTerrain(slope, box).indices.length - ground.indices.length).toBe((64 - 8) * 6);
+    expect(new Set(ground.positions.filter((_, k) => k % 3 === 1)).size).toBeLessThanOrEqual(2);
+    const sea = farWater(flat, box);
+    expect(sea.indices).toHaveLength(8 * 6);
+    expect(new Set(sea.depths).size).toBe(1);
+    expect(farWater(slope, box).indices).toHaveLength(64 * 6);
+  });
+
+  it('wilayah laut lepas rata dikenali, jadi rinciannya tidak perlu diunduh', () => {
+    const box = { x0: 0, z0: 0, x1: 16, z1: 16 };
+    expect(
+      openSea(
+        field(() => -2),
+        box,
+      ),
+    ).toBe(true);
+    expect(
+      openSea(
+        field((i) => -0.1 * i - 1),
+        box,
+      ),
+    ).toBe(false);
+    const land = field(() => -2);
+    land.water[9] = FAR_VIEW.noWater;
+    expect(openSea(land, box)).toBe(false);
+    expect(
+      openSea(
+        field(() => -2),
+        { x0: 20, z0: 20, x1: 30, z1: 30 },
+      ),
+    ).toBe(false);
+  });
+
+  it('air dangkal dekat pantai tetap per kotak dengan kedalaman asli, dasar lautnya tetap digambar', () => {
+    const far = field((i) => -0.4 * i);
+    const sea = farWater(far, { x0: 0, z0: 0, x1: 16, z1: 16 });
+    const shallow = farTerrain(far, { x0: 0, z0: 0, x1: 16, z1: 16 });
+    expect(shallow.indices.length).toBeGreaterThan(0);
+    expect(sea.indices.length).toBeGreaterThan(8 * 6);
+    expect(sea.depths.some((d) => d < WATER.look.sea.abyss[1])).toBe(true);
+    expect(drowned(far, 0, 0)).toBe(false);
+    expect(drowned(far, 7, 0)).toBe(true);
   });
 });

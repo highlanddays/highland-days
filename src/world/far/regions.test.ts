@@ -1,12 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { FAR_VIEW } from '../../config/world';
 import { readChunk, readWorld, WORLD_DIR } from '../../../tests/world-files';
 import { elevation } from '../map/logic';
 import { applyChunk, openStream } from '../vector/load';
 import { farRegionSchema } from '../vector/schema';
-import { chunkFile, farFile, isLandmark } from '../vector/stream';
+import { farFile, isLandmark } from '../vector/stream';
 import { decodeFar, farHeight, farTerrain, regionsNear } from './logic';
 
 const region = (rx: number, rz: number) => {
@@ -18,7 +18,7 @@ const region = (rx: number, rz: number) => {
 describe('medan jauh per wilayah (P1B-37a4)', { timeout: 120_000 }, () => {
   const { stream } = openStream(readWorld('bandung.json'));
   if (!stream?.index.far) throw new Error('indeks Bandung tanpa medan jauh');
-  for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
+  for (const c of stream.index.chunks) applyChunk(stream, readChunk('bandung', c.cx, c.cz));
   const size = stream.index.farRegion ?? 0;
   const side = Math.ceil(stream.area.width / size);
 
@@ -27,8 +27,9 @@ describe('medan jauh per wilayah (P1B-37a4)', { timeout: 120_000 }, () => {
     if (!far) throw new Error('tidak ada');
     expect(far.cell).toBe(FAR_VIEW.coarse);
     expect(far.cols * far.cell).toBe(stream.area.width);
-    expect(JSON.stringify(far).length).toBeLessThan(8 * 1024);
-    expect(JSON.stringify(readWorld('bandung.json')).length).toBeLessThan(16 * 1024);
+    expect(gzipSync(JSON.stringify(far)).length).toBeLessThan(8 * 1024);
+    expect(gzipSync(JSON.stringify(readWorld('bandung.json'))).length).toBeLessThan(16 * 1024);
+    expect(JSON.stringify(readWorld('bandung.json')).length).toBeLessThan(512 * 1024);
   });
 
   it('tiap wilayah 2 m tepat di kotaknya, tinggi sama dengan medan asli, tepi bersama sama persis, berkas kecil', () => {

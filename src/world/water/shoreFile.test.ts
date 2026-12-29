@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { readChunk, readWorld, WORLD_DIR } from '../../../tests/world-files';
 import { heightfieldOf } from '../map/logic';
 import { applyChunk, openStream } from '../vector/load';
-import { chunkFile } from '../vector/stream';
 import { cropShore, decodeShore, encodeShore, shoreFile } from './shoreFile';
 import { fieldDistance, nearSea, shoreField, type ShoreField } from './swash';
 
@@ -47,7 +46,7 @@ describe('medan pantai dipanggang saat build (P1B-37a2b)', { timeout: 60_000 }, 
     const baked = decodeShore(gunzipSync(raw));
     const { stream } = openStream(index);
     if (!stream) throw new Error('indeks tidak terbaca');
-    for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
+    for (const c of stream.index.chunks) applyChunk(stream, readChunk('bandung', c.cx, c.cz));
     const full = shoreField(heightfieldOf(stream.area), nearSea(stream.area));
     if (!full) throw new Error('pantai kosong');
     let worst = 0;

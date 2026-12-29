@@ -130,7 +130,7 @@ const touches = (s: VectorShape, x0: number, z0: number, x1: number, z1: number)
   const cx = (x0 + x1) / 2;
   const cz = (z0 + z1) / 2;
   const half = Math.hypot(x1 - x0, z1 - z0) / 2;
-  return !(insidePolygon(r.ring, cx, cz) && edgeDistance(r.ring, cx, cz, true) > half + r.margin);
+  return !(insidePolygon(r.ring, cx, cz) && edgeDistance(r.ring, cx, cz, true, half + r.margin + 1) > half + r.margin);
 };
 
 export function localAreas(area: VectorArea, size: number = WORLD_VECTOR.bucket): (x: number, z: number) => VectorArea {
@@ -218,7 +218,13 @@ export function watersOf(area: VectorArea): WaterBody[] {
     shore: 'sand',
     shoreWidth: c.beach ?? C.beach,
     level: Math.max(c.beach ?? C.beach, HILL.shore),
-    hit: (x, z) => ({ inside: -signedDistance(c.points, x, z), slope: c.shelf ?? C.shelf, depth: c.depth ?? C.depth, dx: 0, dz: 0 }),
+    hit: (x, z) => ({
+      inside: -signedDistance(c.points, x, z, C.reach),
+      slope: c.shelf ?? C.shelf,
+      depth: c.depth ?? C.depth,
+      dx: 0,
+      dz: 0,
+    }),
   }));
   const out = [...ponds, ...rivers, ...seas];
   waterCache.set(area, out);
@@ -366,7 +372,10 @@ export function bakeFlow(area: VectorArea, terrain: readonly string[]): Int8Arra
   const done = new Uint8Array(W * H);
   const coasts = only(area, 'coast');
   const calm = (x: number, z: number) =>
-    coasts.length === 0 ? 1 : 1 - smoothstep(0, WORLD_VECTOR.coast.mouth, Math.min(...coasts.map((c) => -signedDistance(c.points, x, z))));
+    coasts.length === 0
+      ? 1
+      : 1 -
+        smoothstep(0, WORLD_VECTOR.coast.mouth, Math.min(...coasts.map((c) => -signedDistance(c.points, x, z, WORLD_VECTOR.coast.reach))));
   for (let ty = 0; ty < H; ty++)
     for (let tx = 0; tx < W; tx++) {
       const i = ty * W + tx;
@@ -555,7 +564,7 @@ export function seaGrid(area: VectorArea, terrain: readonly string[]): Uint8Arra
     if (t !== 'water') return;
     const x = (i % area.width) + 0.5;
     const z = Math.floor(i / area.width) + 0.5;
-    const d = Math.min(...coasts.map((c) => -signedDistance(c.points, x, z)));
+    const d = Math.min(...coasts.map((c) => -signedDistance(c.points, x, z, WORLD_VECTOR.coast.reach)));
     if (d > 0) out[i] = Math.min(255, Math.max(1, Math.round(d)));
   });
   return out;

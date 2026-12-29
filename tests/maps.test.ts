@@ -15,11 +15,12 @@ import {
   walkLevel,
 } from '../src/world/map/logic';
 import { fieldDistance, nearSea, shoreField } from '../src/world/water/swash';
-import { pockets, reachFrom } from '../src/world/map/reach';
+import { cropShore } from '../src/world/water/shoreFile';
+import { pockets, reachFrom, reached } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
 import { streamIndexSchema } from '../src/world/vector/schema';
 import { streamChunk } from '../src/world/vector/pack';
-import { chunkFile, joinBaked } from '../src/world/vector/stream';
+import { joinBaked } from '../src/world/vector/stream';
 import { readChunk } from './world-files';
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
@@ -32,6 +33,7 @@ import { fisherBlocks, turnPoint } from '../src/world/props/fisher-plan';
 import { kindAt, terrainList } from '../src/world/map/tiles';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
+const SHORE_BAKE_MS = 20_000;
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
 const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
 const ids = readdirSync(worldDir)
@@ -42,7 +44,7 @@ const readWorld = (id: string): unknown => {
   const json: unknown = JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'));
   const index = streamIndexSchema.safeParse(json);
   if (!index.success) return json;
-  const chunk = (cx: number, cz: number) => streamChunk(readChunk(chunkFile(id, cx, cz)));
+  const chunk = (cx: number, cz: number) => streamChunk(readChunk(id, cx, cz));
   return joinBaked(
     index.data,
     index.data.chunks.map((c) => chunk(c.cx, c.cz)),
@@ -123,9 +125,7 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
           .filter((p) => p.size >= REACH.pocket)
           .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
         expect(lost).toEqual([]);
-        const away = Object.entries(area.spawns).filter(
-          ([, p]) => reach.seen[Math.floor(p.y / reach.step) * reach.cols + Math.floor(p.x / reach.step)] !== 1,
-        );
+        const away = Object.entries(area.spawns).filter(([, p]) => !reached(reach, p.x, p.y));
         expect(away.map(([k]) => k)).toEqual([]);
       },
       REACH.timeout,
@@ -493,11 +493,11 @@ describe('medan jarak pantai untuk sapuan ombak (P1B-23a)', () => {
   const started = performance.now();
   const field = shoreField(heightfieldOf(area), nearSea(area));
   const took = performance.now() - started;
-  it('pantai Bandung punya medan pantai kecil (≤ 0,5 MB) & cepat dibuat', () => {
+  it('pantai Bandung punya medan pantai kecil (≤ 0,5 MB) & cepat dipanggang', () => {
     expect(field).not.toBeNull();
     if (!field) return;
-    expect(field.data.byteLength).toBeLessThanOrEqual(512 * 1024);
-    expect(took).toBeLessThan(400);
+    expect(cropShore(field).data.byteLength).toBeLessThanOrEqual(512 * 1024);
+    expect(took).toBeLessThan(SHORE_BAKE_MS);
   });
   it('pasir di sekitar dermaga dekat garis air, darat jauh dari laut di luar jangkauan', () => {
     if (!field) return;

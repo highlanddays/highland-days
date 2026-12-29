@@ -1,7 +1,9 @@
-import { bodyBlocked, walkLevel, type AreaData, type Body } from './logic';
+import { beyondSea, bodyBlocked, walkLevel, type AreaData, type Body } from './logic';
 
 export interface Reach {
   step: number;
+  x0: number;
+  y0: number;
   cols: number;
   rows: number;
   open: Uint8Array;
@@ -26,18 +28,47 @@ const AROUND = [
   [-1, -1],
 ] as const;
 
+function landBox(area: AreaData, step: number): { x0: number; y0: number; x1: number; y1: number } {
+  let [x0, y0, x1, y1] = [area.width, area.height, 0, 0];
+  for (let y = 0; y < area.height; y++)
+    for (let x = 0; x < area.width; x++) {
+      if (beyondSea(area, x + 0.5, y + 0.5)) continue;
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x + 1);
+      y1 = Math.max(y1, y + 1);
+    }
+  if (x1 <= x0) return { x0: 0, y0: 0, x1: area.width, y1: area.height };
+  const snap = (v: number) => Math.floor(v / step) * step;
+  return {
+    x0: snap(Math.max(0, x0 - 1)),
+    y0: snap(Math.max(0, y0 - 1)),
+    x1: Math.min(area.width, x1 + 1),
+    y1: Math.min(area.height, y1 + 1),
+  };
+}
+
+export const reached = (r: Reach, x: number, y: number): boolean => {
+  const i = Math.floor((x - r.x0) / r.step);
+  const j = Math.floor((y - r.y0) / r.step);
+  return i >= 0 && j >= 0 && i < r.cols && j < r.rows && r.seen[j * r.cols + i] === 1;
+};
+
 export function reachFrom(area: AreaData, start: { x: number; y: number }, body: Body, step: number, lift = 0): Reach {
-  const cols = Math.floor(area.width / step);
-  const rows = Math.floor(area.height / step);
-  const at = (i: number) => [((i % cols) + 0.5) * step, (Math.floor(i / cols) + 0.5) * step] as const;
+  const { x0, y0, x1, y1 } = landBox(area, step);
+  const cols = Math.floor((x1 - x0) / step);
+  const rows = Math.floor((y1 - y0) / step);
+  const at = (i: number) => [x0 + ((i % cols) + 0.5) * step, y0 + (Math.floor(i / cols) + 0.5) * step] as const;
   const open = new Uint8Array(cols * rows);
   for (let i = 0; i < open.length; i++) {
     const [x, y] = at(i);
     open[i] = bodyBlocked(area, x, y, walkLevel(area, x, y), body, lift) ? 0 : 1;
   }
   const seen = new Uint8Array(cols * rows);
-  const first = Math.min(rows - 1, Math.floor(start.y / step)) * cols + Math.min(cols - 1, Math.floor(start.x / step));
-  if (open[first] !== 1) return { step, cols, rows, open, seen };
+  const first =
+    Math.min(rows - 1, Math.max(0, Math.floor((start.y - y0) / step))) * cols +
+    Math.min(cols - 1, Math.max(0, Math.floor((start.x - x0) / step)));
+  if (open[first] !== 1) return { step, x0, y0, cols, rows, open, seen };
   seen[first] = 1;
   const queue = [first];
   for (const i of queue) {
@@ -57,11 +88,11 @@ export function reachFrom(area: AreaData, start: { x: number; y: number }, body:
       queue.push(n);
     }
   }
-  return { step, cols, rows, open, seen };
+  return { step, x0, y0, cols, rows, open, seen };
 }
 
 export function pockets(area: AreaData, reach: Reach): Pocket[] {
-  const { cols, rows, step, open, seen } = reach;
+  const { cols, rows, step, x0, y0, open, seen } = reach;
   const done = seen.slice();
   const out: Pocket[] = [];
   for (let s = 0; s < open.length; s++) {
@@ -82,8 +113,8 @@ export function pockets(area: AreaData, reach: Reach): Pocket[] {
       }
     }
     const mid = queue[Math.floor(queue.length / 2)] ?? s;
-    const x = ((mid % cols) + 0.5) * step;
-    const y = (Math.floor(mid / cols) + 0.5) * step;
+    const x = x0 + ((mid % cols) + 0.5) * step;
+    const y = y0 + (Math.floor(mid / cols) + 0.5) * step;
     out.push({ x, y, size: queue.length * step * step, level: walkLevel(area, x, y) });
   }
   return out.sort((a, b) => b.size - a.size);

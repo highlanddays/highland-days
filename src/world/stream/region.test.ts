@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { readChunk } from '../../../tests/world-files';
 import { TERRAIN_SHAPE } from '../../config/world';
 import { buildBeds } from '../map/bed';
-import { isBlocked, type AreaData } from '../map/logic';
+import { beyondSea, isBlocked, type AreaData } from '../map/logic';
 import { buildTerrain, buildWater, type TileRegion } from '../map/terrain';
 import { scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from '../nature/decor';
 import { bakeVector } from '../vector/bake';
 import { applyChunk, openStream, readBaked } from '../vector/load';
 import { CellPages, cellOf, type Cells } from '../map/pages';
 import { chunkBytes } from '../vector/pack';
-import { chunkFile, splitBaked } from '../vector/stream';
+import { splitBaked } from '../vector/stream';
 import { terrainList } from '../map/tiles';
 
 const source = {
@@ -130,15 +130,23 @@ describe('data chunk ditulis langsung ke area yang sedang dimainkan (P1B-09b)', 
 });
 
 describe('anggaran segitiga medan per chunk di pulau (P1B-09b)', { timeout: 60_000 }, () => {
-  it('setiap chunk 64 m pulau Bandung di bawah anggaran medan', () => {
+  it('setiap chunk 64 m Bandung yang bukan laut lepas di bawah anggaran medan', () => {
     const dir = join(import.meta.dirname, '..', '..', '..', 'public', 'assets', 'world');
     const read = (f: string): unknown => JSON.parse(readFileSync(join(dir, f), 'utf8'));
     const { stream } = openStream(read('bandung.json'));
     if (!stream) throw new Error('indeks pulau tidak terbaca');
-    for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
+    for (const c of stream.index.chunks) applyChunk(stream, readChunk('bandung', c.cx, c.cz));
     const size = stream.index.chunk;
+    const open = (cx: number, cz: number) => {
+      for (let y = cz * size; y < Math.min(stream.area.height, (cz + 1) * size); y++)
+        for (let x = cx * size; x < Math.min(stream.area.width, (cx + 1) * size); x++)
+          if (!beyondSea(stream.area, x + 0.5, y + 0.5)) return false;
+      return true;
+    };
+    const land = stream.index.chunks.filter(({ cx, cz }) => !open(cx, cz));
+    expect(land.length).toBeGreaterThanOrEqual(25);
     const worst = Math.max(
-      ...stream.index.chunks.map(
+      ...land.map(
         ({ cx, cz }) =>
           buildTerrain(stream.area, { x0: cx * size, y0: cz * size, x1: (cx + 1) * size, y1: (cz + 1) * size }).indices.length / 3,
       ),

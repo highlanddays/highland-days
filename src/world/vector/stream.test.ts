@@ -3,7 +3,7 @@ import { bakeVector } from './bake';
 import { fromBase64 } from './codec';
 import { readBaked } from './load';
 import { streamChunkSchema, streamIndexSchema, type BakedArea } from './schema';
-import { chunkFile, emptyGrid, joinBaked, pasteChunk, planes, spanOf, splitBaked } from './stream';
+import { bundleFile, bundleOf, emptyGrid, joinBaked, pasteChunk, planes, spanOf, splitBaked } from './stream';
 
 const source = {
   id: 'uji_pulau',
@@ -47,7 +47,9 @@ describe('dunia per chunk untuk streaming (P1B-09a)', { timeout: 30_000 }, () =>
     expect(streamIndexSchema.parse(index).chunks).toHaveLength(6);
     expect(index).not.toHaveProperty('grid');
     for (const c of chunks) expect(streamChunkSchema.safeParse(c).success).toBe(true);
-    expect(chunkFile('uji_pulau', 2, 1)).toBe('uji_pulau/2-1.bin');
+    expect(bundleOf(2, 1)).toEqual({ bx: 0, bz: 0 });
+    expect(bundleOf(9, 4)).toEqual({ bx: 2, bz: 1 });
+    expect(bundleFile('uji_pulau', 2, 1)).toBe('uji_pulau/pack-2-1.bin');
   });
 
   it('menyambung lagi chunk menghasilkan area yang sama persis', () => {

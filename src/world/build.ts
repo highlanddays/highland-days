@@ -31,6 +31,7 @@ import { bridgeMesh } from './water/bridge';
 import { isWaterTile, waterSurface } from './water/logic';
 import { groundMaterial, type GroundTextures } from '../render/ground';
 import { waterMaterial } from '../render/water';
+import { surfaceSet } from '../render/surfaces';
 import {
   chunkRegion,
   metersOf,
@@ -77,7 +78,7 @@ function groundMesh(data: GroundArrays, ground: GroundTextures, name: string): M
 export function farMeshes(terrain: TerrainMesh, water: WaterMesh, ground: GroundTextures): { terrain: Mesh; water: Mesh | null } {
   return {
     terrain: groundMesh(packGround(terrain), ground, 'far-terrain'),
-    water: water.indices.length > 0 ? waterOf(packWater(water), 'far-water') : null,
+    water: water.indices.length > 0 ? waterOf(packWater(water), 'far-water', sharedFarWater()) : null,
   };
 }
 
@@ -90,7 +91,19 @@ export function horizonMesh(area: AreaData): Mesh | null {
   return data.indices.length > 0 ? waterOf(packWater(data), 'sea-horizon') : null;
 }
 
-function waterOf(data: WaterArrays, name: string): Mesh {
+let farWaterShared: { set: ReturnType<typeof surfaceSet>; material: MeshStandardMaterial } | null = null;
+
+function sharedFarWater(): MeshStandardMaterial {
+  const set = surfaceSet('water');
+  if (farWaterShared?.set !== set) {
+    const material = waterMaterial();
+    material.userData.shared = true;
+    farWaterShared = { set, material };
+  }
+  return farWaterShared.material;
+}
+
+function waterOf(data: WaterArrays, name: string, material: MeshStandardMaterial = waterMaterial()): Mesh {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
   geometry.setAttribute('uv', new BufferAttribute(data.uvs, 2));
@@ -99,7 +112,7 @@ function waterOf(data: WaterArrays, name: string): Mesh {
   geometry.setAttribute('aSea', new BufferAttribute(data.seas, 1));
   geometry.setIndex(new BufferAttribute(data.indices, 1));
   geometry.computeVertexNormals();
-  const mesh = new Mesh(geometry, waterMaterial());
+  const mesh = new Mesh(geometry, material);
   mesh.name = name;
   mesh.receiveShadow = true;
   mesh.renderOrder = 1;

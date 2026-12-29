@@ -28,27 +28,45 @@ export class FpsMeter {
   }
 }
 
-export function gridSegments(area: AreaData, lift: number): Segment[] {
+export interface Window {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const whole = (area: AreaData): Window => ({ x0: 0, y0: 0, x1: area.width, y1: area.height });
+
+export function windowAt(area: AreaData, x: number, y: number, reach: number): Window {
+  return {
+    x0: Math.max(0, Math.floor(x - reach)),
+    y0: Math.max(0, Math.floor(y - reach)),
+    x1: Math.min(area.width, Math.ceil(x + reach)),
+    y1: Math.min(area.height, Math.ceil(y + reach)),
+  };
+}
+
+export function gridSegments(area: AreaData, lift: number, w: Window = whole(area)): Segment[] {
   const out: Segment[] = [];
   const e = 1e-6;
   const at = (x: number, y: number, tx: number, ty: number) => elevation(area, Math.min(x, tx + 1 - e), Math.min(y, ty + 1 - e)) + lift;
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) {
+  for (let y = w.y0; y < w.y1; y++)
+    for (let x = w.x0; x < w.x1; x++) {
       const a = at(x, y, x, y);
       out.push([x, a, y, x + 1, at(x + 1, y, x, y), y], [x, a, y, x, at(x, y + 1, x, y), y + 1]);
-      if (x === area.width - 1) out.push([x + 1, at(x + 1, y, x, y), y, x + 1, at(x + 1, y + 1, x, y), y + 1]);
-      if (y === area.height - 1) out.push([x, at(x, y + 1, x, y), y + 1, x + 1, at(x + 1, y + 1, x, y), y + 1]);
+      if (x === w.x1 - 1) out.push([x + 1, at(x + 1, y, x, y), y, x + 1, at(x + 1, y + 1, x, y), y + 1]);
+      if (y === w.y1 - 1) out.push([x, at(x, y + 1, x, y), y + 1, x + 1, at(x + 1, y + 1, x, y), y + 1]);
     }
   return out;
 }
 
-export function cliffSegments(area: AreaData, maxStep: number, lift: number): Segment[] {
+export function cliffSegments(area: AreaData, maxStep: number, lift: number, w: Window = whole(area)): Segment[] {
   const ramps = rampsOf(area);
   const level = (x: number, y: number) => (area.heights[tileIndex(area, x, y)] ?? 0) * HEIGHT_STEP;
   const onRamp = (x: number, y: number) => ramps.some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
   const out: Segment[] = [];
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) {
+  for (let y = w.y0; y < w.y1; y++)
+    for (let x = w.x0; x < w.x1; x++) {
       const h = level(x, y);
       if (x + 1 < area.width) {
         const top = Math.max(h, level(x + 1, y)) + lift;
@@ -64,10 +82,10 @@ export function cliffSegments(area: AreaData, maxStep: number, lift: number): Se
   return out;
 }
 
-export function deepTiles(area: AreaData, body: Pick<Body, 'shallowTiles'>): { x: number; y: number }[] {
+export function deepTiles(area: AreaData, body: Pick<Body, 'shallowTiles'>, w: Window = whole(area)): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) if (isDeep(area, tileIndex(area, x, y), body.shallowTiles)) out.push({ x, y });
+  for (let y = w.y0; y < w.y1; y++)
+    for (let x = w.x0; x < w.x1; x++) if (isDeep(area, tileIndex(area, x, y), body.shallowTiles)) out.push({ x, y });
   return out;
 }
 

@@ -224,7 +224,8 @@ export function waterBodies(
         }
       }
     }
-    (open ? out.flowing : out.still).push(...tiles);
+    const into = open ? out.flowing : out.still;
+    for (const t of tiles) into.push(t);
   }
   return out;
 }

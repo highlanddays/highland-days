@@ -1,4 +1,4 @@
-import { CHUNK_PACK } from '../../config/world';
+import { CHUNK_BUNDLE, CHUNK_PACK } from '../../config/world';
 import { bytesOf, fromBase64, toBase64 } from './codec';
 import type { PlacedObject, PlacedRect, StreamChunk } from './schema';
 import { GRID_KEYS, type GridKey } from './stream';
@@ -136,4 +136,53 @@ export function decodeChunk(bytes: Uint8Array): ChunkBytes {
 export async function gunzip(data: ArrayBuffer | Uint8Array): Promise<Uint8Array> {
   const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+export interface BundleEntry {
+  cx: number;
+  cz: number;
+  data: Uint8Array;
+}
+
+const BUNDLE_HEAD = 8;
+const BUNDLE_ENTRY = 12;
+
+export function encodeBundle(entries: readonly BundleEntry[]): Uint8Array {
+  const table = BUNDLE_HEAD + entries.length * BUNDLE_ENTRY;
+  const out = new Uint8Array(table + entries.reduce((sum, e) => sum + e.data.length, 0));
+  const view = new DataView(out.buffer);
+  view.setUint32(0, CHUNK_BUNDLE.magic, true);
+  view.setUint16(4, CHUNK_BUNDLE.version, true);
+  view.setUint16(6, entries.length, true);
+  let at = table;
+  entries.forEach((e, i) => {
+    const row = BUNDLE_HEAD + i * BUNDLE_ENTRY;
+    view.setUint16(row, e.cx, true);
+    view.setUint16(row + 2, e.cz, true);
+    view.setUint32(row + 4, at, true);
+    view.setUint32(row + 8, e.data.length, true);
+    out.set(e.data, at);
+    at += e.data.length;
+  });
+  return out;
+}
+
+export function decodeBundle(bytes: Uint8Array): Map<string, Uint8Array> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fail = (why: string): never => {
+    throw new Error(`berkas paket chunk rusak: ${why}`);
+  };
+  if (bytes.length < BUNDLE_HEAD || view.getUint32(0, true) !== CHUNK_BUNDLE.magic) fail('penanda salah');
+  if (view.getUint16(4, true) !== CHUNK_BUNDLE.version) fail('versi tidak dikenal');
+  const count = view.getUint16(6, true);
+  if (bytes.length < BUNDLE_HEAD + count * BUNDLE_ENTRY) fail('terpotong');
+  const out = new Map<string, Uint8Array>();
+  for (let i = 0; i < count; i++) {
+    const row = BUNDLE_HEAD + i * BUNDLE_ENTRY;
+    const at = view.getUint32(row + 4, true);
+    const len = view.getUint32(row + 8, true);
+    if (at + len > bytes.length) fail('terpotong');
+    out.set(`${String(view.getUint16(row, true))}:${String(view.getUint16(row + 2, true))}`, bytes.subarray(at, at + len));
+  }
+  return out;
 }

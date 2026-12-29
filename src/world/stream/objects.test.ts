@@ -3,7 +3,6 @@ import { readChunk, readWorld } from '../../../tests/world-files';
 import { isBlocked } from '../map/logic';
 import { applyChunk, dropChunk, openStream } from '../vector/load';
 import { decodeChunk, encodeChunk } from '../vector/pack';
-import { chunkFile } from '../vector/stream';
 
 const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
@@ -14,7 +13,7 @@ describe('objek & tabrakan per chunk (P1B-37a3)', { timeout: 120_000 }, () => {
     if (!stream) throw new Error('indeks Bandung tidak terbaca');
     return stream;
   };
-  const files = open().index.chunks.map(({ cx, cz }) => readChunk(chunkFile('bandung', cx, cz)));
+  const files = open().index.chunks.map(({ cx, cz }) => readChunk('bandung', cx, cz));
 
   it('indeks hanya menyimpan objek global: tanpa prop & tabrakan, kecil, dengan daftar model', () => {
     const s = open();
@@ -23,7 +22,9 @@ describe('objek & tabrakan per chunk (P1B-37a3)', { timeout: 120_000 }, () => {
     expect(new Set(s.index.objects.map((o) => o.kind))).toEqual(
       new Set(['spawn', 'door', 'bridge', 'npc_anchor', 'zone', 'waterfall', 'interact', 'road']),
     );
-    expect(JSON.stringify({ ...s.index, far: undefined, landmarks: undefined }).length).toBeLessThan(10 * 1024);
+    expect(JSON.stringify({ ...(index as object), far: undefined }).length).toBeLessThan(10 * 1024);
+    expect((index as { chunks?: unknown }).chunks).toBeUndefined();
+    expect(s.index.chunks).toHaveLength(Math.ceil(s.index.width / s.index.chunk) * Math.ceil(s.index.height / s.index.chunk));
     const props = files.flatMap((c) => c.objects);
     expect(props.length).toBeGreaterThan(500);
     expect(s.index.models).toEqual([...new Set(props.map((o) => String(o.props.model)))].sort());

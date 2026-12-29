@@ -156,6 +156,28 @@ const UNIT: { u: number; v: number }[] = [
   { u: 1, v: 1 },
 ];
 
+const ABYSS = WATER.look.sea.abyss[1];
+
+const surfaceOf = (far: FarField, i: number, j: number): number | null => {
+  const level = far.water[j * far.field.cols + i] ?? FAR_VIEW.noWater;
+  return level === FAR_VIEW.noWater ? null : level * HEIGHT_STEP + WATER.surface;
+};
+
+export function drowned(far: FarField, i: number, j: number): boolean {
+  const top = surfaceOf(far, i, j);
+  if (top === null) return false;
+  return UNIT.every(({ u, v }) => top - heightOf(far.field, i + u, j + v) >= ABYSS);
+}
+
+export function openSea(far: FarField, region: FarRegion): boolean {
+  const s = span(far, region);
+  const floor = heightOf(far.field, s.i0, s.j0);
+  for (let j = s.j0; j < s.j1; j++)
+    for (let i = s.i0; i < s.i1; i++) if (surfaceOf(far, i, j) === null || heightOf(far.field, i, j) !== floor) return false;
+  for (let j = s.j0; j <= s.j1; j++) for (let i = s.i0; i <= s.i1; i++) if (heightOf(far.field, i, j) !== floor) return false;
+  return s.i1 > s.i0 && s.j1 > s.j0;
+}
+
 export function farTerrain(far: FarField, region: FarRegion): TerrainMesh {
   const mesh: TerrainMesh = {
     positions: [],
@@ -189,24 +211,43 @@ export function farTerrain(far: FarField, region: FarRegion): TerrainMesh {
     ];
     return withLayer(painted.layers, painted.weights, corners, cliff);
   };
+  const same = (a: readonly number[] | null, b: readonly number[] | null) => a !== null && b !== null && a.every((x, k) => x === b[k]);
+  const flatOf = (i: number, j: number, blend: ReturnType<typeof blendAt>): number[] | null => {
+    if (steep[j * hf.cols + i] === 1) return null;
+    const corners = UNIT.map(({ u, v }) => [
+      heightOf(hf, i + u, j + v),
+      ...normalAt(hf, i + u, j + v),
+      ...lerpWeights(blend.weights, u, v),
+    ]);
+    const [first = null] = corners;
+    return corners.every((c) => same(c, first)) && first ? [...first, ...blend.layers] : null;
+  };
   for (let j = s.j0; j < s.j1; j++)
     for (let i = s.i0; i < s.i1; i++) {
+      if (drowned(far, i, j)) continue;
       const blend = blendAt(i, j);
+      const flat = flatOf(i, j, blend);
+      let end = i + 1;
+      if (flat) while (end < s.i1 && !drowned(far, end, j) && same(flatOf(end, j, blendAt(end, j)), flat)) end++;
       const base = mesh.positions.length / 3;
-      for (const { u, v } of UNIT)
+      for (const { u, v } of UNIT) {
+        const at = u === 0 ? i : end;
         push(
-          (i + u) * hf.cell + far.origin.x,
-          heightOf(hf, i + u, j + v) - FAR_VIEW.sink,
+          at * hf.cell + far.origin.x,
+          heightOf(hf, at, j + v) - FAR_VIEW.sink,
           (j + v) * hf.cell + far.origin.z,
-          normalAt(hf, i + u, j + v),
+          normalAt(hf, at, j + v),
           blend.layers,
           lerpWeights(blend.weights, u, v),
         );
+      }
       mesh.indices.push(base, base + 2, base + 3, base, base + 3, base + 1);
       if (steep[j * hf.cols + i] === 1) mesh.quads.rock++;
-      else mesh.quads.top++;
+      else mesh.quads.top += end - i;
+      i = end - 1;
     }
   const edge = (i: number, j: number, di: number, dj: number, qi: number, qj: number) => {
+    if (drowned(far, qi, qj)) return;
     const blend = blendAt(qi, qj);
     const weight = (a: number, b: number) => lerpWeights(blend.weights, a - qi, b - qj);
     const base = mesh.positions.length / 3;
@@ -236,22 +277,33 @@ export function farWater(far: FarField, region: FarRegion): WaterMesh {
   const mesh: WaterMesh = { positions: [], uvs: [], flows: [], depths: [], seas: [], indices: [] };
   const hf = far.field;
   const s = span(far, region);
+  const depthOf = (i: number, j: number, surface: number) => Math.max(0, surface - heightOf(hf, i, j));
+  const even = (i: number, j: number, surface: number): number | null => {
+    if (drowned(far, i, j)) return ABYSS;
+    const d = depthOf(i, j, surface);
+    return UNIT.every(({ u, v }) => depthOf(i + u, j + v, surface) === d) ? d : null;
+  };
   for (let j = s.j0; j < s.j1; j++)
     for (let i = s.i0; i < s.i1; i++) {
       const level = far.water[j * hf.cols + i] ?? FAR_VIEW.noWater;
       if (level === FAR_VIEW.noWater) continue;
       const surface = level * HEIGHT_STEP + WATER.surface;
+      const flat = even(i, j, surface);
+      let end = i + 1;
+      if (flat !== null) while (end < s.i1 && far.water[j * hf.cols + end] === level && even(end, j, surface) === flat) end++;
       const base = mesh.positions.length / 3;
       for (const { u, v } of UNIT) {
-        const x = (i + u) * hf.cell + far.origin.x;
+        const at = u === 0 ? i : end;
+        const x = at * hf.cell + far.origin.x;
         const z = (j + v) * hf.cell + far.origin.z;
         mesh.positions.push(x, surface, z);
         mesh.uvs.push(x, -z);
         mesh.flows.push(0, 0);
-        mesh.depths.push(Math.max(0, surface - heightOf(hf, i + u, j + v)));
+        mesh.depths.push(flat ?? depthOf(at, j + v, surface));
         mesh.seas.push(level === 0 ? 1 : 0);
       }
       mesh.indices.push(base, base + 2, base + 3, base, base + 3, base + 1);
+      i = end - 1;
     }
   return mesh;
 }

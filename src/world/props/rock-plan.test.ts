@@ -9,7 +9,6 @@ import { PLAYER } from '../../config/balance';
 import { ASSET_LOOK, PROP_ASSETS, ROCK_FOOT } from '../../config/world';
 import { bodyBlocked, walkLevel, type AreaData } from '../map/logic';
 import { applyChunk, openStream, readBaked } from '../vector/load';
-import { chunkFile } from '../vector/stream';
 import { rockBlock } from './rock-plan';
 
 type Rect = AreaData['collisions'][number];
@@ -19,7 +18,7 @@ const load = (id: string): AreaData => {
   if (baked) return baked;
   const { stream } = openStream(read(`${id}.json`));
   if (!stream) throw new Error(id);
-  for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile(id, c.cx, c.cz)));
+  for (const c of stream.index.chunks) applyChunk(stream, readChunk(id, c.cx, c.cz));
   return stream.area;
 };
 const rocksOf = (area: AreaData) =>

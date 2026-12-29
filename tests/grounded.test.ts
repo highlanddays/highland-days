@@ -13,7 +13,7 @@ import { streamIndexSchema } from '../src/world/vector/schema';
 import { lotsOf, sideGaps } from '../src/world/vector/seal';
 import { flat } from '../src/world/map/pages';
 import { streamChunk } from '../src/world/vector/pack';
-import { chunkFile, joinBaked } from '../src/world/vector/stream';
+import { joinBaked } from '../src/world/vector/stream';
 import { readChunk } from './world-files';
 
 const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
@@ -23,7 +23,7 @@ const readWorld = (id: string): unknown => {
   const json: unknown = JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'));
   const index = streamIndexSchema.safeParse(json);
   if (!index.success) return json;
-  const chunk = (cx: number, cz: number) => streamChunk(readChunk(chunkFile(id, cx, cz)));
+  const chunk = (cx: number, cz: number) => streamChunk(readChunk(id, cx, cz));
   return joinBaked(
     index.data,
     index.data.chunks.map((c) => chunk(c.cx, c.cz)),

@@ -5,15 +5,17 @@ import { gzipSync } from 'node:zlib';
 import { createServer } from 'vite';
 import type { bakeVector as BakeVector } from '../../src/world/vector/bake.ts';
 import type {
-  chunkFile as ChunkFile,
+  bundleFile as BundleFile,
+  bundleOf as BundleOf,
   farFile as FarFile,
+  indexFile as IndexFile,
   isLandmark as IsLandmark,
   splitBaked as SplitBaked,
 } from '../../src/world/vector/stream.ts';
 import type { FAR_VIEW as FarRules } from '../../src/config/world.ts';
 import type { bakeFar as BakeFar } from '../../src/world/far/logic.ts';
 import type { readBaked as ReadBaked } from '../../src/world/vector/load.ts';
-import type { chunkBytes as ChunkBytesOf, encodeChunk as EncodeChunk } from '../../src/world/vector/pack.ts';
+import type { chunkBytes as ChunkBytesOf, encodeBundle as EncodeBundle, encodeChunk as EncodeChunk } from '../../src/world/vector/pack.ts';
 import type { heightfieldOf as HeightfieldOf } from '../../src/world/map/logic.ts';
 import type { nearSea as NearSea, shoreField as ShoreFieldOf } from '../../src/world/water/swash.ts';
 import type { cropShore as CropShore, encodeShore as EncodeShore, shoreFile as ShoreFile } from '../../src/world/water/shoreFile.ts';
@@ -29,8 +31,12 @@ const server = await createServer({
 const failures: string[] = [];
 try {
   const { bakeVector } = (await server.ssrLoadModule('/src/world/vector/bake.ts')) as { bakeVector: typeof BakeVector };
-  const { chunkFile, farFile, isLandmark, splitBaked } = (await server.ssrLoadModule('/src/world/vector/stream.ts')) as {
-    chunkFile: typeof ChunkFile;
+  const { bundleFile, bundleOf, farFile, indexFile, isLandmark, splitBaked } = (await server.ssrLoadModule(
+    '/src/world/vector/stream.ts',
+  )) as {
+    bundleFile: typeof BundleFile;
+    bundleOf: typeof BundleOf;
+    indexFile: typeof IndexFile;
     farFile: typeof FarFile;
     isLandmark: typeof IsLandmark;
     splitBaked: typeof SplitBaked;
@@ -38,8 +44,9 @@ try {
   const { FAR_VIEW } = (await server.ssrLoadModule('/src/config/world.ts')) as { FAR_VIEW: typeof FarRules };
   const { bakeFar } = (await server.ssrLoadModule('/src/world/far/logic.ts')) as { bakeFar: typeof BakeFar };
   const { readBaked } = (await server.ssrLoadModule('/src/world/vector/load.ts')) as { readBaked: typeof ReadBaked };
-  const { chunkBytes, encodeChunk } = (await server.ssrLoadModule('/src/world/vector/pack.ts')) as {
+  const { chunkBytes, encodeBundle, encodeChunk } = (await server.ssrLoadModule('/src/world/vector/pack.ts')) as {
     chunkBytes: typeof ChunkBytesOf;
+    encodeBundle: typeof EncodeBundle;
     encodeChunk: typeof EncodeChunk;
   };
   const { heightfieldOf } = (await server.ssrLoadModule('/src/world/map/logic.ts')) as { heightfieldOf: typeof HeightfieldOf };
@@ -69,12 +76,18 @@ try {
       const { index, chunks } = splitBaked(baked);
       mkdirSync(join(out, baked.id), { recursive: true });
       let bytes = 0;
+      const packs = new Map<string, { cx: number; cz: number; data: Uint8Array }[]>();
       for (const c of chunks) {
         const packed = gzipSync(encodeChunk(chunkBytes(c)), { level: 9 });
         bytes += packed.length;
-        writeFileSync(join(out, chunkFile(baked.id, c.cx, c.cz)), packed);
+        const { bx, bz } = bundleOf(c.cx, c.cz);
+        const file = bundleFile(baked.id, bx, bz);
+        packs.set(file, [...(packs.get(file) ?? []), { cx: c.cx, cz: c.cz, data: packed }]);
       }
-      console.log(`${baked.id}/ ${String(chunks.length)} chunk biner, rata-rata ${(bytes / chunks.length / 1024).toFixed(1)} KB`);
+      for (const [file, entries] of packs) writeFileSync(join(out, file), encodeBundle(entries));
+      console.log(
+        `${baked.id}/ ${String(chunks.length)} chunk biner dalam ${String(packs.size)} paket, rata-rata ${(bytes / chunks.length / 1024).toFixed(1)} KB`,
+      );
       const { area } = readBaked(baked);
       const source = area?.field && area.splat ? { ...area, field: area.field, splat: area.splat } : null;
       const far = source ? bakeFar(source, FAR_VIEW.coarse) : undefined;
@@ -108,7 +121,7 @@ try {
         writeFileSync(join(out, shoreFile(baked.id)), packed);
         console.log(`${baked.id}/ pantai ${String(shore.cols)}×${String(shore.rows)} sel, ${(packed.length / 1024).toFixed(1)} KB`);
       }
-      json = JSON.stringify({ ...index, ...(far ? { far, farRegion: FAR_VIEW.region } : {}), shore: shore !== null });
+      json = JSON.stringify({ ...indexFile(index), ...(far ? { far, farRegion: FAR_VIEW.region } : {}), shore: shore !== null });
     }
     writeFileSync(join(out, `${baked.id}.json`), json + '\n');
     console.log(

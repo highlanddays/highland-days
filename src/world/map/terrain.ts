@@ -1,5 +1,5 @@
 import { GRAPHICS } from '../../config/graphics';
-import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH } from '../../config/world';
+import { HEIGHT_STEP, TERRAIN_LOOK, TERRAIN_SHAPE, WATER, WATER_DEPTH, WORLD_VECTOR } from '../../config/world';
 import { cornerMix, layerIndex, quadBlend } from './blend';
 import { tileHash } from './hash';
 import { elevation, heightfieldOf, seaAt, tileIndex, tileLevel, type AreaData } from './logic';
@@ -355,8 +355,42 @@ export function buildWater(
   const isWater = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < area.width && y < area.height && wetTile(area.terrain, tileIndex(area, x, y));
   const r = clampRegion(area, region);
+  const n = WATER.look.subdiv;
+  const uniform = (x: number, y: number, surface: number): readonly number[] | null => {
+    if (!isWater(x, y) || seaAt(area, x, y) < WORLD_VECTOR.coast.reach || surfaceOf(x, y) !== surface) return null;
+    let first: number[] | null = null;
+    for (let j = 0; j <= n; j++)
+      for (let i = 0; i <= n; i++) {
+        const px = x + i / n;
+        const pz = y + j / n;
+        const f = smoothFlow(field, px, pz);
+        const v = [f.x, f.z, surface - elevation(area, px, pz), seaAt(area, px, pz) > 0 ? 1 : 0];
+        if (!first) first = v;
+        else if (v.some((a, k) => a !== first?.[k])) return null;
+      }
+    return first;
+  };
+  const same = (a: readonly number[], b: readonly number[] | null) => b !== null && a.every((v, k) => v === b[k]);
   for (let y = r.y0; y < r.y1; y++)
     for (let x = r.x0; x < r.x1; x++) {
+      const open = isWater(x, y) ? uniform(x, y, surfaceOf(x, y)) : null;
+      if (open) {
+        const surface = surfaceOf(x, y);
+        let end = x + 1;
+        while (end < r.x1 && same(open, uniform(end, y, surface))) end++;
+        const [fx = 0, fz = 0, depth = 0] = open;
+        const base = mesh.positions.length / 3;
+        for (const [px, pz] of [
+          [x, y],
+          [end, y],
+          [x, y + 1],
+          [end, y + 1],
+        ] as const)
+          push(px, surface, pz, { x: fx, z: fz }, depth);
+        mesh.indices.push(base, base + 2, base + 3, base, base + 3, base + 1);
+        x = end - 1;
+        continue;
+      }
       let surface: number | null = isWater(x, y) ? surfaceOf(x, y) : null;
       if (surface === null && area.field)
         for (let dy = -1; dy <= 1; dy++)
@@ -365,7 +399,6 @@ export function buildWater(
               surface = Math.max(surface ?? -Infinity, surfaceOf(x + dx, y + dy));
       if (surface === null) continue;
       const base = mesh.positions.length / 3;
-      const n = WATER.look.subdiv;
       for (let j = 0; j <= n; j++)
         for (let i = 0; i <= n; i++) {
           const px = x + i / n;

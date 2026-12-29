@@ -4,8 +4,8 @@ import { CellPages, flat, type Cells } from '../map/pages';
 import { terrainCodes, type TerrainCodes } from '../map/tiles';
 import { fromBase64 } from './codec';
 import type { ChunkBytes } from './pack';
-import { bakedAreaSchema, streamIndexSchema, type StreamIndex } from './schema';
-import { joinBaked, paste, planes, spanOf } from './stream';
+import { bakedAreaSchema, streamIndexSchema, type BakedArea, type StreamIndex } from './schema';
+import { emptyGrid, GRID_KEYS, paste, planes, spanOf, type GridKey } from './stream';
 
 export interface LoadedArea {
   area: AreaData;
@@ -48,10 +48,25 @@ function writeCells(
     }
 }
 
+type RawArea = Omit<BakedArea, 'version' | 'grid' | 'chunks'> & {
+  grid: Record<GridKey, Uint8Array>;
+  chunks: readonly (Patch & { heights: Float32Array; splat: Uint8Array })[];
+};
+
 export function loadBaked(input: unknown, paged = false): { loaded: LoadedArea | null; issues: string[] } {
   const parsed = bakedAreaSchema.safeParse(input);
   if (!parsed.success) return { loaded: null, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) };
   const b = parsed.data;
+  const grid = Object.fromEntries(GRID_KEYS.map((k) => [k, fromBase64(b.grid[k])])) as Record<GridKey, Uint8Array>;
+  const chunks = b.chunks.map((c) => ({
+    ...c,
+    heights: new Float32Array(fromBase64(c.heights).slice().buffer),
+    splat: fromBase64(c.splat),
+  }));
+  return loadRaw({ ...b, grid, chunks }, paged);
+}
+
+function loadRaw(b: RawArea, paged: boolean): { loaded: LoadedArea | null; issues: string[] } {
   const cols = Math.round(b.width / b.cell);
   const rows = Math.round(b.height / b.cell);
   const per = Math.round(b.chunk / b.cell);
@@ -62,14 +77,13 @@ export function loadBaked(input: unknown, paged = false): { loaded: LoadedArea |
   const splat: Cells<Uint8Array> = paged
     ? new CellPages(shape(3, true), (n) => new Uint8Array(n))
     : new Uint8Array((cols + 1) * (rows + 1) * 3);
-  for (const c of b.chunks)
-    writeCells(data, splat, cols, per, c, new Float32Array(fromBase64(c.heights).slice().buffer), fromBase64(c.splat));
-  const terrain = terrainCodes(b.layers, fromBase64(b.grid.terrain));
-  const heights = int16(fromBase64(b.grid.levels));
-  const farmable = fromBase64(b.grid.farmable);
-  const ledges: Cells<Uint8Array> = paged ? new CellPages(shape(1, false), (n) => new Uint8Array(n)) : fromBase64(b.grid.ledges);
-  const flow = new Int8Array(fromBase64(b.grid.flow).buffer);
-  const sea = fromBase64(b.grid.sea);
+  for (const c of b.chunks) writeCells(data, splat, cols, per, c, c.heights, c.splat);
+  const terrain = terrainCodes(b.layers, b.grid.terrain);
+  const heights = int16(b.grid.levels);
+  const farmable = b.grid.farmable;
+  const ledges: Cells<Uint8Array> = paged ? new CellPages(shape(1, false), (n) => new Uint8Array(n)) : b.grid.ledges;
+  const flow = new Int8Array(b.grid.flow.buffer, b.grid.flow.byteOffset, b.grid.flow.byteLength);
+  const sea = b.grid.sea;
   const issues: string[] = [];
   if (terrain.codes.length !== b.width * b.height) issues.push(`grid logika harus ${String(b.width * b.height)} petak`);
   if (!(ledges instanceof CellPages) && ledges.length !== cols * rows) issues.push(`pita tebing harus ${String(cols * rows)} sel`);
@@ -133,7 +147,10 @@ export function openStream(input: unknown): { stream: StreamedArea | null; issue
   if (!parsed.success) return { stream: null, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) };
   const index = parsed.data;
   const grass = Math.max(0, index.layers.indexOf('grass'));
-  const { area, issues } = readBaked(joinBaked(index, [], { terrain: grass }, ['ledges']), true);
+  const { loaded, issues } = loadRaw({ ...index, grid: emptyGrid(index, { terrain: grass }, ['ledges']), chunks: [] }, true);
+  const area = loaded
+    ? { ...loaded.area, field: loaded.field, splat: loaded.splat, ledges: loaded.ledges, flow: loaded.flow, sea: loaded.sea }
+    : null;
   return {
     stream: area
       ? {

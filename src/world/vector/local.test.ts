@@ -30,7 +30,7 @@ const points = (() => {
   return out;
 })();
 
-describe('panggang cepat dengan indeks ruang (P1B-37b2a)', () => {
+describe('panggang cepat dengan indeks ruang (P1B-37b2a)', { timeout: 60_000 }, () => {
   it('hasil per titik sama persis dengan menilai semua bentuk', () => {
     for (const [x, z] of points) {
       const a = local(x, z);
@@ -55,7 +55,7 @@ describe('panggang cepat dengan indeks ruang (P1B-37b2a)', () => {
     expect(mean).toBeLessThan(whole.shapes.length / 4);
   });
 
-  it('pencarian segmen terdekat lewat grid = cari satu per satu (seri ambil nomor terkecil)', () => {
+  it('pencarian segmen terdekat lewat grid = cari satu per satu (seri ambil nomor terkecil), dengan batas jarak tetap tepat', () => {
     const r = rng(3);
     const segs = Array.from({ length: 400 }, () => {
       const x = r() * 200;
@@ -84,6 +84,7 @@ describe('panggang cepat dengan indeks ruang (P1B-37b2a)', () => {
         }
       });
       expect(nearestSegment(g, x, z, dist)).toEqual({ j: at, d: best });
+      expect(nearestSegment(g, x, z, dist, 6).d).toBe(Math.min(best, 6));
     }
   });
 
@@ -131,6 +132,7 @@ describe('panggang cepat dengan indeks ruang (P1B-37b2a)', () => {
         edge = Math.min(edge, Math.hypot(x - (a[0] + dx * t), z - (a[1] + dz * t)));
       });
       expect(edgeDistance(coast.points, x, z, true)).toBe(edge);
+      expect(edgeDistance(coast.points, x, z, true, WORLD_VECTOR.coast.reach)).toBe(Math.min(edge, WORLD_VECTOR.coast.reach));
       expect(riverHit(path, x, z, 40)).toEqual(reference(x, z, 40));
     }
   });

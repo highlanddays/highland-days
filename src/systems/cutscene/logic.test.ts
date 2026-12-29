@@ -6,7 +6,6 @@ import { CINEMATIC, WORLD_FOG, WORLD_SKIRT } from '../../config/world';
 import flightJson from '../../content/title-flight.json';
 import { standHeight, type AreaData } from '../../world/map/logic';
 import { applyChunk, openStream, readBaked } from '../../world/vector/load';
-import { chunkFile } from '../../world/vector/stream';
 import { pitchDeg, shotAt, streamFocus, track, viewCorners, viewReach, type Shot } from './logic';
 import { flightSchema } from './schema';
 
@@ -74,7 +73,7 @@ function loadArea(id: string): { area: AreaData; chunk: number | null } {
     if (!area) throw new Error(issues.join('; '));
     return { area, chunk: null };
   }
-  for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile(id, c.cx, c.cz)));
+  for (const c of stream.index.chunks) applyChunk(stream, readChunk(id, c.cx, c.cz));
   return { area: stream.area, chunk: stream.index.chunk };
 }
 

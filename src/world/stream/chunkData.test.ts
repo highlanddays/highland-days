@@ -9,7 +9,6 @@ import { buildTerrain, buildWater } from '../map/terrain';
 import { obstacle, scatterFlowers, scatterLilies, scatterReeds, scatterRocks } from '../nature/decor';
 import { applyChunk, openStream, type StreamedArea } from '../vector/load';
 import type { ChunkBytes } from '../vector/pack';
-import { chunkFile } from '../vector/stream';
 import { chunkRegion, metersOf, packIndices, partData, terrainPieces, transferList } from './chunkData';
 import { ChunkService } from './chunkService';
 
@@ -23,7 +22,7 @@ function island(): { stream: StreamedArea; index: unknown; chunks: ChunkBytes[] 
   const chunks: ChunkBytes[] = [];
   for (let cz = 2; cz <= 4; cz++)
     for (let cx = 2; cx <= 4; cx++) {
-      const data = readChunk(chunkFile(stream.index.id, cx, cz));
+      const data = readChunk(stream.index.id, cx, cz);
       applyChunk(stream, data);
       chunks.push(data);
     }

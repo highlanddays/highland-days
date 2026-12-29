@@ -2,6 +2,7 @@ import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { decodeChunk, gunzip, type ChunkBytes } from '../world/vector/pack';
 import { farRegionSchema } from '../world/vector/schema';
 import { farFile } from '../world/vector/stream';
+import { ChunkBundles } from '../world/stream/bundles';
 import { ChunkStreamer } from '../world/stream/streamer';
 import { decodeFar } from '../world/far/logic';
 import { Reveal } from '../world/far/reveal';
@@ -219,12 +220,15 @@ const AWAKE: RestPort = { energy: () => 100, sleeping: () => false, sleep: () =>
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
 const mapUrl = (id: string) => new URL(assetUrl(`world/${id}.json`), location.href);
-const worldBytes = async (file: string): Promise<Uint8Array> => {
+const worldRaw = async (file: string): Promise<Uint8Array> => {
   const r = await fetch(new URL(assetUrl(`world/${file}`), location.href));
   if (!r.ok) throw new Error(`berkas ${file} tidak ditemukan (${String(r.status)})`);
-  return gunzip(await r.arrayBuffer());
+  return new Uint8Array(await r.arrayBuffer());
 };
-const worldChunk = async (file: string): Promise<ChunkBytes> => decodeChunk(await worldBytes(file));
+const worldBytes = async (file: string): Promise<Uint8Array> => gunzip(await worldRaw(file));
+const bundles = new ChunkBundles(worldRaw);
+const worldChunk = async (id: string, cx: number, cz: number): Promise<ChunkBytes> =>
+  decodeChunk(await gunzip(await bundles.chunk(id, cx, cz)));
 const farDetail = async (file: string) => {
   const data = farRegionSchema.parse(JSON.parse(new TextDecoder().decode(await worldBytes(file))));
   return { far: decodeFar(data.far), landmarks: data.landmarks as MapObject[] };
@@ -904,8 +908,8 @@ export class WorldScene implements GameScene {
         new ChunkStreamer(
           stream,
           {
-            fetchChunk: async (file) => {
-              const data = await worldChunk(file);
+            fetchChunk: async (cx, cz) => {
+              const data = await worldChunk(area.id, cx, cz);
               this.chunkWorker?.chunk(area.id, data);
               return data;
             },

@@ -6,7 +6,6 @@ import type { Direction } from '../../entities/player/logic';
 import type { AreaData } from '../../world/map/logic';
 import { rectDistance } from '../../world/interact/logic';
 import { applyChunk, openStream, readBaked } from '../../world/vector/load';
-import { chunkFile } from '../../world/vector/stream';
 import { anchorOf, npcPlace } from './logic';
 import { npcFileSchema } from './schema';
 
@@ -37,14 +36,14 @@ const areaOf = (id: string): AreaData => {
   const read = (file: string): unknown => JSON.parse(readFileSync(`public/assets/world/${file}`, 'utf8'));
   const baked = readBaked(read(`${id}.json`)).area;
   const { stream } = baked ? { stream: null } : openStream(read(`${id}.json`));
-  if (stream) for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile(id, c.cx, c.cz)));
+  if (stream) for (const c of stream.index.chunks) applyChunk(stream, readChunk(id, c.cx, c.cz));
   const area = baked ?? stream?.area;
   if (!area) throw new Error(id);
   areas.set(id, area);
   return area;
 };
 
-describe('warga menghadap ke arah yang masuk akal (P1B-42)', () => {
+describe('warga menghadap ke arah yang masuk akal (P1B-42)', { timeout: 120_000 }, () => {
   it.each(defs.map((d) => [d.id, d] as const))('%s tidak menatap dinding atau benda padat dari dekat', (_, def) => {
     const area = areaOf(def.area);
     const at = npcPlace(def, area);

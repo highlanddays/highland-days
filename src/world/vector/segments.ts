@@ -29,7 +29,13 @@ export function segmentGrid(count: number, ends: (j: number) => [number, number,
   return { size, x0, z0, cols, rows, cells };
 }
 
-export function nearestSegment(g: SegmentGrid, x: number, z: number, distance: (j: number) => number): { j: number; d: number } {
+export function nearestSegment(
+  g: SegmentGrid,
+  x: number,
+  z: number,
+  distance: (j: number) => number,
+  limit = Infinity,
+): { j: number; d: number } {
   const { size, x0, z0, cols, rows, cells } = g;
   const ci = Math.min(cols - 1, Math.max(0, Math.floor((x - x0) / size)));
   const cj = Math.min(rows - 1, Math.max(0, Math.floor((z - z0) / size)));
@@ -60,6 +66,7 @@ export function nearestSegment(g: SegmentGrid, x: number, z: number, distance: (
     if (c1 < cols - 1) sides.push(x0 + (c1 + 1) * size - x);
     if (r0 > 0) sides.push(z - (z0 + r0 * size));
     if (r1 < rows - 1) sides.push(z0 + (r1 + 1) * size - z);
-    if (sides.length === 0 || best < Math.min(...sides)) return { j: at, d: best };
+    const side = Math.min(...sides);
+    if (sides.length === 0 || best < side || side >= limit) return { j: at, d: Math.min(best, limit) };
   }
 }

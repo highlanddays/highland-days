@@ -1,12 +1,12 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { readChunk, readWorld, WORLD_DIR } from '../../../tests/world-files';
-import { CHUNK_PACK } from '../../config/world';
+import { CHUNK_BUNDLE, CHUNK_PACK } from '../../config/world';
 import { bakeVector } from './bake';
-import { chunkBytes, decodeChunk, encodeChunk, gunzip, type ChunkBytes } from './pack';
+import { chunkBytes, decodeBundle, decodeChunk, encodeBundle, encodeChunk, gunzip, type ChunkBytes } from './pack';
 import { streamIndexSchema } from './schema';
-import { chunkFile, GRID_KEYS, splitBaked } from './stream';
+import { bundleFile, bundleOf, GRID_KEYS, splitBaked } from './stream';
 
 const sample = (): ChunkBytes[] => {
   const { baked } = bakeVector({
@@ -91,21 +91,48 @@ describe('chunk biner ringkas (P1B-37a1)', { timeout: 60_000 }, () => {
     expect(await gunzip(gzipSync(raw))).toEqual(raw);
   });
 
-  it('berkas chunk Bandung biner semua, rata-rata di bawah anggaran per chunk dan terbaca utuh', () => {
+  it('chunk Bandung dipaketkan per 4×4 chunk, rata-rata di bawah anggaran per chunk dan terbaca utuh (P1B-37b2b2a)', () => {
     const index = streamIndexSchema.parse(readWorld('bandung.json'));
     const files = readdirSync(`${WORLD_DIR}/bandung`);
     expect(files.every((f) => f.endsWith('.bin'))).toBe(true);
-    expect(files.filter((f) => /^\d+-\d+\.bin$/.test(f))).toHaveLength(index.chunks.length);
-    expect(files.filter((f) => !/^\d+-\d+\.bin$/.test(f) && !f.startsWith('far-'))).toEqual(['shore.bin']);
+    const packs = new Set(index.chunks.map(({ cx, cz }) => bundleOf(cx, cz)).map(({ bx, bz }) => bundleFile('bandung', bx, bz)));
+    expect(
+      files
+        .filter((f) => f.startsWith('pack-'))
+        .map((f) => `bandung/${f}`)
+        .sort(),
+    ).toEqual([...packs].sort());
+    expect(files.filter((f) => !f.startsWith('pack-') && !f.startsWith('far-'))).toEqual(['shore.bin']);
     let total = 0;
+    for (const file of packs) {
+      const entries = decodeBundle(readFileSync(`${WORLD_DIR}/${file}`));
+      expect(entries.size).toBeLessThanOrEqual(CHUNK_BUNDLE.side ** 2);
+      for (const data of entries.values()) {
+        expect(data[0]).toBe(0x1f);
+        total += data.length;
+      }
+    }
     for (const { cx, cz } of index.chunks) {
-      const file = chunkFile('bandung', cx, cz);
-      total += statSync(`${WORLD_DIR}/${file}`).size;
-      const c = readChunk(file);
+      const c = readChunk('bandung', cx, cz);
       expect([c.cx, c.cz]).toEqual([cx, cz]);
       expect(c.heights.length).toBe((c.cols + 1) * (c.rows + 1));
     }
     expect(total / index.chunks.length).toBeLessThan(CHUNK_PACK.budget);
-    expect(readFileSync(`${WORLD_DIR}/${chunkFile('bandung', 0, 0)}`)[0]).toBe(0x1f);
+  });
+
+  it('paket chunk menyimpan & membuka setiap isi apa adanya, menolak berkas rusak', () => {
+    const entries = [
+      { cx: 4, cz: 0, data: new Uint8Array([1, 2, 3]) },
+      { cx: 5, cz: 1, data: new Uint8Array([]) },
+      { cx: 7, cz: 3, data: new Uint8Array([9]) },
+    ];
+    const bytes = encodeBundle(entries);
+    const back = decodeBundle(bytes);
+    expect([...back.keys()]).toEqual(['4:0', '5:1', '7:3']);
+    expect([...back.values()].map((d) => [...d])).toEqual([[1, 2, 3], [], [9]]);
+    const wrong = bytes.slice();
+    wrong[0] = 0;
+    expect(() => decodeBundle(wrong)).toThrow('penanda');
+    expect(() => decodeBundle(bytes.slice(0, bytes.length - 1))).toThrow('terpotong');
   });
 });

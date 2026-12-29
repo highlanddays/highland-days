@@ -61,10 +61,7 @@ describe('memori dunia luas sebanding chunk termuat, bukan luas peta (P1B-37a2a)
     const streamer = new ChunkStreamer(
       stream,
       {
-        fetchChunk: (f) => {
-          const [cx = 0, cz = 0] = (/(\d+)-(\d+)\.bin$/.exec(f) ?? []).slice(1).map(Number);
-          return Promise.resolve(chunkOf(cx, cz));
-        },
+        fetchChunk: (cx, cz) => Promise.resolve(chunkOf(cx, cz)),
         build: () => new Group(),
         dispose: (g) => g.removeFromParent(),
         onData: () => undefined,

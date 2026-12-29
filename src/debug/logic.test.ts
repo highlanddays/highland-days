@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AreaData, MapObject } from '../world/map/logic';
-import { FpsMeter, boxSegments, cliffSegments, debugRequested, deepTiles, gridSegments } from './logic';
+import { FpsMeter, boxSegments, cliffSegments, debugRequested, deepTiles, gridSegments, windowAt } from './logic';
 
 const W = 10;
 const H = 6;
@@ -87,5 +87,24 @@ describe('segmen overlay', () => {
     const b = boxSegments(1, 2, 3, 4, 0, 1);
     expect(b).toHaveLength(12);
     expect(b).toContainEqual([4, 1, 6, 1, 1, 6]);
+  });
+});
+
+describe('jendela overlay di dunia luas (P1B-37b2b2a)', () => {
+  it('hanya petak di sekitar pemain yang dibangun, dipotong di tepi peta', () => {
+    const area = makeArea();
+    const w = windowAt(area, 1, 1, 2);
+    expect(w).toEqual({ x0: 0, y0: 0, x1: 3, y1: 3 });
+    expect(gridSegments(area, 0, w)).toHaveLength(3 * 3 * 2 + 3 + 3);
+    expect(gridSegments(area, 0)).toHaveLength(W * H * 2 + W + H);
+  });
+
+  it('tebing & air dalam di luar jendela tidak ikut', () => {
+    const area = makeArea({ high: plateau, water: [[0, 0]] });
+    const near = windowAt(area, 1, 1, 2);
+    const far = windowAt(area, 8, 3, 2);
+    expect(cliffSegments(area, 0.5, 0, near)).toHaveLength(0);
+    expect(cliffSegments(area, 0.5, 0, far).length).toBeGreaterThan(0);
+    expect(deepTiles(area, { shallowTiles: 1 }, far)).toHaveLength(0);
   });
 });

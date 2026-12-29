@@ -131,14 +131,25 @@ export const farSchema = z.object({
   water: z.string(),
 });
 
-export const streamIndexSchema = bakedAreaSchema.omit({ version: true, grid: true, chunks: true }).extend({
-  version: z.literal(2),
-  far: farSchema.optional(),
-  shore: z.boolean().optional(),
-  farRegion: z.number().positive().optional(),
-  models: z.array(z.string()).optional(),
-  chunks: z.array(z.object({ cx: z.number().int().nonnegative(), cz: z.number().int().nonnegative() })).min(1),
-});
+export const gridChunks = (width: number, height: number, chunk: number): { cx: number; cz: number }[] =>
+  Array.from({ length: Math.ceil(height / chunk) }, (_, cz) =>
+    Array.from({ length: Math.ceil(width / chunk) }, (_, cx) => ({ cx, cz })),
+  ).flat();
+
+export const streamIndexSchema = bakedAreaSchema
+  .omit({ version: true, grid: true, chunks: true })
+  .extend({
+    version: z.literal(2),
+    far: farSchema.optional(),
+    shore: z.boolean().optional(),
+    farRegion: z.number().positive().optional(),
+    models: z.array(z.string()).optional(),
+    chunks: z
+      .array(z.object({ cx: z.number().int().nonnegative(), cz: z.number().int().nonnegative() }))
+      .min(1)
+      .optional(),
+  })
+  .transform((v) => ({ ...v, chunks: v.chunks ?? gridChunks(v.width, v.height, v.chunk) }));
 
 export const streamChunkSchema = chunkSchema.extend({
   grid: gridSchema,

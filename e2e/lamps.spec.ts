@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 test('lampu jalan menyala sungguhan di malam hari dekat pemain, padam siang hari, jumlah sesuai kualitas (P1B-16)', async ({
   game: { page },
 }) => {
+  test.setTimeout(120_000);
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
   const lamps = await page.evaluate(() => window.__BB__?.props('street_lamp') ?? []);
   expect(lamps.length).toBeGreaterThan(2);

@@ -3,11 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readChunk } from '../../../tests/world-files';
 import { PLAYER } from '../../config/balance';
-import { WATER, WORLD_VECTOR } from '../../config/world';
-import { nearSea, scatterLilies, scatterReeds } from '../nature/decor';
+import { LILIES, WATER, WORLD_VECTOR } from '../../config/world';
+import { nearSea, scatterLilies, scatterReeds, type Region } from '../nature/decor';
+import { flowField } from '../water/flow';
 import { bakeVector } from '../vector/bake';
 import { applyChunk, openStream, readBaked } from '../vector/load';
-import { chunkFile } from '../vector/stream';
 import { beyondSea, bodyBlocked, isBlocked, seaAt, walkLevel, type AreaData } from './logic';
 import { buildHorizon, buildWater } from './terrain';
 
@@ -52,7 +52,7 @@ const island = (): AreaData => {
   const read = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
   const { stream } = openStream(read('bandung.json'));
   if (!stream) throw new Error('indeks pulau tidak terbaca');
-  for (const c of stream.index.chunks) applyChunk(stream, readChunk(chunkFile('bandung', c.cx, c.cz)));
+  for (const c of stream.index.chunks) applyChunk(stream, readChunk('bandung', c.cx, c.cz));
   return stream.area;
 };
 
@@ -89,9 +89,25 @@ describe('laut sebagai batas dunia (P1B-09c1)', { timeout: 60_000 }, () => {
 
   it('pulau Bandung: tanpa teratai di laut & tanpa alang-alang di pantai laut, tapi tetap ada di danau', () => {
     const area = island();
+    const land: Region = { x0: area.width, z0: area.height, x1: 0, z1: 0 };
+    for (let z = 0; z < area.height; z++)
+      for (let x = 0; x < area.width; x++)
+        if (!beyondSea(area, x + 0.5, z + 0.5))
+          Object.assign(land, {
+            x0: Math.min(land.x0, x),
+            z0: Math.min(land.z0, z),
+            x1: Math.max(land.x1, x + 1),
+            z1: Math.max(land.z1, z + 1),
+          });
     const blocked = (x: number, z: number) => isBlocked(area, x, z);
-    const reeds = scatterReeds(area, blocked);
-    const lilies = scatterLilies(area, () => false);
+    const reeds = scatterReeds(area, blocked, undefined, land);
+    const lilies = scatterLilies(
+      area,
+      () => false,
+      LILIES,
+      flowField(area, {}, { x0: land.x0, y0: land.z0, x1: land.x1, y1: land.z1 }),
+      land,
+    );
     expect(reeds.length).toBeGreaterThan(0);
     expect(lilies.length).toBeGreaterThan(0);
     expect(lilies.filter((l) => seaAt(area, l.x, l.z) > 0)).toEqual([]);
@@ -99,7 +115,7 @@ describe('laut sebagai batas dunia (P1B-09c1)', { timeout: 60_000 }, () => {
   });
 });
 
-describe('ombak pantai & cakrawala laut (P1B-09c1)', () => {
+describe('ombak pantai & cakrawala laut (P1B-09c1)', { timeout: 60_000 }, () => {
   it('air laut ditandai untuk ombak pantai, air kolam tidak', () => {
     const area = small();
     const water = buildWater(area);
@@ -112,6 +128,31 @@ describe('ombak pantai & cakrawala laut (P1B-09c1)', () => {
     expect(water.seas.length).toBe(water.depths.length);
     expect(marks.get('5:24')).toBe(1);
     expect(marks.get('31:24')).toBe(0);
+  });
+
+  it('air laut lepas di chunk digabung per baris, tepi pantai tetap rinci (P1B-37b2b2a)', () => {
+    const area = island();
+    const open = { x0: 640, y0: 128, x1: 704, y1: 192 };
+    const sea = buildWater(area, 0, flowField(area, {}, open), open);
+    expect(sea.indices.length / 6).toBe(64);
+    expect(new Set(sea.depths).size).toBe(1);
+    expect(sea.seas.every((s) => s === 1)).toBe(true);
+    const coast = { x0: 256, y0: 128, x1: 320, y1: 192 };
+    const near = buildWater(area, 0, flowField(area, {}, coast), coast);
+    for (let q = 0; q < near.indices.length; q += 6) {
+      const xs = near.indices.slice(q, q + 6).map((i) => near.positions[i * 3] ?? 0);
+      const zs = near.indices.slice(q, q + 6).map((i) => near.positions[i * 3 + 2] ?? 0);
+      const wide = Math.max(...xs) - Math.min(...xs) > 1;
+      if (!wide) continue;
+      for (let x = Math.min(...xs); x < Math.max(...xs); x++)
+        expect(seaAt(area, x, Math.min(...zs))).toBeGreaterThanOrEqual(WORLD_VECTOR.coast.reach);
+    }
+    expect(near.indices.length / 3).toBeGreaterThan(sea.indices.length / 3);
+  });
+
+  it('cakrawala dunia 2,24 km di bawah 12 ribu segitiga (P1B-37b2b2a)', () => {
+    const big = buildHorizon({ width: 2240, height: 2240 }).indices.length;
+    expect(big / 3).toBeLessThan(12_000);
   });
 
   it('cakrawala: bidang air dalam mengelilingi peta sampai jauh, berlubang tepat seukuran peta', () => {

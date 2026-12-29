@@ -23,7 +23,7 @@ export const WATER = {
     fresnel: { base: 0.02, strength: 1.6 },
     reflect: { min: 0.1, roughness: 0.08, strength: 2.5 },
     shore: { width: 0.07, bands: 2.2, speed: 0.9, noise: 0.45, amount: 0.45 },
-    sea: { abyss: [1.2, 2.6], horizon: 480, fine: 160, cell: 8, coarse: 32, depth: 8 },
+    sea: { abyss: [1.2, 2.6], horizon: 480, fine: 160, cell: 32, coarse: 32, depth: 8 },
     sparkle: { cells: 1.3, rate: 0.1, speed: 2.2, strength: 0.6 },
   },
   view: { layer: 3, refract: 0.03, ssr: { steps: 24, step: 0.25, thickness: 0.8, strength: 2.2, edge: 0.08 } },
@@ -40,6 +40,8 @@ export const TERRAIN_SHAPE = {
   budget: { triangles: 40000, meshes: 2 },
 } as const;
 export const SHORE_FILE = { magic: 0x31534242, version: 1, name: 'shore.bin' } as const;
+
+export const CHUNK_BUNDLE = { magic: 0x4b504242, version: 1, side: 4, keep: 16 } as const;
 
 export const CHUNK_PACK = {
   magic: 0x31434242,
@@ -59,7 +61,7 @@ export const WORLD_VECTOR = {
   rail: 0.12,
   fall: { near: 1.5 },
   river: { width: 2.4, depth: 0.5, shore: 0.6, bank: 0.7, sample: 0.25, fade: 2, flowScale: 64, indexFrom: 32, indexCell: 4 },
-  coast: { beach: 5, shelf: 16, depth: 2.6, limit: 10, probe: 0.8, rearm: 4, mouth: 5 },
+  coast: { beach: 5, shelf: 16, depth: 2.6, limit: 10, probe: 0.8, rearm: 4, mouth: 5, reach: 32 },
   soft: 0.75,
   flowers: { size: 2.4, soft: 0.08, seed: 41 },
 } as const;
@@ -232,6 +234,7 @@ export const FAR_VIEW = {
   coarse: 8,
   region: 256,
   fineReach: 300,
+  fineChunk: 200,
   keepReach: 400,
   quantum: 0.05,
   skirt: 3,
@@ -1343,6 +1346,7 @@ export const GRID_OVERLAY = {
 } as const;
 export const DEBUG = {
   fpsWindow: 0.5,
+  reach: 48,
   panelHz: 4,
   lift: 0.03,
   boxHeight: 1.2,

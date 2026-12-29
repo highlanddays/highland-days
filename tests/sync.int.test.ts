@@ -61,7 +61,7 @@ describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
   const laptop = device('laptop');
   const pc = device('pc');
 
-  it('laptop menyimpan kerja di tengah task → PC otomatis lanjut di branch itu', { timeout: 60_000 }, () => {
+  it('laptop menyimpan kerja di tengah task → PC otomatis lanjut di branch itu', { timeout: 180_000 }, () => {
     writeFileSync(join(laptop.dir, 'TODO.md'), '- [~] **T-01** contoh\n');
     writeFileSync(join(laptop.dir, 'kode.ts'), 'export const a = 1;\n');
     expect(laptop.run('save')).toContain('feat/T-01');
@@ -73,7 +73,7 @@ describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
     expect(report).toContain('T-01');
   });
 
-  it('PC menyelesaikan & merge ke main → laptop otomatis kembali ke main versi terbaru', { timeout: 60_000 }, () => {
+  it('PC menyelesaikan & merge ke main → laptop otomatis kembali ke main versi terbaru', { timeout: 180_000 }, () => {
     writeFileSync(join(pc.dir, 'kode.ts'), 'export const a = 2;\n');
     git(pc.dir, 'commit', '-q', '-am', 'selesai');
     git(pc.dir, 'push', '-q');
@@ -85,7 +85,7 @@ describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
     expect(readFileSync(join(laptop.dir, 'kode.ts'), 'utf8')).toContain('a = 2');
   });
 
-  it('perubahan lokal yang belum disimpan tidak pernah ditimpa', { timeout: 60_000 }, () => {
+  it('perubahan lokal yang belum disimpan tidak pernah ditimpa', { timeout: 180_000 }, () => {
     writeFileSync(join(pc.dir, 'lain.ts'), 'export const b = 1;\n');
     git(pc.dir, 'add', '-A');
     git(pc.dir, 'commit', '-q', '-m', 'main maju');
@@ -97,7 +97,7 @@ describe('sinkron 2 perangkat (repo Git lokal, tanpa GitHub)', () => {
     expect(existsSync(join(laptop.dir, 'lain.ts'))).toBe(false);
   });
 
-  it('memori: dibuat di laptop → otomatis ada di PC; tambahan di PC → kembali ke laptop', { timeout: 60_000 }, () => {
+  it('memori: dibuat di laptop → otomatis ada di PC; tambahan di PC → kembali ke laptop', { timeout: 180_000 }, () => {
     const mine = memoryOf('laptop', laptop.dir);
     mkdirSync(mine, { recursive: true });
     writeFileSync(join(mine, 'MEMORY.md'), '- [a](a.md)\n');

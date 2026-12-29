@@ -14,7 +14,7 @@ import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 import { Keepout, inDisc, random, scatter } from '../scatter.ts';
 import { Site, type Anchor, type Kawasan } from '../site.ts';
 
-const SIZE = 320;
+const SIZE = 2240;
 const m = new VectorBuilder('bandung', SIZE, SIZE, { stream: true });
 
 const WAVES: [number, number, number][] = [

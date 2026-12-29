@@ -1,6 +1,6 @@
 import { fromBase64, toBase64 } from './codec';
-import { FAR_VIEW } from '../../config/world';
-import type { BakedArea, PlacedObject, PlacedRect, StreamChunk, StreamIndex } from './schema';
+import { CHUNK_BUNDLE, FAR_VIEW } from '../../config/world';
+import { gridChunks, type BakedArea, type PlacedObject, type PlacedRect, type StreamChunk, type StreamIndex } from './schema';
 
 export const GRID_KEYS = ['terrain', 'levels', 'farmable', 'ledges', 'flow', 'sea'] as const;
 export type GridKey = (typeof GRID_KEYS)[number];
@@ -66,13 +66,29 @@ const mapGrid = <A, B>(g: Record<GridKey, A>, f: (v: A, k: GridKey) => B): Recor
   sea: f(g.sea, 'sea'),
 });
 
-export const chunkFile = (id: string, cx: number, cz: number): string => `${id}/${String(cx)}-${String(cz)}.bin`;
+export const bundleOf = (cx: number, cz: number): { bx: number; bz: number } => ({
+  bx: Math.floor(cx / CHUNK_BUNDLE.side),
+  bz: Math.floor(cz / CHUNK_BUNDLE.side),
+});
+
+export const bundleFile = (id: string, bx: number, bz: number): string => `${id}/pack-${String(bx)}-${String(bz)}.bin`;
 
 export const farFile = (id: string, rx: number, rz: number): string => `${id}/far-${String(rx)}-${String(rz)}.bin`;
 
 const LANDMARKS = new Set<string>([...FAR_VIEW.shapes.houses, ...Object.keys(FAR_VIEW.shapes.trees)]);
 
 export const isLandmark = (o: PlacedObject): boolean => o.kind === 'prop' && LANDMARKS.has(String(o.props.model));
+
+export const indexFile = (index: StreamIndex): Omit<StreamIndex, 'chunks'> & { chunks?: StreamIndex['chunks'] } => {
+  const full = gridChunks(index.width, index.height, index.chunk);
+  const same =
+    full.length === index.chunks.length &&
+    full.every((c, i) => {
+      const o = index.chunks[i];
+      return o?.cx === c.cx && o.cz === c.cz;
+    });
+  return same ? { ...index, chunks: undefined } : index;
+};
 
 export function splitBaked(b: BakedArea): { index: StreamIndex; chunks: StreamChunk[] } {
   const p = planes(b);

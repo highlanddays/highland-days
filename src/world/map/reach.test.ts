@@ -4,7 +4,7 @@ import { bakeVector } from '../vector/bake';
 import { readBaked } from '../vector/load';
 import type { VectorAreaInput } from '../vector/schema';
 import { bodyBlocked, ledgeAt, walkLevel, type AreaData } from './logic';
-import { pockets, reachFrom } from './reach';
+import { pockets, reachFrom, reached as isReached } from './reach';
 
 const rect = (x: number, z: number, w: number, d: number): [number, number][] => [
   [x, z],
@@ -40,8 +40,7 @@ function world(): AreaData {
 const area = world();
 const start = { x: 20, y: 12 };
 const tops = { cliff: [5, 6], low: [15, 6], slope: [25, 6], stairs: [35, 6] } as const;
-const reached = (r: ReturnType<typeof reachFrom>, [x, y]: readonly [number, number]) =>
-  r.seen[Math.floor(y / r.step) * r.cols + Math.floor(x / r.step)] === 1;
+const reached = (r: ReturnType<typeof reachFrom>, [x, y]: readonly [number, number]) => isReached(r, x, y);
 
 describe('kontur campuran: bisa & tidak bisa dilewati', () => {
   it('pemanggang menandai pita tebing beserta tingginya, tapi tidak di lereng & tangga', () => {

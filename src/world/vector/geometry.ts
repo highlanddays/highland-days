@@ -23,7 +23,7 @@ export function insidePolygon(points: readonly Point[], x: number, z: number): b
 
 const edgeGrids = new WeakMap<readonly Point[], SegmentGrid>();
 
-export function edgeDistance(points: readonly Point[], x: number, z: number, closed: boolean): number {
+export function edgeDistance(points: readonly Point[], x: number, z: number, closed: boolean, limit = Infinity): number {
   const count = closed ? points.length : points.length - 1;
   const at = (i: number): [Point, Point] | null => {
     const a = points[i];
@@ -46,21 +46,27 @@ export function edgeDistance(points: readonly Point[], x: number, z: number, clo
       );
       edgeGrids.set(points, g);
     }
-    return nearestSegment(g, x, z, (i) => {
-      const s = at(i);
-      return s ? segmentDistance(x, z, s[0], s[1]) : Infinity;
-    }).d;
+    return nearestSegment(
+      g,
+      x,
+      z,
+      (i) => {
+        const s = at(i);
+        return s ? segmentDistance(x, z, s[0], s[1]) : Infinity;
+      },
+      limit,
+    ).d;
   }
   let best = Infinity;
   for (let i = 0; i < count; i++) {
     const s = at(i);
     if (s) best = Math.min(best, segmentDistance(x, z, s[0], s[1]));
   }
-  return best;
+  return Math.min(best, limit);
 }
 
-export const signedDistance = (points: readonly Point[], x: number, z: number): number =>
-  (insidePolygon(points, x, z) ? 1 : -1) * edgeDistance(points, x, z, true);
+export const signedDistance = (points: readonly Point[], x: number, z: number, limit = Infinity): number =>
+  (insidePolygon(points, x, z) ? 1 : -1) * edgeDistance(points, x, z, true, limit);
 
 export const lineDistance = (points: readonly Point[], x: number, z: number): number => edgeDistance(points, x, z, false);
 

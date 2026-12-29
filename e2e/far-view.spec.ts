@@ -1,11 +1,25 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { TIER_BUDGET, TIERS } from '../src/config/graphics';
+import { FAR_VIEW, WORLD_VECTOR } from '../src/config/world';
 import { manual, step } from './clock';
 import { expect, test } from './fixtures';
 
 test.use({ camera: 'follow' });
 
 const sight = (page: Page) => page.evaluate(() => window.__BB__?.sight() ?? null);
+
+const inReach = (x: number, y: number, side: number): string[] => {
+  const s = WORLD_VECTOR.chunk;
+  const out: string[] = [];
+  for (let cz = 0; cz * s < side; cz++)
+    for (let cx = 0; cx * s < side; cx++) {
+      const dx = Math.max(cx * s - x, 0, x - (cx + 1) * s);
+      const dz = Math.max(cz * s - y, 0, y - (cz + 1) * s);
+      if (Math.hypot(dx, dz) <= FAR_VIEW.cameraFar + s) out.push(`${String(cx)}:${String(cz)}`);
+    }
+  return out;
+};
 
 async function look(page: Page, x: number, y: number, yaw: number, facing: 'n' | 's' = 'n') {
   await manual(page);
@@ -23,7 +37,7 @@ async function look(page: Page, x: number, y: number, yaw: number, facing: 'n' |
   await step(page, 0.2);
 }
 
-test('kamera rendah ala GTA SA memandang cakrawala: medan jauh mengisi seluruh pulau tanpa lubang (P1B-31b1)', async ({
+test('kamera rendah ala GTA SA memandang cakrawala: medan jauh mengisi seluruh jangkauan kamera tanpa lubang (P1B-31b1, P1B-37b2b2a)', async ({
   game: { page },
 }) => {
   await look(page, 172, 168, 0);
@@ -35,7 +49,8 @@ test('kamera rendah ala GTA SA memandang cakrawala: medan jauh mengisi seluruh p
   expect(s?.fog).toBeGreaterThanOrEqual(250);
   expect(s?.above).toBeGreaterThan(0.5);
   expect(s?.inside).toBe(false);
-  expect(new Set([...near, ...(s?.shown ?? [])]).size).toBe(25);
+  const side = (JSON.parse(readFileSync('public/assets/world/bandung.json', 'utf8')) as { width: number }).width;
+  expect([...new Set([...near, ...(s?.shown ?? [])])].sort()).toEqual(inReach(172, 168, side).sort());
   expect([...(s?.fine ?? [])].sort()).toEqual(['0:0', '0:1', '1:0', '1:1']);
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('cakrawala-braga.png');
