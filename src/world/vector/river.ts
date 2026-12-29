@@ -1,5 +1,6 @@
 import { WORLD_VECTOR } from '../../config/world';
 import type { RiverShape } from './schema';
+import { nearestSegment, segmentGrid, type SegmentGrid } from './segments';
 
 export interface RiverPath {
   x: number[];
@@ -71,26 +72,51 @@ export function riverPath(r: RiverShape): RiverPath {
   return path;
 }
 
+const grids = new WeakMap<RiverPath, SegmentGrid>();
+
+const gridOf = (path: RiverPath): SegmentGrid => {
+  let g = grids.get(path);
+  if (!g) {
+    g = segmentGrid(
+      path.x.length - 1,
+      (j) => [path.x[j] ?? 0, path.z[j] ?? 0, path.x[j + 1] ?? 0, path.z[j + 1] ?? 0],
+      WORLD_VECTOR.river.indexCell,
+    );
+    grids.set(path, g);
+  }
+  return g;
+};
+
 export function riverHit(path: RiverPath, x: number, z: number, reach: number): RiverHit | null {
   const { box } = path;
   if (x < box.x0 - reach || x > box.x1 + reach || z < box.z0 - reach || z > box.z1 + reach) return null;
-  let best = Infinity;
-  let seg = 0;
-  let along = 0;
-  for (let j = 0; j < path.x.length - 1; j++) {
+  const part = (j: number) => {
     const ax = path.x[j] ?? 0;
     const az = path.z[j] ?? 0;
     const dx = (path.x[j + 1] ?? 0) - ax;
     const dz = (path.z[j + 1] ?? 0) - az;
     const len = dx * dx + dz * dz;
     const t = len > 0 ? Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / len)) : 0;
-    const dist = Math.hypot(x - (ax + dx * t), z - (az + dz * t));
-    if (dist < best) {
-      best = dist;
-      seg = j;
-      along = t;
+    return { t, dist: Math.hypot(x - (ax + dx * t), z - (az + dz * t)) };
+  };
+  const count = path.x.length - 1;
+  let best = Infinity;
+  let seg = 0;
+  let along = 0;
+  if (count > WORLD_VECTOR.river.indexFrom) {
+    const near = nearestSegment(gridOf(path), x, z, (j) => part(j).dist);
+    best = near.d;
+    seg = near.j;
+    along = part(seg).t;
+  } else
+    for (let j = 0; j < count; j++) {
+      const { t, dist } = part(j);
+      if (dist < best) {
+        best = dist;
+        seg = j;
+        along = t;
+      }
     }
-  }
   const lerp = (v: number[]) => (v[seg] ?? 0) + ((v[seg + 1] ?? v[seg] ?? 0) - (v[seg] ?? 0)) * along;
   const dx = (path.x[seg + 1] ?? 0) - (path.x[seg] ?? 0);
   const dz = (path.z[seg + 1] ?? 0) - (path.z[seg] ?? 0);

@@ -13,7 +13,7 @@ import {
   type AreaData,
   type Rect,
 } from '../map/logic';
-import { insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
+import { edgeDistance, insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
 import { bytesOf, toBase64 } from './codec';
 import { riverHit, riverMouth, riverPath } from './river';
 import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
@@ -26,8 +26,128 @@ type Shape<K extends VectorShape['kind']> = Extract<VectorShape, { kind: K }>;
 export const LAYER_COUNT = GROUND_LAYERS.length;
 const layerOf = (name: string) => Math.max(0, GROUND_LAYERS.indexOf(name as (typeof GROUND_LAYERS)[number]));
 
-const only = <K extends VectorShape['kind']>(area: VectorArea, kind: K): Shape<K>[] =>
-  area.shapes.filter((s): s is Shape<K> => s.kind === kind);
+const kinds = new WeakMap<VectorArea, Map<string, readonly VectorShape[]>>();
+
+const only = <K extends VectorShape['kind']>(area: VectorArea, kind: K): readonly Shape<K>[] => {
+  let byKind = kinds.get(area);
+  if (!byKind) {
+    byKind = new Map();
+    kinds.set(area, byKind);
+  }
+  let list = byKind.get(kind);
+  if (!list) {
+    list = area.shapes.filter((s) => s.kind === kind);
+    byKind.set(kind, list);
+  }
+  return list as readonly Shape<K>[];
+};
+
+const stacked = new WeakMap<VectorArea, readonly Shape<'plateau'>[]>();
+
+const plateausOf = (area: VectorArea): readonly Shape<'plateau'>[] => {
+  let list = stacked.get(area);
+  if (!list) {
+    list = [...only(area, 'plateau')].sort((a, b) => a.height - b.height);
+    stacked.set(area, list);
+  }
+  return list;
+};
+
+interface Reach {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+  ring?: readonly Point[];
+  margin: number;
+}
+
+const SAFE = 0.01;
+const reaches = new WeakMap<VectorShape, Reach | null>();
+
+const around = (points: readonly (readonly number[])[], margin: number): Reach => {
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x = 0, z = 0] of points) {
+    x0 = Math.min(x0, x);
+    z0 = Math.min(z0, z);
+    x1 = Math.max(x1, x);
+    z1 = Math.max(z1, z);
+  }
+  const m = margin + SAFE;
+  return { x0: x0 - m, z0: z0 - m, x1: x1 + m, z1: z1 + m, margin: m };
+};
+
+function reachOf(s: VectorShape): Reach | null {
+  if (reaches.has(s)) return reaches.get(s) ?? null;
+  const { soft, pond: P, coast: C } = WORLD_VECTOR;
+  const edge = (p: Shape<'plateau'>, kind: 'slope' | 'cliff') => (p.edge === kind ? p.width : undefined) ?? WORLD_VECTOR.edge[kind];
+  let r: Reach | null;
+  if (s.kind === 'patch') r = around(s.points, s.soft ?? soft);
+  else if (s.kind === 'path') r = around(s.points, s.width / 2 + soft);
+  else if (s.kind === 'flowers') r = s.points ? around(s.points, soft) : null;
+  else if (s.kind === 'pond') r = around(s.points, Math.max(P.slope, (s.shoreWidth ?? P.shore) + soft));
+  else if (s.kind === 'river') {
+    const { box } = riverPath(s);
+    const reach = Math.max(P.slope, (s.shoreWidth ?? WORLD_VECTOR.river.shore) + soft) + 0.5;
+    r = around(
+      [
+        [box.x0, box.z0],
+        [box.x1, box.z1],
+      ],
+      reach,
+    );
+  } else if (s.kind === 'hill')
+    r = around(
+      [
+        [s.x - s.rx, s.z - s.rz],
+        [s.x + s.rx, s.z + s.rz],
+      ],
+      0,
+    );
+  else if (s.kind === 'plateau') r = around(s.points, Math.max(edge(s, 'slope'), edge(s, 'cliff')) + WORLD_VECTOR.ledge.band);
+  else if (s.kind === 'field')
+    r = around(
+      [
+        [s.x, s.y],
+        [s.x + s.w, s.y + s.h],
+      ],
+      0,
+    );
+  else {
+    const beach = s.beach ?? C.beach;
+    const margin = Math.max(s.shelf ?? C.shelf, beach + soft, beach, HILL.shore) + SAFE;
+    r = { x0: -Infinity, z0: -Infinity, x1: Infinity, z1: Infinity, ring: s.points, margin };
+  }
+  reaches.set(s, r);
+  return r;
+}
+
+const touches = (s: VectorShape, x0: number, z0: number, x1: number, z1: number): boolean => {
+  const r = reachOf(s);
+  if (!r) return true;
+  if (r.x1 < x0 || r.x0 > x1 || r.z1 < z0 || r.z0 > z1) return false;
+  if (!r.ring) return true;
+  const cx = (x0 + x1) / 2;
+  const cz = (z0 + z1) / 2;
+  const half = Math.hypot(x1 - x0, z1 - z0) / 2;
+  return !(insidePolygon(r.ring, cx, cz) && edgeDistance(r.ring, cx, cz, true) > half + r.margin);
+};
+
+export function localAreas(area: VectorArea, size: number = WORLD_VECTOR.bucket): (x: number, z: number) => VectorArea {
+  const cache = new Map<string, VectorArea>();
+  return (x, z) => {
+    const bx = Math.floor(x / size);
+    const bz = Math.floor(z / size);
+    const key = `${String(bx)},${String(bz)}`;
+    let local = cache.get(key);
+    if (!local) {
+      const shapes = area.shapes.filter((s) => touches(s, bx * size, bz * size, (bx + 1) * size, (bz + 1) * size));
+      local = shapes.length === area.shapes.length ? area : { ...area, shapes };
+      cache.set(key, local);
+    }
+    return local;
+  };
+}
 
 export function cliffness(p: Shape<'plateau'>, x: number, z: number): number {
   let c = p.edge === 'cliff' ? 1 : 0;
@@ -41,7 +161,7 @@ export function cliffness(p: Shape<'plateau'>, x: number, z: number): number {
 
 export function plateauLevel(area: VectorArea, x: number, z: number): number {
   let h = 0;
-  for (const p of [...only(area, 'plateau')].sort((a, b) => a.height - b.height)) {
+  for (const p of plateausOf(area)) {
     const d = signedDistance(p.points, x, z);
     const c = cliffness(p, x, z);
     const width = (kind: 'slope' | 'cliff') => (p.edge === kind ? p.width : undefined) ?? WORLD_VECTOR.edge[kind];
@@ -205,18 +325,22 @@ export function topTwo(w: Float32Array): [number, number, number] {
   return wb > 0 ? [a, b, Math.round((wb / (wa + wb)) * 255)] : [a, a, 0];
 }
 
-export function ledgeBand(area: VectorArea, field: Heightfield, ramps: readonly Rect[]): Uint8Array {
+export function ledgeBand(
+  whole: VectorArea,
+  field: Heightfield,
+  ramps: readonly Rect[],
+  local: (x: number, z: number) => VectorArea = localAreas(whole),
+): Uint8Array {
   const out = new Uint8Array(field.cols * field.rows);
   const { cell } = field;
   const { band, reach, stairs } = WORLD_VECTOR.ledge;
-  const plateaus = only(area, 'plateau');
   const near = Math.ceil(reach / cell);
   for (let j = 0; j < field.rows; j++)
     for (let i = 0; i < field.cols; i++) {
       const x = (i + 0.5) * cell;
       const z = (j + 0.5) * cell;
       if (ramps.some((r) => x >= r.x - stairs && x <= r.x + r.w + stairs && z >= r.y - stairs && z <= r.y + r.h + stairs)) continue;
-      const cliff = plateaus.some((p) => {
+      const cliff = only(local(x, z), 'plateau').some((p) => {
         const d = signedDistance(p.points, x, z);
         const w = (p.edge === 'cliff' ? p.width : undefined) ?? WORLD_VECTOR.edge.cliff;
         return d <= band && d >= -w - band && cliffness(p, x, z) >= 0.5;
@@ -443,14 +567,15 @@ export interface LogicGrid {
   farmable: boolean[];
 }
 
-export function logicGrid(area: VectorArea): LogicGrid {
+export function logicGrid(whole: VectorArea, local: (x: number, z: number) => VectorArea = localAreas(whole)): LogicGrid {
   const terrain: string[] = [];
   const heights: number[] = [];
   const farmable: boolean[] = [];
-  for (let ty = 0; ty < area.height; ty++)
-    for (let tx = 0; tx < area.width; tx++) {
+  for (let ty = 0; ty < whole.height; ty++)
+    for (let tx = 0; tx < whole.width; tx++) {
       const x = tx + 0.5;
       const z = ty + 0.5;
+      const area = local(x, z);
       const water = inWater(area, x, z);
       const [top] = topTwo(paintAt(area, x, z));
       const farm = only(area, 'field').some((f) => x >= f.x && x < f.x + f.w && z >= f.y && z < f.y + f.h);
@@ -511,7 +636,8 @@ export function bakeVector(input: unknown): BakeResult {
       props: autoProps(b),
     })),
   ];
-  const grid = logicGrid(area);
+  const local = localAreas(area);
+  const grid = logicGrid(area, local);
   const cascade = autoWaterfalls(area, grid);
   objects.push(
     ...cascade.falls.map(({ dir, ...r }) => ({ id: next++, kind: 'waterfall' as const, name: '', ...r, props: fallProps(dir) })),
@@ -546,10 +672,10 @@ export function bakeVector(input: unknown): BakeResult {
     height: area.height,
     cell,
     level: () => 0,
-    lift: (x, z) => hillLift(area, x, z),
+    lift: (x, z) => hillLift(local(x, z), x, z),
     override: (x, z) => {
       const ramp = ramps.find((r) => x >= r.x && x <= r.x + r.w && z >= r.y && z <= r.y + r.h);
-      return ramp ? ramp.base + rampProgress(ramp, x, z) * ramp.rise : baseHeight(area, x, z);
+      return ramp ? ramp.base + rampProgress(ramp, x, z) * ramp.rise : baseHeight(local(x, z), x, z);
     },
     flat: aroundWater(ground, flatTiles(ground)),
     relief: reliefOf(ground),
@@ -557,7 +683,8 @@ export function bakeVector(input: unknown): BakeResult {
   });
   const splat = new Uint8Array((field.cols + 1) * (field.rows + 1) * 3);
   for (let j = 0; j <= field.rows; j++)
-    for (let i = 0; i <= field.cols; i++) splat.set(topTwo(paintAt(area, i * cell, j * cell)), (j * (field.cols + 1) + i) * 3);
+    for (let i = 0; i <= field.cols; i++)
+      splat.set(topTwo(paintAt(local(i * cell, j * cell), i * cell, j * cell)), (j * (field.cols + 1) + i) * 3);
   const per = Math.round(WORLD_VECTOR.chunk / cell);
   const chunks: BakedArea['chunks'] = [];
   for (let cz = 0; cz * per < field.rows; cz++)
@@ -591,7 +718,7 @@ export function bakeVector(input: unknown): BakeResult {
       terrain: toBase64(Uint8Array.from(grid.terrain, (t) => palette.indexOf(t))),
       levels: toBase64(bytesOf(Int8Array.from(grid.heights))),
       farmable: toBase64(Uint8Array.from(grid.farmable, Number)),
-      ledges: toBase64(ledgeBand(area, field, ramps)),
+      ledges: toBase64(ledgeBand(area, field, ramps, local)),
       flow: toBase64(bytesOf(bakeFlow(area, grid.terrain))),
       sea: toBase64(seaGrid(area, grid.terrain)),
     },

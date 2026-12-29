@@ -20,7 +20,12 @@ import type { cropShore as CropShore, encodeShore as EncodeShore, shoreFile as S
 
 const root = join(import.meta.dirname, '..', '..');
 const out = join(root, 'public', 'assets', 'world');
-const server = await createServer({ root, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, hmr: false } });
+const server = await createServer({
+  root,
+  logLevel: 'error',
+  appType: 'custom',
+  server: { middlewareMode: true, hmr: false, watch: null },
+});
 const failures: string[] = [];
 try {
   const { bakeVector } = (await server.ssrLoadModule('/src/world/vector/bake.ts')) as { bakeVector: typeof BakeVector };

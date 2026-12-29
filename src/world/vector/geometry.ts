@@ -1,3 +1,6 @@
+import { WORLD_VECTOR } from '../../config/world';
+import { nearestSegment, segmentGrid, type SegmentGrid } from './segments';
+
 export type Point = readonly [number, number];
 
 const segmentDistance = (px: number, pz: number, a: Point, b: Point): number => {
@@ -18,13 +21,40 @@ export function insidePolygon(points: readonly Point[], x: number, z: number): b
   return inside;
 }
 
+const edgeGrids = new WeakMap<readonly Point[], SegmentGrid>();
+
 export function edgeDistance(points: readonly Point[], x: number, z: number, closed: boolean): number {
-  let best = Infinity;
   const count = closed ? points.length : points.length - 1;
-  for (let i = 0; i < count; i++) {
+  const at = (i: number): [Point, Point] | null => {
     const a = points[i];
     const b = points[(i + 1) % points.length];
-    if (a && b) best = Math.min(best, segmentDistance(x, z, a, b));
+    return a && b ? [a, b] : null;
+  };
+  if (closed && count > WORLD_VECTOR.edgeIndex.from) {
+    let g = edgeGrids.get(points);
+    if (!g) {
+      g = segmentGrid(
+        count,
+        (i) => {
+          const [a, b] = at(i) ?? [
+            [0, 0],
+            [0, 0],
+          ];
+          return [a[0], a[1], b[0], b[1]];
+        },
+        WORLD_VECTOR.edgeIndex.cell,
+      );
+      edgeGrids.set(points, g);
+    }
+    return nearestSegment(g, x, z, (i) => {
+      const s = at(i);
+      return s ? segmentDistance(x, z, s[0], s[1]) : Infinity;
+    }).d;
+  }
+  let best = Infinity;
+  for (let i = 0; i < count; i++) {
+    const s = at(i);
+    if (s) best = Math.min(best, segmentDistance(x, z, s[0], s[1]));
   }
   return best;
 }

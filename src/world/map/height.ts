@@ -93,6 +93,7 @@ export function bakeHeights(input: HeightInput): FlatField {
     const i = at % stride;
     const j = (at - i) / stride;
     const d = distance[at] ?? 0;
+    if (d >= relief.falloff) continue;
     for (let dj = -1; dj <= 1; dj++)
       for (let di = -1; di <= 1; di++) {
         const ni = i + di;
