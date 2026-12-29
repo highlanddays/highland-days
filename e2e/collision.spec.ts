@@ -170,7 +170,7 @@ test('semak bisa dilewati: pemain menembus semak & shader daunnya menyibak (P1B-
   expect(p?.x).toBeGreaterThan(241);
   const t = await page.evaluate(() => window.__BB__?.trees() ?? null);
   expect(t?.kinds.bush).toBeGreaterThan(0);
-  expect(t?.programs).toContain('tree:true:true:brush|bbCurve');
+  expect(t?.programs).toContain('tree:true:true:brush|sceneFade');
 });
 
 test('batu besar padat: pemain berhenti di permukaan batu, badan tidak masuk ke dalamnya (P1B-43)', async ({ game: { page } }) => {

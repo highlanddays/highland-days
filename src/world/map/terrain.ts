@@ -329,7 +329,7 @@ export function buildWater(
       const r = exitRect(e, area, margin);
       const inner = (n: number, lo: number, span: number) => Math.min(lo + span - 0.5, Math.max(lo + 0.5, n));
       const alongX = e.side === 'w' || e.side === 'e';
-      const count = Math.max(1, Math.ceil((alongX ? r.w : r.d) / GRAPHICS.curve.step));
+      const count = Math.max(1, Math.ceil((alongX ? r.w : r.d) / GRAPHICS.meshStep));
       const across = Math.max(1, Math.ceil((alongX ? r.d : r.w) * WATER.look.subdiv));
       const base = mesh.positions.length / 3;
       for (let k = 0; k <= count; k++)

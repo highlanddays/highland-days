@@ -1,7 +1,5 @@
 export const TIERS = ['low', 'balanced', 'high'] as const;
 export type Tier = (typeof TIERS)[number];
-export const CURVES = ['strong', 'soft', 'off'] as const;
-export type Curve = (typeof CURVES)[number];
 export const FPS_CAPS = ['auto', 30, 60] as const;
 export type FpsCap = (typeof FPS_CAPS)[number];
 export const CAMERA_MODES = ['follow', 'fixed'] as const;
@@ -108,13 +106,7 @@ export const GRAPHICS = {
     steps: [{ ssao: 'off' }, { scale: 0.9 }, { scale: 0.8 }, { shadow: 0.5 }, { far: 0.6 }, { scale: 0.7 }],
   } satisfies ReliefRules,
   auto: { lowMemoryGb: 3, lowCores: 4 },
-  curve: { default: 'off', bend: { strong: 0.016, soft: 0.007, off: 0 }, side: 0.25, ease: 4, step: 2 } satisfies {
-    default: Curve;
-    bend: Record<Curve, number>;
-    side: number;
-    ease: number;
-    step: number;
-  },
+  meshStep: 2,
 } as const;
 
 export interface TierBudget {

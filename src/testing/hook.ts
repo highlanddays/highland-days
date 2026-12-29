@@ -18,7 +18,6 @@ import type { GameRuntime } from '../core/runtime';
 import type { Engine } from '../engine/engine';
 import type { GraphicsRuntime } from '../render/setup';
 import type { AudioRuntime } from '../systems/audio/runtime';
-import { worldCurve } from '../render/curve';
 import { createInitialState } from '../core/state';
 import { APPEARANCE } from '../entities';
 import type { WorldScene } from '../scenes';
@@ -250,7 +249,6 @@ function createTestApi({ engine, runtime, world, graphics, audio, worldClock, re
       ...graphics.settings,
       tier: graphics.tier,
       choice: graphics.settings.tier,
-      bend: worldCurve.bend,
       fpsTarget: graphics.fps,
       bench: graphics.bench.result,
       benchRuns: graphics.bench.runs,

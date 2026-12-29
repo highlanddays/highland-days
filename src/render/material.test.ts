@@ -1,7 +1,7 @@
 import { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { cloneMaterial } from './material';
-import { worldCurve } from './curve';
+import { FADE_MARK, sceneFade } from './fade';
 
 describe('cloneMaterial', () => {
   it('salinan material tetap membawa patch shader (angin, daun dua sisi) yang hilang kalau memakai clone() biasa', () => {
@@ -27,12 +27,27 @@ describe('cloneMaterial', () => {
   });
 });
 
-describe('lengkung dunia pada salinan material', () => {
-  it('salinan yang sudah membawa patch lengkung tidak dipatch dua kali', () => {
+describe('pudar halus pada salinan material', () => {
+  it('salinan yang sudah membawa patch pudar tidak dipatch dua kali', () => {
     const source = new MeshStandardMaterial();
-    worldCurve.attach(new Mesh(new BufferGeometry(), source));
+    sceneFade.attach(new Mesh(new BufferGeometry(), source));
     const copy = cloneMaterial(source);
-    worldCurve.attach(new Mesh(new BufferGeometry(), copy));
-    expect(copy.customProgramCacheKey().split('bbCurve')).toHaveLength(2);
+    sceneFade.attach(new Mesh(new BufferGeometry(), copy));
+    expect(copy.customProgramCacheKey().split(FADE_MARK)).toHaveLength(2);
+  });
+});
+
+describe('dunia tidak lagi dilengkungkan (P1B-46)', () => {
+  it('shader vertex dibiarkan apa adanya, hanya fragmen yang mendapat pudar halus', () => {
+    const material = new MeshStandardMaterial();
+    sceneFade.attach(new Mesh(new BufferGeometry(), material));
+    const vertex = 'void main() {\n#include <project_vertex>\n}';
+    const fragment = 'void main() {\n#include <clipping_planes_fragment>\n}';
+    const shader = { vertexShader: vertex, fragmentShader: fragment, uniforms: {} as Record<string, unknown> };
+    material.onBeforeCompile(shader as never, {} as never);
+    expect(shader.vertexShader).toBe(vertex);
+    expect(shader.uniforms).not.toHaveProperty('bbCurve');
+    expect(shader.fragmentShader).toContain('bbFade');
+    expect(shader.uniforms).toHaveProperty('bbFade');
   });
 });

@@ -25,7 +25,7 @@ test('pohon & semak realistis dari pembangkit pohon: batang + daun bergoyang, wa
   expect(t?.swaying).toBeGreaterThanOrEqual((t?.props ?? 0) * 2);
   expect(t?.leaves).toBeGreaterThanOrEqual(t?.props ?? 0);
   expect(t?.colored).toBe(t?.swaying);
-  expect(t?.programs).toEqual(['tree:true:false|bbCurve', 'tree:true:true|bbCurve']);
+  expect(t?.programs).toEqual(['tree:true:false|sceneFade', 'tree:true:true|sceneFade']);
 });
 
 test('pohon bergoyang ditiup angin seiring waktu, dan diam saat waktu berhenti', async ({ game: { page } }, info) => {

@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, ShaderMaterial, type Material } from 'three';
 import { describe, expect, it } from 'vitest';
-import { fadeOf } from '../../render/curve';
+import { fadeOf } from '../../render/fade';
 import { Reveal, revealFade } from './reveal';
 
 const cell = (material: Material = new MeshStandardMaterial()) => {

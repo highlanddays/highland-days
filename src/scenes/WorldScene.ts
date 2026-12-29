@@ -128,7 +128,7 @@ import { cartShown, type CartPart } from '../world/props/logic';
 import { lampHead } from '../world/props/utility';
 import { NodeIndex } from '../world/nodes';
 import { FpsMeter } from '../debug/logic';
-import { worldCurve } from '../render/curve';
+import { sceneFade } from '../render/fade';
 import { freezeStatic } from '../render/freeze';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
@@ -312,7 +312,7 @@ export class WorldScene implements GameScene {
       camera: withWaterLayer(new PerspectiveCamera(WORLD_CAMERA.fov, 16 / 9, WORLD_CAMERA.near, WORLD_CAMERA.far)),
       grade: this.environment.grade,
       prepare: (renderer, time) => {
-        worldCurve.attach(scene);
+        sceneFade.attach(scene);
         this.environment.prepare(renderer, time);
       },
     };
@@ -425,7 +425,6 @@ export class WorldScene implements GameScene {
   }
 
   fly(dt: number, time: number, distance: number): void {
-    worldCurve.update(dt);
     const { flight, area } = this;
     if (!flight?.ready || !area) return;
     const shot = shotAt(flight.track, distance);
@@ -446,7 +445,6 @@ export class WorldScene implements GameScene {
     camera.position.set(...shot.at);
     camera.lookAt(...shot.look);
     this.environment.aim(focus.x, standHeight(area, focus.x, focus.z), focus.z);
-    worldCurve.focus(shot.look[0], shot.look[2], shot.look[0] - shot.at[0], shot.look[2] - shot.at[2]);
   }
 
   showcaseState(): { active: boolean; area: string | null; camera: Vec3; player: boolean } {
@@ -501,7 +499,6 @@ export class WorldScene implements GameScene {
   update(dt: number, time: number): void {
     this.syncHour();
     this.sound.music(moodAt(this.environment.hour));
-    worldCurve.update(dt);
     setWaterTime(time);
     setSwashTime(this.nowSource?.() ?? time * 1000);
     setGrassTime(time);
@@ -1014,7 +1011,7 @@ export class WorldScene implements GameScene {
   private async warm(target: Object3D): Promise<void> {
     const renderer = this.engine?.renderer;
     if (!renderer) return;
-    worldCurve.attach(target);
+    sceneFade.attach(target);
     try {
       if (renderer.extensions.has('KHR_parallel_shader_compile')) await renderer.compileAsync(target, this.world.camera, this.world.scene);
       else renderer.compile(target, this.world.camera, this.world.scene);
@@ -1234,7 +1231,6 @@ export class WorldScene implements GameScene {
     const outdoor = this.follows() ? FAR_VIEW.fog : WORLD_FOG;
     const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
     const fog = text(settings.fog);
-    worldCurve.setFlat(indoor, true);
     uiStore.set({ indoor });
     this.environment.setAtmosphere({
       sky: text(settings.sky),
@@ -1441,6 +1437,5 @@ export class WorldScene implements GameScene {
     camera.position.set(cx, Math.max(y + o.y * k, floor), cz);
     camera.lookAt(focus.x, y, focus.y);
     this.environment.aim(focus.x, y, focus.y);
-    worldCurve.focus(focus.x, focus.y, -o.x, -o.z);
   }
 }

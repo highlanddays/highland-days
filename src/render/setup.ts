@@ -1,13 +1,12 @@
 import { BENCH, GRAPHICS, type Tier } from '../config/graphics';
 import { setDynamicScale, refreshView } from '../config/game';
 import type { Engine } from '../engine/engine';
-import { worldCurve } from './curve';
 import { profile, setRelief, setTier } from './look';
 import { ReliefGovernor, reliefLadder, type Relieved } from './relief';
 import { parseHour } from './lighting/logic';
 import { benchTier, measureBench, parseBench, type BenchResult } from './bench';
 import { fpsTarget, type DeviceInfo } from './quality';
-import { effectiveCurve, parseStored, resolveGraphics, serialize, tierOf, type GraphicsSettings } from './settings';
+import { parseStored, resolveGraphics, serialize, tierOf, type GraphicsSettings } from './settings';
 
 function readStored(key: string = GRAPHICS.storageKey): string | null {
   try {
@@ -52,7 +51,7 @@ export class GraphicsRuntime {
       cores: this.steady ? undefined : nav.hardwareConcurrency || undefined,
     };
     const resolved = resolveGraphics(
-      { gfx: params.get('gfx'), fx: params.get('fx'), curve: params.get('curve'), camera: params.get('camera') },
+      { gfx: params.get('gfx'), fx: params.get('fx'), camera: params.get('camera') },
       parseStored(readStored()),
       this.device,
       this.steady,
@@ -64,8 +63,6 @@ export class GraphicsRuntime {
     this.ladder = reliefLadder(GRAPHICS.tiers[this.tierValue]);
     this.governor = new ReliefGovernor(this.ladder.length - 1);
     document.documentElement.dataset.gfx = this.tierValue;
-    worldCurve.setMode(GRAPHICS.curve.bend[effectiveCurve(this.current)]);
-    worldCurve.setFlat(false, true);
   }
 
   get settings(): GraphicsSettings {
@@ -113,10 +110,8 @@ export class GraphicsRuntime {
   }
 
   update(next: GraphicsSettings): void {
-    const before = this.current;
     this.current = next;
     writeStored(serialize(next));
-    if (effectiveCurve(next) !== effectiveCurve(before)) worldCurve.setMode(GRAPHICS.curve.bend[effectiveCurve(next)]);
     this.retier();
     if (this.engine) {
       this.engine.fx = next.fx;

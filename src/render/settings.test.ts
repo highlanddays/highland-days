@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { GRAPHICS } from '../config/graphics';
-import { CURVES } from '../config/graphics';
-import { bendAt, curveLocked, effectiveCurve, isCurve, isFpsCap, parseStored, resolveGraphics, serialize, tierOf } from './settings';
+import { isFpsCap, parseStored, resolveGraphics, serialize, tierOf } from './settings';
 
 const desktop = { coarse: false };
-const none = { gfx: null, fx: null, curve: null };
+const none = { gfx: null, fx: null };
 
 describe('simpanan pengaturan grafis', () => {
   it('membaca format lama (hanya nama tingkat)', () => {
@@ -12,34 +11,30 @@ describe('simpanan pengaturan grafis', () => {
   });
 
   it('membaca JSON dan membuang nilai tidak dikenal', () => {
-    expect(parseStored(serialize({ tier: 'auto', fx: false, curve: 'strong', fps: 30, report: false, camera: 'fixed' }))).toEqual({
+    expect(parseStored(serialize({ tier: 'auto', fx: false, fps: 30, report: false, camera: 'fixed' }))).toEqual({
       tier: 'auto',
       fx: false,
-      curve: 'strong',
       fps: 30,
       report: false,
       camera: 'fixed',
     });
-    expect(parseStored('{"tier":"ultra","fx":"ya","curve":"bulat","camera":"putar"}')).toEqual({});
+    expect(parseStored('{"tier":"ultra","fx":"ya","camera":"putar"}')).toEqual({});
     expect(resolveGraphics(none, {}, desktop, false).settings.camera).toBe('follow');
     expect(resolveGraphics({ ...none, camera: 'fixed' }, { camera: 'follow' }, desktop, false).settings.camera).toBe('fixed');
     expect(resolveGraphics({ ...none, camera: 'miring' }, { camera: 'fixed' }, desktop, false).settings.camera).toBe('fixed');
   });
 
-  it('simpanan lama tanpa versi: lengkung ikut bawaan baru (Mati), pilihan lain tetap', () => {
-    expect(GRAPHICS.curve.default).toBe('off');
+  it('simpanan lama yang masih membawa pilihan Lengkung dunia tetap terbaca, lengkungnya dibuang (P1B-46)', () => {
     expect(parseStored('{"tier":"low","fx":false,"curve":"soft"}')).toEqual({ tier: 'low', fx: false });
-    expect(parseStored('{"tier":"auto","fx":true,"curve":"strong","v":1}')).toEqual({ tier: 'auto', fx: true });
-    expect(resolveGraphics(none, parseStored('{"tier":"high","fx":true,"curve":"soft"}'), desktop, false).settings.curve).toBe('off');
-  });
-
-  it('simpanan versi sekarang menyimpan pilihan lengkung', () => {
-    expect(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true, camera: 'follow' })).toContain(
-      `"v":${String(GRAPHICS.storageVersion)}`,
-    );
-    expect(parseStored(serialize({ tier: 'auto', fx: true, curve: 'soft', fps: 'auto', report: true, camera: 'follow' })).curve).toBe(
-      'soft',
-    );
+    expect(parseStored('{"tier":"auto","fx":true,"curve":"strong","camera":"fixed","v":1}')).toEqual({
+      tier: 'auto',
+      fx: true,
+      camera: 'fixed',
+    });
+    const settings = resolveGraphics(none, parseStored('{"tier":"high","curve":"strong"}'), desktop, false).settings;
+    expect(settings).not.toHaveProperty('curve');
+    expect(serialize(settings)).not.toContain('curve');
+    expect(serialize(settings)).toContain(`"v":${String(GRAPHICS.storageVersion)}`);
   });
 
   it('data rusak atau kosong diabaikan', () => {
@@ -48,17 +43,12 @@ describe('simpanan pengaturan grafis', () => {
     expect(parseStored('42')).toEqual({});
     expect(parseStored('null')).toEqual({});
   });
-
-  it('isCurve hanya menerima tiga mode', () => {
-    expect(isCurve('soft')).toBe(true);
-    expect(isCurve('bulat')).toBe(false);
-  });
 });
 
 describe('resolveGraphics', () => {
-  it('bawaan: otomatis, efek nyala, lengkung mati', () => {
+  it('bawaan: otomatis, efek nyala', () => {
     expect(resolveGraphics(none, {}, desktop, false)).toEqual({
-      settings: { tier: 'auto', fx: true, curve: GRAPHICS.curve.default, fps: 'auto', report: true, camera: 'follow' },
+      settings: { tier: 'auto', fx: true, fps: 'auto', report: true, camera: 'follow' },
       tier: 'high',
       forced: false,
     });
@@ -71,47 +61,23 @@ describe('resolveGraphics', () => {
   });
 
   it('parameter URL mengalahkan simpanan', () => {
-    const r = resolveGraphics({ gfx: 'low', fx: 'off', curve: 'off' }, { tier: 'high', fx: true, curve: 'strong' }, desktop, false);
+    const r = resolveGraphics({ gfx: 'low', fx: 'off' }, { tier: 'high', fx: true }, desktop, false);
     expect(r).toEqual({
-      settings: { tier: 'low', fx: false, curve: 'off', fps: 'auto', report: true, camera: 'follow' },
+      settings: { tier: 'low', fx: false, fps: 'auto', report: true, camera: 'follow' },
       tier: 'low',
       forced: true,
     });
   });
 
   it('simpanan dipakai bila tanpa parameter', () => {
-    const r = resolveGraphics(none, { tier: 'balanced', curve: 'strong' }, desktop, false);
+    const r = resolveGraphics(none, { tier: 'balanced' }, desktop, false);
     expect(r.tier).toBe('balanced');
     expect(r.forced).toBe(true);
-    expect(r.settings.curve).toBe('strong');
   });
 
   it('tierOf otomatis mengikuti perangkat', () => {
     expect(tierOf('auto', { coarse: true })).toBe('balanced');
     expect(tierOf('low', desktop)).toBe('low');
-  });
-});
-
-describe('rumus lengkung', () => {
-  const dir = { x: 0, z: -1 };
-
-  it('nol di titik fokus, naik kuadrat menjauh searah kamera', () => {
-    expect(bendAt(0, 0, dir, 0.01, 0.25)).toBe(0);
-    expect(bendAt(0, -10, dir, 0.01, 0.25)).toBeCloseTo(1);
-    expect(bendAt(0, -20, dir, 0.01, 0.25)).toBeCloseTo(4);
-    expect(bendAt(0, 10, dir, 0.01, 0.25)).toBeCloseTo(1);
-  });
-
-  it('ke samping lebih landai sesuai faktor side', () => {
-    expect(bendAt(10, 0, dir, 0.01, 0.25)).toBeCloseTo(0.25);
-  });
-
-  it('mode Mati tidak menekuk', () => {
-    expect(bendAt(30, -30, dir, GRAPHICS.curve.bend.off, 0.25)).toBe(0);
-  });
-
-  it('Kuat lebih melengkung dari Halus', () => {
-    expect(bendAt(0, -20, dir, GRAPHICS.curve.bend.strong, 0.25)).toBeGreaterThan(bendAt(0, -20, dir, GRAPHICS.curve.bend.soft, 0.25));
   });
 });
 
@@ -136,21 +102,5 @@ describe('laporan performa di pengaturan', () => {
     expect(parseStored('{"report":false}')).toEqual({ report: false });
     expect(parseStored('{"report":"ya"}')).toEqual({});
     expect(resolveGraphics(none, { report: false }, desktop, false).settings.report).toBe(false);
-  });
-});
-
-describe('lengkung dunia per mode kamera (P1B-31c)', () => {
-  it('mode Ikuti arah memaksa lengkung Mati apa pun pilihannya; mode Tetap memakai pilihan pemain', () => {
-    for (const curve of CURVES) {
-      expect(effectiveCurve({ curve, camera: 'follow' })).toBe('off');
-      expect(effectiveCurve({ curve, camera: 'fixed' })).toBe(curve);
-    }
-    expect(curveLocked({ camera: 'follow' })).toBe(true);
-    expect(curveLocked({ camera: 'fixed' })).toBe(false);
-  });
-
-  it('pilihan lengkung tetap tersimpan walau sedang terkunci di mode Ikuti arah', () => {
-    const raw = serialize(resolveGraphics({ ...none, camera: 'follow' }, { curve: 'strong' }, desktop, false).settings);
-    expect(parseStored(raw).curve).toBe('strong');
   });
 });

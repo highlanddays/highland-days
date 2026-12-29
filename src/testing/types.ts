@@ -120,8 +120,6 @@ export interface TestApi {
     tier: string;
     choice: string;
     fx: boolean;
-    curve: string;
-    bend: number;
     fps: number | 'auto';
     fpsTarget: number;
     bench: { gpu: string; gpuMs: number; cpuMs: number } | null;
@@ -130,12 +128,7 @@ export interface TestApi {
     reliefLevels: number;
   };
   setRelief(level: number): Promise<void>;
-  setGraphics(change: {
-    tier?: 'auto' | 'low' | 'balanced' | 'high';
-    fx?: boolean;
-    curve?: 'strong' | 'soft' | 'off';
-    fps?: 'auto' | 30 | 60;
-  }): Promise<void>;
+  setGraphics(change: { tier?: 'auto' | 'low' | 'balanced' | 'high'; fx?: boolean; fps?: 'auto' | 30 | 60 }): Promise<void>;
   setHour(hour: number): Promise<void>;
   audio(): {
     settings: Record<'master' | 'music' | 'sfx' | 'ambience', { on: boolean; volume: number }>;

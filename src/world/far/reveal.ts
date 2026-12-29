@@ -1,5 +1,5 @@
 import { Mesh, ShaderMaterial, type Material, type Object3D } from 'three';
-import { fadeOf, worldCurve } from '../../render/curve';
+import { FADE_MARK, fadeOf, sceneFade } from '../../render/fade';
 import { cloneMaterial } from '../../render/material';
 
 export const revealFade = (t: number): number => {
@@ -19,7 +19,7 @@ interface Job {
   swaps: Swap[];
 }
 
-const fadable = (m: Material): boolean => !(m instanceof ShaderMaterial) && m.customProgramCacheKey().includes('bbCurve');
+const fadable = (m: Material): boolean => !(m instanceof ShaderMaterial) && m.customProgramCacheKey().includes(FADE_MARK);
 
 export class Reveal {
   private readonly jobs = new Map<Object3D, Job>();
@@ -47,7 +47,7 @@ export class Reveal {
 
   start(node: Object3D, key: string): void {
     if (this.jobs.has(node)) return;
-    worldCurve.attach(node);
+    sceneFade.attach(node);
     const swaps: Swap[] = [];
     node.traverse((n) => {
       if (!(n instanceof Mesh)) return;

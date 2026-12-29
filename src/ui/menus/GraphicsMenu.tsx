@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { t, type I18nKey } from '../../content/i18n';
 import type { AudioSettings } from '../../config/audio';
-import { curveLocked, type GraphicsSettings } from '../../render/settings';
+import type { GraphicsSettings } from '../../render/settings';
 import { Icon } from '../touch/icons';
 import { uiStore } from '../uiState';
 import { useStore } from '../useStore';
@@ -36,15 +36,6 @@ const ROWS = [
     choices: [
       { value: true, label: 'settings.fx.on' },
       { value: false, label: 'settings.fx.off' },
-    ],
-  },
-  {
-    key: 'curve',
-    label: 'settings.curve',
-    choices: [
-      { value: 'strong', label: 'settings.curve.strong' },
-      { value: 'soft', label: 'settings.curve.soft' },
-      { value: 'off', label: 'settings.curve.off' },
     ],
   },
   {
@@ -111,7 +102,6 @@ function GraphicsTab({ graphics }: { graphics: GraphicsSettings }) {
   return (
     <>
       {ROWS.map((row) => {
-        const locked = row.key === 'curve' && curveLocked(graphics);
         return (
           <div class="settings-row" key={row.key} role="group" aria-label={t(row.label)}>
             <span class="settings-label">{t(row.label)}</span>
@@ -124,7 +114,6 @@ function GraphicsTab({ graphics }: { graphics: GraphicsSettings }) {
                   data-setting={row.key}
                   data-value={String(c.value)}
                   aria-pressed={graphics[row.key] === c.value}
-                  disabled={locked}
                   onClick={() => {
                     pick(row.key, c.value);
                   }}
@@ -133,11 +122,6 @@ function GraphicsTab({ graphics }: { graphics: GraphicsSettings }) {
                 </button>
               ))}
             </div>
-            {locked && (
-              <p class="settings-hint" data-hint="curve">
-                {t('settings.curve.locked')}
-              </p>
-            )}
           </div>
         );
       })}

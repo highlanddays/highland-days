@@ -87,7 +87,7 @@ describe('medan arus air (sungai mengalir, kolam diam)', () => {
       }
     const steps = [...new Set(zs)].sort((a, b) => a - b);
     expect(steps[0]).toBe(-40);
-    for (let i = 1; i < steps.length; i++) expect((steps[i] ?? 0) - (steps[i - 1] ?? 0)).toBeLessThanOrEqual(GRAPHICS.curve.step);
+    for (let i = 1; i < steps.length; i++) expect((steps[i] ?? 0) - (steps[i - 1] ?? 0)).toBeLessThanOrEqual(GRAPHICS.meshStep);
     expect([...xs].sort()).toEqual([1, 1.5, 2, 2.5, 3]);
   });
 
