@@ -96,7 +96,7 @@ describe('chunk biner ringkas (P1B-37a1)', { timeout: 60_000 }, () => {
     const files = readdirSync(`${WORLD_DIR}/bandung`);
     expect(files.every((f) => f.endsWith('.bin'))).toBe(true);
     expect(files.filter((f) => /^\d+-\d+\.bin$/.test(f))).toHaveLength(index.chunks.length);
-    expect(files.filter((f) => !/^\d+-\d+\.bin$/.test(f))).toEqual(['shore.bin']);
+    expect(files.filter((f) => !/^\d+-\d+\.bin$/.test(f) && !f.startsWith('far-'))).toEqual(['shore.bin']);
     let total = 0;
     for (const { cx, cz } of index.chunks) {
       const file = chunkFile('bandung', cx, cz);

@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { HOUSE } from '../src/config/world';
 import { buildingDoorX } from '../src/world/props/variety';
+import { readChunk } from '../tests/world-files';
 import { hold, manual } from './clock';
 import { buahbatu, expect, test } from './fixtures';
 
@@ -30,7 +31,11 @@ const fenced = (): Placed => {
       else Object.values(o).forEach(visit);
     }
   };
-  visit(JSON.parse(readFileSync('public/assets/world/bandung.json', 'utf8')));
+  const props = readdirSync('public/assets/world/bandung')
+    .filter((f) => /^\d+-\d+\.bin$/.test(f))
+    .flatMap((f) => readChunk(`bandung/${f}`).objects)
+    .sort((a, b) => a.id - b.id);
+  visit(props);
   const first = found[0];
   if (!first) throw new Error('tidak ada rumah berpagar besi di peta');
   return first;

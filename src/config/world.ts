@@ -227,6 +227,10 @@ export const WORLD_CAMERA = {
 export const STREAM = { radius: 1, preload: 24, keep: 12, data: 36, perFrame: 1, parallel: 2, drop: 10 } as const;
 export const FAR_VIEW = {
   cell: 2,
+  coarse: 8,
+  region: 256,
+  fineReach: 300,
+  keepReach: 400,
   quantum: 0.05,
   skirt: 3,
   sink: 0.06,

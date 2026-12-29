@@ -121,6 +121,8 @@ export type BakedArea = z.infer<typeof bakedAreaSchema>;
 const gridSchema = bakedAreaSchema.shape.grid;
 
 export const farSchema = z.object({
+  x0: z.number().nonnegative().optional(),
+  z0: z.number().nonnegative().optional(),
   cell: z.number().positive(),
   cols: z.number().int().positive(),
   rows: z.number().int().positive(),
@@ -133,7 +135,7 @@ export const streamIndexSchema = bakedAreaSchema.omit({ version: true, grid: tru
   version: z.literal(2),
   far: farSchema.optional(),
   shore: z.boolean().optional(),
-  landmarks: z.array(placedObject).optional(),
+  farRegion: z.number().positive().optional(),
   models: z.array(z.string()).optional(),
   chunks: z.array(z.object({ cx: z.number().int().nonnegative(), cz: z.number().int().nonnegative() })).min(1),
 });
@@ -146,6 +148,9 @@ export const streamChunkSchema = chunkSchema.extend({
 
 export type StreamIndex = z.infer<typeof streamIndexSchema>;
 export type FarData = z.infer<typeof farSchema>;
+export const farRegionSchema = z.object({ far: farSchema, landmarks: z.array(placedObject) });
+
 export type StreamChunk = z.infer<typeof streamChunkSchema>;
+export type FarRegionData = z.infer<typeof farRegionSchema>;
 export type PlacedObject = z.infer<typeof placedObject>;
 export type PlacedRect = z.infer<typeof rect>;

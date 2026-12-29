@@ -1,5 +1,7 @@
 import { openStream, readBaked, type StreamedArea } from '../world/vector/load';
 import { decodeChunk, gunzip, type ChunkBytes } from '../world/vector/pack';
+import { farRegionSchema } from '../world/vector/schema';
+import { farFile } from '../world/vector/stream';
 import { ChunkStreamer } from '../world/stream/streamer';
 import { decodeFar } from '../world/far/logic';
 import { Reveal } from '../world/far/reveal';
@@ -117,6 +119,7 @@ import {
   walkLevel,
   waterAt,
   type AreaData,
+  type MapObject,
 } from '../world/map/logic';
 import { climbFactor, gradeAlong } from '../world/map/height';
 import { AUDIO } from '../config/audio';
@@ -166,6 +169,7 @@ export interface ViewState {
   fog: number;
   above: number;
   shown: string[];
+  fine: string[];
   inside: boolean;
 }
 
@@ -221,6 +225,10 @@ const worldBytes = async (file: string): Promise<Uint8Array> => {
   return gunzip(await r.arrayBuffer());
 };
 const worldChunk = async (file: string): Promise<ChunkBytes> => decodeChunk(await worldBytes(file));
+const farDetail = async (file: string) => {
+  const data = farRegionSchema.parse(JSON.parse(new TextDecoder().decode(await worldBytes(file))));
+  return { far: decodeFar(data.far), landmarks: data.landmarks as MapObject[] };
+};
 
 const waterZonesOf = (stream: readonly Box[], still: readonly Box[], falls: readonly Box[], sea: readonly Box[]) => ({
   stream: new BoxIndex(stream, AUDIO.water.cell),
@@ -957,13 +965,11 @@ export class WorldScene implements GameScene {
       const horizon = horizonMesh(area);
       if (horizon) this.root.add(horizon);
       if (stream.index.far) {
-        this.far = new FarView(
-          decodeFar(stream.index.far),
-          gridOf(area.width, area.height, stream.index.chunk),
-          ground,
-          stream.index.landmarks ?? [],
-          STATIC_CELL.size,
-        );
+        this.far = new FarView(decodeFar(stream.index.far), gridOf(area.width, area.height, stream.index.chunk), ground, STATIC_CELL.size, {
+          size: stream.index.farRegion ?? FAR_VIEW.region,
+          load: (rx, rz) => farDetail(farFile(area.id, rx, rz)),
+        });
+        await this.far.focus(at.x, at.y);
         this.root.add(this.far.root);
         this.syncFar();
       }
@@ -1197,6 +1203,7 @@ export class WorldScene implements GameScene {
         if (n.name === SPRAY) n.visible = near;
       });
     }
+    void this.far?.focus(at.x, at.y);
     this.far?.setStride(profile().farStride);
     this.far?.sync(
       low,
@@ -1254,6 +1261,7 @@ export class WorldScene implements GameScene {
       fog: this.world.scene.fog instanceof Fog ? this.world.scene.fog.far : 0,
       above: Math.round((camera.position.y - ground) * 100) / 100,
       shown: this.far?.shown() ?? [],
+      fine: this.far?.fineRegions ?? [],
       inside: (area?.collisions ?? []).some(
         (b) => camera.position.x > b.x && camera.position.x < b.x + b.w && camera.position.z > b.y && camera.position.z < b.y + b.h,
       ),

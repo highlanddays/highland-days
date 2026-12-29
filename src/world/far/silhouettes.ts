@@ -2,11 +2,10 @@ import { Box3, Mesh, Vector3, type BufferGeometry, type Material, type MeshStand
 import { release } from '../../render/segments';
 import { ASSET_LOOK, FAR_VIEW } from '../../config/world';
 import { logger } from '../../core/logger';
-import { heightAt } from '../map/height';
 import type { MapObject } from '../map/logic';
 import { propSeed, tileHash } from '../map/hash';
 import { PROP_FACTORIES, isPropModel } from '../props/registry';
-import type { FarField } from './logic';
+import { farHeight, type FarField } from './logic';
 import { hexRgb, type Rgb, type Shape } from './shapes';
 
 const RULES = FAR_VIEW.shapes;
@@ -64,7 +63,7 @@ function house(o: MapObject, far: FarField): Shape | null {
     kind: 'house',
     x: cx,
     z: cz,
-    y: heightAt(far.field, x, z) + box.min.y - RULES.sink,
+    y: farHeight(far, x, z) + box.min.y - RULES.sink,
     w: box.max.x - box.min.x,
     d: box.max.z - box.min.z,
     h: box.max.y - box.min.y,
@@ -88,7 +87,7 @@ function tree(o: MapObject, far: FarField): Shape | null {
     kind: look.kind,
     x,
     z,
-    y: heightAt(far.field, x, z) - RULES.sink,
+    y: farHeight(far, x, z) - RULES.sink,
     w: h * look.width,
     d: h * look.width,
     h,

@@ -1,9 +1,10 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial } from 'three';
+import { FAR_VIEW } from '../../config/world';
 import type { GroundTextures } from '../../render/ground';
 import { farMeshes } from '../build';
 import type { MapObject } from '../map/logic';
 import { keyOf, type ChunkGrid } from '../stream/logic';
-import { coarsen, farTerrain, farWater, mergeFar, pickInto, type FarField, type Span } from './logic';
+import { coarsen, farTerrain, farWater, mergeFar, pickInto, regionsNear, type FarField, type Span } from './logic';
 import { shapesMesh, type Shape } from './shapes';
 import { silhouettes } from './silhouettes';
 
@@ -13,72 +14,149 @@ interface Layer {
   spans: Map<string, Span>;
 }
 
+export interface FarDetail {
+  far: FarField;
+  landmarks: readonly MapObject[];
+}
+
+export interface FarRegions {
+  size: number;
+  load: (rx: number, rz: number) => Promise<FarDetail | null>;
+}
+
+interface Region {
+  rx: number;
+  rz: number;
+  fine: FarDetail | null;
+  pending: boolean;
+  terrain: Layer | null;
+  water: Layer | null;
+  shapes: Layer | null;
+}
+
 export class FarView {
   readonly root = new Group();
-  private readonly far: FarField;
+  private readonly coarse: FarField;
   private readonly grid: ChunkGrid;
   private readonly ground: GroundTextures;
-  private readonly shapes: Layer | null;
-  private terrain: Layer | null = null;
-  private water: Layer | null = null;
+  private readonly cell: number;
+  private readonly regions: FarRegions;
+  private readonly parts = new Map<string, Region>();
   private stride = 0;
+  private version = 0;
   private shownKeys = '';
   private terrainKeys: string[] = [];
+  private on = false;
+  private coarseKey: (key: string) => boolean = () => false;
+  private hiddenKey: (key: string) => boolean = () => false;
 
-  constructor(far: FarField, grid: ChunkGrid, ground: GroundTextures, objects: readonly MapObject[], cell: number) {
+  constructor(coarse: FarField, grid: ChunkGrid, ground: GroundTextures, cell: number, regions: FarRegions) {
     this.root.name = 'far-view';
-    this.far = far;
+    this.coarse = coarse;
     this.grid = grid;
     this.ground = ground;
-    this.shapes = shapeLayer(far, objects, cell);
-    if (this.shapes) this.root.add(this.shapes.mesh);
+    this.cell = cell;
+    this.regions = regions;
+    const per = regions.size;
+    for (let rz = 0; rz * per < grid.rows * grid.size; rz++)
+      for (let rx = 0; rx * per < grid.cols * grid.size; rx++)
+        this.parts.set(keyOf({ cx: rx, cz: rz }), { rx, rz, fine: null, pending: false, terrain: null, water: null, shapes: null });
     this.setStride(1);
-    this.sync(
-      false,
-      () => false,
-      () => false,
-    );
   }
 
   get detail(): number {
     return this.stride;
   }
 
+  get fineRegions(): string[] {
+    return [...this.parts].filter(([, r]) => r.fine).map(([k]) => k);
+  }
+
+  async focus(x: number, z: number): Promise<void> {
+    const per = this.regions.size;
+    const span = {
+      cols: Math.ceil((this.grid.cols * this.grid.size) / per),
+      rows: Math.ceil((this.grid.rows * this.grid.size) / per),
+      size: per,
+    };
+    const want = new Set(regionsNear(span, x, z, FAR_VIEW.fineReach).map(keyOf));
+    const keep = new Set(regionsNear(span, x, z, FAR_VIEW.keepReach).map(keyOf));
+    const loads: Promise<void>[] = [];
+    for (const [key, r] of this.parts) {
+      if (want.has(key) && !r.fine && !r.pending) loads.push(this.fetch(key, r));
+      else if (!keep.has(key) && r.fine) {
+        r.fine = null;
+        this.rebuild(r);
+      }
+    }
+    await Promise.all(loads);
+  }
+
+  private async fetch(key: string, r: Region): Promise<void> {
+    r.pending = true;
+    const detail = await this.regions.load(r.rx, r.rz).catch(() => null);
+    r.pending = false;
+    if (!detail || !this.parts.has(key)) return;
+    r.fine = detail;
+    this.rebuild(r);
+  }
+
   setStride(stride: number): void {
     if (stride === this.stride) return;
     this.stride = stride;
-    for (const layer of [this.terrain, this.water]) if (layer) drop(layer.mesh);
-    const far = coarsen(this.far, stride);
+    for (const r of this.parts.values()) this.rebuild(r);
+  }
+
+  private rebuild(r: Region): void {
+    for (const layer of [r.terrain, r.water, r.shapes]) if (layer) drop(layer.mesh);
+    r.terrain = r.water = r.shapes = null;
+    const far = r.fine ? coarsen(r.fine.far, this.stride) : this.coarse;
     const g = this.grid;
+    const k = Math.round(this.regions.size / g.size);
     const parts = [];
-    for (let cz = 0; cz < g.rows; cz++)
-      for (let cx = 0; cx < g.cols; cx++) {
+    for (let cz = r.rz * k; cz < Math.min(g.rows, (r.rz + 1) * k); cz++)
+      for (let cx = r.rx * k; cx < Math.min(g.cols, (r.rx + 1) * k); cx++) {
         const region = { x0: cx * g.size, z0: cz * g.size, x1: (cx + 1) * g.size, z1: (cz + 1) * g.size };
         parts.push({ key: keyOf({ cx, cz }), terrain: farTerrain(far, region), water: farWater(far, region) });
       }
     const merged = mergeFar(parts);
     const meshes = farMeshes(merged.terrain, merged.water, this.ground);
-    const spansOf = (pick: 'terrain' | 'water') => new Map([...merged.spans].map(([k, s]) => [k, s[pick]]));
-    this.terrain = { mesh: meshes.terrain, all: merged.terrain.indices, spans: spansOf('terrain') };
-    this.water = meshes.water ? { mesh: meshes.water, all: merged.water.indices, spans: spansOf('water') } : null;
-    for (const layer of [this.terrain, this.water])
+    const spansOf = (pick: 'terrain' | 'water') => new Map([...merged.spans].map(([key, s]) => [key, s[pick]]));
+    r.terrain = { mesh: meshes.terrain, all: merged.terrain.indices, spans: spansOf('terrain') };
+    r.water = meshes.water ? { mesh: meshes.water, all: merged.water.indices, spans: spansOf('water') } : null;
+    r.shapes = r.fine ? shapeLayer(r.fine.far, r.fine.landmarks, this.cell) : null;
+    for (const layer of [r.terrain, r.water, r.shapes])
       if (layer) {
         layer.mesh.frustumCulled = false;
         this.root.add(layer.mesh);
-        apply(layer, this.terrainKeys);
       }
+    this.version++;
+    this.show();
   }
 
   sync(on: boolean, coarse: (key: string) => boolean, hidden: (key: string) => boolean): void {
-    this.root.visible = on;
-    const terrain = on && this.terrain ? [...this.terrain.spans.keys()].filter(coarse) : [];
-    const shapes = on && this.shapes ? [...this.shapes.spans.keys()].filter(hidden) : [];
-    const id = `${terrain.join(',')}|${shapes.join(',')}`;
+    this.on = on;
+    this.coarseKey = coarse;
+    this.hiddenKey = hidden;
+    this.show();
+  }
+
+  private show(): void {
+    this.root.visible = this.on;
+    const terrain: string[] = [];
+    const shapes: string[] = [];
+    for (const r of this.parts.values()) {
+      if (this.on && r.terrain) terrain.push(...[...r.terrain.spans.keys()].filter(this.coarseKey));
+      if (this.on && r.shapes) shapes.push(...[...r.shapes.spans.keys()].filter(this.hiddenKey));
+    }
+    const id = `${String(this.version)}|${terrain.join(',')}|${shapes.join(',')}`;
     if (id === this.shownKeys) return;
     this.shownKeys = id;
     this.terrainKeys = terrain;
-    for (const layer of [this.terrain, this.water]) if (layer) apply(layer, terrain);
-    if (this.shapes) apply(this.shapes, shapes);
+    for (const r of this.parts.values()) {
+      for (const layer of [r.terrain, r.water]) if (layer) apply(layer, terrain);
+      if (r.shapes) apply(r.shapes, shapes);
+    }
   }
 
   shown(): string[] {

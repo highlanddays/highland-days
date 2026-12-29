@@ -3,7 +3,7 @@ import { readChunk, readWorld } from '../../../tests/world-files';
 import { isBlocked } from '../map/logic';
 import { applyChunk, dropChunk, openStream } from '../vector/load';
 import { decodeChunk, encodeChunk } from '../vector/pack';
-import { chunkFile, isLandmark } from '../vector/stream';
+import { chunkFile } from '../vector/stream';
 
 const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
@@ -16,7 +16,7 @@ describe('objek & tabrakan per chunk (P1B-37a3)', { timeout: 120_000 }, () => {
   };
   const files = open().index.chunks.map(({ cx, cz }) => readChunk(chunkFile('bandung', cx, cz)));
 
-  it('indeks hanya menyimpan objek global: tanpa prop & tabrakan, kecil, dengan daftar model & landmark', () => {
+  it('indeks hanya menyimpan objek global: tanpa prop & tabrakan, kecil, dengan daftar model', () => {
     const s = open();
     expect(s.index.objects.some((o) => o.kind === 'prop')).toBe(false);
     expect(s.index.collisions).toHaveLength(0);
@@ -27,12 +27,6 @@ describe('objek & tabrakan per chunk (P1B-37a3)', { timeout: 120_000 }, () => {
     const props = files.flatMap((c) => c.objects);
     expect(props.length).toBeGreaterThan(500);
     expect(s.index.models).toEqual([...new Set(props.map((o) => String(o.props.model)))].sort());
-    expect(s.index.landmarks?.map((o) => o.id).sort()).toEqual(
-      props
-        .filter(isLandmark)
-        .map((o) => o.id)
-        .sort(),
-    );
   });
 
   it('setiap prop & tabrakan ada di chunk tempat titik tengahnya, id unik', () => {

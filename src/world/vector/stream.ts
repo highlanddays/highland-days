@@ -68,6 +68,8 @@ const mapGrid = <A, B>(g: Record<GridKey, A>, f: (v: A, k: GridKey) => B): Recor
 
 export const chunkFile = (id: string, cx: number, cz: number): string => `${id}/${String(cx)}-${String(cz)}.bin`;
 
+export const farFile = (id: string, rx: number, rz: number): string => `${id}/far-${String(rx)}-${String(rz)}.bin`;
+
 const LANDMARKS = new Set<string>([...FAR_VIEW.shapes.houses, ...Object.keys(FAR_VIEW.shapes.trees)]);
 
 export const isLandmark = (o: PlacedObject): boolean => o.kind === 'prop' && LANDMARKS.has(String(o.props.model));
@@ -108,7 +110,6 @@ export function splitBaked(b: BakedArea): { index: StreamIndex; chunks: StreamCh
     chunks: b.chunks.map(({ cx, cz }) => ({ cx, cz })),
     collisions,
     objects,
-    landmarks: props.filter(isLandmark),
     models: [...new Set(props.map((o) => String(o.props.model)))].sort(),
   };
   return { index, chunks };

@@ -1,6 +1,6 @@
 import { FAR_VIEW, HEIGHT_STEP, WATER } from '../../config/world';
 import { layerIndex } from '../map/blend';
-import { normalAt, type FlatField, type Heightfield } from '../map/height';
+import { heightAt, normalAt, type FlatField, type Heightfield } from '../map/height';
 import { tileIndex, type AreaData } from '../map/logic';
 import { lerpWeights, rockAmount, splatBlend, steepQuads, withLayer, type TerrainMesh, type WaterMesh } from '../map/terrain';
 import { fromBase64, toBase64 } from '../vector/codec';
@@ -12,7 +12,10 @@ export interface FarField {
   field: FlatField;
   splat: Uint8Array;
   water: Int8Array;
+  origin: { x: number; z: number };
 }
+
+export const farHeight = (far: FarField, x: number, z: number): number => heightAt(far.field, x - far.origin.x, z - far.origin.z);
 
 export interface FarRegion {
   x0: number;
@@ -23,18 +26,24 @@ export interface FarRegion {
 
 type Source = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights'> & { field: Heightfield; splat: Cells<Uint8Array> };
 
-export function bakeFar(area: Source, cell: number = FAR_VIEW.cell): FarData {
+export function bakeFar(area: Source, cell: number = FAR_VIEW.cell, region?: FarRegion): FarData {
   const src = area.field;
   const sp = flat(area.splat);
   const step = Math.max(1, Math.round(cell / src.cell));
-  const cols = Math.floor(src.cols / step);
-  const rows = Math.floor(src.rows / step);
+  const ia = region ? Math.round(region.x0 / src.cell) : 0;
+  const ja = region ? Math.round(region.z0 / src.cell) : 0;
+  const ib = region ? Math.min(src.cols, Math.round(region.x1 / src.cell)) : src.cols;
+  const jb = region ? Math.min(src.rows, Math.round(region.z1 / src.cell)) : src.rows;
+  const cols = Math.floor((ib - ia) / step);
+  const rows = Math.floor((jb - ja) / step);
+  const ox = ia * src.cell;
+  const oz = ja * src.cell;
   const heights = new Int32Array((cols + 1) * (rows + 1));
   const splat = new Uint8Array(heights.length);
   for (let j = 0; j <= rows; j++)
     for (let i = 0; i <= cols; i++) {
       const k = j * (cols + 1) + i;
-      const from = j * step * (src.cols + 1) + i * step;
+      const from = (ja + j * step) * (src.cols + 1) + ia + i * step;
       heights[k] = Math.round((flat(src.data)[from] ?? 0) / FAR_VIEW.quantum);
       const w = sp[from * 3 + 2] ?? 0;
       splat[k] = (w < 128 ? sp[from * 3] : sp[from * 3 + 1]) ?? 0;
@@ -43,15 +52,23 @@ export function bakeFar(area: Source, cell: number = FAR_VIEW.cell): FarData {
   const water = new Int8Array(cols * rows).fill(FAR_VIEW.noWater);
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++)
-      for (let ty = Math.floor(j * meters); ty < Math.ceil((j + 1) * meters); ty++)
-        for (let tx = Math.floor(i * meters); tx < Math.ceil((i + 1) * meters); tx++) {
+      for (let ty = Math.floor(oz + j * meters); ty < Math.ceil(oz + (j + 1) * meters); ty++)
+        for (let tx = Math.floor(ox + i * meters); tx < Math.ceil(ox + (i + 1) * meters); tx++) {
           if (tx >= area.width || ty >= area.height) continue;
           const t = tileIndex(area, tx, ty);
           if (!wetTile(area.terrain, t)) continue;
           const k = j * cols + i;
           water[k] = Math.max(water[k] ?? FAR_VIEW.noWater, area.heights[t] ?? 0);
         }
-  return { cell: meters, cols, rows, heights: toBase64(packDeltas(heights)), splat: toBase64(splat), water: toBase64(packRuns(water)) };
+  return {
+    ...(region ? { x0: ox, z0: oz } : {}),
+    cell: meters,
+    cols,
+    rows,
+    heights: toBase64(packDeltas(heights)),
+    splat: toBase64(splat),
+    water: toBase64(packRuns(water)),
+  };
 }
 
 export function packDeltas(values: Iterable<number>): Uint8Array {
@@ -117,13 +134,15 @@ export function decodeFar(d: FarData): FarField {
     field: { cols: d.cols, rows: d.rows, cell: d.cell, data: Float32Array.from(heights, (h) => h * FAR_VIEW.quantum) },
     splat,
     water: unpackRuns(fromBase64(d.water), d.cols * d.rows),
+    origin: { x: d.x0 ?? 0, z: d.z0 ?? 0 },
   };
 }
 
 const span = (far: FarField, r: FarRegion) => {
   const { cell, cols, rows } = far.field;
   const clamp = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v / cell)));
-  return { i0: clamp(r.x0, cols), j0: clamp(r.z0, rows), i1: clamp(r.x1, cols), j1: clamp(r.z1, rows) };
+  const { x, z } = far.origin;
+  return { i0: clamp(r.x0 - x, cols), j0: clamp(r.z0 - z, rows), i1: clamp(r.x1 - x, cols), j1: clamp(r.z1 - z, rows) };
 };
 
 const heightOf = (hf: Heightfield, i: number, j: number) => cellOf(hf.data, hf.cols + 1, 1, i, j);
@@ -174,9 +193,9 @@ export function farTerrain(far: FarField, region: FarRegion): TerrainMesh {
       const base = mesh.positions.length / 3;
       for (const { u, v } of UNIT)
         push(
-          (i + u) * hf.cell,
+          (i + u) * hf.cell + far.origin.x,
           heightOf(hf, i + u, j + v) - FAR_VIEW.sink,
-          (j + v) * hf.cell,
+          (j + v) * hf.cell + far.origin.z,
           normalAt(hf, i + u, j + v),
           blend.layers,
           lerpWeights(blend.weights, u, v),
@@ -195,8 +214,8 @@ export function farTerrain(far: FarField, region: FarRegion): TerrainMesh {
     ] as const) {
       const y = heightOf(hf, a, b) - FAR_VIEW.sink;
       const n = normalAt(hf, a, b);
-      push(a * hf.cell, y, b * hf.cell, n, blend.layers, weight(a, b));
-      push(a * hf.cell, y - FAR_VIEW.skirt, b * hf.cell, n, blend.layers, weight(a, b));
+      push(a * hf.cell + far.origin.x, y, b * hf.cell + far.origin.z, n, blend.layers, weight(a, b));
+      push(a * hf.cell + far.origin.x, y - FAR_VIEW.skirt, b * hf.cell + far.origin.z, n, blend.layers, weight(a, b));
     }
     mesh.indices.push(base, base + 1, base + 3, base, base + 3, base + 2, base, base + 3, base + 1, base, base + 2, base + 3);
   };
@@ -222,8 +241,8 @@ export function farWater(far: FarField, region: FarRegion): WaterMesh {
       const surface = level * HEIGHT_STEP + WATER.surface;
       const base = mesh.positions.length / 3;
       for (const { u, v } of UNIT) {
-        const x = (i + u) * hf.cell;
-        const z = (j + v) * hf.cell;
+        const x = (i + u) * hf.cell + far.origin.x;
+        const z = (j + v) * hf.cell + far.origin.z;
         mesh.positions.push(x, surface, z);
         mesh.uvs.push(x, -z);
         mesh.flows.push(0, 0);
@@ -313,5 +332,21 @@ export function coarsen(far: FarField, k: number): FarField {
       for (let b = 0; b < k; b++)
         for (let a = 0; a < k; a++)
           water[j * c + i] = Math.max(water[j * c + i] ?? FAR_VIEW.noWater, far.water[(j * k + b) * cols + i * k + a] ?? FAR_VIEW.noWater);
-  return { field: { cols: c, rows: r, cell: cell * k, data: heights }, splat, water };
+  return { field: { cols: c, rows: r, cell: cell * k, data: heights }, splat, water, origin: far.origin };
+}
+
+export function regionsNear(
+  g: { cols: number; rows: number; size: number },
+  x: number,
+  z: number,
+  reach: number,
+): { cx: number; cz: number }[] {
+  const out: { cx: number; cz: number }[] = [];
+  for (let cz = 0; cz < g.rows; cz++)
+    for (let cx = 0; cx < g.cols; cx++) {
+      const dx = Math.max(cx * g.size - x, 0, x - (cx + 1) * g.size);
+      const dz = Math.max(cz * g.size - z, 0, z - (cz + 1) * g.size);
+      if (Math.hypot(dx, dz) <= reach) out.push({ cx, cz });
+    }
+  return out;
 }
