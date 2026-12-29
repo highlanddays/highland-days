@@ -12,6 +12,7 @@ import {
 import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
 import { cellOf, type Cells } from './pages';
 import { buildingDeck, buildingDoorX } from '../props/variety';
+import { kindAt, terrainSize, wetTile, type TerrainTiles, type TileFlags, type TileNumbers } from './tiles';
 
 export type ObjectKind = keyof typeof OBJECT_RULES;
 export type Props = Record<string, string | number | boolean>;
@@ -34,9 +35,9 @@ export interface AreaData {
   id: string;
   width: number;
   height: number;
-  terrain: string[];
-  heights: number[];
-  farmable: boolean[];
+  terrain: TerrainTiles;
+  heights: TileNumbers;
+  farmable: TileFlags;
   collisions: Rect[];
   objects: MapObject[];
   spawns: Record<string, { x: number; y: number }>;
@@ -44,7 +45,7 @@ export interface AreaData {
   field?: Heightfield;
   splat?: Cells<Uint8Array>;
   ledges?: Cells<Uint8Array>;
-  flow?: Float32Array;
+  flow?: Int8Array;
   sea?: Uint8Array;
 }
 
@@ -54,7 +55,7 @@ type Surface = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'obje
 
 export function tileLevel(area: Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain'>, tx: number, ty: number): number {
   const i = tileIndex(area, Math.min(area.width - 1, Math.max(0, tx)), Math.min(area.height - 1, Math.max(0, ty)));
-  return (area.heights[i] ?? 0) * HEIGHT_STEP - (area.terrain[i] === 'water' ? WATER_DEPTH : 0);
+  return (area.heights[i] ?? 0) * HEIGHT_STEP - (wetTile(area.terrain, i) ? WATER_DEPTH : 0);
 }
 
 export function hillShape(d: number, flat: number): number {
@@ -118,9 +119,7 @@ const FLAT_KINDS = new Set<string>(TERRAIN_SHAPE.flatKinds);
 
 export function flatTiles(area: Ground, collisions = true): Uint8Array {
   const flat = new Uint8Array(area.width * area.height);
-  area.terrain.forEach((t, i) => {
-    if (FLAT_TERRAIN.has(t)) flat[i] = 1;
-  });
+  for (let i = 0; i < flat.length; i++) if (FLAT_TERRAIN.has(kindAt(area.terrain, i) ?? '')) flat[i] = 1;
   const m = TERRAIN_SHAPE.flatMargin;
   const mark = (r: Rect) => {
     for (let ty = Math.max(0, Math.floor(r.y - m)); ty < Math.min(area.height, Math.ceil(r.y + r.h + m)); ty++)
@@ -177,7 +176,7 @@ export function elevation(area: Ground, x: number, y: number): number {
 
 export function isBlocked(area: AreaData, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= area.width || y >= area.height) return true;
-  if (area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water') return true;
+  if (wetTile(area.terrain, tileIndex(area, Math.floor(x), Math.floor(y)))) return true;
   return railBlocked(area, x, y, 0) || area.collisions.some((r) => inside(r, x, y));
 }
 
@@ -384,7 +383,7 @@ const shoreCache = new WeakMap<AreaData, number[]>();
 export function shoreDistance(area: AreaData): number[] {
   const cached = shoreCache.get(area);
   if (cached) return cached;
-  const dist = area.terrain.map((t) => (t === 'water' ? Infinity : 0));
+  const dist = Array.from({ length: terrainSize(area.terrain) }, (_, i) => (wetTile(area.terrain, i) ? Infinity : 0));
   const queue: number[] = [];
   dist.forEach((d, i) => {
     if (d === 0) queue.push(i);
@@ -412,7 +411,7 @@ const deepCache = new WeakMap<AreaData, Map<number, Uint8Array>>();
 
 const deepTile = (area: AreaData, x: number, y: number): boolean => {
   const i = tileIndex(area, x, y);
-  if (area.terrain[i] !== 'water') return false;
+  if (!wetTile(area.terrain, i)) return false;
   return (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface - elevation(area, x + 0.5, y + 0.5) >= WATER.deep;
 };
 
@@ -447,14 +446,14 @@ export function deepWater(area: AreaData): Uint8Array {
 }
 
 export function isDeep(area: AreaData, i: number, shallowTiles: number): boolean {
-  if (area.terrain[i] !== 'water') return false;
+  if (!wetTile(area.terrain, i)) return false;
   return area.field ? deepAt(area, i) : (shoreDistance(area)[i] ?? 0) > shallowTiles;
 }
 
 export function waterAt(area: AreaData, x: number, y: number, shallowTiles: number): WaterDepth {
   if (x < 0 || y < 0 || x >= area.width || y >= area.height) return 'none';
   const i = tileIndex(area, Math.floor(x), Math.floor(y));
-  if (area.terrain[i] !== 'water') return 'none';
+  if (!wetTile(area.terrain, i)) return 'none';
   return isDeep(area, i, shallowTiles) ? 'deep' : 'shallow';
 }
 
@@ -462,7 +461,7 @@ export function walkLevel(area: AreaData, x: number, y: number): number {
   const bridge = bridgeAt(area, x, y);
   if (bridge) return deckAt(bridge, x, y);
   const inMap = x >= 0 && y >= 0 && x < area.width && y < area.height;
-  if (inMap && area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water') {
+  if (inMap && wetTile(area.terrain, tileIndex(area, Math.floor(x), Math.floor(y)))) {
     if (!area.field) return tileLevel(area, Math.floor(x), Math.floor(y)) + WATER_DEPTH;
     const i = tileIndex(area, Math.floor(x), Math.floor(y));
     return Math.max(elevation(area, x, y), (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface - WATER.deep);

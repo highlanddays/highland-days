@@ -29,6 +29,7 @@ import { kosBlocks, kosExtent, kosSize } from '../src/world/props/kos-plan';
 import { kosGangShape } from '../src/world/props/kos-gang-plan';
 import { tendaBlocks } from '../src/world/props/tenda-plan';
 import { fisherBlocks, turnPoint } from '../src/world/props/fisher-plan';
+import { kindAt, terrainList } from '../src/world/map/tiles';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
@@ -150,7 +151,7 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
           bank.some((dx) => {
             const tx = x + dx;
             const ty = y + dy;
-            return tx >= 0 && ty >= 0 && tx < area.width && ty < area.height && area.terrain[tileIndex(area, tx, ty)] === 'water';
+            return tx >= 0 && ty >= 0 && tx < area.width && ty < area.height && kindAt(area.terrain, tileIndex(area, tx, ty)) === 'water';
           }),
         );
       const edgeBad = (x: number, y: number) =>
@@ -172,7 +173,7 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
     });
     it('jembatan melintasi air & kedua ujungnya di darat', () => {
       if (!area) return;
-      const isWater = (x: number, y: number) => area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water';
+      const isWater = (x: number, y: number) => kindAt(area.terrain, tileIndex(area, Math.floor(x), Math.floor(y))) === 'water';
       const bad = bridgesOf(area).filter((b) => {
         const at = (u: number) => isWater(b.cx + b.ux * u, b.cy + b.uy * u);
         const half = b.length / 2;
@@ -184,7 +185,7 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
     });
     it('dermaga berpangkal di darat & berujung di laut (P1B-18a)', () => {
       if (!area) return;
-      const isWater = (x: number, y: number) => area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'water';
+      const isWater = (x: number, y: number) => kindAt(area.terrain, tileIndex(area, Math.floor(x), Math.floor(y))) === 'water';
       for (const b of bridgesOf(area).filter((x) => x.style === 'pier')) {
         const half = b.length / 2;
         expect(isWater(b.cx - b.ux * (half + 0.3), b.cy - b.uy * (half + 0.3))).toBe(false);
@@ -404,7 +405,7 @@ describe('warung tenda di simpang & pantai (P1B-25b2c)', () => {
     expect(tents.every((o) => isI18nKey(o.props.label))).toBe(true);
     const ahead = (o: (typeof tents)[number]) => {
       const [fx, fz] = toWorld(o, 0, 6);
-      return area?.terrain[tileIndex(area, Math.floor(fx), Math.floor(fz))];
+      return area ? kindAt(area.terrain, tileIndex(area, Math.floor(fx), Math.floor(fz))) : undefined;
     };
     expect(tents.filter((o) => ['sand', 'water'].includes(String(ahead(o))))).toHaveLength(2);
     expect(tents.filter((o) => Math.hypot(o.x - 197, o.y - 210) < 10)).toHaveLength(2);
@@ -429,7 +430,7 @@ describe('lapak nelayan di pangkal dermaga Pantai (P1B-18c)', () => {
   const stalls = area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'fisher_stall') ?? [];
   const pier = area ? bridgesOf(area).find((b) => b.style === 'pier') : undefined;
   const local = (o: (typeof stalls)[number], p: readonly [number, number]) => turnPoint(o.x, o.y, Number(o.props.rotation ?? 0), p);
-  const terrainAt = (x: number, z: number) => (area ? area.terrain[tileIndex(area, Math.floor(x), Math.floor(z))] : undefined);
+  const terrainAt = (x: number, z: number) => (area ? kindAt(area.terrain, tileIndex(area, Math.floor(x), Math.floor(z))) : undefined);
   it('satu lapak bertuliskan Toko Pancing, dekat pangkal dermaga & menghadap laut', () => {
     expect(stalls).toHaveLength(1);
     const [o] = stalls;
@@ -478,8 +479,8 @@ describe('paving segi enam di seluruh pulau (P1B-07c)', () => {
   it('plaza ujung jalan memakai paving & tidak ada lantai keramik/batu kali di luar ruangan', () => {
     expect(island).toBeDefined();
     if (!island) return;
-    const count = (name: string) => island.terrain.filter((t) => t === name).length;
-    expect(island.terrain[tileIndex(island, 95, 168)]).toBe('paving');
+    const count = (name: string) => terrainList(island.terrain).filter((t) => t === name).length;
+    expect(kindAt(island.terrain, tileIndex(island, 95, 168))).toBe('paving');
     expect(count('paving')).toBeGreaterThan(500);
     expect(count('ceramic')).toBe(0);
     expect(count('stone')).toBe(0);
@@ -504,7 +505,7 @@ describe('medan jarak pantai untuk sapuan ombak (P1B-23a)', () => {
     for (let y = 270; y < 300; y += 0.5)
       for (let x = 185; x < 230; x += 0.5) {
         const d = fieldDistance(field, x, y);
-        if (d > 0.4 && d < 2 && area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))] === 'sand') near.push([x, y]);
+        if (d > 0.4 && d < 2 && kindAt(area.terrain, tileIndex(area, Math.floor(x), Math.floor(y))) === 'sand') near.push([x, y]);
       }
     expect(near.length).toBeGreaterThan(40);
     expect(fieldDistance(field, 150, 200)).toBeCloseTo(SWASH.field.max, 1);
@@ -525,13 +526,13 @@ describe('tidak ada rumah atau benda di tengah jalan (P1B-38)', () => {
       for (let tx = Math.floor(r.x); tx < Math.ceil(r.x + r.w); tx++) {
         const [cx, cy] = [tx + 0.5, ty + 0.5];
         if (cx < r.x + EDGE || cx > r.x + r.w - EDGE || cy < r.y + EDGE || cy > r.y + r.h - EDGE) continue;
-        const ground = area.terrain[tileIndex(area, tx, ty)] ?? '';
+        const ground = kindAt(area.terrain, tileIndex(area, tx, ty)) ?? '';
         if (ground === 'asphalt' || (ROAD.has(ground) && r.w * r.h >= SMALL)) hits.push(ground);
       }
     return hits;
   };
   for (const [id, { area }] of parsed) {
-    if (!area?.terrain.some((t) => ROAD.has(t))) continue;
+    if (!area || !terrainList(area.terrain).some((t) => ROAD.has(t))) continue;
     it(`${id}: tidak ada tapak penghalang di atas aspal/jalan setapak`, () => {
       const bad = area.collisions
         .map((r) => ({ r, hits: roadTiles(area, r) }))
@@ -545,7 +546,7 @@ describe('tidak ada rumah atau benda di tengah jalan (P1B-38)', () => {
     it(`${id}: bangunan, pohon & prop tidak berdiri di jalan`, () => {
       const bad = area.objects
         .filter((o) => o.kind === 'prop' && !ON_ROAD.has(String(o.props.model)))
-        .filter((o) => ROAD.has(area.terrain[tileIndex(area, Math.floor(o.x), Math.floor(o.y))] ?? ''))
+        .filter((o) => ROAD.has(kindAt(area.terrain, tileIndex(area, Math.floor(o.x), Math.floor(o.y))) ?? ''))
         .map((o) => `${String(o.props.model)} @ ${o.x.toFixed(1)},${o.y.toFixed(1)}`);
       expect(bad).toEqual([]);
     });

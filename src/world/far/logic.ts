@@ -6,6 +6,7 @@ import { lerpWeights, rockAmount, splatBlend, steepQuads, withLayer, type Terrai
 import { fromBase64, toBase64 } from '../vector/codec';
 import type { FarData } from '../vector/schema';
 import { cellOf, flat, type Cells } from '../map/pages';
+import { wetTile } from '../map/tiles';
 
 export interface FarField {
   field: FlatField;
@@ -46,7 +47,7 @@ export function bakeFar(area: Source, cell: number = FAR_VIEW.cell): FarData {
         for (let tx = Math.floor(i * meters); tx < Math.ceil((i + 1) * meters); tx++) {
           if (tx >= area.width || ty >= area.height) continue;
           const t = tileIndex(area, tx, ty);
-          if (area.terrain[t] !== 'water') continue;
+          if (!wetTile(area.terrain, t)) continue;
           const k = j * cols + i;
           water[k] = Math.max(water[k] ?? FAR_VIEW.noWater, area.heights[t] ?? 0);
         }

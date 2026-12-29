@@ -1,6 +1,7 @@
 import { GRID_OVERLAY } from '../../config/world';
 import type { Direction } from '../../entities/player/logic';
 import { bridgeAt, elevation, isBlocked, ledgeAt, tileIndex, type AreaData } from '../map/logic';
+import { farmAt, wetTile } from '../map/tiles';
 
 export const HELD_KINDS = ['tool', 'seed', 'decor'] as const;
 export type HeldKind = (typeof HELD_KINDS)[number];
@@ -33,7 +34,7 @@ export function groundTile(area: AreaData, t: Tile): boolean {
   if (!inMap(area, t)) return false;
   const cx = t.x + 0.5;
   const cy = t.y + 0.5;
-  return area.terrain[tileIndex(area, t.x, t.y)] !== 'water' && !bridgeAt(area, cx, cy) && ledgeAt(area, cx, cy) === 0;
+  return !wetTile(area.terrain, tileIndex(area, t.x, t.y)) && !bridgeAt(area, cx, cy) && ledgeAt(area, cx, cy) === 0;
 }
 
 export function tileFlat(area: AreaData, t: Tile): boolean {
@@ -49,7 +50,7 @@ export function tileFlat(area: AreaData, t: Tile): boolean {
 
 export function usable(area: AreaData, t: Tile, kind: HeldKind): boolean {
   if (!groundTile(area, t) || isBlocked(area, t.x + 0.5, t.y + 0.5)) return false;
-  if (kind === 'seed') return area.farmable[tileIndex(area, t.x, t.y)] === true;
+  if (kind === 'seed') return farmAt(area.farmable, tileIndex(area, t.x, t.y));
   if (kind === 'decor') return tileFlat(area, t);
   return true;
 }

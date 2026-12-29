@@ -1,7 +1,7 @@
-import { WORLD_VECTOR } from '../../config/world';
 import type { Heightfield } from '../map/height';
 import { forgetGround, type AreaData, type MapObject } from '../map/logic';
 import { CellPages, flat, type Cells } from '../map/pages';
+import { terrainCodes, type TerrainCodes } from '../map/tiles';
 import { fromBase64 } from './codec';
 import type { ChunkBytes } from './pack';
 import { bakedAreaSchema, streamIndexSchema, type StreamIndex } from './schema';
@@ -10,7 +10,7 @@ import { joinBaked, paste, planes, spanOf } from './stream';
 export interface LoadedArea {
   area: AreaData;
   ledges: Cells<Uint8Array>;
-  flow: Float32Array;
+  flow: Int8Array;
   field: Heightfield;
   splat: Cells<Uint8Array>;
   sea: Uint8Array;
@@ -64,14 +64,14 @@ export function loadBaked(input: unknown, paged = false): { loaded: LoadedArea |
     : new Uint8Array((cols + 1) * (rows + 1) * 3);
   for (const c of b.chunks)
     writeCells(data, splat, cols, per, c, new Float32Array(fromBase64(c.heights).slice().buffer), fromBase64(c.splat));
-  const terrain = Array.from(fromBase64(b.grid.terrain), (k) => b.layers[k] ?? 'grass');
-  const heights = Array.from(new Int8Array(fromBase64(b.grid.levels).buffer));
-  const farmable = Array.from(fromBase64(b.grid.farmable), (v) => v === 1);
+  const terrain = terrainCodes(b.layers, fromBase64(b.grid.terrain));
+  const heights = new Int8Array(fromBase64(b.grid.levels).buffer);
+  const farmable = fromBase64(b.grid.farmable);
   const ledges: Cells<Uint8Array> = paged ? new CellPages(shape(1, false), (n) => new Uint8Array(n)) : fromBase64(b.grid.ledges);
-  const flow = Float32Array.from(new Int8Array(fromBase64(b.grid.flow).buffer), (v) => v / WORLD_VECTOR.river.flowScale);
+  const flow = new Int8Array(fromBase64(b.grid.flow).buffer);
   const sea = fromBase64(b.grid.sea);
   const issues: string[] = [];
-  if (terrain.length !== b.width * b.height) issues.push(`grid logika harus ${String(b.width * b.height)} petak`);
+  if (terrain.codes.length !== b.width * b.height) issues.push(`grid logika harus ${String(b.width * b.height)} petak`);
   if (!(ledges instanceof CellPages) && ledges.length !== cols * rows) issues.push(`pita tebing harus ${String(cols * rows)} sel`);
   if (sea.length !== b.width * b.height) issues.push(`laut harus ${String(b.width * b.height)} petak`);
   if (flow.length !== b.width * b.height * 2) issues.push(`arus air harus ${String(b.width * b.height)} petak × 2`);
@@ -123,7 +123,8 @@ export function applyChunk(stream: StreamedArea, c: ChunkBytes): string {
   const p = planes(index);
   const span = (k: keyof typeof p) => spanOf(p[k], index.chunk, c.cx, c.cz);
   const t = span('terrain');
-  const terrain = c.grid.terrain;
+  const kinds = c.grid.terrain;
+  const codes = (area.terrain as TerrainCodes).codes;
   const levels = new Int8Array(c.grid.levels.buffer, c.grid.levels.byteOffset, c.grid.levels.byteLength);
   const farm = c.grid.farmable;
   const flow = new Int8Array(c.grid.flow.buffer, c.grid.flow.byteOffset, c.grid.flow.byteLength);
@@ -131,12 +132,12 @@ export function applyChunk(stream: StreamedArea, c: ChunkBytes): string {
     for (let i = 0; i < t.w; i++) {
       const src = j * t.w + i;
       const dst = (t.y0 + j) * index.width + t.x0 + i;
-      area.terrain[dst] = index.layers[terrain[src] ?? 0] ?? 'grass';
+      codes[dst] = kinds[src] ?? 0;
       area.heights[dst] = levels[src] ?? 0;
-      area.farmable[dst] = farm[src] === 1;
+      area.farmable[dst] = farm[src] ?? 0;
       if (area.flow) {
-        area.flow[dst * 2] = (flow[src * 2] ?? 0) / WORLD_VECTOR.river.flowScale;
-        area.flow[dst * 2 + 1] = (flow[src * 2 + 1] ?? 0) / WORLD_VECTOR.river.flowScale;
+        area.flow[dst * 2] = flow[src * 2] ?? 0;
+        area.flow[dst * 2 + 1] = flow[src * 2 + 1] ?? 0;
       }
     }
   if (area.ledges instanceof CellPages) {

@@ -12,6 +12,7 @@ import { applyChunk, openStream, readBaked } from '../vector/load';
 import { CellPages, cellOf, type Cells } from '../map/pages';
 import { chunkBytes } from '../vector/pack';
 import { chunkFile, splitBaked } from '../vector/stream';
+import { terrainList } from '../map/tiles';
 
 const source = {
   id: 'uji_region',
@@ -104,7 +105,7 @@ describe('data chunk ditulis langsung ke area yang sedang dimainkan (P1B-09b)', 
     const { index, chunks } = splitBaked(baked());
     const { stream } = openStream(index);
     if (!stream) throw new Error('indeks tidak terbaca');
-    expect(stream.area.terrain.every((t) => t === 'grass')).toBe(true);
+    expect(terrainList(stream.area.terrain).every((t) => t === 'grass')).toBe(true);
     for (const c of chunks) expect(applyChunk(stream, chunkBytes(c))).toBe(`${String(c.cx)}:${String(c.cz)}`);
     const all = full();
     expect(stream.area.terrain).toEqual(all.terrain);

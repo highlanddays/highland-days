@@ -1,5 +1,6 @@
-import { WATER } from '../../config/world';
+import { WATER, WORLD_VECTOR } from '../../config/world';
 import type { AreaData } from '../map/logic';
+import { wetTile } from '../map/tiles';
 
 type Surface = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain'> & Partial<Pick<AreaData, 'flow'>>;
 
@@ -19,6 +20,8 @@ export interface Flow {
   x: number;
   z: number;
 }
+
+const FLOW_SCALE = WORLD_VECTOR.river.flowScale;
 
 const STEPS = [
   [1, 0],
@@ -42,7 +45,7 @@ export function flowIndex(field: FlowField, tx: number, ty: number): number {
   return x < 0 || y < 0 || x >= field.cols || y >= field.rows ? -1 : y * field.cols + x;
 }
 
-function windowField(area: Surface & { flow: Float32Array }, window: FlowWindow, margin: number): FlowField {
+function windowField(area: Surface & { flow: Int8Array }, window: FlowWindow, margin: number): FlowField {
   const { width: W, height: H } = area;
   const left = Math.max(0, Math.floor(window.x0) - margin);
   const top = Math.max(0, Math.floor(window.y0) - margin);
@@ -61,7 +64,7 @@ function windowField(area: Surface & { flow: Float32Array }, window: FlowWindow,
     body: new Int32Array(size).fill(-1),
   };
   const global = (li: number) => (top + Math.floor(li / cols)) * W + left + (li % cols);
-  const isWater = (li: number) => area.terrain[global(li)] === 'water';
+  const isWater = (li: number) => wetTile(area.terrain, global(li));
   let bodies = 0;
   const tiles: number[] = [];
   for (let start = 0; start < size; start++) {
@@ -86,8 +89,8 @@ function windowField(area: Surface & { flow: Float32Array }, window: FlowWindow,
     }
     for (const t of tiles) {
       const g = global(t);
-      field.x[t] = area.flow[g * 2] ?? 0;
-      field.z[t] = area.flow[g * 2 + 1] ?? 0;
+      field.x[t] = (area.flow[g * 2] ?? 0) / FLOW_SCALE;
+      field.z[t] = (area.flow[g * 2 + 1] ?? 0) / FLOW_SCALE;
     }
   }
   return field;
@@ -117,7 +120,7 @@ export function flowField(area: Surface, options: FlowOptions = {}, window?: Flo
     body: new Int32Array(size).fill(-1),
   };
   const level = (i: number) => area.heights[i] ?? 0;
-  const isWater = (i: number) => area.terrain[i] === 'water';
+  const isWater = (i: number) => wetTile(area.terrain, i);
   const around = (i: number, steps: readonly (readonly [number, number])[]) => {
     const x = i % W;
     const y = (i - x) / W;
@@ -167,8 +170,8 @@ export function flowField(area: Surface, options: FlowOptions = {}, window?: Flo
     tiles.sort((a, b) => a - b);
     if (baked) {
       for (const t of tiles) {
-        field.x[t] = baked[t * 2] ?? 0;
-        field.z[t] = baked[t * 2 + 1] ?? 0;
+        field.x[t] = (baked[t * 2] ?? 0) / FLOW_SCALE;
+        field.z[t] = (baked[t * 2 + 1] ?? 0) / FLOW_SCALE;
       }
       continue;
     }

@@ -62,7 +62,7 @@ describe('air terjun', () => {
   it('arah e/w memakai tepi vertikal', () => {
     const a = area();
     for (let y = 0; y < H; y++) {
-      a.terrain[y * W + 4] = 'water';
+      (a.terrain as string[])[y * W + 4] = 'water';
       a.heights[y * W + 4] = 0;
       a.heights[y * W + 3] = 1;
     }

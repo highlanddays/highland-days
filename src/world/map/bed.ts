@@ -3,13 +3,14 @@ import { GROUND_LAYERS } from '../../config/ground';
 import { heightAt } from './height';
 import { heightfieldOf, type AreaData } from './logic';
 import { clampRegion, type TerrainMesh, type TileRegion } from './terrain';
+import { farmAt } from './tiles';
 
 type BedArea = Pick<AreaData, 'width' | 'height' | 'farmable' | 'heights' | 'terrain' | 'objects'> & Partial<Pick<AreaData, 'field'>>;
 
 const TILLED = GROUND_LAYERS.indexOf('tilled');
 
 export function farmableAt(area: Pick<AreaData, 'width' | 'height' | 'farmable'>, tx: number, ty: number): boolean {
-  return tx >= 0 && ty >= 0 && tx < area.width && ty < area.height && area.farmable[ty * area.width + tx] === true;
+  return tx >= 0 && ty >= 0 && tx < area.width && ty < area.height && farmAt(area.farmable, ty * area.width + tx);
 }
 
 export function raisedAt(

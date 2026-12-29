@@ -152,6 +152,7 @@ import { currentTier, profile } from '../render/look';
 import { STATIC_CELL } from '../config/graphics';
 import { LIGHTING, NIGHT_GLOW } from '../config/lighting';
 import { shotAt, streamFocus, type Track, type Vec3 } from '../systems/cutscene/logic';
+import { kindAt } from '../world/map/tiles';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
 const wait = (ms: number) =>
@@ -843,7 +844,7 @@ export class WorldScene implements GameScene {
     if (tick.step || landed > 0 || idle > 0) {
       const { x, y } = after;
       this.sound.step({
-        terrain: area.terrain[tileIndex(area, Math.floor(x), Math.floor(y))],
+        terrain: kindAt(area.terrain, tileIndex(area, Math.floor(x), Math.floor(y))),
         bridge: bridgeAt(area, x, y) !== null,
         wading: this.medium(area, x, y) !== 'none',
       });

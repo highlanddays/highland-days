@@ -19,6 +19,7 @@ import { riverHit, riverMouth, riverPath } from './river';
 import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
 import { lotsOf, sealGaps } from './seal';
 import { flat } from '../map/pages';
+import { wetTile } from '../map/tiles';
 
 type Shape<K extends VectorShape['kind']> = Extract<VectorShape, { kind: K }>;
 
@@ -359,7 +360,7 @@ export interface AutoFall extends Box {
   dir: 'n' | 's' | 'e' | 'w';
 }
 
-export function autoWaterfalls(area: VectorArea, grid: Pick<AreaData, 'terrain' | 'heights'>): { falls: AutoFall[]; issues: string[] } {
+export function autoWaterfalls(area: VectorArea, grid: Pick<LogicGrid, 'terrain' | 'heights'>): { falls: AutoFall[]; issues: string[] } {
   const falls: AutoFall[] = [];
   const issues: string[] = [];
   const W = area.width;
@@ -436,7 +437,13 @@ export function seaGrid(area: VectorArea, terrain: readonly string[]): Uint8Arra
   return out;
 }
 
-export function logicGrid(area: VectorArea): Pick<AreaData, 'terrain' | 'heights' | 'farmable'> {
+export interface LogicGrid {
+  terrain: string[];
+  heights: number[];
+  farmable: boolean[];
+}
+
+export function logicGrid(area: VectorArea): LogicGrid {
   const terrain: string[] = [];
   const heights: number[] = [];
   const farmable: boolean[] = [];
@@ -458,7 +465,7 @@ export function aroundWater(area: Pick<AreaData, 'width' | 'height' | 'terrain'>
   const out = flat.slice();
   for (let y = 0; y < area.height; y++)
     for (let x = 0; x < area.width; x++) {
-      if (area.terrain[y * area.width + x] !== 'water') continue;
+      if (!wetTile(area.terrain, y * area.width + x)) continue;
       for (let dy = -1; dy <= 1; dy++)
         for (let dx = -1; dx <= 1; dx++) {
           const nx = x + dx;

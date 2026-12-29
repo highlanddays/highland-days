@@ -1,5 +1,6 @@
 import { AUDIO, type AudioSettings, type ChannelSetting } from '../../config/audio';
 import type { Channel, Mood, Surface } from './schema';
+import { terrainSize, wetTile, type TerrainTiles } from '../../world/map/tiles';
 
 type Key = keyof AudioSettings;
 const KEYS: readonly Key[] = ['master', 'music', 'sfx', 'ambience'];
@@ -175,11 +176,10 @@ export class BoxIndex {
   }
 }
 
-export function waterBoxes(area: { width: number; terrain: readonly string[] }): Box[] {
+export function waterBoxes(area: { width: number; terrain: TerrainTiles }): Box[] {
   const boxes: Box[] = [];
-  area.terrain.forEach((t, i) => {
-    if (t === 'water') boxes.push({ x: i % area.width, y: Math.floor(i / area.width), w: 1, h: 1 });
-  });
+  for (let i = 0; i < terrainSize(area.terrain); i++)
+    if (wetTile(area.terrain, i)) boxes.push({ x: i % area.width, y: Math.floor(i / area.width), w: 1, h: 1 });
   return boxes;
 }
 
@@ -189,15 +189,15 @@ export interface WaterBodies {
 }
 
 export function waterBodies(
-  area: { width: number; height: number; terrain: readonly string[] },
+  area: { width: number; height: number; terrain: TerrainTiles },
   falls: readonly Box[],
   reach = 1.5,
 ): WaterBodies {
   const { width, height, terrain } = area;
-  const seen = new Uint8Array(terrain.length);
+  const seen = new Uint8Array(terrainSize(terrain));
   const out: WaterBodies = { flowing: [], still: [] };
-  terrain.forEach((t, start) => {
-    if (t !== 'water' || seen[start]) return;
+  for (let start = 0; start < seen.length; start++) {
+    if (!wetTile(terrain, start) || seen[start]) continue;
     const tiles: Box[] = [];
     const queue = [start];
     seen[start] = 1;
@@ -218,14 +218,14 @@ export function waterBodies(
       ] as const) {
         if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
         const n = ny * width + nx;
-        if (!seen[n] && terrain[n] === 'water') {
+        if (!seen[n] && wetTile(terrain, n)) {
           seen[n] = 1;
           queue.push(n);
         }
       }
     }
     (open ? out.flowing : out.still).push(...tiles);
-  });
+  }
   return out;
 }
 
@@ -236,13 +236,13 @@ export interface RegionWater {
 }
 
 export function regionWater(
-  area: { width: number; height: number; terrain: readonly string[]; flow?: Float32Array; sea?: Uint8Array },
+  area: { width: number; height: number; terrain: TerrainTiles; flow?: Int8Array; sea?: Uint8Array },
   region: { x0: number; y0: number; x1: number; y1: number },
 ): RegionWater {
   const out: RegionWater = { flowing: [], still: [], sea: [] };
   const lists = [null, out.flowing, out.still, out.sea] as const;
   const kind = (i: number): number => {
-    if (area.terrain[i] !== 'water') return 0;
+    if (!wetTile(area.terrain, i)) return 0;
     if ((area.sea?.[i] ?? 0) > 0) return 3;
     return Math.hypot(area.flow?.[i * 2] ?? 0, area.flow?.[i * 2 + 1] ?? 0) > 1e-6 ? 1 : 2;
   };

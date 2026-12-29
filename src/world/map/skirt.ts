@@ -3,6 +3,7 @@ import { layerIndex } from './blend';
 import { heightAt, normalAt, undulation, valueNoise } from './height';
 import { heightfieldOf, reliefOf, seedOf, tileIndex, type AreaData } from './logic';
 import { shoreShade, type TerrainMesh } from './terrain';
+import { wetTile, kindAt } from './tiles';
 
 type Edge = Pick<AreaData, 'id' | 'width' | 'height' | 'terrain' | 'heights' | 'objects' | 'settings'>;
 
@@ -24,7 +25,7 @@ export function edgeLines(width: number, height: number, cell: number): { xs: nu
 export function flatEdgePoints(area: Edge): [number, number][] {
   const { width: W, height: H } = area;
   const flat = (tx: number, ty: number) =>
-    FLAT_TERRAIN.has(area.terrain[tileIndex(area, tx, ty)] ?? '') ||
+    FLAT_TERRAIN.has(kindAt(area.terrain, tileIndex(area, tx, ty)) ?? '') ||
     area.objects.some(
       (o) => (FLAT_KINDS.has(o.kind) || o.kind === 'road') && tx + 1 > o.x && tx < o.x + o.w && ty + 1 > o.y && ty < o.y + o.h,
     );
@@ -64,7 +65,7 @@ export function edgeShape(area: Edge): EdgeShape {
   };
   const spring = (cx: number, cz: number): number | null => {
     const tiles = edgeTiles(area, cx, cz);
-    if (tiles.length === 0 || tiles.some((i) => area.terrain[i] !== 'water')) return null;
+    if (tiles.length === 0 || tiles.some((i) => !wetTile(area.terrain, i))) return null;
     const top = Math.max(...tiles.map((i) => area.heights[i] ?? 0));
     return top > 0 ? top * HEIGHT_STEP : null;
   };
@@ -102,7 +103,7 @@ export function edgeShape(area: Edge): EdgeShape {
       const known = surfaces.get(key);
       if (known !== undefined) return known;
       const tiles = edgeTiles(area, Math.min(area.width - 0.5, Math.max(0.5, p.x)), Math.min(area.height - 0.5, Math.max(0.5, p.z)));
-      const water = tiles.filter((i) => area.terrain[i] === 'water' && (area.heights[i] ?? 0) === 0);
+      const water = tiles.filter((i) => wetTile(area.terrain, i) && (area.heights[i] ?? 0) === 0);
       const surface = water.length > 0 && spring(p.x, p.z) === null ? WATER.surface : null;
       surfaces.set(key, surface);
       return surface;
@@ -148,7 +149,7 @@ export function buildSkirt(area: Edge): TerrainMesh {
     const tiles = edgeTiles(area, p.x, p.z);
     const mix = new Map<number, number>();
     for (const i of tiles) {
-      const t = area.terrain[i] ?? 'grass';
+      const t = kindAt(area.terrain, i) ?? 'grass';
       const l = t === 'water' && !river ? grass : layerIndex(t);
       const w = (l === water ? 1 : fade) / tiles.length;
       if (l !== grass) mix.set(l, (mix.get(l) ?? 0) + w);

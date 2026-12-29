@@ -21,6 +21,7 @@ import {
 import { waterfallOf } from '../water/logic';
 import { loadBaked, readBaked } from './load';
 import { vectorAreaSchema, type VectorArea, type VectorAreaInput, type VectorShape } from './schema';
+import { farmAt, kindAt } from '../map/tiles';
 
 const rect = (x: number, z: number, w: number, d: number): [number, number][] => [
   [x, z],
@@ -191,8 +192,8 @@ describe('material (splat) mengikuti bentuk, bukan petak', () => {
     });
     const g = logicGrid(b);
     const at = (x: number, y: number) => y * 30 + x;
-    expect(g.terrain[at(20, 4)]).toBe('water');
-    expect(g.terrain[at(3, 3)]).toBe('tilled');
+    expect(kindAt(g.terrain, at(20, 4))).toBe('water');
+    expect(kindAt(g.terrain, at(3, 3))).toBe('tilled');
     expect(g.farmable[at(3, 3)]).toBe(true);
     expect(g.farmable[at(10, 3)]).toBe(false);
     expect(g.heights[at(6, 14)]).toBe(2);
@@ -307,9 +308,9 @@ describe('pemanggang → hasil panggang → dimuat lagi', () => {
     const seam = [63.75, 64, 64.25].map((x) => heightAt(loaded.field, x, 9.3));
     expect(Math.abs((seam[0] ?? 0) - (seam[1] ?? 0)) + Math.abs((seam[1] ?? 0) - (seam[2] ?? 0))).toBeLessThan(0.2);
     expect(flat(loaded.splat).length).toBe(141 * 25 * 3);
-    expect(loaded.area.terrain[2 * 70 + 52]).toBe('tilled');
-    expect(loaded.area.farmable[2 * 70 + 52]).toBe(true);
-    expect(loaded.area.terrain[4 * 70 + 8]).toBe('water');
+    expect(kindAt(loaded.area.terrain, 2 * 70 + 52)).toBe('tilled');
+    expect(farmAt(loaded.area.farmable, 2 * 70 + 52)).toBe(true);
+    expect(kindAt(loaded.area.terrain, 4 * 70 + 8)).toBe('water');
     expect(loaded.area.heights[4 * 70 + 35]).toBe(1);
     expect(loaded.area.spawns.start).toEqual({ x: 1, y: 1 });
     expect(loaded.area.collisions).toEqual([{ x: 20, y: 3, w: 2, h: 2 }]);
@@ -373,7 +374,7 @@ describe('sungai vektor (P1B-05a)', () => {
     expect(topTwo(paintAt(src, 5, 5.2))[0]).toBe(layer('sand'));
     expect(topTwo(paintAt(src, 5, 7))[0]).toBe(layer('grass'));
     const grid = logicGrid(src);
-    const at = (x: number, y: number) => grid.terrain[y * 30 + x];
+    const at = (x: number, y: number) => kindAt(grid.terrain, y * 30 + x);
     expect(at(5, 4)).toBe('water');
     expect(at(5, 6)).not.toBe('water');
     expect([16, 17, 18, 19].filter((x) => at(x, 15) === 'water').length).toBeGreaterThanOrEqual(3);
@@ -427,7 +428,7 @@ describe('sungai vektor (P1B-05a)', () => {
     const { baked } = bakeVector(area({ shapes: [river] }));
     const { loaded } = loadBaked(JSON.parse(JSON.stringify(baked)));
     expect(loaded?.flow.length).toBe(30 * 20 * 2);
-    expect(loaded?.flow[(4 * 30 + 5) * 2]).toBeCloseTo(WATER.flow.speed, 1);
+    expect((loaded?.flow[(4 * 30 + 5) * 2] ?? 0) / WORLD_VECTOR.river.flowScale).toBeCloseTo(WATER.flow.speed, 1);
     expect(loadBaked({ ...baked, grid: { ...baked?.grid, flow: btoa('ab') } }).issues.join()).toContain('arus');
   });
 });
@@ -535,7 +536,7 @@ describe('pantai & laut sebagai batas pulau (P1B-09a)', () => {
 
   it('di luar garis pantai jadi laut yang makin dalam, di dalamnya darat berpasir di tepi', () => {
     const grid = logicGrid(sea);
-    const at = (x: number, z: number) => grid.terrain[z * sea.width + x];
+    const at = (x: number, z: number) => kindAt(grid.terrain, z * sea.width + x);
     expect(at(1, 1)).toBe('water');
     expect(at(28, 18)).toBe('water');
     expect(at(15, 10)).not.toBe('water');
@@ -576,7 +577,7 @@ describe('petak laut, muara & tanda area berlaut (P1B-09c1)', () => {
     expect(at(5, 10)).toBe(1);
     expect(at(1, 10)).toBeGreaterThan(at(4, 10));
     expect(at(1, 10)).toBeGreaterThanOrEqual(4);
-    expect(grid.terrain[9 * a.width + 14]).toBe('water');
+    expect(kindAt(grid.terrain, 9 * a.width + 14)).toBe('water');
     expect(at(14, 9)).toBe(0);
     expect(at(20, 10)).toBe(0);
     expect(seaGrid(parsed(), logicGrid(parsed()).terrain).every((v) => v === 0)).toBe(true);

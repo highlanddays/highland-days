@@ -3,6 +3,7 @@ import { heightAt, type Heightfield } from '../map/height';
 import type { AreaData, Rect } from '../map/logic';
 import { roadLayout } from '../road/logic';
 import { cellOf, type Cells } from '../map/pages';
+import { farmAt, kindAt } from '../map/tiles';
 
 export type GrassArea = Pick<AreaData, 'width' | 'height' | 'terrain' | 'heights' | 'objects' | 'farmable'> &
   Partial<Pick<AreaData, 'field' | 'splat' | 'settings'>>;
@@ -26,7 +27,7 @@ function tileWeight(terrains: ReadonlySet<string>, area: GrassArea, tx: number, 
   const x = Math.min(area.width - 1, Math.max(0, tx));
   const y = Math.min(area.height - 1, Math.max(0, ty));
   const i = y * area.width + x;
-  return terrains.has(area.terrain[i] ?? '') && area.farmable[i] !== true ? 1 : 0;
+  return terrains.has(kindAt(area.terrain, i) ?? '') && !farmAt(area.farmable, i) ? 1 : 0;
 }
 
 const bilinear = (sample: (i: number, j: number) => number, fx: number, fz: number): number => {
@@ -38,7 +39,7 @@ const bilinear = (sample: (i: number, j: number) => number, fx: number, fz: numb
 };
 
 const farmableAt = (area: GrassArea, x: number, z: number): boolean =>
-  x >= 0 && z >= 0 && x < area.width && z < area.height && area.farmable[Math.floor(z) * area.width + Math.floor(x)] === true;
+  x >= 0 && z >= 0 && x < area.width && z < area.height && farmAt(area.farmable, Math.floor(z) * area.width + Math.floor(x));
 
 export function nearField(area: GrassArea, x: number, z: number, margin: number = GRASS.fieldMargin): boolean {
   for (const dz of [-margin, 0, margin]) for (const dx of [-margin, 0, margin]) if (farmableAt(area, x + dx, z + dz)) return true;

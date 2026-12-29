@@ -6,6 +6,7 @@ import { tileHash } from '../map/terrain';
 import { flowField, flowIndex, type FlowField } from '../water/flow';
 import { isWaterTile, waterSurface } from '../water/logic';
 import { clamp01, clearings, inRect, layerWeight, nearField, slopeAt, smoothstep, type GrassArea } from './grass';
+import { kindAt } from '../map/tiles';
 
 export interface Region {
   x0: number;
@@ -180,7 +181,10 @@ export function cliffFoot(hf: Heightfield, x: number, z: number, rules: RockRule
 }
 
 const terrainAt = (area: DecorArea, x: number, z: number) =>
-  area.terrain[Math.min(area.height - 1, Math.max(0, Math.floor(z))) * area.width + Math.min(area.width - 1, Math.max(0, Math.floor(x)))];
+  kindAt(
+    area.terrain,
+    Math.min(area.height - 1, Math.max(0, Math.floor(z))) * area.width + Math.min(area.width - 1, Math.max(0, Math.floor(x))),
+  );
 
 export function scatterRocks(
   area: DecorArea,

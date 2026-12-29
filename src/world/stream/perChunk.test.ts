@@ -8,6 +8,7 @@ import { applyChunk, openStream } from '../vector/load';
 import { chunkFile } from '../vector/stream';
 import { cornerFlow, flowAt, flowField, smoothFlow } from '../water/flow';
 import { chunkRegion } from './chunkData';
+import { kindAt, terrainList } from '../map/tiles';
 
 function bandung() {
   const { stream } = openStream(readWorld('bandung.json'));
@@ -51,7 +52,7 @@ describe('hitungan per chunk, bukan sepeta (P1B-37a2b)', { timeout: 120_000 }, (
           expect(b.h).toBe(1);
           for (let x = b.x; x < b.x + b.w; x++) {
             const i = tileIndex(area, x, b.y);
-            expect(area.terrain[i]).toBe('water');
+            expect(kindAt(area.terrain, i)).toBe('water');
             expect(seen[i]).toBe(0);
             seen[i] = 1;
             tiles[key]++;
@@ -60,7 +61,7 @@ describe('hitungan per chunk, bukan sepeta (P1B-37a2b)', { timeout: 120_000 }, (
           }
         }
     }
-    expect(seen.reduce((n, v) => n + v, 0)).toBe(area.terrain.filter((t) => t === 'water').length);
+    expect(seen.reduce((n, v) => n + v, 0)).toBe(terrainList(area.terrain).filter((t) => t === 'water').length);
     expect(tiles.sea).toBeGreaterThan(1000);
     expect(tiles.flowing).toBeGreaterThan(100);
     const old = waterBodies(area, []);
@@ -76,8 +77,8 @@ describe('hitungan per chunk, bukan sepeta (P1B-37a2b)', { timeout: 120_000 }, (
     const side = 35;
     const W = side * WORLD_VECTOR.chunk;
     const terrain: string[] = Array.from({ length: W * W }, (_, i) => (i % W === W >> 1 ? 'water' : 'grass'));
-    const flow = new Float32Array(W * W * 2);
-    for (let y = 0; y < W; y++) flow[(y * W + (W >> 1)) * 2 + 1] = 0.5;
+    const flow = new Int8Array(W * W * 2);
+    for (let y = 0; y < W; y++) flow[(y * W + (W >> 1)) * 2 + 1] = 32;
     const big = { width: W, height: W, terrain, heights: new Array<number>(W * W).fill(0), objects: [], flow };
     const region = chunkRegion(side >> 1, side >> 1, WORLD_VECTOR.chunk);
     const t0 = performance.now();

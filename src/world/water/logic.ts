@@ -1,5 +1,6 @@
 import { HEIGHT_STEP, WATER } from '../../config/world';
 import { RAMP_DIRS, tileIndex, type AreaData, type MapObject, type RampDir } from '../map/logic';
+import { wetTile } from '../map/tiles';
 
 export interface Waterfall {
   dir: RampDir;
@@ -17,7 +18,7 @@ const STEP: Record<RampDir, { x: number; z: number }> = { n: { x: 0, z: -1 }, s:
 const inside = (a: Surface, tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < a.width && ty < a.height;
 
 export function isWaterTile(area: Surface, tx: number, ty: number): boolean {
-  return inside(area, tx, ty) && area.terrain[tileIndex(area, tx, ty)] === 'water';
+  return inside(area, tx, ty) && wetTile(area.terrain, tileIndex(area, tx, ty));
 }
 
 export function waterSurface(area: Surface, x: number, y: number): number {

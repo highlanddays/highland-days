@@ -1,10 +1,11 @@
 import { GROUND, GROUND_LAYERS, type GroundLayer } from '../../config/ground';
 import { HEIGHT_STEP } from '../../config/world';
+import { kindAt, type TerrainTiles } from './tiles';
 
 export interface BlendArea {
   width: number;
   height: number;
-  terrain: readonly string[];
+  terrain: TerrainTiles;
   level: (x: number, y: number) => number;
 }
 
@@ -21,7 +22,7 @@ export const layerIndex = (terrain: string | undefined): number => {
 };
 
 export function cornerMix(area: BlendArea, tx: number, ty: number, cx: number, cy: number): Map<number, number> {
-  const self = area.terrain[ty * area.width + tx];
+  const self = kindAt(area.terrain, ty * area.width + tx);
   const mix = new Map<number, number>();
   if (!ORGANIC.has(self ?? '')) return mix.set(layerIndex(self), 1);
   const level = area.level(tx, ty);
@@ -33,7 +34,7 @@ export function cornerMix(area: BlendArea, tx: number, ty: number, cx: number, c
     [cx, cy],
   ] as const) {
     if (nx < 0 || ny < 0 || nx >= area.width || ny >= area.height) continue;
-    const t = area.terrain[ny * area.width + nx];
+    const t = kindAt(area.terrain, ny * area.width + nx);
     if (!ORGANIC.has(t ?? '') || Math.abs(area.level(nx, ny) - level) >= HEIGHT_STEP) continue;
     const i = layerIndex(t);
     mix.set(i, (mix.get(i) ?? 0) + 1);

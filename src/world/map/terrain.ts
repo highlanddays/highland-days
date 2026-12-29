@@ -7,6 +7,7 @@ import { heightAt, normalAt, sampleAt, valueNoise, type Heightfield } from './he
 import { exitRect, riverExits } from '../water/logic';
 import { flowAt, flowField, smoothFlow, type FlowField } from '../water/flow';
 import { cellOf, type Cells } from './pages';
+import { wetTile, kindAt } from './tiles';
 
 export interface TerrainMesh {
   positions: number[];
@@ -207,7 +208,7 @@ export function shoreSurface(area: Pick<AreaData, 'width' | 'height' | 'terrain'
       const tz = Math.floor(z + dz);
       if (tx < 0 || tz < 0 || tx >= area.width || tz >= area.height) continue;
       const i = tileIndex(area, tx, tz);
-      if (area.terrain[i] !== 'water') continue;
+      if (!wetTile(area.terrain, i)) continue;
       const s = (area.heights[i] ?? 0) * HEIGHT_STEP + WATER.surface;
       best = best === null ? s : Math.max(best, s);
     }
@@ -241,7 +242,7 @@ export function buildTerrain(area: Area, region?: TileRegion, rockSubdiv: number
   const sub = Math.max(1, Math.round(rockSubdiv));
   for (let y = r.y0; y < r.y1; y++)
     for (let x = r.x0; x < r.x1; x++) {
-      const terrain = area.terrain[tileIndex(area, x, y)] ?? 'grass';
+      const terrain = kindAt(area.terrain, tileIndex(area, x, y)) ?? 'grass';
       const tile = quadBlend(
         (
           [
@@ -352,7 +353,7 @@ export function buildWater(
     }
   const surfaceOf = (x: number, y: number) => (area.heights[tileIndex(area, x, y)] ?? 0) * HEIGHT_STEP + WATER.surface;
   const isWater = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < area.width && y < area.height && area.terrain[tileIndex(area, x, y)] === 'water';
+    x >= 0 && y >= 0 && x < area.width && y < area.height && wetTile(area.terrain, tileIndex(area, x, y));
   const r = clampRegion(area, region);
   for (let y = r.y0; y < r.y1; y++)
     for (let x = r.x0; x < r.x1; x++) {
