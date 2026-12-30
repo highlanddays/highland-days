@@ -130,6 +130,7 @@ test('pantai laut: debur laut terdengar, ombak pecah & surut berbunyi mengikuti 
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung', 'start');
       window.__BB__?.placePlayer(x, y, 's');
+      await window.__BB__?.settle();
     },
     pulau(196, 284.6),
   );
@@ -159,6 +160,7 @@ test('pantai laut: debur laut terdengar, ombak pecah & surut berbunyi mengikuti 
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung', 'lembang');
       window.__BB__?.placePlayer(x, y, 's');
+      await window.__BB__?.settle();
     },
     lembang(40.5, 30.5),
   );
