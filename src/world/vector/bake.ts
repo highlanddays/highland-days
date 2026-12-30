@@ -331,27 +331,17 @@ export function topTwo(w: Float32Array): [number, number, number] {
   return wb > 0 ? [a, b, Math.round((wb / (wa + wb)) * 255)] : [a, a, 0];
 }
 
-export function ledgeBand(
-  whole: VectorArea,
-  field: Heightfield,
-  ramps: readonly Rect[],
-  local: (x: number, z: number) => VectorArea = localAreas(whole),
-): Uint8Array {
+export function ledgeBand(field: Heightfield, ramps: readonly Rect[], cliff: Uint8Array): Uint8Array {
   const out = new Uint8Array(field.cols * field.rows);
   const { cell } = field;
-  const { band, reach, stairs } = WORLD_VECTOR.ledge;
+  const { reach, stairs } = WORLD_VECTOR.ledge;
   const near = Math.ceil(reach / cell);
   for (let j = 0; j < field.rows; j++)
     for (let i = 0; i < field.cols; i++) {
+      if (cliff[j * field.cols + i] !== 1) continue;
       const x = (i + 0.5) * cell;
       const z = (j + 0.5) * cell;
       if (ramps.some((r) => x >= r.x - stairs && x <= r.x + r.w + stairs && z >= r.y - stairs && z <= r.y + r.h + stairs)) continue;
-      const cliff = only(local(x, z), 'plateau').some((p) => {
-        const d = signedDistance(p.points, x, z);
-        const w = (p.edge === 'cliff' ? p.width : undefined) ?? WORLD_VECTOR.edge.cliff;
-        return d <= band && d >= -w - band && cliffness(p, x, z) >= 0.5;
-      });
-      if (!cliff) continue;
       let lo = Infinity;
       let hi = -Infinity;
       for (let dj = -near; dj <= near + 1; dj++)
@@ -576,11 +566,16 @@ export interface LogicGrid {
   farmable: boolean[];
 }
 
-export function logicGrid(whole: VectorArea, local: (x: number, z: number) => VectorArea = localAreas(whole)): LogicGrid {
+export function logicGrid(
+  whole: VectorArea,
+  local: (x: number, z: number) => VectorArea = localAreas(whole),
+  z0 = 0,
+  z1 = whole.height,
+): LogicGrid {
   const terrain: string[] = [];
   const heights: number[] = [];
   const farmable: boolean[] = [];
-  for (let ty = 0; ty < whole.height; ty++)
+  for (let ty = z0; ty < z1; ty++)
     for (let tx = 0; tx < whole.width; tx++) {
       const x = tx + 0.5;
       const z = ty + 0.5;
@@ -622,10 +617,88 @@ export function sealed(area: VectorArea): VectorArea {
   return patches.length === 0 ? area : { ...area, shapes: [...area.shapes, ...patches] };
 }
 
-export function bakeVector(input: unknown): BakeResult {
+export interface Band {
+  z0: number;
+  z1: number;
+  terrain: Uint8Array;
+  levels: Int16Array;
+  farmable: Uint8Array;
+  ground: Float32Array;
+  splat: Uint8Array;
+  cliff: Uint8Array;
+}
+
+const nearCliff = (area: VectorArea, x: number, z: number): boolean =>
+  only(area, 'plateau').some((p) => {
+    const { band } = WORLD_VECTOR.ledge;
+    const d = signedDistance(p.points, x, z);
+    const w = (p.edge === 'cliff' ? p.width : undefined) ?? WORLD_VECTOR.edge.cliff;
+    return d <= band && d >= -w - band && cliffness(p, x, z) >= 0.5;
+  });
+
+export function bakeBand(area: VectorArea, z0 = 0, z1 = area.height): Band {
+  const local = localAreas(area);
+  const { cell } = TERRAIN_SHAPE;
+  const cols = Math.round(area.width / cell);
+  const [r0, r1] = [Math.round(z0 / cell), Math.round(z1 / cell)];
+  const last = z1 === area.height ? r1 + 1 : r1;
+  const grid = logicGrid(area, local, z0, z1);
+  const ground = new Float32Array((cols + 1) * (last - r0));
+  const splat = new Uint8Array(ground.length * 3);
+  const cliff = new Uint8Array(cols * (r1 - r0));
+  for (let j = r0; j < last; j++)
+    for (let i = 0; i <= cols; i++) {
+      const [x, z] = [i * cell, j * cell];
+      const at = local(x, z);
+      const k = (j - r0) * (cols + 1) + i;
+      ground[k] = baseHeight(at, x, z) + hillLift(at, x, z);
+      splat.set(topTwo(paintAt(at, x, z)), k * 3);
+      if (j < r1 && i < cols && nearCliff(local(x + cell / 2, z + cell / 2), x + cell / 2, z + cell / 2)) cliff[(j - r0) * cols + i] = 1;
+    }
+  return {
+    z0,
+    z1,
+    terrain: Uint8Array.from(grid.terrain, layerOf),
+    levels: Int16Array.from(grid.heights),
+    farmable: Uint8Array.from(grid.farmable, Number),
+    ground,
+    splat,
+    cliff,
+  };
+}
+
+export function joinBands(area: Pick<VectorArea, 'width' | 'height'>, parts: readonly Band[]): Band {
+  const { cell } = TERRAIN_SHAPE;
+  const [cols, rows] = [Math.round(area.width / cell), Math.round(area.height / cell)];
+  const out: Band = {
+    z0: 0,
+    z1: area.height,
+    terrain: new Uint8Array(area.width * area.height),
+    levels: new Int16Array(area.width * area.height),
+    farmable: new Uint8Array(area.width * area.height),
+    ground: new Float32Array((cols + 1) * (rows + 1)),
+    splat: new Uint8Array((cols + 1) * (rows + 1) * 3),
+    cliff: new Uint8Array(cols * rows),
+  };
+  for (const p of parts) {
+    const r0 = Math.round(p.z0 / cell);
+    out.terrain.set(p.terrain, p.z0 * area.width);
+    out.levels.set(p.levels, p.z0 * area.width);
+    out.farmable.set(p.farmable, p.z0 * area.width);
+    out.ground.set(p.ground, r0 * (cols + 1));
+    out.splat.set(p.splat, r0 * (cols + 1) * 3);
+    out.cliff.set(p.cliff, r0 * cols);
+  }
+  return out;
+}
+
+export const prepare = (input: unknown): VectorArea => sealed(vectorAreaSchema.parse(input));
+
+export function bakeVector(input: unknown, bands?: Band): BakeResult {
   const parsed = vectorAreaSchema.safeParse(input);
   if (!parsed.success) return { baked: null, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) };
   const area = sealed(parsed.data);
+  const whole = bands ?? bakeBand(area);
   const issues: string[] = [];
   let next = Math.max(0, ...area.objects.map((o) => o.id ?? 0)) + 1;
   const auto = autoBridges(
@@ -645,8 +718,11 @@ export function bakeVector(input: unknown): BakeResult {
       props: autoProps(b),
     })),
   ];
-  const local = localAreas(area);
-  const grid = logicGrid(area, local);
+  const grid: LogicGrid = {
+    terrain: Array.from(whole.terrain, (t) => GROUND_LAYERS[t] ?? 'grass'),
+    heights: Array.from(whole.levels),
+    farmable: Array.from(whole.farmable, (f) => f === 1),
+  };
   const cascade = autoWaterfalls(area, grid);
   objects.push(
     ...cascade.falls.map(({ dir, ...r }) => ({ id: next++, kind: 'waterfall' as const, name: '', ...r, props: fallProps(dir) })),
@@ -681,19 +757,17 @@ export function bakeVector(input: unknown): BakeResult {
     height: area.height,
     cell,
     level: () => 0,
-    lift: (x, z) => hillLift(local(x, z), x, z),
+    lift: () => 0,
     override: (x, z) => {
       const ramp = ramps.find((r) => x >= r.x && x <= r.x + r.w && z >= r.y && z <= r.y + r.h);
-      return ramp ? ramp.base + rampProgress(ramp, x, z) * ramp.rise : baseHeight(local(x, z), x, z);
+      if (ramp) return ramp.base + rampProgress(ramp, x, z) * ramp.rise + hillLift(area, x, z);
+      return whole.ground[Math.round(z / cell) * (Math.round(area.width / cell) + 1) + Math.round(x / cell)] ?? 0;
     },
     flat: aroundWater(ground, flatTiles(ground)),
     relief: reliefOf(ground),
     seed: seedOf(area.id),
   });
-  const splat = new Uint8Array((field.cols + 1) * (field.rows + 1) * 3);
-  for (let j = 0; j <= field.rows; j++)
-    for (let i = 0; i <= field.cols; i++)
-      splat.set(topTwo(paintAt(local(i * cell, j * cell), i * cell, j * cell)), (j * (field.cols + 1) + i) * 3);
+  const { splat } = whole;
   const per = Math.round(WORLD_VECTOR.chunk / cell);
   const chunks: BakedArea['chunks'] = [];
   for (let cz = 0; cz * per < field.rows; cz++)
@@ -727,7 +801,7 @@ export function bakeVector(input: unknown): BakeResult {
       terrain: toBase64(Uint8Array.from(grid.terrain, (t) => palette.indexOf(t))),
       levels: toBase64(bytesOf(Int16Array.from(grid.heights))),
       farmable: toBase64(Uint8Array.from(grid.farmable, Number)),
-      ledges: toBase64(ledgeBand(area, field, ramps, local)),
+      ledges: toBase64(ledgeBand(field, ramps, whole.cliff)),
       flow: toBase64(bytesOf(bakeFlow(area, grid.terrain))),
       sea: toBase64(seaGrid(area, grid.terrain)),
     },

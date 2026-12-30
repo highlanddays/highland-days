@@ -21,6 +21,7 @@ import type { Bridge } from '../map/logic';
 import { box, color, textured } from '../props/kit';
 import { TEX } from '../props/textures';
 import { projectUVs } from '../props/logic';
+import { keep } from '../../render/material';
 import { SHADOW_LAYER } from '../../render/merge';
 
 const { colors: C, rail: RAIL, thickness: T, timber: W, pier: P } = BRIDGE;
@@ -101,7 +102,7 @@ let timberMaterial: Material | null = null;
 
 function timberSurface(): Material {
   if (timberMaterial) return timberMaterial;
-  const material = textured(TEX.woodFine(), 1, 1);
+  const material = keep(textured(TEX.woodFine(), 1, 1));
   material.vertexColors = true;
   material.name = 'bridge:timber';
   timberMaterial = material;
@@ -227,7 +228,7 @@ function concrete(length: number, width: number, deck: number): Group {
 let shadowMaterial: Material | null = null;
 
 function shadowOnly(source: Group): Group {
-  shadowMaterial ??= new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  shadowMaterial ??= keep(new MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
   source.traverse((n) => {
     if (!(n instanceof Mesh)) return;
     n.material = shadowMaterial;
@@ -240,9 +241,9 @@ function shadowOnly(source: Group): Group {
 let paintMaterial: Material | null = null;
 
 function paint(): Material {
-  paintMaterial ??= Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 }), {
-    name: 'bridge:paint',
-  });
+  paintMaterial ??= keep(
+    Object.assign(new MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 }), { name: 'bridge:paint' }),
+  );
   return paintMaterial;
 }
 

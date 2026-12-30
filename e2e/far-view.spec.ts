@@ -99,6 +99,7 @@ test('kamera rendah tetap di anggaran draw call & segitiga tiap tingkat kualitas
       [120, 230, 0.6],
       [200, 280, 0.6],
       [228, 213, 0.6],
+      [226, 141, 0.6],
       [160, 92, 0.6],
       [168, 176, Math.PI],
     ] as const) {

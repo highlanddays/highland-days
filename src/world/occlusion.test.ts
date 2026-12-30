@@ -70,6 +70,25 @@ describe('rentang pemilik di mesh gabungan (P1B-11b1)', () => {
     expect(Array.from(pos.array)).toEqual(before);
   });
 
+  it('mesh gabungan yang semua isinya sedang kempis tidak digambar, muncul lagi begitu ada bagian yang kembali', () => {
+    const { house, far, merged } = town();
+    const owned = ownersOf(merged);
+    const [a, b] = [owned.get(house)?.[0], owned.get(far)?.[0]];
+    if (!a || !b) throw new Error('tanpa rentang');
+    const total = a.mesh.geometry.getAttribute('position').count;
+    const rest = { mesh: a.mesh, start: a.count + b.count, count: total - a.count - b.count };
+    const first = collapse(a);
+    const second = collapse(b);
+    expect(a.mesh.visible).toBe(rest.count > 0);
+    const last = collapse(rest);
+    expect(a.mesh.visible).toBe(false);
+    expand(b, second);
+    expect(a.mesh.visible).toBe(true);
+    expand(rest, last);
+    expand(a, first);
+    expect(a.mesh.visible).toBe(true);
+  });
+
   it('pemudar mengenai bangunan gabungan lewat segitiganya, memudarkan salinan & memulihkan saat bebas', () => {
     const { root, house, far, merged } = town();
     const fader = new OcclusionFader();

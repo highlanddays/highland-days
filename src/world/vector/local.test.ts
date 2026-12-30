@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import bandung from '../../../scripts/world/areas/bandung.ts';
-import { WORLD_VECTOR } from '../../config/world';
-import { baseHeight, hillLift, inWater, localAreas, logicGrid, paintAt, plateauLevel, riverFlow } from './bake';
+import { shiftShape } from '../../../scripts/world/lib.ts';
+import { KAWASAN, WORLD_VECTOR } from '../../config/world';
+import { bakeBand, baseHeight, hillLift, inWater, joinBands, localAreas, logicGrid, paintAt, plateauLevel, riverFlow } from './bake';
 import { edgeDistance, type Point } from './geometry';
 import { riverHit, riverPath } from './river';
 import { vectorAreaSchema, type RiverShape, type VectorShape } from './schema';
@@ -48,6 +49,21 @@ describe('panggang cepat dengan indeks ruang (P1B-37b2a)', { timeout: 60_000 }, 
     expect(logicGrid(crop)).toEqual(logicGrid(crop, () => crop));
   }, 60_000);
 
+  it('dipanggang per pita baris lalu disambung = dipanggang sekaligus, urutan pita bebas (npm run world paralel)', () => {
+    const [ox, oz] = [KAWASAN.lembang.x - 24, KAWASAN.lembang.z - 24];
+    const crop = {
+      ...whole,
+      width: 96,
+      height: 96,
+      shapes: whole.shapes.filter((s) => s.kind !== 'coast').map((s) => shiftShape(s, -ox, -oz)),
+    };
+    const parts = [bakeBand(crop, 64, 96), bakeBand(crop, 0, 32), bakeBand(crop, 32, 64)];
+    const once = bakeBand(crop);
+    expect(new Set(once.levels).size).toBeGreaterThan(1);
+    expect(once.cliff.includes(1)).toBe(true);
+    expect(joinBands(crop, parts)).toEqual(once);
+  }, 60_000);
+
   it('kotak jauh dari bentuk apa pun hanya menilai sedikit bentuk', () => {
     const counts = points.map(([x, z]) => local(x, z).shapes.length);
     const mean = counts.reduce((s, n) => s + n, 0) / counts.length;
@@ -90,7 +106,8 @@ describe('panggang cepat dengan indeks ruang (P1B-37b2a)', { timeout: 60_000 }, 
 
   it('jarak tepi poligon besar & titik sungai panjang sama dengan cara lama', () => {
     const coast = whole.shapes.find((s): s is Extract<VectorShape, { kind: 'coast' }> => s.kind === 'coast');
-    const river = whole.shapes.find((s): s is RiverShape => s.kind === 'river');
+    const rivers = whole.shapes.filter((s): s is RiverShape => s.kind === 'river');
+    const river = rivers.sort((a, b) => b.points.length - a.points.length)[0];
     if (!coast || !river) throw new Error('peta uji wajib punya pantai & sungai');
     const path = riverPath(river);
     const reference = (x: number, z: number, reach: number) => {

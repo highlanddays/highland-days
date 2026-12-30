@@ -10,7 +10,7 @@ import { flowField } from '../water/flow';
 import { bakeVector } from '../vector/bake';
 import { applyChunk, openStream, readBaked } from '../vector/load';
 import { beyondSea, bodyBlocked, elevation, isBlocked, seaAt, walkLevel, type AreaData } from './logic';
-import { buildHorizon, buildWater } from './terrain';
+import { buildHorizon, buildWater, horizonInSight } from './terrain';
 
 const source = {
   id: 'uji_laut',
@@ -135,6 +135,15 @@ describe('ombak pantai & cakrawala laut (P1B-09c1)', { timeout: 60_000 }, () => 
         expect(seaAt(area, x, Math.min(...zs))).toBeGreaterThanOrEqual(WORLD_VECTOR.coast.reach);
     }
     expect(near.indices.length / 3).toBeGreaterThan(sea.indices.length / 3);
+  });
+
+  it('cakrawala hanya digambar kalau tepi peta masih dalam jarak pandang (P1B-37b2b2b2a)', () => {
+    const world = { width: 2240, height: 2240 };
+    expect(horizonInSight(world, 1079, 830, 460)).toBe(false);
+    expect(horizonInSight(world, 1050, 1880, 460)).toBe(true);
+    expect(horizonInSight(world, 1050, 1880, 120)).toBe(false);
+    expect(horizonInSight(world, 1050, 2300, 120)).toBe(true);
+    expect(horizonInSight({ width: 320, height: 320 }, 160, 160, 120)).toBe(true);
   });
 
   it('cakrawala dunia 2,24 km di bawah 12 ribu segitiga (P1B-37b2b2a)', () => {

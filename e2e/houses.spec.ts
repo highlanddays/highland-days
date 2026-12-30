@@ -9,7 +9,13 @@ import { buahbatu, expect, pulau, test } from './fixtures';
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
 async function walkFrom(page: Page, [x, y]: readonly [number, number], keys: string[], seconds: number) {
-  await page.evaluate(([px, py]) => window.__BB__?.placePlayer(px, py, 'n'), [x, y] as const);
+  await page.evaluate(
+    async ([px, py]) => {
+      window.__BB__?.placePlayer(px, py, 'n');
+      await window.__BB__?.settle();
+    },
+    [x, y] as const,
+  );
   await hold(page, keys, seconds);
   return player(page);
 }
@@ -83,6 +89,7 @@ for (const [name, [x, y]] of [
         window.__BB__?.placePlayer(px, py, 's');
         window.__BB__?.setCamera({ yaw: 0.35, zoom: 2 });
         await window.__BB__?.freeze(true);
+        await window.__BB__?.settle();
       },
       [x, y] as const,
     );

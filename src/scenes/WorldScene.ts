@@ -123,6 +123,7 @@ import {
   type MapObject,
 } from '../world/map/logic';
 import { climbFactor, gradeAlong } from '../world/map/height';
+import { horizonInSight } from '../world/map/terrain';
 import { AUDIO } from '../config/audio';
 import {
   BoxIndex,
@@ -311,6 +312,7 @@ export class WorldScene implements GameScene {
   private lock: SteerLock | null = null;
   private trail: Vec2 | null = null;
   private far: FarView | null = null;
+  private horizon: Mesh | null = null;
   private low: boolean | null = null;
   private pull = 1;
   private detailAt: Vec2 | null = null;
@@ -904,6 +906,7 @@ export class WorldScene implements GameScene {
     this.playerView.setWet(0);
     this.streamer?.root.removeFromParent();
     this.streamer = null;
+    this.horizon = null;
     this.far?.root.removeFromParent();
     this.far = null;
     if (this.root) disposeTree(this.root);
@@ -972,8 +975,8 @@ export class WorldScene implements GameScene {
       this.root = new Group();
       this.root.name = `area:${area.id}`;
       this.root.add(this.streamer.root);
-      const horizon = horizonMesh(area);
-      if (horizon) this.root.add(horizon);
+      this.horizon = horizonMesh(area);
+      if (this.horizon) this.root.add(this.horizon);
       if (stream.index.far) {
         this.far =
           this.fars.get(area.id) ??
@@ -1100,6 +1103,7 @@ export class WorldScene implements GameScene {
   private updateStream(focus: { x: number; z: number } | null, dt: number): void {
     const s = this.streamer;
     if (!s || !focus) return;
+    if (this.horizon && this.area) this.horizon.visible = horizonInSight(this.area, focus.x, focus.z, this.world.camera.far);
     const last = this.lastFocus ?? focus;
     this.lastFocus = focus;
     const vx = dt > 0 ? (focus.x - last.x) / dt : 0;
@@ -1408,6 +1412,7 @@ export class WorldScene implements GameScene {
     if (!at || !this.streamer) return;
     await this.streamer.prime(at.x, at.y);
     await this.far?.focus(at.x, at.y, this.farLook());
+    this.applyData();
   }
 
   private spawn(spawnId?: string): void {

@@ -1,5 +1,6 @@
 import { CylinderGeometry, Group, Mesh, MeshLambertMaterial, PlaneGeometry, type Object3D } from 'three';
 import { KOS } from '../../config/world';
+import { keep } from '../../render/material';
 import { asset, assetReady, bounds, fit } from './assets';
 import { darker, WINDOW } from './buildings';
 import { box, color, metal, textured } from './kit';
@@ -27,7 +28,7 @@ function grimeMaterial(kind: 'streak' | 'splash', repeat: number): MeshLambertMa
     polygonOffsetUnits: -2,
   });
   m.name = `noda:${kind}`;
-  grimeMaterials.set(key, m);
+  grimeMaterials.set(key, keep(m));
   return m;
 }
 

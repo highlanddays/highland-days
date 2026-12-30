@@ -25,6 +25,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { NIGHT_GLOW } from '../../config/lighting';
 import { POWER_LINE, POWER_POLE, STREET_LAMP } from '../../config/world';
 import { markGlow, poolTexture } from '../../render/glow';
+import { keep } from '../../render/material';
 import { noShadow } from './flora';
 import { box, color, metal, textured } from './kit';
 import { wirePoints } from './logic';
@@ -50,21 +51,21 @@ export function lampPool(): MeshBasicMaterial {
     NIGHT_GLOW.pool,
   );
   poolMaterial.name = 'lamp:pool';
-  return poolMaterial;
+  return keep(poolMaterial);
 }
 
 export function lampLens(): MeshStandardMaterial {
   if (lensMaterial) return lensMaterial;
   lensMaterial = markGlow(new MeshStandardMaterial({ color: STREET_LAMP.lens, roughness: 0.3, metalness: 0 }), NIGHT_GLOW.lamp);
   lensMaterial.name = 'lamp:lens';
-  return lensMaterial;
+  return keep(lensMaterial);
 }
 
 function lampSteel(): MeshStandardMaterial {
   if (lampMaterial) return lampMaterial;
   lampMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.45 });
   lampMaterial.name = 'lamp:steel';
-  return lampMaterial;
+  return keep(lampMaterial);
 }
 
 type Part = [BufferGeometry, Matrix4, string];

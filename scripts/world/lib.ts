@@ -182,6 +182,38 @@ export class VectorBuilder {
     return this;
   }
 
+  clearAlong(points: readonly Point[], r: number): this {
+    for (let i = 1; i < points.length; i++) {
+      const [ax, az] = points[i - 1] ?? [0, 0];
+      const [bx, bz] = points[i] ?? [0, 0];
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az) / r);
+      for (let k = 0; k <= n; k++) {
+        const x = ax + ((bx - ax) * k) / n;
+        const z = az + ((bz - az) * k) / n;
+        if (x > -r && z > -r && x < this.width + r && z < this.height + r) this.clearNature(x - r, z - r, r * 2, r * 2);
+      }
+    }
+    return this;
+  }
+
+  cut(into: VectorBuilder, inside: (x: number, z: number) => boolean): this {
+    const taken = <T>(list: T[], hit: (t: T) => boolean): T[] => {
+      const out = list.filter(hit);
+      list.splice(0, list.length, ...list.filter((t) => !hit(t)));
+      return out;
+    };
+    for (const c of this.collisions) {
+      const corners = [c.x, c.x + c.w].flatMap((x) => [c.y, c.y + c.h].map((z) => inside(x, z)));
+      if (Math.max(c.w, c.h) > 1 && new Set(corners).size > 1)
+        throw new Error(`bangunan terpotong batas blok di ${String(c.x)},${String(c.y)}`);
+    }
+    for (const { id: _, ...o } of taken(this.objects as (Entry & { id: number })[], (e) => inside(e.x, e.y)))
+      into.objects.push({ id: into.nextId++, ...o });
+    into.collisions.push(...taken(this.collisions, (c) => inside(c.x + c.w / 2, c.y + c.h / 2)));
+    into.rocks.push(...taken(this.rocks, (r) => inside(r.x, r.y)));
+    return this;
+  }
+
   panggung(x: number, y: number, spec: Pick<PanggungSpec, 'w' | 'd' | 'stair' | 'mirror'> & Props): this {
     const D = panggungDepth(spec.d);
     const st = stairFootprint(spec);

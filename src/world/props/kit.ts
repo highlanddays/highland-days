@@ -1,5 +1,6 @@
 import { Color, Mesh, MeshLambertMaterial, MeshStandardMaterial, Vector2, type Material, type Side, type Texture } from 'three';
 import { SURFACES } from '../../config/surfaces';
+import { keep } from '../../render/material';
 import { surfaceOf } from '../../render/surfaces';
 import { repeated } from './textures';
 import { sharedBox } from '../../render/segments';
@@ -10,7 +11,7 @@ export function color(hex: number | string): MeshLambertMaterial {
   const key = String(hex);
   const cached = flat.get(key);
   if (cached) return cached;
-  const created = new MeshLambertMaterial({ color: new Color(hex), flatShading: true });
+  const created = keep(new MeshLambertMaterial({ color: new Color(hex), flatShading: true }));
   flat.set(key, created);
   return created;
 }
@@ -21,7 +22,7 @@ export function metal(hex: string, roughness = 0.45, metalness = 0.7): MeshStand
   const key = `${hex}:${String(roughness)}:${String(metalness)}`;
   const cached = metals.get(key);
   if (cached) return cached;
-  const created = new MeshStandardMaterial({ color: new Color(hex), roughness, metalness });
+  const created = keep(new MeshStandardMaterial({ color: new Color(hex), roughness, metalness }));
   created.name = `metal:${hex}`;
   metals.set(key, created);
   return created;

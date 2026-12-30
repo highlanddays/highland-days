@@ -5,17 +5,22 @@ import { describe, expect, it } from 'vitest';
 import { pulau } from '../../../tests/places';
 import { readChunk } from '../../../tests/world-files';
 import { openStream } from '../vector/load';
+import { chunkAt, gridOf, keyOf, ring, type StreamRule } from './logic';
 import { ChunkStreamer, type StreamDeps } from './streamer';
 import { kindAt } from '../map/tiles';
 
 const dir = join(import.meta.dirname, '..', '..', '..', 'public', 'assets', 'world');
 const read = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
 const rule = { radius: 1, preload: 24, keep: 12 };
+const buahbatuAt = pulau(228, 213);
 const flush = async () => {
   for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
-function setup(fetchChunk: StreamDeps['fetchChunk'] = (cx, cz) => Promise.resolve(readChunk('bandung', cx, cz))) {
+function setup(
+  fetchChunk: StreamDeps['fetchChunk'] = (cx, cz) => Promise.resolve(readChunk('bandung', cx, cz)),
+  limits: StreamRule = rule,
+) {
   const { stream } = openStream(read('bandung.json'));
   if (!stream) throw new Error('indeks pulau tidak terbaca');
   const asked: string[] = [];
@@ -35,7 +40,7 @@ function setup(fetchChunk: StreamDeps['fetchChunk'] = (cx, cz) => Promise.resolv
       dispose: (g) => g.removeFromParent(),
       onData: (k) => data.push(k),
     },
-    rule,
+    limits,
   );
   return { stream, streamer, asked, data };
 }
@@ -68,6 +73,26 @@ describe('ChunkStreamer (P1B-09b)', { timeout: 60_000 }, () => {
     expect(s.meshes).toBeLessThanOrEqual(rule.keep);
     expect(s.dropped).toBeGreaterThan(0);
     expect(streamer.root.children).toHaveLength(s.meshes);
+  });
+
+  it('menyiapkan titik jauh: frame yang masih berpusat di posisi lama tidak membuang petak tujuan sebelum pemain tiba', async () => {
+    const { stream, streamer } = setup(undefined, { ...rule, data: 36 });
+    const [near, far] = [pulau(168, 176), buahbatuAt];
+    await streamer.prime(...near);
+    streamer.update(...near, 0, 0);
+    await streamer.prime(...far);
+    const ready = streamer.loadedMeshes();
+    for (let i = 0; i < 10; i++) streamer.update(...near, 0, 0);
+    await flush();
+    const at = chunkAt(gridOf(stream.index.width, stream.index.height, stream.index.chunk), ...far);
+    for (const c of ring(gridOf(stream.index.width, stream.index.height, stream.index.chunk), at, 1)) {
+      expect(stream.loaded.has(keyOf(c)), keyOf(c)).toBe(true);
+      expect(ready).toContain(keyOf(c));
+      expect(streamer.loadedMeshes()).toContain(keyOf(c));
+    }
+    for (let i = 0; i < 3; i++) streamer.update(...far, 0, 0);
+    expect(streamer.stats().meshes).toBeLessThanOrEqual(rule.keep);
+    expect(streamer.stats().data).toBeLessThanOrEqual(36);
   });
 
   it('chunk baru dibangun setelah data semua tetangganya ada (tanpa sambungan bolong)', async () => {

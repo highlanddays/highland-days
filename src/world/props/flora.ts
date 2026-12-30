@@ -17,6 +17,7 @@ import {
 } from 'three';
 import { FLOWERS, POT } from '../../config/world';
 import { flowerAtlasTexture } from '../../render/foliage';
+import { keep } from '../../render/material';
 import { filterTexture } from '../../render/look';
 import { color } from './kit';
 import { flowerCell, nearestFlowerCell } from './logic';
@@ -107,14 +108,14 @@ export function flowerMaterial(hex: string): MeshLambertMaterial {
   const cached = materials.get(key);
   if (cached) return cached;
   if (atlas) {
-    const photo = new MeshLambertMaterial({ map: atlas, alphaTest: FLOWERS.alphaTest, side: DoubleSide });
+    const photo = keep(new MeshLambertMaterial({ map: atlas, alphaTest: FLOWERS.alphaTest, side: DoubleSide }));
     photo.name = 'flower:photo';
     materials.set(key, photo);
     return photo;
   }
   const cachedHex = materials.get(hex);
   if (cachedHex) return cachedHex;
-  const created = new MeshLambertMaterial({ map: flowerTexture(hex), alphaTest: 0.5, side: DoubleSide });
+  const created = keep(new MeshLambertMaterial({ map: flowerTexture(hex), alphaTest: 0.5, side: DoubleSide }));
   created.name = `flower:${hex}`;
   materials.set(hex, created);
   return created;

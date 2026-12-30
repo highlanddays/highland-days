@@ -80,6 +80,7 @@ for (const [name, keys, camera] of [
         await window.__BB__?.enterArea('bandung');
         window.__BB__?.placePlayer(x, y, 's');
         window.__BB__?.setCamera({ yaw });
+        await window.__BB__?.settle();
       },
       [camera, ...pulau(153, 110)] as const,
     );
@@ -104,6 +105,7 @@ test('snapshot berjalan serong W+D: badan menghadap serong, bukan menyamping (P1
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 's');
       window.__BB__?.setCamera({ yaw: 0.4, zoom: 0.8 });
+      await window.__BB__?.settle();
     },
     pulau(153, 110),
   );

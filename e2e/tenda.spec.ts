@@ -1,8 +1,8 @@
 import { RENDER_BUDGET } from '../src/config/graphics';
 import { hold, manual } from './clock';
-import { expect, pulau, test } from './fixtures';
+import { di, expect, pulau, test } from './fixtures';
 
-const [OX] = pulau(0, 0);
+const [OX] = di('buahbatu', 0, 0);
 
 test('warung tenda di simpang Buahbatu: gerobak & meja menghalangi, bagian depan tenda terbuka (P1B-25b2c)', async ({ game: { page } }) => {
   await manual(page);
@@ -10,6 +10,7 @@ test('warung tenda di simpang Buahbatu: gerobak & meja menghalangi, bagian depan
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 'w');
+      await window.__BB__?.settle();
     },
     pulau(197, 204.5),
   );
@@ -26,6 +27,7 @@ test('gerobak dagang memakai model 3D realistis bertulisan menu, bukan rakitan k
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 'w');
+      await window.__BB__?.settle();
     },
     pulau(197, 204.5),
   );
@@ -42,6 +44,7 @@ test('anggaran render di pantai dekat warung tenda tetap dalam batas HP (P1B-25b
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 'n');
       window.__BB__?.setCamera({ yaw: 0, zoom: 1.6 });
+      await window.__BB__?.settle();
     },
     pulau(203, 284),
   );
@@ -64,6 +67,7 @@ for (const [name, x, y, hour, yaw, zoom] of [
         api?.setWorldTime(api.worldTimeAt(2, h, 0));
         api?.placePlayer(px, py, 'n');
         api?.setCamera({ yaw: cy, zoom: cz });
+        await api?.settle();
       },
       [...pulau(x, y), hour, yaw, zoom] as const,
     );

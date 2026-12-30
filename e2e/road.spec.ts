@@ -12,6 +12,7 @@ for (const [name, x, y, yaw, zoom] of [
         window.__BB__?.placePlayer(px, py, 's');
         window.__BB__?.setCamera({ yaw: cy, zoom: cz });
         await window.__BB__?.freeze(true);
+        await window.__BB__?.settle();
       },
       [...buahbatu(x, y), yaw, zoom] as const,
     );
@@ -25,6 +26,7 @@ test('snapshot setapak tanah berhenti di tepi jalan aspal (P1B-12)', async ({ ga
       window.__BB__?.placePlayer(x, y, 'n');
       window.__BB__?.setCamera({ zoom: 1.4, yaw: 0.5 });
       await window.__BB__?.freeze(true);
+      await window.__BB__?.settle();
     },
     pulau(123, 173),
   );
@@ -38,6 +40,7 @@ test('snapshot jalan Braga–Buahbatu bebas rumah (P1B-38)', async ({ game: { pa
       window.__BB__?.placePlayer(x, y, 'e');
       window.__BB__?.setCamera({ yaw: 0.8, zoom: 1.6 });
       await window.__BB__?.freeze(true);
+      await window.__BB__?.settle();
     },
     pulau(177, 179.5),
   );

@@ -87,6 +87,7 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
       [120, 230],
       [200, 280],
       [228, 213],
+      [226, 141],
       [160, 92],
     ] as const;
     for (const tier of TIERS)

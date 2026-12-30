@@ -1,8 +1,8 @@
 import { RENDER_BUDGET } from '../src/config/graphics';
 import { hold, manual } from './clock';
-import { expect, pulau, test } from './fixtures';
+import { di, expect, pulau, test } from './fixtures';
 
-const [OX, OZ] = pulau(0, 0);
+const [OX, OZ] = di('dago', 0, 0);
 
 const GANG = { z: OZ + 141.3, front: OZ + 145.85 - (4.2 + 1.3) / 2 } as const;
 
@@ -12,6 +12,7 @@ test('deretan kos di Dago: badan & tangga menghalangi, gang depan kos bisa dilal
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 's');
+      await window.__BB__?.settle();
     },
     pulau(207.6, 141.3),
   );
@@ -34,6 +35,7 @@ test('anggaran render di depan deretan kos tetap dalam batas HP (P1B-25b2b)', as
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 's');
       window.__BB__?.setCamera({ yaw: Math.PI, zoom: 1.6 });
+      await window.__BB__?.settle();
     },
     pulau(220, 140),
   );
@@ -56,8 +58,9 @@ for (const [name, x, y, hour, yaw, zoom] of [
         api?.setWorldTime(api.worldTimeAt(2, h, 0));
         api?.placePlayer(px, py, 's');
         api?.setCamera({ yaw: cy, zoom: cz });
+        await api?.settle();
       },
-      [...pulau(x, y), hour, yaw, zoom] as const,
+      [...di('dago', x, y), hour, yaw, zoom] as const,
     );
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);
@@ -71,6 +74,7 @@ test('rumah dijadikan kos: masuk lewat gerbang ke halaman, badan rumah menghalan
     async ([x, z]) => {
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, z, 's');
+      await window.__BB__?.settle();
     },
     [RUMAH.x, RUMAH.gang] as const,
   );
@@ -89,6 +93,7 @@ test('anggaran render di depan rumah dijadikan kos tetap dalam batas HP (P1B-32b
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, z, 's');
       window.__BB__?.setCamera({ yaw: Math.PI - 0.5, zoom: 2 });
+      await window.__BB__?.settle();
     },
     [RUMAH.x, RUMAH.gang] as const,
   );
@@ -111,8 +116,9 @@ for (const [name, x, y, hour, yaw, zoom] of [
         api?.setWorldTime(api.worldTimeAt(2, h, 0));
         api?.placePlayer(px, py, 's');
         api?.setCamera({ yaw: cy, zoom: cz });
+        await api?.settle();
       },
-      [...pulau(x, y), hour, yaw, zoom] as const,
+      [...di('dago', x, y), hour, yaw, zoom] as const,
     );
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);
@@ -170,7 +176,7 @@ for (const [name, x, y, hour, yaw, zoom] of [
         api?.setCamera({ yaw: cy, zoom: cz });
         await api?.settle();
       },
-      [...pulau(x, y), hour, yaw, zoom] as const,
+      [...di('dago', x, y), hour, yaw, zoom] as const,
     );
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);

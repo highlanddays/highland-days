@@ -99,6 +99,7 @@ for (const [name, x, y, yaw, zoom] of [
         api?.setWorldTime(api.worldTimeAt(2, 10, 0));
         api?.placePlayer(px, py, 'n');
         api?.setCamera({ yaw: cy, zoom: cz });
+        await api?.settle();
       },
       [x, y, yaw, zoom] as const,
     );

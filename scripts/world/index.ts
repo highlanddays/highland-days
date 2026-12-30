@@ -2,8 +2,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { createServer } from 'vite';
-import type { bakeVector as BakeVector } from '../../src/world/vector/bake.ts';
+import type { bakeBand, bakeVector as BakeVector, joinBands, prepare } from '../../src/world/vector/bake.ts';
 import type {
   bundleFile as BundleFile,
   bundleOf as BundleOf,
@@ -18,19 +17,20 @@ import type { readBaked as ReadBaked } from '../../src/world/vector/load.ts';
 import type { chunkBytes as ChunkBytesOf, encodeBundle as EncodeBundle, encodeChunk as EncodeChunk } from '../../src/world/vector/pack.ts';
 import type { heightfieldOf as HeightfieldOf } from '../../src/world/map/logic.ts';
 import type { nearSea as NearSea, shoreField as ShoreFieldOf } from '../../src/world/water/swash.ts';
+import { bandsOf, worldServer } from './bands.ts';
 import type { cropShore as CropShore, encodeShore as EncodeShore, shoreFile as ShoreFile } from '../../src/world/water/shoreFile.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const out = join(root, 'public', 'assets', 'world');
-const server = await createServer({
-  root,
-  logLevel: 'error',
-  appType: 'custom',
-  server: { middlewareMode: true, hmr: false, watch: null },
-});
+const server = await worldServer();
 const failures: string[] = [];
 try {
-  const { bakeVector } = (await server.ssrLoadModule('/src/world/vector/bake.ts')) as { bakeVector: typeof BakeVector };
+  const kernel = (await server.ssrLoadModule('/src/world/vector/bake.ts')) as {
+    bakeVector: typeof BakeVector;
+    bakeBand: typeof bakeBand;
+    joinBands: typeof joinBands;
+    prepare: typeof prepare;
+  };
   const { bundleFile, bundleOf, farFile, indexFile, isLandmark, splitBaked } = (await server.ssrLoadModule(
     '/src/world/vector/stream.ts',
   )) as {
@@ -64,8 +64,12 @@ try {
   for (const file of readdirSync(dir)
     .filter((f) => f.endsWith('.ts'))
     .sort()) {
-    const source = ((await import(pathToFileURL(join(dir, file)).href)) as { default: { toJSON(): object } }).default.toJSON();
-    const { baked, issues } = bakeVector(source);
+    const source = (
+      (await import(pathToFileURL(join(dir, file)).href)) as {
+        default: { toJSON(): object & { width: number; height: number } };
+      }
+    ).default.toJSON();
+    const { baked, issues } = kernel.bakeVector(source, await bandsOf(source, kernel));
     if (!baked) {
       failures.push(`${file}: ${issues.join('; ')}`);
       continue;

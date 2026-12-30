@@ -38,6 +38,8 @@ export class ChunkStreamer {
   private readonly building = new Map<string, Promise<void>>();
   private closed = false;
   private wantKeys = new Set<string>();
+  private focus: string | null = null;
+  private held: { data: Set<string>; meshes: Set<string> } | null = null;
   private clock = 0;
   private built = 0;
   private dropped = 0;
@@ -61,11 +63,15 @@ export class ChunkStreamer {
   }
 
   async prime(x: number, z: number): Promise<void> {
-    const dataRule = { ...this.rule, radius: this.rule.radius + 1 };
-    await Promise.all(wanted(this.grid, x, z, 0, 0, dataRule).map((c) => this.fetchData(c)));
+    const needed = wanted(this.grid, x, z, 0, 0, { ...this.rule, radius: this.rule.radius + 1 });
+    this.held = {
+      data: new Set(needed.map(keyOf)),
+      meshes: new Set(wanted(this.grid, x, z, 0, 0, this.rule).map(keyOf)),
+    };
+    await Promise.all(needed.map((c) => this.fetchData(c)));
     this.deps.rush?.(true);
     try {
-      this.update(x, z, 0, 0, Infinity);
+      this.advance(x, z, 0, 0, Infinity);
       await this.settled();
     } finally {
       this.deps.rush?.(false);
@@ -77,6 +83,13 @@ export class ChunkStreamer {
   }
 
   update(x: number, z: number, vx: number, vz: number, budget = 1): void {
+    const at = keyOf(chunkAt(this.grid, x, z));
+    if (at !== this.focus) this.held = null;
+    this.focus = at;
+    this.advance(x, z, vx, vz, budget);
+  }
+
+  private advance(x: number, z: number, vx: number, vz: number, budget: number): void {
     this.clock++;
     const dataRule = { ...this.rule, radius: this.rule.radius + 1 };
     const needed = wanted(this.grid, x, z, vx, vz, dataRule);
@@ -84,9 +97,9 @@ export class ChunkStreamer {
       this.fetchData(c).catch((error: unknown) => {
         logger.warn(error);
       });
-    this.trimData(new Set(needed.map(keyOf)));
+    this.trimData(new Set([...needed.map(keyOf), ...(this.held?.data ?? [])]));
     const want = wanted(this.grid, x, z, vx, vz, this.rule);
-    const keys = new Set(want.map(keyOf));
+    const keys = new Set([...want.map(keyOf), ...(this.held?.meshes ?? [])]);
     this.wantKeys = keys;
     for (const k of keys) if (this.used.has(k)) this.used.set(k, this.clock);
     for (const k of evict(this.used, Math.max(this.rule.keep, keys.size), keys)) this.drop(k);

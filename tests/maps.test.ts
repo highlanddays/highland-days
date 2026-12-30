@@ -22,9 +22,11 @@ import { streamIndexSchema } from '../src/world/vector/schema';
 import { streamChunk } from '../src/world/vector/pack';
 import { joinBaked } from '../src/world/vector/stream';
 import { readChunk } from './world-files';
-import { DETAIL_ZONES, pulau } from './places';
+import { DETAIL_ZONES, di, pulau } from './places';
 
-const [OX, OZ] = pulau(0, 0);
+const [OX, OZ] = di('kota', 0, 0);
+const [DAGO_X] = di('dago', 0, 0);
+const [TENT_X, TENT_Z] = pulau(197, 210);
 const roadZ = (x: number) => OZ + 168 + (x - OX - 126) * 0.05;
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
@@ -396,7 +398,7 @@ describe('deretan kos 2–3 lantai di Dago (P1B-25b2b)', () => {
     if (!first) return;
     const gang = first.y - kosSize(specOf(first)).D / 2 - 1.55;
     const shut: number[] = [];
-    for (let x = OX + 186; x <= OX + 276; x += 0.5) if (isBlockedAt(area, x, gang)) shut.push(x);
+    for (let x = DAGO_X + 186; x <= DAGO_X + 276; x += 0.5) if (isBlockedAt(area, x, gang)) shut.push(x);
     expect(shut).toEqual([]);
   });
   it('tidak ada pohon, semak, atau batu di dalam tapak kos', () => {
@@ -426,7 +428,7 @@ describe('warung tenda di simpang & pantai (P1B-25b2c)', () => {
       return area ? kindAt(area.terrain, tileIndex(area, Math.floor(fx), Math.floor(fz))) : undefined;
     };
     expect(tents.filter((o) => ['sand', 'water'].includes(String(ahead(o))))).toHaveLength(2);
-    expect(tents.filter((o) => Math.hypot(o.x - OX - 197, o.y - OZ - 210) < 10)).toHaveLength(2);
+    expect(tents.filter((o) => Math.hypot(o.x - TENT_X, o.y - TENT_Z) < 10)).toHaveLength(2);
   });
   it('gerobak & meja menghalangi, bagian depan tenda terbuka, tapak bersih dari alam', () => {
     if (!area) return;

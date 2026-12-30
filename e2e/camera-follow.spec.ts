@@ -15,6 +15,7 @@ async function start(page: Page, x: number, y: number) {
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(px, py, 'n');
       window.__BB__?.setCamera({ yaw: 0 });
+      await window.__BB__?.settle();
     },
     pulau(x, y),
   );

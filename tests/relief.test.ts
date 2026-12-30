@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../src/config/balance';
-import { DARATAN, KAWASAN, PULAU_LAMA, TERRAIN_SHAPE } from '../src/config/world';
-import { beyondSea, elevation, ledgeAt, type AreaData } from '../src/world/map/logic';
+import { BLOK, DARATAN, KAWASAN, TERRAIN_SHAPE } from '../src/config/world';
+import { beyondSea, elevation, ledgeAt, tileIndex, type AreaData } from '../src/world/map/logic';
+import { kindAt } from '../src/world/map/tiles';
 import { readBaked } from '../src/world/vector/load';
 import { streamChunk } from '../src/world/vector/pack';
 import { streamIndexSchema } from '../src/world/vector/schema';
@@ -91,7 +92,7 @@ describe('daratan Bandung & relief makro (P1B-37b2b2b1)', () => {
     expect(at(city)).toBeGreaterThan(DARATAN.land.height - 1);
     expect(at(city)).toBeLessThan(DARATAN.land.height + 5);
     expect(at(beach)).toBeLessThan(4);
-    expect(KAWASAN.buahbatu.lift).toBe(PULAU_LAMA.lift);
+    expect(KAWASAN.buahbatu.lift).toBe(BLOK.buahbatu.lift);
   });
 
   it('ketinggian berurutan seperti aslinya: Dago < Dago atas < Lembang < Tangkuban, Soreang < Ciwidey < Kawah Putih, Pangalengan di atas cekungan', () => {
@@ -158,5 +159,83 @@ describe('daratan Bandung & relief makro (P1B-37b2b2b1)', () => {
         if (g > worst) [worst, where] = [g, `${String(x)},${String(z)}`];
       }
     expect(worst, where).toBeLessThan(TERRAIN_SHAPE.rockGrade);
+  });
+});
+
+describe('kawasan di teras kotanya (P1B-37b2b2b2a)', () => {
+  const TOWNS = ['lembang', 'dago', 'braga', 'cihampelas', 'ciwidey', 'buahbatu', 'tangkuban'] as const;
+  type Town = (typeof TOWNS)[number];
+  const spawn = (id: string): [number, number] => {
+    const p = area.spawns[id];
+    if (!p) throw new Error(id);
+    return [p.x, p.y];
+  };
+  const gap = (a: Town, b: Town) => {
+    const [p, q] = [centre(KAWASAN[a]), centre(KAWASAN[b])];
+    return Math.hypot(p[0] - q[0], p[1] - q[1]);
+  };
+
+  it('tiap kawasan berdiri di ketinggian terasnya', () => {
+    for (const id of [...TOWNS, 'kos', 'panggung'] as const) {
+      const k = KAWASAN[id];
+      expect(Math.abs(at(centre(k)) - k.lift), id).toBeLessThan(4);
+    }
+  });
+
+  it('arah antar kawasan seperti peta asli: Tangkuban–Lembang–Dago–Braga dari utara ke selatan, Buahbatu tenggara, Ciwidey barat daya', () => {
+    const z = (id: Town) => centre(KAWASAN[id])[1];
+    const x = (id: Town) => centre(KAWASAN[id])[0];
+    expect(z('tangkuban')).toBeLessThan(z('lembang'));
+    expect(z('lembang')).toBeLessThan(z('dago'));
+    expect(z('dago')).toBeLessThan(z('braga'));
+    expect(z('buahbatu')).toBeGreaterThan(z('braga'));
+    expect(x('buahbatu')).toBeGreaterThan(x('braga') + 200);
+    expect(x('ciwidey')).toBeLessThan(x('cihampelas') - 400);
+    expect(z('ciwidey')).toBeGreaterThan(z('dago'));
+  });
+
+  it('antar kota berjauhan, tidak lagi berdempetan di satu pulau 320 m', () => {
+    expect(gap('lembang', 'dago')).toBeGreaterThan(280);
+    expect(gap('dago', 'braga')).toBeGreaterThan(180);
+    expect(gap('braga', 'buahbatu')).toBeGreaterThan(280);
+    expect(gap('cihampelas', 'ciwidey')).toBeGreaterThan(450);
+    expect(gap('lembang', 'tangkuban')).toBeGreaterThan(250);
+  });
+
+  it('semua kawasan tersambung jalan dari Braga (jembatan dihitung) & jalannya bisa dilewati berlari', () => {
+    const { width: W, height: H } = area;
+    const road = new Uint8Array(W * H);
+    for (let i = 0; i < road.length; i++) if (['asphalt', 'path', 'paving'].includes(kindAt(area.terrain, i) ?? '')) road[i] = 1;
+    for (const b of area.objects)
+      if (b.kind === 'bridge' && b.props.style !== 'pier')
+        for (let y = Math.floor(b.y); y < b.y + b.h; y++) for (let x = Math.floor(b.x); x < b.x + b.w; x++) road[y * W + x] = 1;
+    const nearRoad = ([x, z]: readonly [number, number], hit: (i: number) => boolean): number => {
+      for (let r = 0; r <= 8; r++)
+        for (let dz = -r; dz <= r; dz++)
+          for (let dx = -r; dx <= r; dx++) {
+            const i = tileIndex(area, Math.floor(x) + dx, Math.floor(z) + dz);
+            if (hit(i)) return i;
+          }
+      return -1;
+    };
+    const seen = new Uint8Array(W * H);
+    const queue = [nearRoad(spawn('braga'), (i) => road[i] === 1)];
+    expect(queue[0]).toBeGreaterThanOrEqual(0);
+    seen[queue[0] ?? 0] = 1;
+    const steep: string[] = [];
+    for (const i of queue) {
+      const [cx, cz] = [i % W, Math.floor(i / W)];
+      if (kindAt(area.terrain, i) !== 'water' && slope(cx + 0.5, cz + 0.5) > CLIMB && ledgeAt(area, cx + 0.5, cz + 0.5) === 0)
+        steep.push(`${String(cx)},${String(cz)}`);
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const n = (cz + dz) * W + cx + dx;
+          if (road[n] !== 1 || seen[n] === 1) continue;
+          seen[n] = 1;
+          queue.push(n);
+        }
+    }
+    expect(TOWNS.filter((id) => nearRoad(spawn(id), (i) => seen[i] === 1) < 0)).toEqual([]);
+    expect(steep).toEqual([]);
   });
 });

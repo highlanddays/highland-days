@@ -415,6 +415,12 @@ export function buildWater(
   return mesh;
 }
 
+const edgeGap = (area: Pick<AreaData, 'width' | 'height'>, x: number, z: number): number =>
+  Math.max(0, Math.min(x, z, area.width - x, area.height - z));
+
+export const horizonInSight = (area: Pick<AreaData, 'width' | 'height'>, x: number, z: number, far: number): boolean =>
+  edgeGap(area, x, z) < far + WATER.look.sea.spare;
+
 export function buildHorizon(
   area: Pick<AreaData, 'width' | 'height'>,
   rules: { horizon: number; fine: number; cell: number; coarse: number; depth: number } = WATER.look.sea,

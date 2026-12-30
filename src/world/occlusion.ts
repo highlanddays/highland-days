@@ -63,12 +63,21 @@ export function slicePart(part: Part): BufferGeometry {
 
 const positionsOf = (part: Part) => part.mesh.geometry.getAttribute('position') as BufferAttribute;
 
+const collapsed = new WeakMap<Mesh, number>();
+
+function tally(part: Part, count: number): void {
+  const gone = (collapsed.get(part.mesh) ?? 0) + count;
+  collapsed.set(part.mesh, gone);
+  part.mesh.visible = gone < positionsOf(part).count;
+}
+
 export function collapse(part: Part): Float32Array {
   const pos = positionsOf(part);
   const array = pos.array as Float32Array;
   const saved = array.slice(part.start * 3, (part.start + part.count) * 3);
   for (let i = 0; i < part.count; i++) array.set(saved.subarray(0, 3), (part.start + i) * 3);
   pos.needsUpdate = true;
+  tally(part, part.count);
   return saved;
 }
 
@@ -76,6 +85,7 @@ export function expand(part: Part, saved: Float32Array): void {
   const pos = positionsOf(part);
   (pos.array as Float32Array).set(saved, part.start * 3);
   pos.needsUpdate = true;
+  tally(part, -part.count);
 }
 
 function fade(owner: Owner): Faded {

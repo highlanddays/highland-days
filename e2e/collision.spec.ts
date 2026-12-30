@@ -83,6 +83,7 @@ test('bangunan gabungan di antara kamera & pemain memudar lalu utuh lagi (P1B-11
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung', 'depan_kos_a');
       window.__BB__?.placePlayer(x, y, 's');
+      await window.__BB__?.settle();
     },
     pulau(196, 142.6),
   );
@@ -169,6 +170,7 @@ test('semak bisa dilewati: pemain menembus semak & shader daunnya menyibak (P1B-
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 'e');
+      await window.__BB__?.settle();
     },
     pulau(238, 169.6),
   );
@@ -186,6 +188,7 @@ test('batu besar padat: pemain berhenti di permukaan batu, badan tidak masuk ke 
     async ([x, y]) => {
       await window.__BB__?.enterArea('bandung');
       window.__BB__?.placePlayer(x, y, 'n');
+      await window.__BB__?.settle();
     },
     pulau(159, 108),
   );

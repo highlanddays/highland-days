@@ -1,6 +1,7 @@
 import { BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, type Material } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { POS_RONDA, WARUNG } from '../../config/world';
+import { keep } from '../../render/material';
 import { glass } from './buildings';
 import { box, color, textured, texturedBox } from './kit';
 import { TEX } from './textures';
@@ -31,7 +32,7 @@ export function colorCards(list: readonly Card[], depth: number): Mesh {
   });
   const merged = mergeGeometries(parts, false);
   for (const part of parts) part.dispose();
-  cardMaterial ??= new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  cardMaterial ??= keep(new MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   cardMaterial.name = 'color-cards';
   return new Mesh(merged, cardMaterial);
 }

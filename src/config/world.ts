@@ -23,7 +23,7 @@ export const WATER = {
     fresnel: { base: 0.02, strength: 1.6 },
     reflect: { min: 0.1, roughness: 0.08, strength: 2.5 },
     shore: { width: 0.07, bands: 2.2, speed: 0.9, noise: 0.45, amount: 0.45 },
-    sea: { abyss: [1.2, 2.6], horizon: 480, fine: 160, cell: 32, coarse: 32, depth: 8 },
+    sea: { abyss: [1.2, 2.6], horizon: 480, fine: 160, cell: 32, coarse: 32, depth: 8, spare: 100 },
     sparkle: { cells: 1.3, rate: 0.1, speed: 2.2, strength: 0.6 },
   },
   view: { layer: 3, refract: 0.03, ssr: { steps: 24, step: 0.25, thickness: 0.8, strength: 2.2, edge: 0.08 } },
@@ -300,17 +300,39 @@ export const FAR_VIEW = {
   },
 } as const;
 export const DEFAULT_AREA = 'sandbox';
-export const PULAU_LAMA = { x: 896, z: 896, lift: 70 } as const;
+export const BLOK = {
+  lembang: {
+    dx: 896,
+    dz: 448,
+    lift: 125,
+    rects: [
+      [92, 0, 144, 126],
+      [140, 126, 40, 11],
+    ],
+  },
+  dago: {
+    dx: 896,
+    dz: 704,
+    lift: 82,
+    rects: [
+      [183, 126, 107, 32],
+      [236, 80, 60, 46],
+    ],
+  },
+  ciwidey: { dx: 384, dz: 832, lift: 110, rects: [[40, 212, 105, 50]] },
+  buahbatu: { dx: 1152, dz: 960, lift: 70, rects: [[190, 186, 66, 48]] },
+  kota: { dx: 896, dz: 896, lift: 70, rects: [[0, 0, 320, 320]] },
+} as const;
 export const KAWASAN = {
-  lembang: { area: 'bandung', x: 1036, z: 968, w: 48, h: 36, lift: 72 },
-  buahbatu: { area: 'bandung', x: 1102, z: 1092, w: 44, h: 34, lift: 70 },
-  tangkuban: { area: 'bandung', x: 1046, z: 952, w: 20, h: 20, lift: 70 },
-  dago: { area: 'bandung', x: 1080, z: 1030, w: 18, h: 26, lift: 70 },
-  kos: { area: 'bandung', x: 1079, z: 1022, w: 94, h: 30, lift: 70 },
-  panggung: { area: 'bandung', x: 1136, z: 1014, w: 30, h: 12, lift: 70 },
+  lembang: { area: 'bandung', x: 1036, z: 520, w: 48, h: 36, lift: 127 },
+  buahbatu: { area: 'bandung', x: 1358, z: 1156, w: 44, h: 34, lift: 70 },
+  tangkuban: { area: 'bandung', x: 1000, z: 235, w: 20, h: 20, lift: 227 },
+  dago: { area: 'bandung', x: 1080, z: 838, w: 18, h: 26, lift: 82 },
+  kos: { area: 'bandung', x: 1079, z: 830, w: 94, h: 30, lift: 82 },
+  panggung: { area: 'bandung', x: 1136, z: 822, w: 30, h: 12, lift: 82 },
   braga: { area: 'bandung', x: 1024, z: 1036, w: 64, h: 44, lift: 70 },
   cihampelas: { area: 'bandung', x: 986, z: 1044, w: 34, h: 30, lift: 70 },
-  ciwidey: { area: 'bandung', x: 986, z: 1126, w: 50, h: 24, lift: 70 },
+  ciwidey: { area: 'bandung', x: 474, z: 1062, w: 50, h: 24, lift: 110 },
   pantai: { area: 'bandung', x: 1050, z: 1880, w: 34, h: 40, lift: 0 },
 } as const;
 export const PANTAI_LAMA = { x: 186, z: 256 } as const;
@@ -326,9 +348,9 @@ export const DARATAN = {
     ],
   },
   terraces: [
-    { id: 'dago', x: 940, z: 760, w: 300, h: 70, height: 82, slope: 50 },
-    { id: 'dago_atas', x: 980, z: 720, w: 220, h: 40, height: 95, slope: 40 },
-    { id: 'lembang', x: 760, z: 550, w: 520, h: 80, height: 125, slope: 100 },
+    { id: 'dago', x: 940, z: 800, w: 300, h: 80, height: 82, slope: 50 },
+    { id: 'dago_atas', x: 970, z: 716, w: 240, h: 38, height: 95, slope: 50 },
+    { id: 'lembang', x: 690, z: 385, w: 640, h: 245, height: 125, slope: 110 },
     { id: 'soreang', x: 640, z: 1130, w: 200, h: 120, height: 85, slope: 40 },
     { id: 'ciwidey', x: 380, z: 1000, w: 220, h: 120, height: 110, slope: 80 },
     { id: 'pangalengan', x: 800, z: 1396, w: 620, h: 160, height: 140, slope: 140 },
@@ -336,7 +358,7 @@ export const DARATAN = {
     { id: 'patuha_kaki', x: 200, z: 1580, w: 560, h: 165, height: 65, slope: 140 },
   ],
   domes: [
-    { id: 'tangkuban', x: 1010, z: 250, rx: 220, rz: 100, height: 150, slope: 200 },
+    { id: 'tangkuban', x: 1010, z: 250, rx: 220, rz: 90, height: 150, slope: 145 },
     { id: 'kawah_putih', x: 390, z: 1445, rx: 90, rz: 60, height: 200, slope: 250 },
   ],
   lakes: [{ id: 'situ_bojongsoang', x: 1047, z: 1230, rx: 36, rz: 26, seed: 41 }],
@@ -345,7 +367,7 @@ export const DARATAN = {
     { id: 'patuha', x: 380, z: 1440, rx: 70, rz: 50, height: 22, flat: 0.25 },
   ],
 } as const;
-export const TITLE_START = { area: 'bandung', spawn: 'buahbatu' } as const;
+export const TITLE_START = { area: 'bandung', spawn: 'lembang' } as const;
 export const CINEMATIC = {
   lead: 18,
   fov: 34,

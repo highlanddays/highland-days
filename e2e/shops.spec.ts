@@ -39,6 +39,7 @@ for (const [name, x, y, hour, yaw, zoom, night] of [
         api?.setWorldTime(api.worldTimeAt(2, h, 0));
         api?.placePlayer(px, py, 's');
         api?.setCamera({ yaw: cy, zoom: cz });
+        await api?.settle();
       },
       [...pulau(x, y), hour, yaw, zoom] as const,
     );

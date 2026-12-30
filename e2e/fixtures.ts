@@ -48,4 +48,4 @@ export const countProps = (page: Page, model: string, at?: keyof typeof KAWASAN)
   );
 
 export { expect };
-export { pulau, pulauLift } from '../tests/places';
+export { di, pulau, pulauLift } from '../tests/places';

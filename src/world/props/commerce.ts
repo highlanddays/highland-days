@@ -2,6 +2,7 @@ import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, type Material } fr
 import { NIGHT_GLOW } from '../../config/lighting';
 import { APRON, MINIMARKET, PAVING, RUKO, SHOP_SIGNS } from '../../config/world';
 import { markGlow } from '../../render/glow';
+import { keep } from '../../render/material';
 import { glass, windowUnit } from './buildings';
 import { box, color, metal, ramp, textured } from './kit';
 import { shopSign } from './signs';
@@ -26,7 +27,7 @@ const shared = new Map<string, Material>();
 function once<T extends Material>(key: string, make: () => T): T {
   const found = shared.get(key);
   if (found) return found as T;
-  const made = make();
+  const made = keep(make());
   made.name = key;
   shared.set(key, made);
   return made;

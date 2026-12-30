@@ -1,5 +1,6 @@
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, type MeshLambertMaterial, type MeshStandardMaterial } from 'three';
 import { TEA_ROW } from '../../config/world';
+import { keep } from '../../render/material';
 import { valueNoise } from '../map/height';
 import { textured } from './kit';
 import { TEX } from './textures';
@@ -99,7 +100,7 @@ let material: MeshLambertMaterial | MeshStandardMaterial | null = null;
 
 function hedgeMaterial(): MeshLambertMaterial | MeshStandardMaterial {
   if (!material) {
-    material = textured(TEX.foliage(), 1, 1, TEA_ROW.tint);
+    material = keep(textured(TEX.foliage(), 1, 1, TEA_ROW.tint));
     material.vertexColors = true;
     material.name = 'tea-hedge';
   }
