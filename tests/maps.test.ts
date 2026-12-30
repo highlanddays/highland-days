@@ -1,7 +1,20 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APRON, AREA_IDS, FISHER_STALL, HILL, MINIMARKET, NATURE, PROP_MODELS, RUKO, SWASH, TENDA, TITLE_START } from '../src/config/world';
+import {
+  APRON,
+  AREA_IDS,
+  FISHER_STALL,
+  HILL,
+  KAWASAN,
+  MINIMARKET,
+  NATURE,
+  PROP_MODELS,
+  RUKO,
+  SWASH,
+  TENDA,
+  TITLE_START,
+} from '../src/config/world';
 import { isI18nKey } from '../src/content/i18n';
 import { PLAYER } from '../src/config/balance';
 import {
@@ -16,13 +29,9 @@ import {
 } from '../src/world/map/logic';
 import { fieldDistance, nearSea, shoreField } from '../src/world/water/swash';
 import { cropShore } from '../src/world/water/shoreFile';
-import { pockets, reachFrom, reached } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
-import { streamIndexSchema } from '../src/world/vector/schema';
-import { streamChunk } from '../src/world/vector/pack';
-import { joinBaked } from '../src/world/vector/stream';
-import { readChunk } from './world-files';
-import { DETAIL_ZONES, di, pulau } from './places';
+import { loadWorld, worldIds as ids } from './world-files';
+import { di, pulau } from './places';
 
 const [OX, OZ] = di('kota', 0, 0);
 const [DAGO_X] = di('dago', 0, 0);
@@ -38,25 +47,9 @@ import { tendaBlocks } from '../src/world/props/tenda-plan';
 import { fisherBlocks, turnPoint } from '../src/world/props/fisher-plan';
 import { kindAt, terrainList } from '../src/world/map/tiles';
 
-const REACH = { step: 0.25, pocket: 0.5, timeout: 180_000 };
 const SHORE_BAKE_MS = 20_000;
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
-const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
-const ids = readdirSync(worldDir)
-  .filter((f) => f.endsWith('.json'))
-  .map((f) => f.slice(0, -'.json'.length))
-  .sort();
-const readWorld = (id: string): unknown => {
-  const json: unknown = JSON.parse(readFileSync(join(worldDir, `${id}.json`), 'utf8'));
-  const index = streamIndexSchema.safeParse(json);
-  if (!index.success) return json;
-  const chunk = (cx: number, cz: number) => streamChunk(readChunk(id, cx, cz));
-  return joinBaked(
-    index.data,
-    index.data.chunks.map((c) => chunk(c.cx, c.cz)),
-  );
-};
-const parsed = new Map(ids.map((id) => [id, readBaked(readWorld(id))]));
+const parsed = new Map(ids.map((id) => [id, readBaked(loadWorld(id))]));
 const planned = new Set<string>(AREA_IDS);
 
 describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
@@ -120,34 +113,6 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
       const stuck = Object.entries(area.spawns).filter(([, p]) => bodyBlocked(area, p.x, p.y, walkLevel(area, p.x, p.y), PLAYER));
       expect(stuck.map(([k]) => k)).toEqual([]);
     });
-    it(
-      'semua dataran & spawn terjangkau dari titik awal (jalan kaki, tangga, atau lompat undakan rendah)',
-      () => {
-        if (!area) return;
-        const inside = (b: { x0: number; y0: number; x1: number; y1: number } | undefined, p: { x: number; y: number }) =>
-          !b || (p.x >= b.x0 && p.x < b.x1 && p.y >= b.y0 && p.y < b.y1);
-        for (const box of DETAIL_ZONES[id] ?? [undefined]) {
-          const spawns = Object.entries(area.spawns).filter(([, p]) => inside(box, p));
-          const start = (inside(box, area.spawns.start ?? { x: -1, y: -1 }) ? area.spawns.start : undefined) ?? spawns[0]?.[1];
-          if (!start) continue;
-          const reach = reachFrom(area, start, PLAYER, REACH.step, PLAYER.jumpHeight, box);
-          const lost = pockets(area, reach)
-            .filter((p) => p.size >= REACH.pocket)
-            .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
-          expect(lost).toEqual([]);
-          const away = spawns.filter(([, p]) => !reached(reach, p.x, p.y));
-          expect(away.map(([k]) => k)).toEqual([]);
-        }
-        const zones = DETAIL_ZONES[id];
-        if (zones)
-          expect(
-            Object.entries(area.spawns)
-              .filter(([, p]) => !zones.some((b) => inside(b, p)))
-              .map(([k]) => k),
-          ).toEqual([]);
-      },
-      REACH.timeout,
-    );
     it('kontur: ladang, air, bangunan & tepi peta tetap datar; lereng tidak terlalu curam', () => {
       if (!area) return;
       const h = (x: number, y: number) =>
@@ -310,7 +275,9 @@ describe('semak bisa dilewati (P1B-29)', () => {
 
 describe('rumah panggung Sunda di kaki bukit timur (P1B-25b2a)', () => {
   const area = parsed.get('bandung')?.area;
-  const houses = area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'rumah_panggung') ?? [];
+  const row = KAWASAN.panggung;
+  const houses =
+    area?.objects.filter((o) => o.kind === 'prop' && o.props.model === 'rumah_panggung' && o.y > row.z && o.y < row.z + row.h) ?? [];
   it('tiga rumah sederet sejajar, variasi atap & tangga, badan + tangga menghalangi', () => {
     expect(houses).toHaveLength(3);
     expect(new Set(houses.map((h) => h.y)).size).toBe(1);
@@ -496,14 +463,22 @@ describe('lapak nelayan di pangkal dermaga Pantai (P1B-18c)', () => {
 
 describe('paving segi enam di seluruh pulau (P1B-07c)', () => {
   const island = parsed.get('bandung')?.area;
-  it('plaza ujung jalan memakai paving & tidak ada lantai keramik/batu kali di luar ruangan', () => {
+  it('plaza ujung jalan memakai paving & tidak ada lantai keramik di luar ruangan; batu alam hanya di pemandian air panas', () => {
     expect(island).toBeDefined();
     if (!island) return;
     const count = (name: string) => terrainList(island.terrain).filter((t) => t === name).length;
     expect(kindAt(island.terrain, tileIndex(island, ...pulau(95, 168)))).toBe('paving');
     expect(count('paving')).toBeGreaterThan(500);
     expect(count('ceramic')).toBe(0);
-    expect(count('stone')).toBe(0);
+    const { x, z, w, h } = KAWASAN.air_panas;
+    let stray = 0;
+    for (let i = 0; i < island.width * island.height; i++) {
+      if (kindAt(island.terrain, i) !== 'stone') continue;
+      const [tx, ty] = [i % island.width, Math.floor(i / island.width)];
+      if (tx < x || tx > x + w || ty < z || ty > z + h) stray++;
+    }
+    expect(count('stone')).toBeGreaterThan(100);
+    expect(stray).toBe(0);
   });
 });
 

@@ -13,6 +13,7 @@ export type GameEvent =
   | { type: 'world/dayStarted'; day: number; season: Season; year: number }
   | { type: 'world/dayTicked'; days: number[]; skipped: number }
   | { type: 'player/sleepChanged'; by: PlayerId; sleeping: boolean }
+  | { type: 'player/soakChanged'; by: PlayerId; soaking: boolean }
   | { type: 'ui/toast'; key: I18nKey; params?: I18nParams };
 
 export type GameEventType = GameEvent['type'];

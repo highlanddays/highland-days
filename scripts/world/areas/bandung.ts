@@ -1,6 +1,7 @@
 import { BLOK, DARATAN, KAWASAN, PANTAI_LAMA } from '../../../src/config/world.ts';
 import { BLOK_IDS, anchorIn, within, type BlokId } from '../blok.ts';
 import { Isi, type Grove, type Lot } from '../isi.ts';
+import airpanas from '../kawasan/airpanas.ts';
 import braga from '../kawasan/braga.ts';
 import buahbatu, { jalan } from '../kawasan/buahbatu.ts';
 import cihampelas from '../kawasan/cihampelas.ts';
@@ -200,6 +201,19 @@ const ROADS: { points: Point[]; width: number; material: string }[] = [
       [1010.5, 249],
     ],
     width: 1.6,
+    material: 'path',
+  },
+  {
+    points: [
+      [1112, 462],
+      [1146, 452],
+      [1184, 440],
+      [1222, 434],
+      [1256, 430],
+      [1277, 424],
+      [1289, 412],
+    ],
+    width: 1.8,
     material: 'path',
   },
 ];
@@ -504,6 +518,26 @@ for (const k of peaks) m.shape({ kind: 'hill', x: k.x, z: k.z, rx: k.rx, rz: k.r
 for (const r of ROADS) m.shape({ kind: 'path', ...r });
 for (const id of BLOK_IDS) m.include(blok[id], BLOK[id].dx, BLOK[id].dz, BLOK[id].lift);
 tangkuban.build?.(new Site(m, new Keepout(), KAWASAN.tangkuban));
+airpanas.build?.(new Site(m, new Keepout(), KAWASAN.air_panas));
+const slopes = new Keepout();
+for (const r of ROADS) slopes.line(r.points, r.width / 2 + 1.6);
+slopes.box(KAWASAN.air_panas.x, KAWASAN.air_panas.z, KAWASAN.air_panas.w, KAWASAN.air_panas.h, 3);
+slopes.box(KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.w, KAWASAN.lembang.h, 4);
+new Isi(m, slopes, 3706)
+  .groves([
+    [1142, 444, 9, 5, ['pine', 'pine', 'tree']],
+    [1166, 455, 8, 4, ['tree', 'pine']],
+    [1192, 430, 9, 6, ['pine', 'pine', 'tree']],
+    [1214, 445, 9, 5, ['tree', 'pine', 'bamboo']],
+    [1240, 420, 9, 6, ['pine', 'pine']],
+    [1252, 440, 8, 4, ['tree', 'pine']],
+    [1262, 416, 6, 3, ['pine']],
+    [1300, 426, 9, 5, ['pine', 'tree']],
+    [1328, 392, 9, 6, ['pine', 'pine', 'tree']],
+    [1246, 378, 10, 6, ['pine', 'pine']],
+    [1290, 334, 13, 8, ['pine', 'pine', 'tree']],
+  ])
+  .undergrowth(46, 9, (r) => [1130 + r() * 190, 408 + r() * 50]);
 for (const l of lakes) m.shape({ kind: 'pond', points: ellipse(l.x, l.z, l.rx, l.rz, 0.08, l.seed), shore: 'sand' });
 const keepShore = new Keepout(mainland, 9);
 const toBeach = ([x, z]: Point): Point => [x + KAWASAN.pantai.x - PANTAI_LAMA.x, z + KAWASAN.pantai.z - PANTAI_LAMA.z];

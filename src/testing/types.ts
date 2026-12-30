@@ -249,6 +249,8 @@ export interface TestApi {
     ripples: number;
     splashes: number;
     waterfalls: number;
+    springs: number;
+    steam: number;
   };
   drops(): { shape: string; triangles: number; opacity: number; scales: number[] };
   player(): (PlayerMotion & { area: string }) | null;

@@ -26,7 +26,7 @@ describe('Command pemain: energi & tidur (P2-04b)', () => {
   it('settleNeeds pertama hanya mencatat waktu, berikutnya menguras energi semua pemain', () => {
     const { dispatcher, needs } = setup();
     dispatcher.dispatch({ type: 'player/settleNeeds', nowMs: msAt(3, 10) });
-    expect(needs()).toEqual({ energy: ENERGY.max, sleeping: false, settledMinute: 3 * 1440 + 600 });
+    expect(needs()).toEqual({ energy: ENERGY.max, sleeping: false, soaking: false, settledMinute: 3 * 1440 + 600 });
     dispatcher.dispatch({ type: 'player/settleNeeds', nowMs: msAt(3, 10, 30) });
     expect(needs().energy).toBeCloseTo(ENERGY.max - ENERGY.drainPerHour / 2);
     expect(dispatcher.getState().players.B.needs.energy).toBeCloseTo(ENERGY.max - ENERGY.drainPerHour / 2);
@@ -50,12 +50,30 @@ describe('Command pemain: energi & tidur (P2-04b)', () => {
       { type: 'player/sleepChanged', by: 'A', sleeping: false },
     ]);
   });
+  it('berendam memulihkan energi selama di air panas & memancarkan player/soakChanged sekali (P1B-37b2b2b2b1)', () => {
+    const { dispatcher, events, needs } = setup();
+    for (let m = 0; m <= 240; m += 30) dispatcher.dispatch({ type: 'player/settleNeeds', nowMs: msAt(3, 8, m) });
+    const tired = needs().energy;
+    expect(tired).toBeLessThan(ENERGY.max - 10);
+    for (let k = 0; k < 2; k++) dispatcher.dispatch({ type: 'player/soak', by: 'A', nowMs: msAt(3, 12), soaking: true });
+    expect(needs().soaking).toBe(true);
+    expect(dispatcher.getState().players.B.needs.soaking).toBe(false);
+    dispatcher.dispatch({ type: 'player/soak', by: 'A', nowMs: msAt(3, 12, 20), soaking: false });
+    expect(needs().energy).toBeCloseTo(tired + ENERGY.soakPerHour / 3);
+    dispatcher.dispatch({ type: 'player/settleNeeds', nowMs: msAt(3, 12, 50) });
+    expect(needs().energy).toBeCloseTo(tired + ENERGY.soakPerHour / 3 - ENERGY.drainPerHour / 2);
+    expect(events).toEqual([
+      { type: 'player/soakChanged', by: 'A', soaking: true },
+      { type: 'player/soakChanged', by: 'A', soaking: false },
+    ]);
+  });
   it('input tidak sah ditolak tanpa mengubah state', () => {
     const { dispatcher } = setup();
     const before = dispatcher.getState();
     const bad: Command[] = [
       { type: 'player/sleep', by: 'C' as 'A', nowMs: msAt(3, 1) },
       { type: 'player/wake', by: 'A', nowMs: Number.NaN },
+      { type: 'player/soak', by: 'A', nowMs: msAt(3, 1), soaking: 'ya' as unknown as boolean },
       { type: 'player/settleNeeds', nowMs: Number.POSITIVE_INFINITY },
     ];
     for (const cmd of bad) expect(dispatcher.dispatch(cmd)).toMatchObject({ ok: false, reason: 'error.invalidCommand' });

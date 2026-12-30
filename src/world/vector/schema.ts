@@ -16,7 +16,8 @@ const plateau = z.object({
   height: z.number(),
   edge: edgeKind,
   width: z.number().positive().optional(),
-  edges: z.array(z.object({ edge: edgeKind, points: polygon })).optional(),
+  edges: z.array(z.object({ edge: edgeKind, points: polygon, width: z.number().positive().optional() })).optional(),
+  carve: z.boolean().optional(),
 });
 const hill = z.object({
   kind: z.literal('hill'),

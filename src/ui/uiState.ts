@@ -42,6 +42,7 @@ export interface UiState {
 export interface EnergyView {
   value: number;
   sleeping: boolean;
+  soaking: boolean;
   sleepy: boolean;
 }
 

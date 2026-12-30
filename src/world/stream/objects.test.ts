@@ -20,7 +20,7 @@ describe('objek & tabrakan per chunk (P1B-37a3)', { timeout: 120_000 }, () => {
     expect(s.index.objects.some((o) => o.kind === 'prop')).toBe(false);
     expect(s.index.collisions).toHaveLength(0);
     expect(new Set(s.index.objects.map((o) => o.kind))).toEqual(
-      new Set(['spawn', 'door', 'bridge', 'npc_anchor', 'zone', 'waterfall', 'interact', 'road']),
+      new Set(['spawn', 'door', 'bridge', 'npc_anchor', 'zone', 'waterfall', 'spring', 'interact', 'road']),
     );
     expect(JSON.stringify({ ...(index as object), far: undefined }).length).toBeLessThan(10 * 1024);
     expect((index as { chunks?: unknown }).chunks).toBeUndefined();

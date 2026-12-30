@@ -14,10 +14,11 @@ import {
   RingGeometry,
   type Texture,
 } from 'three';
-import { WATERFALL } from '../../config/world';
+import { SPRING, WATERFALL } from '../../config/world';
 import type { AreaData } from '../map/logic';
 import { TEX, repeated } from '../props/textures';
 import { foamPuffs, ringPhase, waterfallsOf, type Waterfall } from './logic';
+import { springsOf, type Spring } from './spring';
 
 interface Live {
   maps: Texture[];
@@ -34,7 +35,12 @@ const SIZE = new Vector3();
 const STILL = new Quaternion();
 const ringGeometry = new RingGeometry(0.55, 0.7, 20);
 
-function curtain(w: Waterfall, width: number, live: Live): Group {
+const curtainColor = (w: Waterfall, springs: readonly Spring[]): string => {
+  const from = springs.find((s) => Math.hypot((w.from.x + w.to.x) / 2 - s.x, (w.from.z + w.to.z) / 2 - s.z) < s.radius + SPRING.reach);
+  return from ? SPRING.water[from.type].fall : WATERFALL.colors.curtain;
+};
+
+function curtain(w: Waterfall, width: number, live: Live, color: string): Group {
   const g = new Group();
   const height = w.top - w.bottom;
   const fallMap = repeated(TEX.fall(), width, height);
@@ -43,7 +49,7 @@ function curtain(w: Waterfall, width: number, live: Live): Group {
   const material = (map: Texture) =>
     new MeshLambertMaterial({
       map,
-      color: WATERFALL.colors.curtain,
+      color,
       transparent: true,
       opacity: WATERFALL.opacity,
       side: DoubleSide,
@@ -107,7 +113,8 @@ export class WaterfallView {
 
   build(area: AreaData): boolean {
     const falls = waterfallsOf(area);
-    const id = `${area.id}|${JSON.stringify(falls)}`;
+    const springs = springsOf(area);
+    const id = `${area.id}|${JSON.stringify(falls)}|${JSON.stringify(springs)}`;
     if (id === this.built) return false;
     this.built = id;
     this.object.clear();
@@ -118,7 +125,7 @@ export class WaterfallView {
       const live: Live = { maps: [], puffs: null, puffY: 0, rings: [], foam: TEX.foam() };
       const g = new Group();
       g.name = 'waterfall';
-      g.add(curtain(w, width, live), base(w, width, live));
+      g.add(curtain(w, width, live, curtainColor(w, springs)), base(w, width, live));
       g.position.set((w.from.x + w.to.x) / 2, 0, (w.from.z + w.to.z) / 2);
       g.rotation.y = Math.atan2(w.normal.x, w.normal.z);
       this.object.add(g);

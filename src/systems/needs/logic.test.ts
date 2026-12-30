@@ -5,7 +5,12 @@ import { energyAfter, isLateNight, isSleepy, lateMinutes, settleNeeds, walkFacto
 
 const DAY = 24 * 60;
 const at = (day: number, hour: number, minute = 0) => day * DAY + hour * 60 + minute;
-const needs = (energy: number, settledMinute: number | null, sleeping = false): Needs => ({ energy, sleeping, settledMinute });
+const needs = (energy: number, settledMinute: number | null, sleeping = false): Needs => ({
+  energy,
+  sleeping,
+  soaking: false,
+  settledMinute,
+});
 
 describe('energi (P2-04b)', () => {
   it('larut malam = 00:00–06:00, bukan 06:00–24:00', () => {
@@ -32,6 +37,12 @@ describe('energi (P2-04b)', () => {
   it('tidur memulihkan cepat, tanpa melompati waktu, maks. 100', () => {
     expect(energyAfter(needs(20, at(2, 22), true), at(2, 22, 30))).toBeCloseTo(20 + ENERGY.sleepPerHour / 2);
     expect(energyAfter(needs(95, at(2, 22), true), at(2, 22, 30))).toBe(ENERGY.max);
+  });
+  it('berendam memulihkan lebih pelan daripada tidur, maks. 100', () => {
+    const soak = { ...needs(20, at(2, 10)), soaking: true };
+    expect(energyAfter(soak, at(2, 10, 30))).toBeCloseTo(20 + ENERGY.soakPerHour / 2);
+    expect(energyAfter({ ...soak, energy: 99 }, at(2, 10, 30))).toBe(ENERGY.max);
+    expect(ENERGY.soakPerHour).toBeLessThan(ENERGY.sleepPerHour);
   });
   it('tidak pernah di bawah 0 (tanpa pingsan)', () => {
     expect(energyAfter(needs(0.5, at(2, 2)), at(2, 2, 30))).toBe(0);

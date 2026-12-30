@@ -47,7 +47,8 @@ const stacked = new WeakMap<VectorArea, readonly Shape<'plateau'>[]>();
 const plateausOf = (area: VectorArea): readonly Shape<'plateau'>[] => {
   let list = stacked.get(area);
   if (!list) {
-    list = [...only(area, 'plateau')].sort((a, b) => a.height - b.height);
+    const all = only(area, 'plateau');
+    list = [...all.filter((p) => !p.carve).sort((a, b) => a.height - b.height), ...all.filter((p) => p.carve)];
     stacked.set(area, list);
   }
   return list;
@@ -104,7 +105,11 @@ function reachOf(s: VectorShape): Reach | null {
       ],
       0,
     );
-  else if (s.kind === 'plateau') r = around(s.points, Math.max(edge(s, 'slope'), edge(s, 'cliff')) + WORLD_VECTOR.ledge.band);
+  else if (s.kind === 'plateau')
+    r = around(
+      s.points,
+      Math.max(edge(s, 'slope'), edge(s, 'cliff'), ...(s.edges ?? []).map((e) => e.width ?? 0)) + WORLD_VECTOR.ledge.band,
+    );
   else if (s.kind === 'field')
     r = around(
       [
@@ -133,6 +138,9 @@ const touches = (s: VectorShape, x0: number, z0: number, x1: number, z1: number)
   return !(insidePolygon(r.ring, cx, cz) && edgeDistance(r.ring, cx, cz, true, half + r.margin + 1) > half + r.margin);
 };
 
+export const shapesIn = (area: VectorArea, z0: number, z1: number): VectorShape[] =>
+  area.shapes.filter((s) => touches(s, 0, z0 - WORLD_VECTOR.bucket, area.width, z1 + WORLD_VECTOR.bucket));
+
 export function localAreas(area: VectorArea, size: number = WORLD_VECTOR.bucket): (x: number, z: number) => VectorArea {
   const cache = new Map<string, VectorArea>();
   return (x, z) => {
@@ -159,19 +167,33 @@ export function cliffness(p: Shape<'plateau'>, x: number, z: number): number {
   return c;
 }
 
+const rise = (edge: 'slope' | 'cliff', width: number, d: number): number =>
+  edge === 'cliff' ? Math.max(0, 1 + d / width) : smoothstep(-width, 0, d);
+
+function plateauCover(p: Shape<'plateau'>, x: number, z: number): number {
+  const d = signedDistance(p.points, x, z);
+  if (d >= 0) return 1;
+  const width = (kind: 'slope' | 'cliff') => (p.edge === kind ? p.width : undefined) ?? WORLD_VECTOR.edge[kind];
+  const blend = WORLD_VECTOR.edgeBlend;
+  let t = rise(p.edge, width(p.edge), d);
+  for (const e of p.edges ?? []) {
+    const m = smoothstep(-blend, blend, signedDistance(e.points, x, z));
+    if (m > 0) t += (rise(e.edge, e.width ?? width(e.edge), d) - t) * m;
+  }
+  return t;
+}
+
 export function plateauLevel(area: VectorArea, x: number, z: number): number {
   let h = 0;
   for (const p of plateausOf(area)) {
-    const d = signedDistance(p.points, x, z);
-    const c = cliffness(p, x, z);
-    const width = (kind: 'slope' | 'cliff') => (p.edge === kind ? p.width : undefined) ?? WORLD_VECTOR.edge[kind];
-    const steep = Math.max(0, 1 + d / width('cliff'));
-    const gentle = smoothstep(-width('slope'), 0, d);
-    const t = d >= 0 ? 1 : gentle + (steep - gentle) * c;
+    const t = plateauCover(p, x, z);
     if (t > 0) h = h + (p.height * HEIGHT_STEP - h) * t;
   }
   return h;
 }
+
+const uncarved = (area: VectorArea, x: number, z: number): number =>
+  only(area, 'plateau').reduce((left, p) => (p.carve ? left * (1 - plateauCover(p, x, z)) : left), 1);
 
 export interface WaterHit {
   inside: number;
@@ -274,7 +296,7 @@ export const hillLift = (area: VectorArea, x: number, z: number): number => {
     (sum, hl) => sum + hl.height * hillShape(Math.hypot((x - hl.x) / hl.rx, (z - hl.z) / hl.rz), hl.flat ?? HILL.flat),
     0,
   );
-  return lift === 0 ? 0 : lift * dryness(area, x, z);
+  return lift === 0 ? 0 : lift * dryness(area, x, z) * uncarved(area, x, z);
 };
 
 type Surface = Shape<'patch'> | Shape<'path'>;

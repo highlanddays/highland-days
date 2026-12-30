@@ -230,6 +230,14 @@ describe('alang-alang & teratai', () => {
     expect(scatterLilies(a, free, lush, rushing)).toEqual([]);
   });
 
+  it('kolam air panas tanpa teratai & alang-alang, kolam biasa tetap punya', () => {
+    const spring: MapObject = { id: 1, name: 'spring', kind: 'spring', x: 11, y: 11, w: 0, h: 0, props: { type: 'hot', radius: 12 } };
+    const hot = pond([spring]);
+    expect(scatterLilies(hot, free, lush)).toEqual([]);
+    expect(scatterReeds(hot, free, dense).every((r) => Math.hypot(r.x - 11, r.z - 11) >= 12)).toBe(true);
+    expect(scatterLilies(pond(), free, lush).length).toBeGreaterThan(10);
+  });
+
   it('dipasang manual di mana saja; peta interior tanpa alang-alang & teratai', () => {
     const a = pond([decor('reed', 2, 2, { scale: 1.5 }), decor('lily', 10, 10, { bloom: true })]);
     expect(scatterReeds(a, free).find((r) => r.manual)).toMatchObject({ x: 2, z: 2, size: 1.5 });

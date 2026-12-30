@@ -9,7 +9,8 @@ import { PLAYER } from '../../config/balance';
 import { ASSET_LOOK, PROP_ASSETS, ROCK_FOOT } from '../../config/world';
 import { bodyBlocked, walkLevel, type AreaData } from '../map/logic';
 import { applyChunk, openStream, readBaked } from '../vector/load';
-import { rockBlock } from './rock-plan';
+import { rockBlock, shapedSeed } from './rock-plan';
+import { pickIndex } from './pick';
 
 type Rect = AreaData['collisions'][number];
 const read = (file: string): unknown => JSON.parse(readFileSync(`public/assets/world/${file}`, 'utf8'));
@@ -24,7 +25,7 @@ const load = (id: string): AreaData => {
 const rocksOf = (area: AreaData) =>
   area.objects
     .filter((o) => o.kind === 'prop' && o.props.model === 'rock')
-    .map((o) => ({ x: o.x + o.w / 2, z: o.y + o.h / 2, scale: Number(o.props.scale ?? 1) }));
+    .map((o) => ({ x: o.x + o.w / 2, z: o.y + o.h / 2, scale: Number(o.props.scale ?? 1), shape: o.props.shape as number | undefined }));
 const covers = (outer: Rect, inner: Rect): boolean =>
   outer.x <= inner.x + 1e-6 &&
   outer.y <= inner.y + 1e-6 &&
@@ -63,6 +64,13 @@ describe('tapak batu sesuai model 3D (P1B-43)', () => {
     }
   });
 
+  it('bentuk batu bisa ditentukan; tanpa ditentukan tetap dari posisinya', () => {
+    const count = ROCK_FOOT.shape.length;
+    expect(shapedSeed(0.37)).toBe(0.37);
+    for (let shape = 0; shape < count; shape++)
+      for (const seed of [0, 0.4, 0.9999]) expect(pickIndex(count, shapedSeed(seed, shape))).toBe(shape);
+  });
+
   it('tapak mengikuti skala batu', () => {
     const small = rockBlock(10, 10, 0.7);
     const big = rockBlock(10, 10, 1.4);
@@ -81,7 +89,7 @@ describe.each(AREAS)('batu besar di %s padat seukuran tampilannya (P1B-43)', (_i
   const rocks = rocksOf(area);
 
   it.each(rocks.map((r) => [`${r.x.toFixed(1)},${r.z.toFixed(1)}`, r] as const))('batu %s punya bagian padat menutupi tapaknya', (_, r) => {
-    const foot = rockBlock(r.x, r.z, r.scale);
+    const foot = rockBlock(r.x, r.z, r.scale, r.shape);
     expect(area.collisions.some((c) => covers(c, foot))).toBe(true);
   });
 

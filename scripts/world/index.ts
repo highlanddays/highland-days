@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import type { bakeBand, bakeVector as BakeVector, joinBands, prepare } from '../../src/world/vector/bake.ts';
+import type { bakeBand, bakeVector as BakeVector, joinBands, prepare, shapesIn } from '../../src/world/vector/bake.ts';
 import type {
   bundleFile as BundleFile,
   bundleOf as BundleOf,
@@ -17,6 +17,7 @@ import type { readBaked as ReadBaked } from '../../src/world/vector/load.ts';
 import type { chunkBytes as ChunkBytesOf, encodeBundle as EncodeBundle, encodeChunk as EncodeChunk } from '../../src/world/vector/pack.ts';
 import type { heightfieldOf as HeightfieldOf } from '../../src/world/map/logic.ts';
 import type { nearSea as NearSea, shoreField as ShoreFieldOf } from '../../src/world/water/swash.ts';
+import { rulesOf } from './bandKey.ts';
 import { bandsOf, worldServer } from './bands.ts';
 import type { cropShore as CropShore, encodeShore as EncodeShore, shoreFile as ShoreFile } from '../../src/world/water/shoreFile.ts';
 
@@ -30,7 +31,9 @@ try {
     bakeBand: typeof bakeBand;
     joinBands: typeof joinBands;
     prepare: typeof prepare;
+    shapesIn: typeof shapesIn;
   };
+  const rules = await rulesOf((file) => server.ssrLoadModule(file));
   const { bundleFile, bundleOf, farFile, indexFile, isLandmark, splitBaked } = (await server.ssrLoadModule(
     '/src/world/vector/stream.ts',
   )) as {
@@ -69,7 +72,7 @@ try {
         default: { toJSON(): object & { width: number; height: number } };
       }
     ).default.toJSON();
-    const { baked, issues } = kernel.bakeVector(source, await bandsOf(source, kernel));
+    const { baked, issues } = kernel.bakeVector(source, await bandsOf(source, kernel, rules));
     if (!baked) {
       failures.push(`${file}: ${issues.join('; ')}`);
       continue;

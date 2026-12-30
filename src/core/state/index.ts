@@ -23,6 +23,7 @@ export interface Clock {
 export interface Needs {
   energy: number;
   sleeping: boolean;
+  soaking: boolean;
   settledMinute: number | null;
 }
 
@@ -59,7 +60,7 @@ export interface InitialStateOptions {
 }
 
 function createPlayer(id: PlayerId, name: string): PlayerState {
-  return { id, name, wallet: ECONOMY.startWallet, needs: { energy: ENERGY.max, sleeping: false, settledMinute: null } };
+  return { id, name, wallet: ECONOMY.startWallet, needs: { energy: ENERGY.max, sleeping: false, soaking: false, settledMinute: null } };
 }
 
 export function createInitialState(options: InitialStateOptions): GameState {

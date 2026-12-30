@@ -22,8 +22,9 @@ export function energyAfter(needs: Needs, nowMinute: number, rules: EnergyRules 
   const from = needs.settledMinute;
   if (from === null || nowMinute <= from || nowMinute - from > rules.maxSettleMinutes) return needs.energy;
   const span = nowMinute - from;
-  const delta = needs.sleeping
-    ? (rules.sleepPerHour * span) / 60
+  const gain = needs.sleeping ? rules.sleepPerHour : needs.soaking ? rules.soakPerHour : 0;
+  const delta = gain
+    ? (gain * span) / 60
     : -(rules.drainPerHour * (span + (rules.lateFactor - 1) * lateMinutes(from, nowMinute, rules))) / 60;
   return Math.min(rules.max, Math.max(0, needs.energy + delta));
 }

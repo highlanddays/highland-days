@@ -33,6 +33,7 @@ import { FRONTS, GATES, PLANS, WINDOW_STYLES } from './variety';
 import { farmhouse, stairs } from './models';
 import { strawberryPlot } from './strawberry';
 import { teaRow } from './hedge';
+import { shapedSeed } from './rock-plan';
 import { RAMP_DIRS } from '../map/logic';
 import { bamboo, banana, bush, pine, pot, rock, tree } from './nature';
 import { FENCE_STYLES, fence } from './fences';
@@ -94,7 +95,7 @@ export const PROP_FACTORIES: Record<PropModel, (props: Props, seed: number) => O
   bamboo: (p, seed) => bamboo(num(p.scale, 1), seed),
   banana: (p, seed) => banana(num(p.scale, 1), seed),
   bush: (p, seed) => bush(num(p.scale, 1), str(p.flowers, ''), seed),
-  rock: (p, seed) => rock(num(p.scale, 1), seed),
+  rock: (p, seed) => rock(num(p.scale, 1), shapedSeed(seed, p.shape)),
   fence: (p) => fence(num(p.length, 1), oneOf(FENCE_STYLES, p.style, 'wood')),
   stairs: (p) => stairs(num(p.w, 2), num(p.d, 2), oneOf(RAMP_DIRS, p.dir, 'n'), num(p.rise, 1)),
   strawberry_plot: (p) => strawberryPlot(num(p.cols, 4), num(p.rows, 3)),

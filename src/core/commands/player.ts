@@ -28,3 +28,12 @@ export const settlePlayerNeeds: Handler<CommandOf<'player/settleNeeds'>> = (draf
 export const sleep: Handler<CommandOf<'player/sleep'>> = (draft, cmd) => rest(draft, cmd.by, cmd.nowMs, true);
 
 export const wake: Handler<CommandOf<'player/wake'>> = (draft, cmd) => rest(draft, cmd.by, cmd.nowMs, false);
+
+export const soak: Handler<CommandOf<'player/soak'>> = (draft, { by, nowMs, soaking }) => {
+  if (!PLAYER_IDS.includes(by) || !Number.isFinite(nowMs) || typeof soaking !== 'boolean') return reject('error.invalidCommand');
+  const player = draft.players[by];
+  settle(player, nowMs);
+  if (player.needs.soaking === soaking) return succeed();
+  player.needs.soaking = soaking;
+  return succeed([{ type: 'player/soakChanged', by, soaking }]);
+};

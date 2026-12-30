@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { decodeBundle, decodeChunk, type ChunkBytes } from '../src/world/vector/pack';
-import { bundleFile, bundleOf } from '../src/world/vector/stream';
+import { decodeBundle, decodeChunk, streamChunk, type ChunkBytes } from '../src/world/vector/pack';
+import { streamIndexSchema } from '../src/world/vector/schema';
+import { bundleFile, bundleOf, joinBaked } from '../src/world/vector/stream';
 
 export const WORLD_DIR = 'public/assets/world';
 
@@ -24,6 +25,21 @@ export const readChunk = (id: string, cx: number, cz: number): ChunkBytes => {
   const data = bundleAt(file).get(`${String(cx)}:${String(cz)}`);
   if (!data) throw new Error(`chunk ${String(cx)}-${String(cz)} tidak ada di ${file}`);
   return decodeChunk(gunzipSync(data));
+};
+
+export const worldIds = readdirSync(WORLD_DIR)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => f.slice(0, -'.json'.length))
+  .sort();
+
+export const loadWorld = (id: string): unknown => {
+  const json = readWorld(`${id}.json`);
+  const index = streamIndexSchema.safeParse(json);
+  if (!index.success) return json;
+  return joinBaked(
+    index.data,
+    index.data.chunks.map((c) => streamChunk(readChunk(id, c.cx, c.cz))),
+  );
 };
 
 export const readAllChunks = (id: string): ChunkBytes[] =>

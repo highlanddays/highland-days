@@ -3,7 +3,18 @@ import type { Keepout } from './scatter.ts';
 
 type P<
   K extends
-    'building' | 'item' | 'object' | 'turned' | 'panggung' | 'kos' | 'kosGang' | 'rumahKos' | 'kosMinimalis' | 'tenda' | 'fisherStall',
+    | 'building'
+    | 'item'
+    | 'object'
+    | 'turned'
+    | 'panggung'
+    | 'kos'
+    | 'kosGang'
+    | 'rumahKos'
+    | 'kosMinimalis'
+    | 'tenda'
+    | 'fisherStall'
+    | 'tree',
 > = Parameters<VectorBuilder[K]>;
 type Facing = 'selatan' | 'utara';
 
@@ -64,6 +75,16 @@ export class Site {
 
   prop(model: string, x: number, z: number, props?: P<'object'>[3]): this {
     this.m.prop(model, this.x + x, this.z + z, props);
+    return this;
+  }
+
+  rock(x: number, z: number, scale = 1, shape?: number): this {
+    this.m.rock(this.x + x, this.z + z, scale, shape);
+    return this;
+  }
+
+  tree(model: P<'tree'>[0], x: number, z: number, scale = 1): this {
+    this.m.tree(model, this.x + x, this.z + z, scale);
     return this;
   }
 

@@ -289,6 +289,11 @@ export function nearShore(
   return !wetAt(area, x, z) && RING8.some(([cx, cz]) => wetAt(area, x + cx * rules.band, z + cz * rules.band));
 }
 
+const springAround = (area: DecorArea, margin: number) => {
+  const springs = area.objects.filter((o) => o.kind === 'spring');
+  return (x: number, z: number) => springs.some((o) => Math.hypot(x - o.x, z - o.y) < Number(o.props.radius) + margin);
+};
+
 export function scatterReeds(
   area: DecorArea,
   blocked: (x: number, z: number) => boolean,
@@ -298,6 +303,7 @@ export function scatterReeds(
   if (area.settings.interior === true) return [];
   const hf = heightfieldOf(area);
   const clear = clearings(area, { ...GRASS.clear, margin: rules.clear });
+  const hot = springAround(area, 3);
   const out: Reed[] = [];
   const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);
   const [j0, j1] = cells(Math.floor(area.height / rules.step), rules.step, region?.z0, region?.z1);
@@ -306,7 +312,7 @@ export function scatterReeds(
       if (tileHash(i, j, 101) >= rules.density) continue;
       const x = (i + 0.15 + tileHash(i, j, 102) * 0.7) * rules.step;
       const z = (j + 0.15 + tileHash(i, j, 103) * 0.7) * rules.step;
-      if (!patchOn(x, z, rules.patch) || !nearShore(area, x, z, rules) || nearSea(area, x, z, rules.search)) continue;
+      if (!patchOn(x, z, rules.patch) || !nearShore(area, x, z, rules) || nearSea(area, x, z, rules.search) || hot(x, z)) continue;
       if (
         nearField(area, x, z, 0.3) ||
         clear.some((r) => inRect(r, x, z)) ||
@@ -357,6 +363,7 @@ export function scatterLilies(
     const i = flowIndex(field, Math.floor(x), Math.floor(z));
     return i < 0 || Math.hypot(field.x[i] ?? 0, field.z[i] ?? 0) < rules.calm;
   };
+  const hot = springAround(area, 1);
   const out: Lily[] = [];
   const [i0, i1] = cells(Math.floor(area.width / rules.step), rules.step, region?.x0, region?.x1);
   const [j0, j1] = cells(Math.floor(area.height / rules.step), rules.step, region?.z0, region?.z1);
@@ -365,7 +372,7 @@ export function scatterLilies(
       if (tileHash(i, j, 111) >= rules.density) continue;
       const x = (i + 0.2 + tileHash(i, j, 112) * 0.6) * rules.step;
       const z = (j + 0.2 + tileHash(i, j, 113) * 0.6) * rules.step;
-      if (!wetAt(area, x, z) || seaAt(area, x, z) > 0 || !still(x, z) || !patchOn(x, z, rules.patch)) continue;
+      if (!wetAt(area, x, z) || seaAt(area, x, z) > 0 || !still(x, z) || hot(x, z) || !patchOn(x, z, rules.patch)) continue;
       if (RING8.some(([cx, cz]) => !wetAt(area, x + cx * rules.margin, z + cz * rules.margin))) continue;
       if ((waterDepth(area, x, z) ?? 0) < rules.depth || clear.some((r) => inRect(r, x, z)) || blocked(x, z)) continue;
       out.push({

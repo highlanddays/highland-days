@@ -115,6 +115,39 @@ describe('tinggi dari bentuk vektor', () => {
     expect(plateauLevel(a, 7.75, 10)).toBeCloseTo(1.5 * HEIGHT_STEP);
     expect(plateauLevel(a, 6, 10)).toBe(HEIGHT_STEP);
   });
+  it('teras potong: diterapkan paling akhir, rata di lereng yang lebih tinggi maupun lebih rendah, dan meredam bukit (P1B-37b2b2b2b1)', () => {
+    const hill = { kind: 'hill', x: 15, z: 10, rx: 30, rz: 30, height: 6, flat: 0.5 } as const;
+    const shelf = { kind: 'plateau', points: rect(10, 6, 8, 8), height: 2, edge: 'slope', width: 4 } as const;
+    const high = { kind: 'plateau', points: rect(0, 0, 14, 20), height: 5, edge: 'slope', width: 6 } as const;
+    const total = (a: VectorArea, x: number, z: number) => plateauLevel(a, x, z) + hillLift(a, x, z);
+    const plain = parsed({ shapes: [{ ...shelf }, high, hill] });
+    const cut = parsed({ shapes: [{ ...shelf, carve: true }, high, hill] });
+    expect(total(plain, 11, 10)).toBeCloseTo(11);
+    for (const x of [10.5, 14, 17.5]) expect(total(cut, x, 10)).toBeCloseTo(2 * HEIGHT_STEP);
+    expect(total(cut, 5.5, 10)).toBeCloseTo(total(plain, 5.5, 10));
+    let last = total(cut, 5.5, 10);
+    for (let x = 6; x <= 10; x += 0.5) {
+      expect(total(cut, x, 10)).toBeLessThanOrEqual(last + 1e-9);
+      last = total(cut, x, 10);
+    }
+  });
+  it('tepi campuran boleh punya lebar sendiri: undakan pendek di dalam, lereng panjang di luar', () => {
+    const a = parsed({
+      shapes: [
+        {
+          kind: 'plateau',
+          points: rect(10, 5, 8, 8),
+          height: 2,
+          edge: 'slope',
+          width: 8,
+          edges: [{ edge: 'slope', width: 2, points: rect(16, -5, 14, 30) }],
+        },
+      ],
+    });
+    expect(plateauLevel(a, 6, 9)).toBeCloseTo(HEIGHT_STEP);
+    expect(plateauLevel(a, 19, 9)).toBeCloseTo(HEIGHT_STEP);
+    expect(plateauLevel(a, 20.1, 9)).toBe(0);
+  });
   it('kolam: tepian landai ke garis air, dasar sedalam depth di tengah', () => {
     const a = parsed({ shapes: [{ kind: 'pond', points: rect(10, 5, 8, 8) }] });
     expect(baseHeight(a, 14, 9)).toBeCloseTo(-WORLD_VECTOR.pond.depth);

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../src/config/balance';
-import { BLOK, DARATAN, KAWASAN, TERRAIN_SHAPE } from '../src/config/world';
+import { BLOK, DARATAN, KAWASAN, TERRAIN_SHAPE, WATER } from '../src/config/world';
 import { beyondSea, elevation, ledgeAt, tileIndex, type AreaData } from '../src/world/map/logic';
 import { kindAt } from '../src/world/map/tiles';
 import { readBaked } from '../src/world/vector/load';
@@ -10,6 +10,8 @@ import { streamChunk } from '../src/world/vector/pack';
 import { streamIndexSchema } from '../src/world/vector/schema';
 import { joinBaked } from '../src/world/vector/stream';
 import { DETAIL_ZONES } from './places';
+import { waterfallsOf } from '../src/world/water/logic';
+import { springAt, springsOf } from '../src/world/water/spring';
 import { readChunk } from './world-files';
 
 const json: unknown = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'public', 'assets', 'world', 'bandung.json'), 'utf8'));
@@ -163,7 +165,7 @@ describe('daratan Bandung & relief makro (P1B-37b2b2b1)', () => {
 });
 
 describe('kawasan di teras kotanya (P1B-37b2b2b2a)', () => {
-  const TOWNS = ['lembang', 'dago', 'braga', 'cihampelas', 'ciwidey', 'buahbatu', 'tangkuban'] as const;
+  const TOWNS = ['lembang', 'dago', 'braga', 'cihampelas', 'ciwidey', 'buahbatu', 'tangkuban', 'air_panas'] as const;
   type Town = (typeof TOWNS)[number];
   const spawn = (id: string): [number, number] => {
     const p = area.spawns[id];
@@ -200,6 +202,7 @@ describe('kawasan di teras kotanya (P1B-37b2b2b2a)', () => {
     expect(gap('braga', 'buahbatu')).toBeGreaterThan(280);
     expect(gap('cihampelas', 'ciwidey')).toBeGreaterThan(450);
     expect(gap('lembang', 'tangkuban')).toBeGreaterThan(250);
+    expect(gap('lembang', 'air_panas')).toBeGreaterThan(200);
   });
 
   it('semua kawasan tersambung jalan dari Braga (jembatan dihitung) & jalannya bisa dilewati berlari', () => {
@@ -237,5 +240,68 @@ describe('kawasan di teras kotanya (P1B-37b2b2b2a)', () => {
     }
     expect(TOWNS.filter((id) => nearRoad(spawn(id), (i) => seen[i] === 1) < 0)).toEqual([]);
     expect(steep).toEqual([]);
+  });
+});
+
+describe('pemandian air panas di lereng timur Tangkuban (P1B-37b2b2b2b1)', () => {
+  const { x, z, lift } = KAWASAN.air_panas;
+  const springs = springsOf(area).sort((a, b) => a.surface - b.surface);
+
+  it('tiga kolam berundak dari bawah ke atas, masing-masing rata di terasnya', () => {
+    expect(springs.map((s) => Math.round(s.surface - WATER.surface))).toEqual([lift, lift + 2, lift + 4]);
+    for (const s of springs) {
+      const levels = new Set<number>();
+      for (let a = 0; a < Math.PI * 2; a += 0.3)
+        for (let r = 0; r < s.radius - 1.5; r += 0.5) {
+          const [px, pz] = [s.x + Math.cos(a) * r, s.z + Math.sin(a) * r];
+          if (springAt(area, springs, px, pz) === s) levels.add(area.heights[tileIndex(area, Math.floor(px), Math.floor(pz))] ?? 0);
+        }
+      expect(levels.size).toBe(1);
+    }
+    for (const [low, high] of [
+      [springs[0], springs[1]],
+      [springs[1], springs[2]],
+    ])
+      expect((high?.z ?? 0) + 10).toBeLessThan(low?.z ?? 0);
+  });
+
+  it('air mengalir dari kolam ke kolam lewat dua air terjun menghadap selatan', () => {
+    const falls = waterfallsOf(area).filter((w) => w.from.x > x && w.from.x < x + KAWASAN.air_panas.w && w.from.z > z && w.from.z < z + 60);
+    expect(falls.map((w) => [w.dir, Math.round(w.top - w.bottom)])).toEqual([
+      ['s', 2],
+      ['s', 2],
+    ]);
+  });
+
+  it('lebih tinggi dari Lembang, lebih rendah dari puncak Tangkuban; lereng potongannya tidak jadi tebing curam', () => {
+    expect(lift).toBeGreaterThan(at(terrace('lembang')));
+    expect(lift + 4).toBeLessThan(at(dome('tangkuban')) - 40);
+    let steepest = 0;
+    for (let pz = z - 20; pz < z + 4; pz += 2)
+      for (let px = x; px < x + KAWASAN.air_panas.w; px += 2) steepest = Math.max(steepest, slope(px, pz));
+    expect(steepest).toBeLessThan(TERRAIN_SHAPE.rockGrade);
+  });
+
+  it('jalan batu dari gerbang sampai kolam teratas landai untuk dilewati sambil berlari', () => {
+    const walk: [number, number][] = [
+      [25, 62],
+      [25, 57],
+      [35, 55],
+      [39, 50],
+      [39, 38],
+      [36.5, 31],
+      [35.5, 23],
+      [34, 16],
+    ];
+    for (let i = 1; i < walk.length; i++) {
+      const [ax, az] = walk[i - 1] ?? [0, 0];
+      const [bx, bz] = walk[i] ?? [0, 0];
+      const n = Math.ceil(Math.hypot(bx - ax, bz - az));
+      for (let k = 0; k < n; k++) {
+        const [px, pz] = [x + ax + ((bx - ax) * k) / n, z + az + ((bz - az) * k) / n];
+        const [qx, qz] = [px + (bx - ax) / n, pz + (bz - az) / n];
+        expect(Math.abs(at([qx, qz]) - at([px, pz])), `${px.toFixed(1)},${pz.toFixed(1)}`).toBeLessThan(0.75);
+      }
+    }
   });
 });

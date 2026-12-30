@@ -50,6 +50,7 @@ export const ENERGY = {
   lateFactor: 2.5,
   lateUntilMinute: 6 * 60,
   sleepPerHour: 60,
+  soakPerHour: 30,
   sleepyBelow: 25,
   exhaustedWalk: 0.6,
   maxSettleMinutes: 30,

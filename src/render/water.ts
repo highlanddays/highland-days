@@ -11,7 +11,7 @@ import {
   Vector4,
   type Texture,
 } from 'three';
-import { WATER, WATER_FX } from '../config/world';
+import { SPRING, WATER, WATER_FX, type SpringType } from '../config/world';
 import { surfaceSet } from './surfaces';
 import { SURF_FRAGMENT, SURF_HEAD, SURF_VERTEX, SWASH_COMMON, swashUniforms } from './swash';
 
@@ -66,11 +66,35 @@ export const setWaterRipples = (list: readonly { x: number; z: number; age: numb
 
 export const waterRipples = (): number => ripples.value.filter((r) => r.w > 0).length;
 
+const SPRING_SLOTS = SPRING.max;
+const springs = {
+  at: { value: Array.from({ length: SPRING_SLOTS }, () => new Vector4()) },
+  shallow: { value: Array.from({ length: SPRING_SLOTS }, () => new Color()) },
+  deep: { value: Array.from({ length: SPRING_SLOTS }, () => new Color()) },
+};
+
+export const setWaterSprings = (list: readonly { x: number; z: number; radius: number; type: SpringType }[]): void => {
+  springs.at.value.forEach((slot, i) => {
+    const s = list[i];
+    if (!s) {
+      slot.set(0, 0, 0, 0);
+      return;
+    }
+    const look = SPRING.water[s.type];
+    slot.set(s.x, s.z, s.radius + SPRING.reach, look.milk);
+    springs.shallow.value[i]?.set(look.shallow);
+    springs.deep.value[i]?.set(look.deep);
+  });
+};
+
+export const waterSprings = (): number => springs.at.value.filter((s) => s.z > 0).length;
+
 export const withWaterLayer = <T extends Camera>(camera: T): T => {
   camera.layers.enable(WATER.view.layer);
   return camera;
 };
 const sky = { value: new Color(WATER.glow.fallback) };
+export const waterSkyUniform = sky;
 
 export const setWaterSky = (color: Color): void => {
   sky.value.copy(color);
@@ -129,6 +153,9 @@ uniform vec2 waterMirror;
 uniform mat4 waterProjection;
 uniform vec4 waterRipples[ ${RIPPLE_SLOTS} ];
 uniform vec4 waterRippleShape;
+uniform vec4 waterSprings[ ${SPRING_SLOTS} ];
+uniform vec3 waterSpringShallow[ ${SPRING_SLOTS} ];
+uniform vec3 waterSpringDeep[ ${SPRING_SLOTS} ];
 varying vec2 vWaterXz;
 varying vec2 vFlow;
 varying vec2 vWaterUv;
@@ -182,6 +209,14 @@ float wDeep = smoothstep( 0.0, waterTone.x, vDepth );
 diffuseColor.rgb = mix( waterShallow, waterDeep, wDeep );
 diffuseColor.a *= mix( waterTone.y, 1.0, wDeep );
 diffuseColor.a = mix( diffuseColor.a, 1.0, smoothstep( waterAbyss.x, waterAbyss.y, vDepth ) );
+for ( int i = 0; i < ${SPRING_SLOTS}; i++ ) {
+  vec4 s = waterSprings[ i ];
+  if ( s.z <= 0.0 ) continue;
+  float k = 1.0 - smoothstep( s.z - ${SPRING.edge.toFixed(2)}, s.z + ${SPRING.edge.toFixed(2)}, distance( vWaterXz, s.xy ) );
+  if ( k <= 0.0 ) continue;
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( waterSpringShallow[ i ], waterSpringDeep[ i ], wDeep ), k );
+  diffuseColor.a = mix( diffuseColor.a, mix( s.w * 0.6, s.w, wDeep ), k );
+}
 {
   float edge = 1.0 - smoothstep( 0.0, waterShore.x, vDepth );
   float grain = texture2D( map, vWaterUv * 0.35 + vec2( waterTime * 0.02, waterTime * 0.013 ) ).r;
@@ -314,6 +349,9 @@ export function waterMaterial(): MeshStandardMaterial {
     shader.uniforms.waterRippleShape = {
       value: new Vector4(WATER_FX.ripples.speed, WATER_FX.ripples.width, WATER_FX.ripples.waves, WATER_FX.ripples.strength),
     };
+    shader.uniforms.waterSprings = springs.at;
+    shader.uniforms.waterSpringShallow = springs.shallow;
+    shader.uniforms.waterSpringDeep = springs.deep;
     shader.uniforms.waterReflect = { value: new Vector3(L.reflect.min, L.reflect.roughness, L.reflect.strength) };
     shader.vertexShader =
       VERTEX_HEAD +

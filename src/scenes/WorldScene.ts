@@ -37,6 +37,7 @@ import {
   SWIM,
   TRAVEL,
   INTERIOR,
+  SPRING,
   WATER_FX,
   WORLD_CAMERA,
   WORLD_FOG,
@@ -47,6 +48,8 @@ import { OcclusionFader } from '../world/occlusion';
 import { applyGlow } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
 import { SPRAY, WaterfallView } from '../world/water/mesh';
+import { nearestSprings, springAt, springsOf, type Spring } from '../world/water/spring';
+import { SteamView } from '../world/water/steam';
 import { waterSurface } from '../world/water/logic';
 import { decodeShore, shoreFile } from '../world/water/shoreFile';
 import { nearSea, shoreField, surfCues, type ShoreField } from '../world/water/swash';
@@ -149,7 +152,7 @@ import { sceneFade } from '../render/fade';
 import { freezeStatic } from '../render/freeze';
 import { groundTextures } from '../render/ground';
 import { loadSurfaces } from '../render/surfaces';
-import { setWaterTime, withWaterLayer } from '../render/water';
+import { setWaterSprings, setWaterTime, withWaterLayer } from '../render/water';
 import { setSwashField, setSwashTime, swashTime } from '../render/swash';
 import { floatAt } from '../world/props/boat';
 import { loadFlowerAtlas, setGrassActors, setGrassTime } from '../render/foliage';
@@ -187,6 +190,8 @@ export interface WaterState {
   ripples: number;
   splashes: number;
   waterfalls: number;
+  springs: number;
+  steam: number;
 }
 export interface NpcInfo {
   id: string;
@@ -218,7 +223,14 @@ const SILENT: SoundCues = {
   sfx: () => undefined,
 };
 
-const AWAKE: RestPort = { energy: () => 100, sleeping: () => false, sleep: () => undefined, wake: () => undefined };
+const AWAKE: RestPort = {
+  energy: () => 100,
+  sleeping: () => false,
+  sleep: () => undefined,
+  wake: () => undefined,
+  soaking: () => false,
+  soak: () => undefined,
+};
 const STILL: CameraInput = { rotate: 0, zoom: 0, pan: { x: 0, y: 0 }, twist: 0 };
 
 const mapUrl = (id: string) => new URL(assetUrl(`world/${id}.json`), location.href);
@@ -300,6 +312,8 @@ export class WorldScene implements GameScene {
   readonly occlusion = new OcclusionFader();
   private readonly fx = new WaterFx();
   private readonly falls = new WaterfallView();
+  private readonly steam = new SteamView();
+  private springs: Spring[] = [];
   private wet: WetState = DRY;
   private fxTick = 0;
   private rippleIn = 0;
@@ -481,6 +495,7 @@ export class WorldScene implements GameScene {
     for (const r of this.rocks) r.count = visibleCount(Number(r.userData.total), profile().grass);
     this.showCarts(focus);
     this.falls.update(time);
+    this.steam.update(time, focus, profile().grass);
     this.npcClock += dt;
     this.showNpcs(dt);
     const { camera } = this.world;
@@ -554,6 +569,7 @@ export class WorldScene implements GameScene {
     this.showCarts(focus);
     if (focus) setGrassActors([focus]);
     this.falls.update(time);
+    this.steam.update(time, focus, profile().grass);
     this.npcClock += dt;
     this.showNpcs(dt);
     for (const f of this.floats) floatAt(f, time);
@@ -603,6 +619,7 @@ export class WorldScene implements GameScene {
     if (!talking && engine.input.justPressed('decor')) this.held = this.held === 'decor' ? null : 'decor';
     this.grid.update(area, this.player, this.held);
     this.splashAndDrip(area, this.player, dt);
+    this.soak(area, this.player);
     this.showPlayer(dt, this.cameraInput(engine, dt));
   }
 
@@ -775,6 +792,8 @@ export class WorldScene implements GameScene {
       wetness: this.wet.wetness,
       splashes: this.splashes,
       waterfalls: this.falls.count(),
+      springs: this.springs.length,
+      steam: this.steam.count(),
       ...this.fx.counts(),
     };
   }
@@ -994,8 +1013,9 @@ export class WorldScene implements GameScene {
     freezeStatic(this.root);
     this.refreshNodes();
     this.falls.build(area);
+    this.showSprings(area, stream ? this.lastFocus : null);
     this.grid.reset();
-    this.world.scene.add(this.root, this.falls.object, this.grid.mesh);
+    this.world.scene.add(this.root, this.falls.object, this.steam.object, this.grid.mesh);
     this.area = area;
     setSwashField(this.shoreOf(area));
     this.debug?.overlay.build(area);
@@ -1131,7 +1151,20 @@ export class WorldScene implements GameScene {
     this.dataDirty = false;
     this.waterZones = this.zonesOf(area);
     if (this.falls.build(area)) void this.warm(this.falls.object);
+    if (this.showSprings(area, this.lastFocus)) void this.warm(this.steam.object);
     this.debug?.overlay.build(area);
+  }
+
+  private showSprings(area: AreaData, at: { x: number; z: number } | null): boolean {
+    this.springs = springsOf(area);
+    setWaterSprings(at ? nearestSprings(this.springs, at.x, at.z, SPRING.max) : this.springs);
+    return this.steam.build(this.springs);
+  }
+
+  private soak(area: AreaData, p: PlayerMotion): void {
+    const spring = this.medium(area, p.x, p.y) === 'none' ? null : springAt(area, this.springs, p.x, p.y);
+    const soaking = spring?.type === 'hot';
+    if (soaking !== this.rest.soaking()) this.rest.soak(soaking);
   }
 
   private flushChunks(): void {

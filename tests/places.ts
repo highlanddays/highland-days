@@ -31,6 +31,12 @@ export const DETAIL_ZONES: Record<string, Zone[]> = {
     zone('buahbatu', 164, 164, 276, 262),
     { x0: KAWASAN.tangkuban.x - 10, y0: KAWASAN.tangkuban.z - 10, x1: KAWASAN.tangkuban.x + 30, y1: KAWASAN.tangkuban.z + 30 },
     {
+      x0: KAWASAN.air_panas.x - 20,
+      y0: KAWASAN.air_panas.z - 20,
+      x1: KAWASAN.air_panas.x + KAWASAN.air_panas.w + 20,
+      y1: KAWASAN.air_panas.z + KAWASAN.air_panas.h + 20,
+    },
+    {
       x0: KAWASAN.pantai.x - 60,
       y0: KAWASAN.pantai.z - 60,
       x1: KAWASAN.pantai.x + KAWASAN.pantai.w + 60,

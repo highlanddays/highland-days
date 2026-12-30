@@ -38,7 +38,14 @@ export interface WakeCommand {
   nowMs: number;
 }
 
-export type Command = SetFlagCommand | SyncClockCommand | DayTickCommand | SettleNeedsCommand | SleepCommand | WakeCommand;
+export interface SoakCommand {
+  type: 'player/soak';
+  by: PlayerId;
+  nowMs: number;
+  soaking: boolean;
+}
+
+export type Command = SetFlagCommand | SyncClockCommand | DayTickCommand | SettleNeedsCommand | SleepCommand | WakeCommand | SoakCommand;
 
 export type CommandType = Command['type'];
 export type CommandOf<T extends CommandType> = Extract<Command, { type: T }>;

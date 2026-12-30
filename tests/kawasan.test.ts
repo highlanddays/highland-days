@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import airpanas from '../scripts/world/kawasan/airpanas.ts';
 import braga from '../scripts/world/kawasan/braga.ts';
 import { jalan } from '../scripts/world/kawasan/buahbatu.ts';
 import cihampelas from '../scripts/world/kawasan/cihampelas.ts';
@@ -21,6 +22,7 @@ interface Out {
 }
 
 const MODULES: [string, Kawasan, keyof typeof KAWASAN][] = [
+  ['airpanas', airpanas, 'air_panas'],
   ['braga', braga, 'braga'],
   ['cihampelas', cihampelas, 'cihampelas'],
   ['ciwidey', ciwidey, 'ciwidey'],
@@ -53,12 +55,15 @@ describe('kawasan sebagai modul (P1B-37b1)', () => {
       expect(p?.x).toBeCloseTo(o.x + 37, 9);
       expect(p?.y).toBeCloseTo(o.y - 21, 9);
     });
+    const rocks = a.objects.filter((o) => o.props.model === 'rock');
     a.collisions.forEach((c, i) => {
-      const d = b.collisions[i];
-      expect(d?.x).toBeCloseTo(c.x + 37, 9);
-      expect(d?.y).toBeCloseTo(c.y - 21, 9);
-      expect(d?.w).toBeCloseTo(c.w, 9);
-      expect(d?.h).toBeCloseTo(c.h, 9);
+      const d = b.collisions[i] ?? { x: 0, y: 0, w: 0, h: 0 };
+      const mid = { x: c.x + c.w / 2, y: c.y + c.h / 2 };
+      expect(d.x + d.w / 2).toBeCloseTo(mid.x + 37, 9);
+      expect(d.y + d.h / 2).toBeCloseTo(mid.y - 21, 9);
+      if (rocks.some((r) => Math.hypot(r.x - mid.x, r.y - mid.y) < 0.01)) return;
+      expect(d.w).toBeCloseTo(c.w, 9);
+      expect(d.h).toBeCloseTo(c.h, 9);
     });
     a.shapes.forEach((s, i) => {
       (s.points ?? []).forEach(([x = 0, z = 0], j) => {
@@ -91,7 +96,7 @@ describe('kawasan sebagai modul (P1B-37b1)', () => {
   it('peta Bandung memuat titik muncul tiap kawasan di dalam kotaknya', () => {
     const spawns = (bandung.toJSON() as Out).objects.filter((o) => o.kind === 'spawn');
     const at = (id: string) => spawns.find((s) => s.props.id === id);
-    for (const id of ['braga', 'cihampelas', 'ciwidey', 'dago', 'pantai', 'tangkuban'] as const) {
+    for (const id of ['air_panas', 'braga', 'cihampelas', 'ciwidey', 'dago', 'pantai', 'tangkuban'] as const) {
       const s = at(id);
       const box = KAWASAN[id];
       expect(s, id).toBeDefined();

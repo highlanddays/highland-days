@@ -20,7 +20,7 @@ describe('createInitialState', () => {
       id: 'A',
       name: 'Asep',
       wallet: ECONOMY.startWallet,
-      needs: { energy: ENERGY.max, sleeping: false, settledMinute: null },
+      needs: { energy: ENERGY.max, sleeping: false, soaking: false, settledMinute: null },
     });
     expect(selectPlayer(state, 'B').name).toBe('Neng');
   });

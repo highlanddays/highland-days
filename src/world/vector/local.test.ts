@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import bandung from '../../../scripts/world/areas/bandung.ts';
+import { bandKey } from '../../../scripts/world/bandKey.ts';
 import { shiftShape } from '../../../scripts/world/lib.ts';
 import { KAWASAN, WORLD_VECTOR } from '../../config/world';
-import { bakeBand, baseHeight, hillLift, inWater, joinBands, localAreas, logicGrid, paintAt, plateauLevel, riverFlow } from './bake';
+import {
+  bakeBand,
+  baseHeight,
+  hillLift,
+  inWater,
+  joinBands,
+  localAreas,
+  logicGrid,
+  paintAt,
+  plateauLevel,
+  riverFlow,
+  shapesIn,
+} from './bake';
 import { edgeDistance, type Point } from './geometry';
 import { riverHit, riverPath } from './river';
 import { vectorAreaSchema, type RiverShape, type VectorShape } from './schema';
@@ -62,7 +75,22 @@ describe('panggang cepat dengan indeks ruang (P1B-37b2a)', { timeout: 60_000 }, 
     expect(new Set(once.levels).size).toBeGreaterThan(1);
     expect(once.cliff.includes(1)).toBe(true);
     expect(joinBands(crop, parts)).toEqual(once);
+    const narrow = [0, 32, 64].map((z0) => bakeBand({ ...crop, shapes: shapesIn(crop, z0, z0 + 32) }, z0, z0 + 32));
+    expect(joinBands(crop, narrow)).toEqual(once);
   }, 60_000);
+
+  it('kunci cache pita hanya berubah kalau bentuk yang menyentuh pita itu (atau aturannya) berubah', () => {
+    const key = (area: typeof whole, z0: number, rules = 'aturan') => bandKey(rules, area, shapesIn(area, z0, z0 + 64), z0);
+    const moved = {
+      ...whole,
+      shapes: [...whole.shapes, { kind: 'hill' as const, x: 1264, z: 400, rx: 20, rz: 20, height: 2 }],
+    };
+    expect(shapesIn(whole, 1024, 1088).length).toBeLessThan(whole.shapes.length);
+    expect(key(moved, 384)).not.toBe(key(whole, 384));
+    expect(key(moved, 1024)).toBe(key(whole, 1024));
+    expect(key(whole, 384)).not.toBe(key(whole, 448));
+    expect(key(whole, 384, 'aturan lain')).not.toBe(key(whole, 384));
+  });
 
   it('kotak jauh dari bentuk apa pun hanya menilai sedikit bentuk', () => {
     const counts = points.map(([x, z]) => local(x, z).shapes.length);

@@ -73,7 +73,7 @@ export class VectorBuilder {
   private readonly shapes: object[] = [];
   private readonly objects: object[] = [];
   private readonly collisions: { x: number; y: number; w: number; h: number }[] = [];
-  private readonly rocks: { x: number; y: number; scale: number }[] = [];
+  private readonly rocks: { x: number; y: number; scale: number; shape?: number }[] = [];
   private nextId = 1;
   private base = 'grass';
   readonly id: string;
@@ -334,9 +334,9 @@ export class VectorBuilder {
     return this.block(x - size / 2, y - size / 2, size, size);
   }
 
-  rock(x: number, y: number, scale = 1): this {
-    this.rocks.push({ x, y, scale });
-    return this.prop('rock', x, y, scale === 1 ? {} : { scale });
+  rock(x: number, y: number, scale = 1, shape?: number): this {
+    this.rocks.push({ x, y, scale, ...(shape === undefined ? {} : { shape }) });
+    return this.prop('rock', x, y, { ...(scale === 1 ? {} : { scale }), ...(shape === undefined ? {} : { shape }) });
   }
 
   tree(model: 'tree' | 'pine' | 'bamboo' | 'banana', x: number, y: number, scale = 1): this {
@@ -370,7 +370,7 @@ export class VectorBuilder {
       base: this.base,
       settings: this.settings,
       shapes: this.shapes,
-      collisions: [...this.collisions, ...this.rocks.map((r) => rockBlock(r.x, r.y, r.scale))],
+      collisions: [...this.collisions, ...this.rocks.map((r) => rockBlock(r.x, r.y, r.scale, r.shape))],
       objects: this.objects,
     };
   }

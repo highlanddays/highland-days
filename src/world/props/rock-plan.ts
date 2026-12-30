@@ -9,8 +9,11 @@ export interface RockBlock {
   h: number;
 }
 
-export function rockBlock(x: number, z: number, scale = 1): RockBlock {
-  const seed = propSeed(x, z);
+export const shapedSeed = (seed: number, shape?: unknown): number =>
+  typeof shape === 'number' ? (shape + seed * 0.999) / ROCK_FOOT.shape.length : seed;
+
+export function rockBlock(x: number, z: number, scale = 1, shape?: number): RockBlock {
+  const seed = shapedSeed(propSeed(x, z), shape);
   const [sx, sz] = ROCK_FOOT.shape[pickIndex(ROCK_FOOT.shape.length, seed)] ?? [1, 1];
   const half = (ASSET_LOOK.size.rock * scale * varied(seed, ASSET_LOOK.jitter) * ROCK_FOOT.ground) / 2;
   const turn = seed * Math.PI * 2;

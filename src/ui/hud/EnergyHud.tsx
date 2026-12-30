@@ -5,7 +5,7 @@ import { useStore } from '../useStore';
 export function EnergyHud() {
   const energy = useStore(uiStore, (s) => s.energy);
   if (!energy) return null;
-  const status = energy.sleeping ? t('hud.sleeping') : energy.sleepy ? t('hud.sleepy') : null;
+  const status = energy.sleeping ? t('hud.sleeping') : energy.soaking ? t('hud.soaking') : energy.sleepy ? t('hud.sleepy') : null;
   const label = t('hud.energyLabel', { value: energy.value });
   return (
     <div
