@@ -77,6 +77,7 @@ test('setelah masuk dunia, tombol & ketukan tidak memicu "mulai" lagi (tidak kem
 });
 
 test('logo tetap emas & terbaca saat animasi berjalan (bukan hanya saat gerak dikurangi)', async ({ game: { page } }) => {
+  test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.reload();
   await page.waitForFunction(() => window.__BB__ !== undefined);

@@ -6,7 +6,7 @@ import { ChunkBundles } from '../world/stream/bundles';
 import { ChunkStreamer } from '../world/stream/streamer';
 import { decodeFar } from '../world/far/logic';
 import { Reveal } from '../world/far/reveal';
-import { FarView } from '../world/far/view';
+import { FULL_LOOK, FarView, type FarLook } from '../world/far/view';
 import { chunkAt, gridOf, keyOf, parseKey, ring } from '../world/stream/logic';
 import { centerOf } from '../render/bounds';
 import { chunkDetail, rectGap, within } from '../world/far/detail';
@@ -159,6 +159,7 @@ import { shotAt, streamFocus, type Track, type Vec3 } from '../systems/cutscene/
 import { kindAt } from '../world/map/tiles';
 
 const OCCLUSION_POINTS = [0.8, 1.5] as const;
+const FIXED_LOOK: FarLook = { reach: WORLD_CAMERA.far, fine: 0, detailed: false };
 const wait = (ms: number) =>
   new Promise<void>((done) => {
     uiClock.setTimeout(done, ms);
@@ -272,6 +273,8 @@ export class WorldScene implements GameScene {
   private readonly streams = new Map<string, StreamedArea>();
   private streamer: ChunkStreamer | null = null;
   private readonly streamers = new Map<string, ChunkStreamer>();
+  private readonly fars = new Map<string, FarView>();
+  private farReady = false;
   private chunksDirty = false;
   private rushing = 0;
   private dataDirty = false;
@@ -514,6 +517,7 @@ export class WorldScene implements GameScene {
     try {
       await this.queue;
       if (this.area?.id !== this.target.area) await this.load(this.target.area, this.target.spawn);
+      else await this.primeAt(this.target.spawn);
       await (this.lookReady ??= this.playerView.setLook(this.look));
       await this.warm(this.playerView.object);
       this.spawn(this.target.spawn);
@@ -884,6 +888,7 @@ export class WorldScene implements GameScene {
   }
 
   private async loadNow(id: string, spawnId?: string, primeAt?: { x: number; y: number }): Promise<void> {
+    this.farReady = false;
     const area = await this.fetchArea(id);
     const stream = this.streams.get(id);
     this.sound.silence();
@@ -899,6 +904,7 @@ export class WorldScene implements GameScene {
     this.playerView.setWet(0);
     this.streamer?.root.removeFromParent();
     this.streamer = null;
+    this.far?.root.removeFromParent();
     this.far = null;
     if (this.root) disposeTree(this.root);
     if (stream) {
@@ -969,11 +975,14 @@ export class WorldScene implements GameScene {
       const horizon = horizonMesh(area);
       if (horizon) this.root.add(horizon);
       if (stream.index.far) {
-        this.far = new FarView(decodeFar(stream.index.far), gridOf(area.width, area.height, stream.index.chunk), ground, STATIC_CELL.size, {
-          size: stream.index.farRegion ?? FAR_VIEW.region,
-          load: (rx, rz) => farDetail(farFile(area.id, rx, rz)),
-        });
-        await this.far.focus(at.x, at.y);
+        this.far =
+          this.fars.get(area.id) ??
+          new FarView(decodeFar(stream.index.far), gridOf(area.width, area.height, stream.index.chunk), ground, STATIC_CELL.size, {
+            size: stream.index.farRegion ?? FAR_VIEW.region,
+            load: (rx, rz) => farDetail(farFile(area.id, rx, rz)),
+          });
+        this.fars.set(area.id, this.far);
+        await this.far.focus(at.x, at.y, this.farLook());
         this.root.add(this.far.root);
         this.syncFar();
       }
@@ -993,6 +1002,8 @@ export class WorldScene implements GameScene {
     await this.warm(this.world.scene);
     if (this.engine) void this.engine.slicer.add(uploadSteps(this.engine.renderer, this.world.scene));
     this.engine?.restartPerf();
+    this.farReady = true;
+    this.syncFar();
     void this.preloadNeighbours(area);
   }
 
@@ -1115,7 +1126,7 @@ export class WorldScene implements GameScene {
     if (!this.dataDirty || !area) return;
     this.dataDirty = false;
     this.waterZones = this.zonesOf(area);
-    this.falls.build(area);
+    if (this.falls.build(area)) void this.warm(this.falls.object);
     this.debug?.overlay.build(area);
   }
 
@@ -1207,12 +1218,13 @@ export class WorldScene implements GameScene {
         if (n.name === SPRAY) n.visible = near;
       });
     }
-    void this.far?.focus(at.x, at.y);
+    void this.far?.focus(at.x, at.y, this.farLook());
     this.far?.setStride(profile().farStride);
     this.far?.sync(
-      low,
+      true,
       (key) => coarse.get(key) ?? true,
       (key) => !cellShown(key) || this.reveal.busy(key),
+      this.farLook(),
     );
   }
 
@@ -1250,6 +1262,9 @@ export class WorldScene implements GameScene {
     this.flushChunks();
     this.applyDetail();
     this.reveal.stopAll();
+    this.detailAt = null;
+    this.applyDetail();
+    await this.far?.idle();
     this.detailAt = null;
     this.applyDetail();
   }
@@ -1387,6 +1402,14 @@ export class WorldScene implements GameScene {
     this.showPlayer(null);
   }
 
+  private async primeAt(spawnId?: string): Promise<void> {
+    const spawns = this.area?.spawns;
+    const at = spawns ? ((spawnId ? spawns[spawnId] : undefined) ?? spawns.start) : undefined;
+    if (!at || !this.streamer) return;
+    await this.streamer.prime(at.x, at.y);
+    await this.far?.focus(at.x, at.y, this.farLook());
+  }
+
   private spawn(spawnId?: string): void {
     if (!this.area) return;
     const spawns = this.area.spawns;
@@ -1437,6 +1460,11 @@ export class WorldScene implements GameScene {
     };
     if (current?.key !== next.key || current.text !== next.text || current.x !== next.x || current.y !== next.y)
       uiStore.set({ prompt: next });
+  }
+
+  private farLook(): FarLook {
+    const look = this.follows() ? { ...FULL_LOOK, reach: profile().farReach, fine: profile().farFine } : FIXED_LOOK;
+    return this.farReady ? look : { ...look, detailed: false };
   }
 
   private follows(): boolean {

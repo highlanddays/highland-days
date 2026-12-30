@@ -127,7 +127,11 @@ export function flatTiles(area: Ground, collisions = true): Uint8Array {
         flat[ty * area.width + tx] = 1;
   };
   if (collisions) for (const r of area.collisions ?? []) mark(r);
-  for (const o of area.objects) if (FLAT_KINDS.has(o.kind) || (o.kind === 'prop' && o.props.model === 'stairs')) mark(o);
+  for (const o of area.objects) {
+    if (FLAT_KINDS.has(o.kind) || (o.kind === 'prop' && o.props.model === 'stairs')) mark(o);
+    const half = o.kind === 'prop' ? TERRAIN_SHAPE.flatProps[String(o.props.model)] : undefined;
+    if (half !== undefined) mark({ x: o.x + o.w / 2 - half, y: o.y + o.h / 2 - half, w: half * 2, h: half * 2 });
+  }
   return flat;
 }
 

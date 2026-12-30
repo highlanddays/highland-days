@@ -1,0 +1,162 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { PLAYER } from '../src/config/balance';
+import { DARATAN, KAWASAN, PULAU_LAMA, TERRAIN_SHAPE } from '../src/config/world';
+import { beyondSea, elevation, ledgeAt, type AreaData } from '../src/world/map/logic';
+import { readBaked } from '../src/world/vector/load';
+import { streamChunk } from '../src/world/vector/pack';
+import { streamIndexSchema } from '../src/world/vector/schema';
+import { joinBaked } from '../src/world/vector/stream';
+import { DETAIL_ZONES } from './places';
+import { readChunk } from './world-files';
+
+const json: unknown = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'public', 'assets', 'world', 'bandung.json'), 'utf8'));
+const index = streamIndexSchema.parse(json);
+const { area: loaded } = readBaked(
+  joinBaked(
+    index,
+    index.chunks.map((c) => streamChunk(readChunk('bandung', c.cx, c.cz))),
+  ),
+);
+if (!loaded) throw new Error('bandung gagal dimuat');
+const area: AreaData = loaded;
+
+const GRID = 4;
+const CLIMB = (PLAYER.maxStep / PLAYER.radius) * 0.95;
+const crest = DARATAN.crest;
+const nearCrest = (x: number, z: number, r: number) =>
+  z < crest.band + r || (z < crest.until + r && (x < crest.band + r || x > area.width - crest.band - r));
+const slope = (x: number, z: number) =>
+  (Math.abs(elevation(area, x + 2, z) - elevation(area, x - 2, z)) + Math.abs(elevation(area, x, z + 2) - elevation(area, x, z - 2))) / 4;
+const ledged = (x0: number, z0: number, x1: number, z1: number) => {
+  for (let t = 0; t <= 1; t += 0.0625) if (ledgeAt(area, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) > 0) return true;
+  return false;
+};
+const centre = (k: { x: number; z: number; w: number; h: number }): [number, number] => [k.x + k.w / 2, k.z + k.h / 2];
+const at = ([x, z]: readonly [number, number]) => elevation(area, x, z);
+const terrace = (id: string) => {
+  const t = DARATAN.terraces.find((r) => r.id === id);
+  if (!t) throw new Error(id);
+  return centre(t);
+};
+const dome = (id: string): [number, number] => {
+  const d = DARATAN.domes.find((r) => r.id === id);
+  if (!d) throw new Error(id);
+  return [d.x, d.z];
+};
+const city = centre(KAWASAN.buahbatu);
+const beach = centre(KAWASAN.pantai);
+
+function macroReach(from: readonly [number, number]): (p: readonly [number, number]) => boolean {
+  const cols = Math.floor(area.width / GRID);
+  const rows = Math.floor(area.height / GRID);
+  const pos = (i: number): [number, number] => [((i % cols) + 0.5) * GRID, (Math.floor(i / cols) + 0.5) * GRID];
+  const open = new Uint8Array(cols * rows);
+  for (let i = 0; i < open.length; i++) {
+    const [x, z] = pos(i);
+    open[i] = beyondSea(area, x, z) || slope(x, z) > CLIMB ? 0 : 1;
+  }
+  const cell = ([x, z]: readonly [number, number]) => Math.floor(z / GRID) * cols + Math.floor(x / GRID);
+  const seen = new Uint8Array(cols * rows);
+  const first = cell(from);
+  seen[first] = 1;
+  const queue = [first];
+  for (const i of queue) {
+    const ci = i % cols;
+    const cj = Math.floor(i / cols);
+    for (const [di, dj] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const ni = ci + di;
+      const nj = cj + dj;
+      if (ni < 0 || nj < 0 || ni >= cols || nj >= rows) continue;
+      const n = nj * cols + ni;
+      if (seen[n] === 1 || open[n] !== 1) continue;
+      const [ax, az] = pos(i);
+      const [bx, bz] = pos(n);
+      if (ledged(ax, az, bx, bz)) continue;
+      seen[n] = 1;
+      queue.push(n);
+    }
+  }
+  return (p) => seen[cell(p)] === 1;
+}
+
+describe('daratan Bandung & relief makro (P1B-37b2b2b1)', () => {
+  it('kota lama berada di cekungan setinggi dataran, pantai di permukaan laut', () => {
+    expect(at(city)).toBeGreaterThan(DARATAN.land.height - 1);
+    expect(at(city)).toBeLessThan(DARATAN.land.height + 5);
+    expect(at(beach)).toBeLessThan(4);
+    expect(KAWASAN.buahbatu.lift).toBe(PULAU_LAMA.lift);
+  });
+
+  it('ketinggian berurutan seperti aslinya: Dago < Dago atas < Lembang < Tangkuban, Soreang < Ciwidey < Kawah Putih, Pangalengan di atas cekungan', () => {
+    expect(at(terrace('dago'))).toBeGreaterThan(at(city));
+    expect(at(terrace('dago_atas'))).toBeGreaterThan(at(terrace('dago')));
+    expect(at(terrace('lembang'))).toBeGreaterThan(at(terrace('dago_atas')));
+    expect(at(dome('tangkuban'))).toBeGreaterThan(at(terrace('lembang')) + 50);
+    expect(at(terrace('soreang'))).toBeGreaterThan(at(city));
+    expect(at(terrace('ciwidey'))).toBeGreaterThan(at(terrace('soreang')));
+    expect(at(dome('kawah_putih'))).toBeGreaterThan(at(terrace('ciwidey')) + 50);
+    expect(at(terrace('pangalengan'))).toBeGreaterThan(at(city) + 50);
+  });
+
+  it('bukan pulau: utara, barat & timur daratan berbatas pegunungan; laut hanya di selatan', () => {
+    for (let s = 0; s < area.width; s += 8) {
+      expect(beyondSea(area, s, 2), `utara ${String(s)}`).toBe(false);
+      expect(beyondSea(area, 2, Math.min(s, DARATAN.land.south)), `barat ${String(s)}`).toBe(false);
+      expect(beyondSea(area, area.width - 2, Math.min(s, DARATAN.land.south)), `timur ${String(s)}`).toBe(false);
+      expect(beyondSea(area, s, area.height - 2), `selatan ${String(s)}`).toBe(true);
+    }
+    for (let z = 0; z < DARATAN.land.south; z += 16)
+      for (let x = 0; x < area.width; x += 16) if (beyondSea(area, x, z)) throw new Error(`laut di daratan ${String(x)},${String(z)}`);
+  });
+
+  it('pantai dipisah dataran tinggi Pangalengan dari kota, bukan bersebelahan', () => {
+    let top = 0;
+    for (let t = 0; t <= 1; t += 0.01) top = Math.max(top, at([city[0] + (beach[0] - city[0]) * t, city[1] + (beach[1] - city[1]) * t]));
+    expect(top).toBeGreaterThan(at(city) + 50);
+    expect(Math.hypot(beach[0] - city[0], beach[1] - city[1])).toBeGreaterThan(700);
+  });
+
+  it('semua dataran, puncak & pantai bisa didaki dari kota (aturan langkah pemain); puncak punggung batas dikelilingi tebing', () => {
+    const reach = macroReach(city);
+    const goals: [string, [number, number]][] = [
+      ...DARATAN.terraces.map((t): [string, [number, number]] => [t.id, centre(t)]),
+      ...DARATAN.domes.map((d): [string, [number, number]] => [d.id, [d.x, d.z]]),
+      ...DARATAN.peaks.map((k): [string, [number, number]] => [`puncak ${k.id}`, [k.x, k.z]]),
+      ['pantai', beach],
+    ];
+    expect(goals.filter(([, p]) => !reach(p)).map(([id]) => id)).toEqual([]);
+    for (const x of [area.width * 0.3, area.width * 0.7])
+      expect(ledgeAt(area, x, crest.band + crest.cliff / 2), 'tebing utara').toBeGreaterThan(0);
+    const ridge: [number, number][] = [
+      [area.width * 0.2, DARATAN.crest.band / 2],
+      [DARATAN.crest.band / 2, area.height / 2],
+      [area.width - DARATAN.crest.band / 2, area.height / 2],
+    ];
+    for (const p of ridge) {
+      expect(at(p)).toBeGreaterThan(DARATAN.crest.height - 1);
+      expect(reach(p), `punggung ${String(p[0])},${String(p[1])}`).toBe(false);
+    }
+  }, 60_000);
+
+  it('lereng makro di luar kawasan rinci & tebing punggung tidak pernah securam tebing batu (medan chunk tetap dalam anggaran segitiga)', () => {
+    const zones = DETAIL_ZONES.bandung ?? [];
+    const inZone = (x: number, z: number) => zones.some((b) => x >= b.x0 - 8 && x < b.x1 + 8 && z >= b.y0 - 8 && z < b.y1 + 8);
+    let worst = 0;
+    let where = '';
+    const d = 1;
+    for (let z = 2; z < area.height - 2; z += 2)
+      for (let x = 2; x < area.width - 2; x += 2) {
+        if (inZone(x, z) || beyondSea(area, x, z) || nearCrest(x, z, crest.cliff + 4)) continue;
+        const g = Math.hypot(at([x + d, z]) - at([x - d, z]), at([x, z + d]) - at([x, z - d])) / (2 * d);
+        if (g > worst) [worst, where] = [g, `${String(x)},${String(z)}`];
+      }
+    expect(worst, where).toBeLessThan(TERRAIN_SHAPE.rockGrade);
+  });
+});

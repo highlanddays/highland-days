@@ -10,6 +10,13 @@ export interface Reach {
   seen: Uint8Array;
 }
 
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
 export interface Pocket {
   x: number;
   y: number;
@@ -28,23 +35,24 @@ const AROUND = [
   [-1, -1],
 ] as const;
 
-function landBox(area: AreaData, step: number): { x0: number; y0: number; x1: number; y1: number } {
-  let [x0, y0, x1, y1] = [area.width, area.height, 0, 0];
-  for (let y = 0; y < area.height; y++)
-    for (let x = 0; x < area.width; x++) {
+function landBox(area: AreaData, step: number, within?: Box): Box {
+  const w = within ?? { x0: 0, y0: 0, x1: area.width, y1: area.height };
+  let [x0, y0, x1, y1] = [w.x1, w.y1, w.x0, w.y0];
+  for (let y = Math.max(0, Math.floor(w.y0)); y < Math.min(area.height, w.y1); y++)
+    for (let x = Math.max(0, Math.floor(w.x0)); x < Math.min(area.width, w.x1); x++) {
       if (beyondSea(area, x + 0.5, y + 0.5)) continue;
       x0 = Math.min(x0, x);
       y0 = Math.min(y0, y);
       x1 = Math.max(x1, x + 1);
       y1 = Math.max(y1, y + 1);
     }
-  if (x1 <= x0) return { x0: 0, y0: 0, x1: area.width, y1: area.height };
+  if (x1 <= x0) return w;
   const snap = (v: number) => Math.floor(v / step) * step;
   return {
-    x0: snap(Math.max(0, x0 - 1)),
-    y0: snap(Math.max(0, y0 - 1)),
-    x1: Math.min(area.width, x1 + 1),
-    y1: Math.min(area.height, y1 + 1),
+    x0: snap(Math.max(w.x0, x0 - 1)),
+    y0: snap(Math.max(w.y0, y0 - 1)),
+    x1: Math.min(w.x1, x1 + 1),
+    y1: Math.min(w.y1, y1 + 1),
   };
 }
 
@@ -54,8 +62,8 @@ export const reached = (r: Reach, x: number, y: number): boolean => {
   return i >= 0 && j >= 0 && i < r.cols && j < r.rows && r.seen[j * r.cols + i] === 1;
 };
 
-export function reachFrom(area: AreaData, start: { x: number; y: number }, body: Body, step: number, lift = 0): Reach {
-  const { x0, y0, x1, y1 } = landBox(area, step);
+export function reachFrom(area: AreaData, start: { x: number; y: number }, body: Body, step: number, lift = 0, within?: Box): Reach {
+  const { x0, y0, x1, y1 } = landBox(area, step, within);
   const cols = Math.floor((x1 - x0) / step);
   const rows = Math.floor((y1 - y0) / step);
   const at = (i: number) => [x0 + ((i % cols) + 0.5) * step, y0 + (Math.floor(i / cols) + 0.5) * step] as const;

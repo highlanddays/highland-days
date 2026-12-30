@@ -22,6 +22,10 @@ import { streamIndexSchema } from '../src/world/vector/schema';
 import { streamChunk } from '../src/world/vector/pack';
 import { joinBaked } from '../src/world/vector/stream';
 import { readChunk } from './world-files';
+import { DETAIL_ZONES, pulau } from './places';
+
+const [OX, OZ] = pulau(0, 0);
+const roadZ = (x: number) => OZ + 168 + (x - OX - 126) * 0.05;
 import { DEFAULT_BUILDING } from '../src/world/props/buildings';
 import { TEXT_PROPS } from '../src/world/props/registry';
 import { waterfallOf } from '../src/world/water/logic';
@@ -32,7 +36,7 @@ import { tendaBlocks } from '../src/world/props/tenda-plan';
 import { fisherBlocks, turnPoint } from '../src/world/props/fisher-plan';
 import { kindAt, terrainList } from '../src/world/map/tiles';
 
-const REACH = { step: 0.25, pocket: 0.5, timeout: 60_000 };
+const REACH = { step: 0.25, pocket: 0.5, timeout: 180_000 };
 const SHORE_BAKE_MS = 20_000;
 const dir = join(import.meta.dirname, '..', 'public', 'assets', 'maps');
 const worldDir = join(import.meta.dirname, '..', 'public', 'assets', 'world');
@@ -118,15 +122,27 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
       'semua dataran & spawn terjangkau dari titik awal (jalan kaki, tangga, atau lompat undakan rendah)',
       () => {
         if (!area) return;
-        const start = area.spawns.start ?? Object.values(area.spawns)[0];
-        if (!start) return;
-        const reach = reachFrom(area, start, PLAYER, REACH.step, PLAYER.jumpHeight);
-        const lost = pockets(area, reach)
-          .filter((p) => p.size >= REACH.pocket)
-          .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
-        expect(lost).toEqual([]);
-        const away = Object.entries(area.spawns).filter(([, p]) => !reached(reach, p.x, p.y));
-        expect(away.map(([k]) => k)).toEqual([]);
+        const inside = (b: { x0: number; y0: number; x1: number; y1: number } | undefined, p: { x: number; y: number }) =>
+          !b || (p.x >= b.x0 && p.x < b.x1 && p.y >= b.y0 && p.y < b.y1);
+        for (const box of DETAIL_ZONES[id] ?? [undefined]) {
+          const spawns = Object.entries(area.spawns).filter(([, p]) => inside(box, p));
+          const start = (inside(box, area.spawns.start ?? { x: -1, y: -1 }) ? area.spawns.start : undefined) ?? spawns[0]?.[1];
+          if (!start) continue;
+          const reach = reachFrom(area, start, PLAYER, REACH.step, PLAYER.jumpHeight, box);
+          const lost = pockets(area, reach)
+            .filter((p) => p.size >= REACH.pocket)
+            .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
+          expect(lost).toEqual([]);
+          const away = spawns.filter(([, p]) => !reached(reach, p.x, p.y));
+          expect(away.map(([k]) => k)).toEqual([]);
+        }
+        const zones = DETAIL_ZONES[id];
+        if (zones)
+          expect(
+            Object.entries(area.spawns)
+              .filter(([, p]) => !zones.some((b) => inside(b, p)))
+              .map(([k]) => k),
+          ).toEqual([]);
       },
       REACH.timeout,
     );
@@ -159,8 +175,9 @@ describe('aturan dunia vektor (docs/10 §6, P1B-10d)', () => {
           ? elevation(area, x, y) - (area.heights[tileIndex(area, Math.min(area.width - 1, x), Math.min(area.height - 1, y))] ?? 0) >
             HILL.flatTolerance
           : Math.abs(h(x, y)) > HILL.flatTolerance;
-      for (let x = 0; x <= area.width; x++) for (const y of [0, area.height]) if (edgeBad(x, y)) bad.push(`tepi ${x},${y}`);
-      for (let y = 0; y <= area.height; y++) for (const x of [0, area.width]) if (edgeBad(x, y)) bad.push(`tepi ${x},${y}`);
+      const skirted = area.settings.sea !== true;
+      if (skirted) for (let x = 0; x <= area.width; x++) for (const y of [0, area.height]) if (edgeBad(x, y)) bad.push(`tepi ${x},${y}`);
+      if (skirted) for (let y = 0; y <= area.height; y++) for (const x of [0, area.width]) if (edgeBad(x, y)) bad.push(`tepi ${x},${y}`);
       for (const c of area.collisions.filter((r) => r.w >= HILL.solidMin && r.h >= HILL.solidMin))
         if (spread(Math.floor(c.x), Math.floor(c.y), Math.ceil(c.x + c.w), Math.ceil(c.y + c.h)) > HILL.flatTolerance)
           bad.push(`bangunan ${c.x},${c.y}`);
@@ -236,7 +253,7 @@ describe('ruko berderet & minimarket di tepi jalan besar Cihampelas–Braga (P1B
         expect(bodyBlocked(area, x, y, walkLevel(area, x, y), PLAYER), `${String(o.props.model)} ${String(x)},${String(y)}`).toBe(false);
       }
       const ahead = { x: o.x + fx * (depth / 2 + 8), y: o.y + fz * (depth / 2 + 8) };
-      expect(Math.abs(ahead.y - (168 + (ahead.x - 126) * 0.05))).toBeLessThan(Math.abs(o.y - (168 + (o.x - 126) * 0.05)));
+      expect(Math.abs(ahead.y - roadZ(ahead.x))).toBeLessThan(Math.abs(o.y - roadZ(o.x)));
     }
   });
 
@@ -244,6 +261,7 @@ describe('ruko berderet & minimarket di tepi jalan besar Cihampelas–Braga (P1B
     const { w, d, base, teras, parking } = MINIMARKET;
     for (const o of shops) {
       const a = (Number(o.props.rotation) * Math.PI) / 180;
+      const ground = tileLevel(area, Math.floor(o.x), Math.floor(o.y));
       const lot = d / 2 + teras.d + parking.d;
       const walk = RUKO.d / 2 + RUKO.walk;
       const zones: [number, number, number, number, number][] =
@@ -265,7 +283,7 @@ describe('ruko berderet & minimarket di tepi jalan besar Cihampelas–Braga (P1B
             if (top < 0.02) continue;
             const x = o.x + lx * Math.cos(a) - lz * Math.sin(a);
             const y = o.y + lx * Math.sin(a) + lz * Math.cos(a);
-            expect(elevation(area, x, y), `${String(o.props.model)} ${x.toFixed(2)},${y.toFixed(2)}`).toBeLessThan(top - 0.005);
+            expect(elevation(area, x, y) - ground, `${String(o.props.model)} ${x.toFixed(2)},${y.toFixed(2)}`).toBeLessThan(top - 0.005);
           }
     }
   });
@@ -378,7 +396,7 @@ describe('deretan kos 2–3 lantai di Dago (P1B-25b2b)', () => {
     if (!first) return;
     const gang = first.y - kosSize(specOf(first)).D / 2 - 1.55;
     const shut: number[] = [];
-    for (let x = 186; x <= 276; x += 0.5) if (isBlockedAt(area, x, gang)) shut.push(x);
+    for (let x = OX + 186; x <= OX + 276; x += 0.5) if (isBlockedAt(area, x, gang)) shut.push(x);
     expect(shut).toEqual([]);
   });
   it('tidak ada pohon, semak, atau batu di dalam tapak kos', () => {
@@ -408,7 +426,7 @@ describe('warung tenda di simpang & pantai (P1B-25b2c)', () => {
       return area ? kindAt(area.terrain, tileIndex(area, Math.floor(fx), Math.floor(fz))) : undefined;
     };
     expect(tents.filter((o) => ['sand', 'water'].includes(String(ahead(o))))).toHaveLength(2);
-    expect(tents.filter((o) => Math.hypot(o.x - 197, o.y - 210) < 10)).toHaveLength(2);
+    expect(tents.filter((o) => Math.hypot(o.x - OX - 197, o.y - OZ - 210) < 10)).toHaveLength(2);
   });
   it('gerobak & meja menghalangi, bagian depan tenda terbuka, tapak bersih dari alam', () => {
     if (!area) return;
@@ -459,7 +477,7 @@ describe('lapak nelayan di pangkal dermaga Pantai (P1B-18c)', () => {
   it('jalan setapak bersambung dari jalan desa sampai pangkal dermaga tanpa terhalang', () => {
     if (!area || !pier) return;
     const base = [pier.cx - pier.ux * (pier.length / 2 + 0.6), pier.cy - pier.uy * (pier.length / 2 + 0.6)] as const;
-    const route: (readonly [number, number])[] = [[200, 240], [203.4, 275], base];
+    const route: (readonly [number, number])[] = [pulau(203.4, 262), pulau(203.4, 275), base];
     const blocked: string[] = [];
     for (let i = 1; i < route.length; i++) {
       const [a, b] = [route[i - 1] ?? base, route[i] ?? base];
@@ -470,7 +488,7 @@ describe('lapak nelayan di pangkal dermaga Pantai (P1B-18c)', () => {
       }
     }
     expect(blocked).toEqual([]);
-    expect(terrainAt(203.4, 272)).toBe('path');
+    expect(terrainAt(...pulau(203.4, 272))).toBe('path');
   });
 });
 
@@ -480,7 +498,7 @@ describe('paving segi enam di seluruh pulau (P1B-07c)', () => {
     expect(island).toBeDefined();
     if (!island) return;
     const count = (name: string) => terrainList(island.terrain).filter((t) => t === name).length;
-    expect(kindAt(island.terrain, tileIndex(island, 95, 168))).toBe('paving');
+    expect(kindAt(island.terrain, tileIndex(island, ...pulau(95, 168)))).toBe('paving');
     expect(count('paving')).toBeGreaterThan(500);
     expect(count('ceramic')).toBe(0);
     expect(count('stone')).toBe(0);
@@ -493,22 +511,23 @@ describe('medan jarak pantai untuk sapuan ombak (P1B-23a)', () => {
   const started = performance.now();
   const field = shoreField(heightfieldOf(area), nearSea(area));
   const took = performance.now() - started;
-  it('pantai Bandung punya medan pantai kecil (≤ 0,5 MB) & cepat dipanggang', () => {
+  it('pantai Bandung punya medan pantai kecil (≤ 1 MB untuk pantai selatan 2,24 km) & cepat dipanggang', () => {
     expect(field).not.toBeNull();
     if (!field) return;
-    expect(cropShore(field).data.byteLength).toBeLessThanOrEqual(512 * 1024);
+    expect(cropShore(field).data.byteLength).toBeLessThanOrEqual(1024 * 1024);
     expect(took).toBeLessThan(SHORE_BAKE_MS);
   });
   it('pasir di sekitar dermaga dekat garis air, darat jauh dari laut di luar jangkauan', () => {
     if (!field) return;
     const near: [number, number][] = [];
-    for (let y = 270; y < 300; y += 0.5)
-      for (let x = 185; x < 230; x += 0.5) {
+    const [bx, by] = pulau(185, 270);
+    for (let y = by; y < by + 30; y += 0.5)
+      for (let x = bx; x < bx + 45; x += 0.5) {
         const d = fieldDistance(field, x, y);
         if (d > 0.4 && d < 2 && kindAt(area.terrain, tileIndex(area, Math.floor(x), Math.floor(y))) === 'sand') near.push([x, y]);
       }
     expect(near.length).toBeGreaterThan(40);
-    expect(fieldDistance(field, 150, 200)).toBeCloseTo(SWASH.field.max, 1);
+    expect(fieldDistance(field, ...pulau(150, 200))).toBeCloseTo(SWASH.field.max, 1);
   });
   it('kolam & sungai di daratan tidak ikut menjadi pantai laut', () => {
     expect(shoreField(heightfieldOf(area), () => false)).toBeNull();

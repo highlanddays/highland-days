@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { manual, step } from './clock';
-import { buahbatu, expect, test } from './fixtures';
+import { buahbatu, expect, pulau, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
@@ -75,11 +75,14 @@ for (const [name, keys, camera] of [
 ] as const)
   test(`badan menghadap tepat ke arah jalan saat ${name} dengan kamera diputar (P1B-45)`, async ({ game: { page } }) => {
     await manual(page);
-    await page.evaluate(async (yaw) => {
-      await window.__BB__?.enterArea('bandung');
-      window.__BB__?.placePlayer(153, 110, 's');
-      window.__BB__?.setCamera({ yaw });
-    }, camera);
+    await page.evaluate(
+      async ([yaw, x, y]) => {
+        await window.__BB__?.enterArea('bandung');
+        window.__BB__?.placePlayer(x, y, 's');
+        window.__BB__?.setCamera({ yaw });
+      },
+      [camera, ...pulau(153, 110)] as const,
+    );
     for (const k of keys) await page.keyboard.down(k);
     await step(page, 0.4);
     const a = await player(page);
@@ -96,11 +99,14 @@ for (const [name, keys, camera] of [
 test('snapshot berjalan serong W+D: badan menghadap serong, bukan menyamping (P1B-45)', async ({ game: { page } }, info) => {
   test.skip(info.project.name !== 'desktop', 'tampilan cukup di desktop');
   await manual(page);
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(153, 110, 's');
-    window.__BB__?.setCamera({ yaw: 0.4, zoom: 0.8 });
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, y, 's');
+      window.__BB__?.setCamera({ yaw: 0.4, zoom: 0.8 });
+    },
+    pulau(153, 110),
+  );
   await page.keyboard.down('KeyW');
   await page.keyboard.down('KeyD');
   await step(page, 1.2);

@@ -8,6 +8,14 @@ import { coarsen, farTerrain, farWater, mergeFar, pickInto, openSea, regionsNear
 import { shapesMesh, type Shape } from './shapes';
 import { silhouettes } from './silhouettes';
 
+export interface FarLook {
+  reach: number;
+  fine: number;
+  detailed: boolean;
+}
+
+export const FULL_LOOK: FarLook = { reach: FAR_VIEW.cameraFar, fine: FAR_VIEW.fineChunk, detailed: true };
+
 interface Layer {
   mesh: Mesh;
   all: ArrayLike<number>;
@@ -54,6 +62,8 @@ export class FarView {
   private shownKeys = '';
   private terrainKeys: string[] = [];
   private on = false;
+  private readonly inflight = new Set<Promise<void>>();
+  private view: FarLook = FULL_LOOK;
   private coarseKey: (key: string) => boolean = () => false;
   private hiddenKey: (key: string) => boolean = () => false;
   private at: { x: number; z: number } | null = null;
@@ -82,8 +92,9 @@ export class FarView {
     return [...this.parts].filter(([, r]) => r.fine).map(([k]) => k);
   }
 
-  async focus(x: number, z: number): Promise<void> {
+  async focus(x: number, z: number, view: FarLook = this.view): Promise<void> {
     this.at = { x, z };
+    this.view = view;
     const per = this.regions.size;
     const span = {
       cols: Math.ceil((this.grid.cols * this.grid.size) / per),
@@ -91,12 +102,14 @@ export class FarView {
       size: per,
     };
     const want = new Set(
-      regionsNear(span, x, z, FAR_VIEW.fineReach)
-        .filter((c) => !this.isOpenSea(c.cx, c.cz))
-        .map(keyOf),
+      view.detailed
+        ? regionsNear(span, x, z, FAR_VIEW.fineReach)
+            .filter((c) => !this.isOpenSea(c.cx, c.cz))
+            .map(keyOf)
+        : [],
     );
     const keep = new Set(regionsNear(span, x, z, FAR_VIEW.keepReach).map(keyOf));
-    const seen = new Set(regionsNear(span, x, z, FAR_VIEW.cameraFar + this.grid.size).map(keyOf));
+    const seen = new Set(regionsNear(span, x, z, view.reach + this.grid.size).map(keyOf));
     const loads: Promise<void>[] = [];
     const keys = [...seen].sort().join(' ');
     if (keys !== this.baseKeys) {
@@ -111,8 +124,9 @@ export class FarView {
       this.version++;
     }
     for (const [key, r] of this.parts) {
+      if (r.fine && (r.near !== null) !== this.needsNear(r)) this.setNear(r);
       if (want.has(key) && !r.fine && !r.pending) loads.push(this.fetch(key, r));
-      else if (!keep.has(key) && r.fine) {
+      else if (view.detailed && !keep.has(key) && r.fine) {
         r.fine = null;
         this.setNear(r);
       }
@@ -132,7 +146,13 @@ export class FarView {
     return open;
   }
 
-  private async fetch(key: string, r: Region): Promise<void> {
+  private fetch(key: string, r: Region): Promise<void> {
+    const job = this.load(key, r).finally(() => this.inflight.delete(job));
+    this.inflight.add(job);
+    return job;
+  }
+
+  private async load(key: string, r: Region): Promise<void> {
     r.pending = true;
     const detail = await this.regions.load(r.rx, r.rz).catch(() => null);
     r.pending = false;
@@ -152,10 +172,22 @@ export class FarView {
   private setNear(r: Region): void {
     dropPair(r.near);
     if (r.shapes) drop(r.shapes.mesh);
-    r.near = r.fine ? this.layers(this.partsOf(r, coarsen(r.fine.far, this.stride))) : null;
+    r.near = r.fine && this.needsNear(r) ? this.layers(this.partsOf(r, coarsen(r.fine.far, this.stride))) : null;
     r.shapes = r.fine ? shapeLayer(r.fine.far, r.fine.landmarks, this.cell) : null;
     if (r.shapes) this.place(r.shapes.mesh);
     this.version++;
+  }
+
+  private needsNear(r: Region): boolean {
+    if (!this.at || !this.view.detailed) return false;
+    const per = this.regions.size;
+    const dx = Math.max(r.rx * per - this.at.x, 0, this.at.x - (r.rx + 1) * per);
+    const dz = Math.max(r.rz * per - this.at.z, 0, this.at.z - (r.rz + 1) * per);
+    return Math.hypot(dx, dz) <= this.view.fine + this.grid.size;
+  }
+
+  async idle(): Promise<void> {
+    while (this.inflight.size > 0) await Promise.all([...this.inflight]);
   }
 
   private partsOf(r: Region, far: FarField): Part[] {
@@ -190,8 +222,9 @@ export class FarView {
     mesh.updateMatrixWorld(true);
   }
 
-  sync(on: boolean, coarse: (key: string) => boolean, hidden: (key: string) => boolean): void {
+  sync(on: boolean, coarse: (key: string) => boolean, hidden: (key: string) => boolean, view: FarLook = FULL_LOOK): void {
     this.on = on;
+    this.view = view;
     this.coarseKey = coarse;
     this.hiddenKey = hidden;
     this.show();
@@ -205,10 +238,11 @@ export class FarView {
     if (this.on && this.base)
       for (const k of this.base.terrain.spans.keys()) {
         const d = this.distance(k);
-        if (!this.coarseKey(k) || d > FAR_VIEW.cameraFar + this.grid.size) continue;
-        (this.fineAt(k) && d <= FAR_VIEW.fineChunk ? near : base).push(k);
+        if (!this.coarseKey(k) || d > this.view.reach + this.grid.size) continue;
+        (this.view.detailed && this.fineAt(k) && d <= this.view.fine ? near : base).push(k);
       }
-    for (const r of this.parts.values()) if (this.on && r.shapes) shapes.push(...[...r.shapes.spans.keys()].filter(this.hiddenKey));
+    for (const r of this.parts.values())
+      if (this.on && this.view.detailed && r.shapes) shapes.push(...[...r.shapes.spans.keys()].filter(this.hiddenKey));
     const id = `${String(this.version)}|${base.join(',')}|${near.join(',')}|${shapes.join(',')}`;
     if (id === this.shownKeys) return;
     this.shownKeys = id;

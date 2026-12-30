@@ -1,35 +1,42 @@
 import { RENDER_BUDGET } from '../src/config/graphics';
 import { hold, manual } from './clock';
-import { expect, test } from './fixtures';
+import { expect, pulau, test } from './fixtures';
 
-const ROW = { z: 123, front: 123 + (4.4 + 1.4) / 2 } as const;
+const [OX, OZ] = pulau(0, 0);
+const ROW = { z: OZ + 123, front: OZ + 123 + (4.4 + 1.4) / 2 } as const;
 
 test('rumah panggung di kaki bukit timur: badan & tangga menghalangi, halaman tanah bisa dilalui (P1B-25b2a)', async ({
   game: { page },
 }) => {
   await manual(page);
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(247.2, 128, 'n');
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, y, 'n');
+    },
+    pulau(247.2, 128),
+  );
   const kinds = await page.evaluate(() => window.__BB__?.trees().kinds ?? {});
   expect(kinds.rumah_panggung).toBeGreaterThan(0);
   await hold(page, ['KeyW'], 2);
   const p = await page.evaluate(() => window.__BB__?.player() ?? null);
   expect(p?.y).toBeGreaterThan(ROW.front);
-  await page.evaluate(() => window.__BB__?.placePlayer(241, 128, 'e'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 'e'), pulau(241, 128));
   await hold(page, ['KeyD'], 9);
   const q = await page.evaluate(() => window.__BB__?.player() ?? null);
-  expect(q?.x).toBeGreaterThan(250);
+  expect(q?.x).toBeGreaterThan(OX + 250);
 });
 
 test('anggaran render di depan deretan rumah panggung tetap dalam batas HP (P1B-25b2a)', async ({ game: { page } }, info) => {
   test.skip(info.project.name !== 'desktop', 'cukup sekali');
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(254, 130, 'n');
-    window.__BB__?.setCamera({ yaw: 0, zoom: 1.6 });
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, y, 'n');
+      window.__BB__?.setCamera({ yaw: 0, zoom: 1.6 });
+    },
+    pulau(254, 130),
+  );
   await page.waitForTimeout(500);
   const stats = await page.evaluate(() => window.__BB__?.renderStats());
   expect(stats?.calls).toBeLessThanOrEqual(RENDER_BUDGET.calls);
@@ -49,7 +56,7 @@ for (const [name, x, y, hour, yaw, zoom] of [
         api?.placePlayer(px, py, 'n');
         api?.setCamera({ yaw: cy, zoom: cz });
       },
-      [x, y, hour, yaw, zoom] as const,
+      [...pulau(x, y), hour, yaw, zoom] as const,
     );
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);

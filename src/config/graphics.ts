@@ -24,6 +24,8 @@ export interface TierProfile {
   reach: number;
   decor: number;
   farStride: number;
+  farReach: number;
+  farFine: number;
 }
 
 export interface ReliefStep {
@@ -60,6 +62,8 @@ export const GRAPHICS = {
       reach: 16,
       decor: 12,
       farStride: 2,
+      farReach: 300,
+      farFine: 140,
     },
     balanced: {
       maxDpr: 1.5,
@@ -73,7 +77,9 @@ export const GRAPHICS = {
       lamps: 4,
       reach: 24,
       decor: 28,
-      farStride: 1,
+      farStride: 2,
+      farReach: 460,
+      farFine: 200,
     },
     high: {
       maxDpr: 2,
@@ -88,6 +94,8 @@ export const GRAPHICS = {
       reach: 64,
       decor: 48,
       farStride: 1,
+      farReach: 460,
+      farFine: 200,
     },
   } satisfies Record<Tier, TierProfile>,
   maxAspect: 640 / 240,

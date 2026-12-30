@@ -1,4 +1,4 @@
-import { buahbatu, expect, test } from './fixtures';
+import { buahbatu, expect, pulau, test } from './fixtures';
 
 for (const [name, x, y, yaw, zoom] of [
   ['jalan-buahbatu', 26, 14, 0.7, 1.5],
@@ -19,21 +19,27 @@ for (const [name, x, y, yaw, zoom] of [
   });
 
 test('snapshot setapak tanah berhenti di tepi jalan aspal (P1B-12)', async ({ game: { page } }) => {
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(123, 173, 'n');
-    window.__BB__?.setCamera({ zoom: 1.4, yaw: 0.5 });
-    await window.__BB__?.freeze(true);
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, y, 'n');
+      window.__BB__?.setCamera({ zoom: 1.4, yaw: 0.5 });
+      await window.__BB__?.freeze(true);
+    },
+    pulau(123, 173),
+  );
   await expect(page).toHaveScreenshot('setapak-ke-aspal.png');
 });
 
 test('snapshot jalan Braga–Buahbatu bebas rumah (P1B-38)', async ({ game: { page } }) => {
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(177, 179.5, 'e');
-    window.__BB__?.setCamera({ yaw: 0.8, zoom: 1.6 });
-    await window.__BB__?.freeze(true);
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, y, 'e');
+      window.__BB__?.setCamera({ yaw: 0.8, zoom: 1.6 });
+      await window.__BB__?.freeze(true);
+    },
+    pulau(177, 179.5),
+  );
   await expect(page).toHaveScreenshot('jalan-braga-buahbatu.png');
 });

@@ -4,7 +4,7 @@ import { HOUSE } from '../src/config/world';
 import { buildingDoorX } from '../src/world/props/variety';
 import { readAllChunks } from '../tests/world-files';
 import { hold, manual } from './clock';
-import { buahbatu, expect, test } from './fixtures';
+import { buahbatu, expect, pulau, test } from './fixtures';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 
@@ -71,8 +71,8 @@ test('deret rumah Buahbatu: celah pagar depan mengikuti pintu denah L & dua mass
 });
 
 for (const [name, [x, y]] of [
-  ['rumah-denah-L', [124.28, 105.8]],
-  ['rumah-dua-massa', [244.92, 163.2]],
+  ['rumah-denah-L', pulau(124.28, 105.8)],
+  ['rumah-dua-massa', pulau(244.92, 163.2)],
   ['rumah-buahbatu', buahbatu(37.5, 24.2)],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {

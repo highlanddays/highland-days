@@ -22,13 +22,14 @@ describe('medan jauh per wilayah (P1B-37a4)', { timeout: 120_000 }, () => {
   const size = stream.index.farRegion ?? 0;
   const side = Math.ceil(stream.area.width / size);
 
-  it('indeks hanya membawa medan jauh kasar 8 m: kecil, menutup seluruh pulau', () => {
+  it('indeks hanya membawa medan jauh kasar 8 m: kecil per km², menutup seluruh dunia', () => {
     const far = stream.index.far;
     if (!far) throw new Error('tidak ada');
     expect(far.cell).toBe(FAR_VIEW.coarse);
     expect(far.cols * far.cell).toBe(stream.area.width);
-    expect(gzipSync(JSON.stringify(far)).length).toBeLessThan(8 * 1024);
-    expect(gzipSync(JSON.stringify(readWorld('bandung.json'))).length).toBeLessThan(16 * 1024);
+    const coarse = gzipSync(JSON.stringify(far)).length;
+    expect(coarse).toBeLessThan(((16 * 1024) / 1e6) * stream.area.width * stream.area.height);
+    expect(gzipSync(JSON.stringify(readWorld('bandung.json'))).length).toBeLessThan(coarse + 8 * 1024);
     expect(JSON.stringify(readWorld('bandung.json')).length).toBeLessThan(512 * 1024);
   });
 

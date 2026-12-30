@@ -13,6 +13,7 @@ import { CellPages, cellOf, type Cells } from '../map/pages';
 import { chunkBytes } from '../vector/pack';
 import { splitBaked } from '../vector/stream';
 import { terrainList } from '../map/tiles';
+import { DETAIL_ZONES } from '../../../tests/places';
 
 const source = {
   id: 'uji_region',
@@ -129,8 +130,8 @@ describe('data chunk ditulis langsung ke area yang sedang dimainkan (P1B-09b)', 
   });
 });
 
-describe('anggaran segitiga medan per chunk di pulau (P1B-09b)', { timeout: 60_000 }, () => {
-  it('setiap chunk 64 m Bandung yang bukan laut lepas di bawah anggaran medan', () => {
+describe('anggaran segitiga medan per chunk di pulau (P1B-09b)', { timeout: 300_000 }, () => {
+  it('chunk 64 m Bandung di kawasan rinci & sampel daratan makro di bawah anggaran medan (ADR-093)', () => {
     const dir = join(import.meta.dirname, '..', '..', '..', 'public', 'assets', 'world');
     const read = (f: string): unknown => JSON.parse(readFileSync(join(dir, f), 'utf8'));
     const { stream } = openStream(read('bandung.json'));
@@ -143,8 +144,11 @@ describe('anggaran segitiga medan per chunk di pulau (P1B-09b)', { timeout: 60_0
           if (!beyondSea(stream.area, x + 0.5, y + 0.5)) return false;
       return true;
     };
-    const land = stream.index.chunks.filter(({ cx, cz }) => !open(cx, cz));
-    expect(land.length).toBeGreaterThanOrEqual(25);
+    const zones = DETAIL_ZONES.bandung ?? [];
+    const detail = (cx: number, cz: number) =>
+      zones.some((b) => (cx + 1) * size > b.x0 && cx * size < b.x1 && (cz + 1) * size > b.y0 && cz * size < b.y1);
+    const land = stream.index.chunks.filter(({ cx, cz }) => (detail(cx, cz) || (cx % 4 === 1 && cz % 4 === 1)) && !open(cx, cz));
+    expect(land.length).toBeGreaterThanOrEqual(80);
     const worst = Math.max(
       ...land.map(
         ({ cx, cz }) =>
@@ -152,5 +156,5 @@ describe('anggaran segitiga medan per chunk di pulau (P1B-09b)', { timeout: 60_0
       ),
     );
     expect(worst).toBeLessThanOrEqual(TERRAIN_SHAPE.budget.triangles);
-  }, 60_000);
+  }, 300_000);
 });

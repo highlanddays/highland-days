@@ -1,4 +1,4 @@
-import { countProps as count, expect, lembang, test } from './fixtures';
+import { countProps as count, expect, lembang, pulau, test } from './fixtures';
 
 test('lampu PJU, tiang PLN berkabel & pagar rakitan sendiri tampil di Buahbatu dan Lembang (P1B-07a3c)', async ({ game: { page } }) => {
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'buahbatu'));
@@ -82,14 +82,14 @@ test('perabot jalan memakai model 3D berlisensi, bukan rakitan kotak (P1B-35c1)'
   expect(high.fence).toBeGreaterThan(0);
   expect(high.sign).toBeGreaterThan(0);
   expect(high.notice).toBeGreaterThan(0);
-  await page.evaluate(() => window.__BB__?.placePlayer(238, 227, 'n'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 'n'), pulau(238, 227));
   const low = (await page.evaluate(() => window.__BB__?.trees().street)) ?? {};
   expect(low.bench).toBeGreaterThan(0);
 });
 
 for (const [name, x, y, yaw, zoom] of [
   ['perabot-jalan-kebun-lembang', ...lembang(11.5, 22), 0.2, 0.7],
-  ['bangku-taman-buahbatu', 238.5, 225.2, -0.4, 0.5],
+  ['bangku-taman-buahbatu', ...pulau(238.5, 225.2), -0.4, 0.5],
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     await page.evaluate(

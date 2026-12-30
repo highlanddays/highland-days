@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, pulau, test } from './fixtures';
 
 for (const [name, x, y, hour, yaw, zoom] of [
   ['paving-plaza-braga-dekat', 168, 176, 10, 0.6, 0.5],
@@ -14,7 +14,7 @@ for (const [name, x, y, hour, yaw, zoom] of [
         api?.placePlayer(px, py, 's');
         api?.setCamera({ yaw: cy, zoom: cz });
       },
-      [x, y, hour, yaw, zoom] as const,
+      [...pulau(x, y), hour, yaw, zoom] as const,
     );
     await page.evaluate(() => window.__BB__?.freeze(true));
     await expect(page).toHaveScreenshot(`${name}.png`);

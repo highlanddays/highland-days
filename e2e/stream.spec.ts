@@ -1,11 +1,13 @@
 import type { Page } from '@playwright/test';
 import { TIER_BUDGET, TIERS } from '../src/config/graphics';
 import { manual, step } from './clock';
-import { expect, test } from './fixtures';
+import { expect, pulau, test } from './fixtures';
 
 const stream = (page: Page) => page.evaluate(() => window.__BB__?.stream() ?? null);
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
 const chunkOf = (x: number, z: number) => `${String(Math.floor(x / 64))}:${String(Math.floor(z / 64))}`;
+const ring = (x: number, z: number, dx = [-1, 0, 1]) => dx.flatMap((i) => [-1, 0, 1].map((j) => chunkOf(x + i * 64, z + j * 64))).sort();
+const [OX] = pulau(0, 0);
 
 test.describe('pulau streaming per chunk (P1B-09b)', () => {
   test('masuk pulau: cincin 3×3 di sekitar titik muncul langsung jadi, tanpa layar loading per chunk', async ({ game: { page } }, info) => {
@@ -15,7 +17,8 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
     await step(page, 0.2);
     const s = await stream(page);
-    expect(s?.meshes).toEqual(['1:1', '1:2', '1:3', '2:1', '2:2', '2:3', '3:1', '3:2', '3:3']);
+    const p = await player(page);
+    expect([...(s?.meshes ?? [])].sort()).toEqual(ring(p?.x ?? 0, p?.y ?? 0));
     expect(s?.data).toBe(25);
     expect(await page.evaluate(() => window.__BB__?.props('sign').length)).toBeGreaterThan(0);
   });
@@ -24,11 +27,14 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
     test.setTimeout(240_000);
     await manual(page);
-    await page.evaluate(async () => {
-      await window.__BB__?.enterArea('bandung', 'start');
-      window.__BB__?.placePlayer(180, 172, 'e');
-      window.__BB__?.setCamera({ yaw: 0 });
-    });
+    await page.evaluate(
+      async ([x, y]) => {
+        await window.__BB__?.enterArea('bandung', 'start');
+        window.__BB__?.placePlayer(x, y, 'e');
+        window.__BB__?.setCamera({ yaw: 0 });
+      },
+      pulau(180, 172),
+    );
     await page.keyboard.down('KeyD');
     let missing = 0;
     for (let i = 0; i < 80; i++) {
@@ -39,9 +45,11 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     }
     await page.keyboard.up('KeyD');
     const end = await player(page);
-    expect(end?.x).toBeGreaterThan(192);
+    expect(end?.x).toBeGreaterThan(OX + 192);
     expect(missing).toBe(0);
-    await expect.poll(async () => (await stream(page))?.meshes, { timeout: 30_000 }).toEqual(expect.arrayContaining(['4:1', '4:2', '4:3']));
+    await expect
+      .poll(async () => (await stream(page))?.meshes, { timeout: 30_000 })
+      .toEqual(expect.arrayContaining(ring(end?.x ?? 0, end?.y ?? 0, [1])));
     expect((await stream(page))?.built).toBeGreaterThan(9);
   });
 
@@ -51,14 +59,17 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
     test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
     test.setTimeout(240_000);
     await manual(page);
-    await page.evaluate(async () => {
-      await window.__BB__?.enterArea('bandung', 'start');
-      window.__BB__?.placePlayer(96, 240, 's');
-    });
+    await page.evaluate(
+      async ([x, y]) => {
+        await window.__BB__?.enterArea('bandung', 'start');
+        window.__BB__?.placePlayer(x, y, 's');
+      },
+      pulau(96, 240),
+    );
     for (let i = 0; i < 12; i++) await step(page, 0.1);
     await page.evaluate(() => window.__BB__?.settle());
     const s = await stream(page);
-    expect(s?.meshes).toEqual(expect.arrayContaining(['0:2', '0:3', '0:4', '1:2', '1:3', '1:4', '2:2', '2:3', '2:4']));
+    expect(s?.meshes).toEqual(expect.arrayContaining(ring(...pulau(96, 240))));
     expect(s?.meshes.length).toBeLessThanOrEqual(12);
     expect(s?.dropped).toBeGreaterThan(0);
   });
@@ -85,7 +96,7 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
             await window.__BB__?.setGraphics({ tier: t });
             window.__BB__?.placePlayer(px, py, 's');
           },
-          [tier, x, y] as const,
+          [tier, ...pulau(x, y)] as const,
         );
         await step(page, 0.1);
         await page.evaluate(() => window.__BB__?.settle());
@@ -99,7 +110,7 @@ test.describe('pulau streaming per chunk (P1B-09b)', () => {
             window.__BB__?.placePlayer(px, py, 's');
             window.__BB__?.setCamera({ yaw: 0.6, zoom: 1.7 });
           },
-          [tier, x, y] as const,
+          [tier, ...pulau(x, y)] as const,
         );
         for (let i = 0; i < 12; i++) await step(page, 0.1);
         await page.evaluate(() => window.__BB__?.settle());

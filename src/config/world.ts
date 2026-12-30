@@ -34,6 +34,21 @@ export const TERRAIN_SHAPE = {
   flatTerrain: ['tilled', 'paving', 'asphalt', 'stone', 'wood_floor', 'ceramic', 'carpet', 'water'],
   flatMargin: 0.6,
   flatKinds: ['road', 'bridge', 'door', 'spawn', 'waterfall'],
+  flatProps: {
+    building: 5,
+    farmhouse: 5.5,
+    warung: 3.5,
+    pos_ronda: 3,
+    rumah_panggung: 5.5,
+    kos: 9,
+    kos_rumah: 7,
+    kos_minimalis: 9,
+    kos_gang: 9,
+    minimarket: 9.5,
+    ruko: 10,
+    warung_tenda: 3.5,
+    fisher_stall: 4,
+  } as Record<string, number>,
   rockGrade: 1.2,
   rock: { subdiv: 3, amp: 0.11, size: 0.55, sharp: 4, stretch: 1 },
   shore: { band: 0.22, wet: 0.22, deep: 0.42 },
@@ -285,17 +300,50 @@ export const FAR_VIEW = {
   },
 } as const;
 export const DEFAULT_AREA = 'sandbox';
+export const PULAU_LAMA = { x: 896, z: 896, lift: 70 } as const;
 export const KAWASAN = {
-  lembang: { area: 'bandung', x: 140, z: 72, w: 48, h: 36, lift: 2 },
-  buahbatu: { area: 'bandung', x: 206, z: 196, w: 44, h: 34, lift: 0 },
-  tangkuban: { area: 'bandung', x: 150, z: 56, w: 20, h: 20, lift: 0 },
-  dago: { area: 'bandung', x: 184, z: 134, w: 18, h: 26, lift: 0 },
-  kos: { area: 'bandung', x: 183, z: 126, w: 94, h: 30, lift: 0 },
-  panggung: { area: 'bandung', x: 240, z: 118, w: 30, h: 12, lift: 0 },
-  braga: { area: 'bandung', x: 128, z: 140, w: 64, h: 44, lift: 0 },
-  cihampelas: { area: 'bandung', x: 90, z: 148, w: 34, h: 30, lift: 0 },
-  ciwidey: { area: 'bandung', x: 90, z: 230, w: 50, h: 24, lift: 0 },
-  pantai: { area: 'bandung', x: 186, z: 256, w: 34, h: 40, lift: 0 },
+  lembang: { area: 'bandung', x: 1036, z: 968, w: 48, h: 36, lift: 72 },
+  buahbatu: { area: 'bandung', x: 1102, z: 1092, w: 44, h: 34, lift: 70 },
+  tangkuban: { area: 'bandung', x: 1046, z: 952, w: 20, h: 20, lift: 70 },
+  dago: { area: 'bandung', x: 1080, z: 1030, w: 18, h: 26, lift: 70 },
+  kos: { area: 'bandung', x: 1079, z: 1022, w: 94, h: 30, lift: 70 },
+  panggung: { area: 'bandung', x: 1136, z: 1014, w: 30, h: 12, lift: 70 },
+  braga: { area: 'bandung', x: 1024, z: 1036, w: 64, h: 44, lift: 70 },
+  cihampelas: { area: 'bandung', x: 986, z: 1044, w: 34, h: 30, lift: 70 },
+  ciwidey: { area: 'bandung', x: 986, z: 1126, w: 50, h: 24, lift: 70 },
+  pantai: { area: 'bandung', x: 1050, z: 1880, w: 34, h: 40, lift: 0 },
+} as const;
+export const PANTAI_LAMA = { x: 186, z: 256 } as const;
+export const DARATAN = {
+  land: { height: 70, south: 1640, slope: 240 },
+  border: { height: 220, band: 120, slope: 300, until: 1380 },
+  crest: { height: 235, band: 50, cliff: 2, until: 1330 },
+  shore: {
+    z: 1905,
+    waves: [
+      [170, 18, 1.3],
+      [63, 9, 0],
+    ],
+  },
+  terraces: [
+    { id: 'dago', x: 940, z: 760, w: 300, h: 70, height: 82, slope: 50 },
+    { id: 'dago_atas', x: 980, z: 720, w: 220, h: 40, height: 95, slope: 40 },
+    { id: 'lembang', x: 760, z: 550, w: 520, h: 80, height: 125, slope: 100 },
+    { id: 'soreang', x: 640, z: 1130, w: 200, h: 120, height: 85, slope: 40 },
+    { id: 'ciwidey', x: 380, z: 1000, w: 220, h: 120, height: 110, slope: 80 },
+    { id: 'pangalengan', x: 800, z: 1396, w: 620, h: 160, height: 140, slope: 140 },
+    { id: 'pangalengan_turun', x: 820, z: 1516, w: 580, h: 100, height: 105, slope: 160 },
+    { id: 'patuha_kaki', x: 200, z: 1580, w: 560, h: 165, height: 65, slope: 140 },
+  ],
+  domes: [
+    { id: 'tangkuban', x: 1010, z: 250, rx: 220, rz: 100, height: 150, slope: 200 },
+    { id: 'kawah_putih', x: 390, z: 1445, rx: 90, rz: 60, height: 200, slope: 250 },
+  ],
+  lakes: [{ id: 'situ_bojongsoang', x: 1047, z: 1230, rx: 36, rz: 26, seed: 41 }],
+  peaks: [
+    { id: 'tangkuban', x: 1010, z: 245, rx: 170, rz: 110, height: 35, flat: 0.1 },
+    { id: 'patuha', x: 380, z: 1440, rx: 70, rz: 50, height: 22, flat: 0.25 },
+  ],
 } as const;
 export const TITLE_START = { area: 'bandung', spawn: 'buahbatu' } as const;
 export const CINEMATIC = {

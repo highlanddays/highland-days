@@ -1,4 +1,4 @@
-import { expect, test, watchConsole } from './fixtures';
+import { expect, pulau, test, watchConsole } from './fixtures';
 
 test('?fps=1 membuka panel performa kecil yang tidak menutupi tombol, angka terisi dari frame nyata (P1B-22a)', async ({ page }) => {
   const problems: string[] = [];
@@ -38,7 +38,7 @@ test('tanpa ?fps=1 panel tidak tampil, tetapi pengukur tetap mencatat bangun are
   await expect(page.getByTestId('perf-panel')).toHaveCount(0);
   await expect.poll(async () => (await page.evaluate(() => window.__BB__?.perf()))?.events.shader ?? 0).toBeGreaterThan(0);
   const before = (await page.evaluate(() => window.__BB__?.perf()))?.events.area ?? 0;
-  await page.evaluate(() => window.__BB__?.placePlayer(60, 60, 's'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 's'), pulau(60, 60));
   await expect
     .poll(async () => (await page.evaluate(() => window.__BB__?.perf()))?.events.area ?? 0, { timeout: 30_000 })
     .toBeGreaterThan(before);
@@ -56,7 +56,7 @@ test('objek diam area tidak dihitung ulang tiap frame, termasuk potongan yang ba
   const census = () => page.evaluate(() => window.__BB__?.sceneCensus() ?? []);
   const areaOf = async (id: string) => (await census()).find((c) => c.name === `area:${id}`);
   await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
-  await page.evaluate(() => window.__BB__?.placePlayer(60, 60, 's'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 's'), pulau(60, 60));
   await page.evaluate(() => window.__BB__?.settle());
   const city = await areaOf('bandung');
   expect(city?.nodes).toBeGreaterThan(1000);

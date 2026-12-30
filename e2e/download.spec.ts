@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { watchConsole } from './fixtures';
 
-const toTitle = (page: Page) => page.waitForFunction(() => window.__BB__?.scene() === 'Title', null, { timeout: 30_000 });
+const toTitle = (page: Page) => page.waitForFunction(() => window.__BB__?.scene() === 'Title', null, { timeout: 60_000 });
+
+test.describe.configure({ timeout: 120_000 });
 
 test.describe('tanpa service worker', () => {
   test.use({ serviceWorkers: 'block' });

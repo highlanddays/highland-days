@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { manual, step, until } from './clock';
-import { buahbatu, expect, lembang, test } from './fixtures';
+import { buahbatu, expect, lembang, pulau, test } from './fixtures';
 
 const HOUR_SWITCH_MS = 30_000;
 const audio = (page: Page) => page.evaluate(() => window.__BB__?.audio() ?? null);
@@ -126,10 +126,13 @@ test('pantai laut: debur laut terdengar, ombak pecah & surut berbunyi mengikuti 
 }, info) => {
   test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
   test.setTimeout(240_000);
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung', 'start');
-    window.__BB__?.placePlayer(196, 284.6, 's');
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung', 'start');
+      window.__BB__?.placePlayer(x, y, 's');
+    },
+    pulau(196, 284.6),
+  );
   await page.keyboard.press('KeyQ');
   await expect.poll(async () => (await audio(page))?.unlocked, { timeout: 10_000 }).toBe(true);
   await manual(page);

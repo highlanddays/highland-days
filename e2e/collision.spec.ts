@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { PLAYER } from '../src/config/balance';
 import { hold, manual, step } from './clock';
-import { buahbatu, expect, lembang, test } from './fixtures';
+import { buahbatu, expect, lembang, pulau, test } from './fixtures';
 import { rockBlock } from '../src/world/props/rock-plan';
 
 const player = (page: Page) => page.evaluate(() => window.__BB__?.player() ?? null);
@@ -79,12 +79,15 @@ test('tebing batu 1 m tetap menghalangi walau melompat', async ({ game: { page }
 });
 
 test('bangunan gabungan di antara kamera & pemain memudar lalu utuh lagi (P1B-11b1)', async ({ game: { page } }) => {
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung', 'depan_kos_a');
-    window.__BB__?.placePlayer(196, 142.6, 's');
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung', 'depan_kos_a');
+      window.__BB__?.placePlayer(x, y, 's');
+    },
+    pulau(196, 142.6),
+  );
   await expect.poll(() => page.evaluate(() => window.__BB__?.occluding())).toContain('prop:building');
-  await page.evaluate(() => window.__BB__?.placePlayer(196, 149.6, 'n'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 'n'), pulau(196, 149.6));
   await expect.poll(() => page.evaluate(() => window.__BB__?.occluding())).toEqual([]);
 });
 
@@ -162,24 +165,30 @@ test('undakan batu depan pintu & teras bisa dipijak: pemain naik ke atasnya, tid
 
 test('semak bisa dilewati: pemain menembus semak & shader daunnya menyibak (P1B-29)', async ({ game: { page } }) => {
   await manual(page);
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(238, 169.6, 'e');
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, y, 'e');
+    },
+    pulau(238, 169.6),
+  );
   const p = await walk(page, ['KeyD'], 3);
-  expect(p?.x).toBeGreaterThan(241);
+  expect(p?.x).toBeGreaterThan(pulau(241, 0)[0]);
   const t = await page.evaluate(() => window.__BB__?.trees() ?? null);
   expect(t?.kinds.bush).toBeGreaterThan(0);
   expect(t?.programs).toContain('tree:true:true:brush|sceneFade');
 });
 
 test('batu besar padat: pemain berhenti di permukaan batu, badan tidak masuk ke dalamnya (P1B-43)', async ({ game: { page } }) => {
-  const rock = rockBlock(159, 105, 1.3);
+  const rock = rockBlock(...pulau(159, 105), 1.3);
   await manual(page);
-  await page.evaluate(async () => {
-    await window.__BB__?.enterArea('bandung');
-    window.__BB__?.placePlayer(159, 108, 'n');
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      await window.__BB__?.enterArea('bandung');
+      window.__BB__?.placePlayer(x, y, 'n');
+    },
+    pulau(159, 108),
+  );
   const p = await walk(page, ['KeyW'], 3);
   expect(p?.y).toBeGreaterThanOrEqual(rock.y + rock.h + PLAYER.radius - 0.01);
   expect(p?.y).toBeLessThan(rock.y + rock.h + PLAYER.radius + 0.1);

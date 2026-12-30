@@ -103,12 +103,17 @@ export const SPRAY = 'waterfall-spray';
 export class WaterfallView {
   readonly object = new Group();
   private live: Live[] = [];
+  private built: string | null = null;
 
-  build(area: AreaData): void {
+  build(area: AreaData): boolean {
+    const falls = waterfallsOf(area);
+    const id = `${area.id}|${JSON.stringify(falls)}`;
+    if (id === this.built) return false;
+    this.built = id;
     this.object.clear();
     this.live = [];
     this.object.name = 'waterfalls';
-    for (const w of waterfallsOf(area)) {
+    for (const w of falls) {
       const width = Math.hypot(w.to.x - w.from.x, w.to.z - w.from.z);
       const live: Live = { maps: [], puffs: null, puffY: 0, rings: [], foam: TEX.foam() };
       const g = new Group();
@@ -120,6 +125,7 @@ export class WaterfallView {
       this.live.push(live);
     }
     this.update(0);
+    return true;
   }
 
   count(): number {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { pulau } from '../../../tests/places';
 import { readChunk } from '../../../tests/world-files';
 import { FLOWERS, LILIES } from '../../config/world';
 import { buildBeds } from '../map/bed';
@@ -14,14 +15,15 @@ import { ChunkService } from './chunkService';
 
 const dir = join(import.meta.dirname, '..', '..', '..', 'public', 'assets', 'world');
 const read = (file: string): unknown => JSON.parse(readFileSync(join(dir, file), 'utf8'));
+const [CX, CZ] = pulau(150, 204).map((v) => Math.floor(v / 64)) as [number, number];
 
 function island(): { stream: StreamedArea; index: unknown; chunks: ChunkBytes[] } {
   const index = read('bandung.json');
   const { stream } = openStream(index);
   if (!stream) throw new Error('indeks pulau tidak terbaca');
   const chunks: ChunkBytes[] = [];
-  for (let cz = 2; cz <= 4; cz++)
-    for (let cx = 2; cx <= 4; cx++) {
+  for (let cz = CZ - 1; cz <= CZ + 1; cz++)
+    for (let cx = CX - 1; cx <= CX + 1; cx++) {
       const data = readChunk(stream.index.id, cx, cz);
       applyChunk(stream, data);
       chunks.push(data);
@@ -37,7 +39,7 @@ const same = (a: ArrayLike<number>, b: readonly number[]) => {
 describe('data potongan area untuk Web Worker (P1B-22b1)', { timeout: 120_000 }, () => {
   const { stream, index, chunks } = island();
   const size = stream.index.chunk;
-  const region = chunkRegion(3, 3, size);
+  const region = chunkRegion(CX, CZ, size);
   const rock = 3;
   const data = partData(stream.area, region, rock);
 
@@ -90,7 +92,7 @@ describe('data potongan area untuk Web Worker (P1B-22b1)', { timeout: 120_000 },
     const service = new ChunkService();
     expect(service.handle({ type: 'open', id: 'bandung', index })).toBeNull();
     for (const c of chunks) service.handle({ type: 'chunk', id: 'bandung', data: c });
-    const out = service.handle({ type: 'build', job: 7, build: { id: 'bandung', cx: 3, cz: 3, size, rock } });
+    const out = service.handle({ type: 'build', job: 7, build: { id: 'bandung', cx: CX, cz: CZ, size, rock } });
     expect(out?.reply.type).toBe('built');
     if (out?.reply.type !== 'built') return;
     expect(out.reply.job).toBe(7);

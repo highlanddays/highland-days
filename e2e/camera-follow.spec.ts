@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { hold, manual } from './clock';
-import { expect, test } from './fixtures';
+import { expect, pulau, test } from './fixtures';
 
 test.use({ camera: 'follow' });
 
@@ -16,7 +16,7 @@ async function start(page: Page, x: number, y: number) {
       window.__BB__?.placePlayer(px, py, 'n');
       window.__BB__?.setCamera({ yaw: 0 });
     },
-    [x, y] as const,
+    pulau(x, y),
   );
 }
 

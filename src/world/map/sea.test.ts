@@ -3,12 +3,13 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readChunk } from '../../../tests/world-files';
 import { PLAYER } from '../../config/balance';
-import { LILIES, WATER, WORLD_VECTOR } from '../../config/world';
+import { DARATAN, LILIES, WATER, WORLD_VECTOR } from '../../config/world';
+import { DETAIL_ZONES } from '../../../tests/places';
 import { nearSea, scatterLilies, scatterReeds, type Region } from '../nature/decor';
 import { flowField } from '../water/flow';
 import { bakeVector } from '../vector/bake';
 import { applyChunk, openStream, readBaked } from '../vector/load';
-import { beyondSea, bodyBlocked, isBlocked, seaAt, walkLevel, type AreaData } from './logic';
+import { beyondSea, bodyBlocked, elevation, isBlocked, seaAt, walkLevel, type AreaData } from './logic';
 import { buildHorizon, buildWater } from './terrain';
 
 const source = {
@@ -72,41 +73,27 @@ describe('laut sebagai batas dunia (P1B-09c1)', { timeout: 60_000 }, () => {
     for (let x = 21; x < 44; x += 0.5) expect(beyondSea(area, x, 16)).toBe(false);
   });
 
-  it('pulau Bandung: batas laut selalu tercapai sebelum tepi peta, jadi tepi peta tidak pernah jadi tembok', () => {
+  it('Bandung: tepi selatan di laut lepas (batas laut tercapai dulu), tepi utara/barat/timur di puncak pegunungan batas (P1B-37b2b2b1)', () => {
     const area = island();
     const { limit } = WORLD_VECTOR.coast;
-    let edge = Infinity;
-    for (let i = 0; i < area.width; i++)
-      for (const [x, y] of [
-        [i, 0],
-        [i, area.height - 1],
-        [0, i],
-        [area.width - 1, i],
-      ] as const)
-        edge = Math.min(edge, seaAt(area, x + 0.5, y + 0.5));
-    expect(edge).toBeGreaterThan(limit + PLAYER.radius + 1);
+    let south = Infinity;
+    let ridge = Infinity;
+    for (let i = 0; i < area.width; i++) {
+      south = Math.min(south, seaAt(area, i + 0.5, area.height - 0.5));
+      ridge = Math.min(ridge, elevation(area, i + 0.5, 0.5));
+      if (i < DARATAN.crest.until) ridge = Math.min(ridge, elevation(area, 0.5, i + 0.5), elevation(area, area.width - 0.5, i + 0.5));
+    }
+    expect(south).toBeGreaterThan(limit + PLAYER.radius + 1);
+    expect(ridge).toBeGreaterThan(DARATAN.crest.height - 1);
   });
 
   it('pulau Bandung: tanpa teratai di laut & tanpa alang-alang di pantai laut, tapi tetap ada di danau', () => {
     const area = island();
-    const land: Region = { x0: area.width, z0: area.height, x1: 0, z1: 0 };
-    for (let z = 0; z < area.height; z++)
-      for (let x = 0; x < area.width; x++)
-        if (!beyondSea(area, x + 0.5, z + 0.5))
-          Object.assign(land, {
-            x0: Math.min(land.x0, x),
-            z0: Math.min(land.z0, z),
-            x1: Math.max(land.x1, x + 1),
-            z1: Math.max(land.z1, z + 1),
-          });
     const blocked = (x: number, z: number) => isBlocked(area, x, z);
-    const reeds = scatterReeds(area, blocked, undefined, land);
-    const lilies = scatterLilies(
-      area,
-      () => false,
-      LILIES,
-      flowField(area, {}, { x0: land.x0, y0: land.z0, x1: land.x1, y1: land.z1 }),
-      land,
+    const zones = (DETAIL_ZONES.bandung ?? []).map((b): Region => ({ x0: b.x0, z0: b.y0, x1: b.x1, z1: Math.min(area.height, b.y1) }));
+    const reeds = zones.flatMap((land) => scatterReeds(area, blocked, undefined, land));
+    const lilies = zones.flatMap((land) =>
+      scatterLilies(area, () => false, LILIES, flowField(area, {}, { x0: land.x0, y0: land.z0, x1: land.x1, y1: land.z1 }), land),
     );
     expect(reeds.length).toBeGreaterThan(0);
     expect(lilies.length).toBeGreaterThan(0);
@@ -132,12 +119,12 @@ describe('ombak pantai & cakrawala laut (P1B-09c1)', { timeout: 60_000 }, () => 
 
   it('air laut lepas di chunk digabung per baris, tepi pantai tetap rinci (P1B-37b2b2a)', () => {
     const area = island();
-    const open = { x0: 640, y0: 128, x1: 704, y1: 192 };
+    const open = { x0: 640, y0: 2112, x1: 704, y1: 2176 };
     const sea = buildWater(area, 0, flowField(area, {}, open), open);
     expect(sea.indices.length / 6).toBe(64);
     expect(new Set(sea.depths).size).toBe(1);
     expect(sea.seas.every((s) => s === 1)).toBe(true);
-    const coast = { x0: 256, y0: 128, x1: 320, y1: 192 };
+    const coast = { x0: 640, y0: 1856, x1: 704, y1: 1920 };
     const near = buildWater(area, 0, flowField(area, {}, coast), coast);
     for (let q = 0; q < near.indices.length; q += 6) {
       const xs = near.indices.slice(q, q + 6).map((i) => near.positions[i * 3] ?? 0);

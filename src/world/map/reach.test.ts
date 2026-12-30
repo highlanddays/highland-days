@@ -76,4 +76,14 @@ describe('kontur campuran: bisa & tidak bisa dilewati', () => {
     expect(lost[0]?.x).toBeGreaterThan(2);
     expect(lost[0]?.x).toBeLessThan(8);
   });
+
+  it('jangkauan bisa dibatasi ke satu jendela supaya peta luas diuji per kawasan rinci (P1B-37b2b2b1)', () => {
+    const box = { x0: 19, y0: 0, x1: 31, y1: area.height };
+    const part = reachFrom(area, start, PLAYER, 0.25, 0, box);
+    expect(part.x0).toBeGreaterThanOrEqual(box.x0);
+    expect(part.x0 + part.cols * part.step).toBeLessThanOrEqual(box.x1);
+    expect(reached(part, tops.slope)).toBe(true);
+    expect(reached(part, tops.stairs)).toBe(false);
+    expect(pockets(area, part).filter((p) => p.size >= 1)).toEqual([]);
+  });
 });

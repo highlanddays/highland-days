@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { TIER_BUDGET, TIERS } from '../src/config/graphics';
 import { FAR_VIEW, WORLD_VECTOR } from '../src/config/world';
+import { regionsNear } from '../src/world/far/logic';
 import { manual, step } from './clock';
-import { expect, test } from './fixtures';
+import { expect, pulau, test } from './fixtures';
 
 test.use({ camera: 'follow' });
 
@@ -32,7 +33,7 @@ async function look(page: Page, x: number, y: number, yaw: number, facing: 'n' |
       api?.setWorldTime(api.worldTimeAt(2, 10, 0));
       await api?.settle();
     },
-    [x, y, yaw, facing] as const,
+    [...pulau(x, y), yaw, facing] as const,
   );
   await step(page, 0.2);
 }
@@ -50,8 +51,11 @@ test('kamera rendah ala GTA SA memandang cakrawala: medan jauh mengisi seluruh j
   expect(s?.above).toBeGreaterThan(0.5);
   expect(s?.inside).toBe(false);
   const side = (JSON.parse(readFileSync('public/assets/world/bandung.json', 'utf8')) as { width: number }).width;
-  expect([...new Set([...near, ...(s?.shown ?? [])])].sort()).toEqual(inReach(172, 168, side).sort());
-  expect([...(s?.fine ?? [])].sort()).toEqual(['0:0', '0:1', '1:0', '1:1']);
+  expect([...new Set([...near, ...(s?.shown ?? [])])].sort()).toEqual(inReach(...pulau(172, 168), side).sort());
+  const span = { cols: Math.ceil(side / FAR_VIEW.region), rows: Math.ceil(side / FAR_VIEW.region), size: FAR_VIEW.region };
+  const keys = (reach: number) => regionsNear(span, ...pulau(172, 168), reach).map((c) => `${String(c.cx)}:${String(c.cz)}`);
+  expect(s?.fine ?? []).toEqual(expect.arrayContaining(keys(FAR_VIEW.fineReach)));
+  expect(keys(FAR_VIEW.keepReach)).toEqual(expect.arrayContaining(s?.fine ?? []));
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('cakrawala-braga.png');
 });
@@ -70,7 +74,9 @@ test('membelakangi bangunan: kamera ditarik mendekat, tidak masuk ke dalam dindi
   expect(s?.above).toBeGreaterThan(0.5);
 });
 
-test('mode Kamera: Tetap kembali ke tampilan atas klasik tanpa medan jauh (P1B-31b1)', async ({ game: { page } }) => {
+test('mode Kamera: Tetap kembali ke tampilan atas klasik, medan jauh tetap menutup lereng di luar cincin (P1B-31b1, ADR-093)', async ({
+  game: { page },
+}) => {
   await page.locator('.settings-button').click();
   await page.locator('[data-setting="camera"][data-value="fixed"]').click();
   await page.keyboard.press('Escape');
@@ -78,7 +84,7 @@ test('mode Kamera: Tetap kembali ke tampilan atas klasik tanpa medan jauh (P1B-3
   const s = await sight(page);
   expect(s?.low).toBe(false);
   expect(s?.fov).toBe(30);
-  expect(s?.shown).toEqual([]);
+  expect(s?.shown.length).toBeGreaterThan(0);
 });
 
 test('kamera rendah tetap di anggaran draw call & segitiga tiap tingkat kualitas (P1B-31b1)', async ({ game: { page } }, info) => {
@@ -102,7 +108,7 @@ test('kamera rendah tetap di anggaran draw call & segitiga tiap tingkat kualitas
           window.__BB__?.placePlayer(px, py, 's');
           window.__BB__?.setCamera({ yaw: turn, zoom: 1 });
         },
-        [tier, x, y, yaw] as const,
+        [tier, ...pulau(x, y), yaw] as const,
       );
       for (let i = 0; i < 12; i++) await step(page, 0.1);
       await page.evaluate(() => window.__BB__?.settle());
@@ -119,22 +125,25 @@ test('benda dekat muncul dengan pudar halus saat berjalan, bukan tiba-tiba; tele
   game: { page },
 }) => {
   await manual(page);
-  await page.evaluate(async () => {
-    const api = window.__BB__;
-    await api?.setGraphics({ tier: 'low' });
-    await api?.enterArea('bandung');
-    api?.placePlayer(196, 141.3, 'e');
-    api?.setCamera({ yaw: -Math.PI / 2, zoom: 1 });
-    await api?.settle();
-  });
+  await page.evaluate(
+    async ([x, y]) => {
+      const api = window.__BB__;
+      await api?.setGraphics({ tier: 'low' });
+      await api?.enterArea('bandung');
+      api?.placePlayer(x, y, 'e');
+      api?.setCamera({ yaw: -Math.PI / 2, zoom: 1 });
+      await api?.settle();
+    },
+    pulau(212, 141.3),
+  );
   await step(page, 0.5);
   const before = await page.evaluate(() => window.__BB__?.reveals() ?? null);
-  await page.evaluate(() => window.__BB__?.placePlayer(150, 120, 's'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 's'), pulau(150, 120));
   await step(page, 0.5);
   const jumped = await page.evaluate(() => window.__BB__?.reveals() ?? null);
   expect(jumped?.started).toBe(before?.started);
   expect(jumped?.active).toBe(0);
-  await page.evaluate(() => window.__BB__?.placePlayer(196, 141.3, 'e'));
+  await page.evaluate(([x, y]) => window.__BB__?.placePlayer(x, y, 'e'), pulau(212, 141.3));
   await step(page, 0.5);
   const start = (await page.evaluate(() => window.__BB__?.reveals() ?? null))?.started ?? 0;
   let fading = 0;
