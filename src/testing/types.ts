@@ -236,7 +236,13 @@ export interface TestApi {
     valid: boolean;
     center: { x: number; y: number } | null;
   };
-  camera(): { yaw: number; zoom: number; focus: { x: number; y: number }; pan: { x: number; y: number } };
+  camera(): {
+    yaw: number;
+    zoom: number;
+    focus: { x: number; y: number };
+    pan: { x: number; y: number };
+    eye: { x: number; y: number; z: number };
+  };
   bridges(): { cx: number; cy: number; angle: number; length: number; width: number; style: string }[];
   water(): {
     inWater: boolean;

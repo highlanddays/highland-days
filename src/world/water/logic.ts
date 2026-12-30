@@ -1,4 +1,4 @@
-import { HEIGHT_STEP, WATER } from '../../config/world';
+import { HEIGHT_STEP, WATER, WATERFALL } from '../../config/world';
 import { RAMP_DIRS, tileIndex, type AreaData, type MapObject, type RampDir } from '../map/logic';
 import { wetTile } from '../map/tiles';
 
@@ -53,16 +53,16 @@ export const waterfallsOf = (area: Surface & Pick<AreaData, 'objects'>): Waterfa
     return w ? [w] : [];
   });
 
-export function foamPuffs(count: number, time: number, radius: number): { x: number; z: number; s: number }[] {
-  return Array.from({ length: count }, (_, i) => {
-    const a = (i / count) * Math.PI * 2 + time * 0.6;
-    const r = radius * (0.45 + 0.35 * Math.abs(Math.sin(i * 1.7 + time * 2.1)));
-    return { x: Math.cos(a) * r, z: Math.abs(Math.sin(a)) * r, s: 0.7 + 0.45 * Math.abs(Math.sin(time * 3 + i)) };
-  });
+export function fallReach(top: number, bottom: number, groundAt: (out: number) => number): number {
+  const { clearance, lip, throw: limits } = WATERFALL;
+  const height = top - bottom;
+  let speed: number = limits[0];
+  for (let out = 0.1; out <= 2.5; out += 0.1) {
+    const ground = groundAt(out);
+    if (ground > bottom + 0.02) speed = Math.max(speed, out / Math.sqrt(Math.max(0.01, top - ground - clearance * Math.min(1, out / lip))));
+  }
+  return Math.min(limits[1], speed) * Math.sqrt(height);
 }
-
-export const ringPhase = (i: number, rings: number, time: number, life: number): number =>
-  ((((time + (i * life) / rings) % life) + life) % life) / life;
 
 export type Side = 'n' | 's' | 'e' | 'w';
 export interface Exit {

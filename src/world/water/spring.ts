@@ -18,6 +18,8 @@ export interface Plume {
   phase: number;
   size: number;
   spin: number;
+  rise: number;
+  pace: number;
 }
 
 type Surface = Pick<AreaData, 'width' | 'height' | 'heights' | 'terrain' | 'objects'>;
@@ -62,6 +64,8 @@ export function plumesOf(springs: readonly Spring[]): Plume[] {
           phase: (i * 0.618034 + seed) % 1,
           size: 0.75 + seed * 0.5,
           spin: seed * Math.PI * 2,
+          rise: 1,
+          pace: 1,
         },
       });
     }

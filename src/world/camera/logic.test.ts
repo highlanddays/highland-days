@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { PLAYER } from '../../config/balance';
+import { WORLD_CAMERA } from '../../config/world';
 import {
   cameraOffset,
   clampToBounds,
@@ -6,7 +8,10 @@ import {
   lowView,
   NEUTRAL,
   rotateVec,
+  slopeRise,
   stepCamera,
+  stepHeight,
+  stepSpring,
   type CameraContext,
   type CameraInput,
 } from './logic';
@@ -130,5 +135,82 @@ describe('kamera rendah ala GTA SA (P1B-31b1)', () => {
 
   it('garis sejajar sisi kotak di luar kotak tidak dianggap menabrak', () => {
     expect(clearReach({ x: 0, y: 5 }, { x: 10, y: 5 }, [{ x: 4, y: -2, w: 2, h: 4 }], 0)).toBe(1);
+  });
+});
+
+describe('kamera di tanjakan & turunan (P1B-49)', () => {
+  const { low } = WORLD_CAMERA;
+  const pitch = lowView(low, WORLD_CAMERA, 1).pitch;
+  const back = cameraOffset({ yaw: 0, zoom: 1 }, low.distance, pitch);
+  const bumps = (z: number) => 0.12 * Math.sin(z * 4.1) + 0.05 * Math.sin(z * 11);
+  const hill = (grade: number) => (_x: number, z: number) => z * grade + bumps(z);
+
+  const walk = (grade: number, dt: number) => {
+    const ground = hill(grade);
+    let aim = { value: ground(0, 0), speed: 0 };
+    let camera: ReturnType<typeof stepHeight> | null = null;
+    let clamped = 0;
+    const heights: number[] = [];
+    for (let i = 0; i < 6 / dt; i++) {
+      const z = -i * dt * PLAYER.runSpeed;
+      aim = stepSpring(aim, ground(0, z), low.aimTime, dt);
+      const from = { x: 0, y: aim.value + low.lift, z };
+      camera = stepHeight(camera, from.y + back.y, slopeRise(from, back, low.along, low.clearance, ground), low.riseTime, low.snap, dt);
+      const y = camera.height;
+      if (y < ground(0, z + back.z) + low.safety) clamped++;
+      heights.push(y - z * grade);
+    }
+    const settled = heights.slice(Math.round(2 / dt));
+    return { swing: Math.max(...settled) - Math.min(...settled), clamped };
+  };
+
+  it('berlari menuruni lereng bergelombang: kamera tetap tenang & tidak pernah menyentuh tanah', () => {
+    for (const grade of [0.2, 0.45, 0.7, 0.9])
+      for (const dt of [1 / 60, 1 / 30]) {
+        const { swing, clamped } = walk(grade, dt);
+        expect(swing, `lereng ${String(grade)}`).toBeLessThan(0.12);
+        expect(clamped).toBe(0);
+      }
+  });
+
+  it('dari tanah datar masuk turunan: kamera naik halus tanpa sentakan & tanpa menyentuh tanah', () => {
+    const dt = 1 / 60;
+    const ground = (_x: number, z: number) => Math.min(0, z + 8) * 0.8 + bumps(z) * 0.5;
+    let aim = { value: ground(0, 0), speed: 0 };
+    let camera: ReturnType<typeof stepHeight> | null = null;
+    const heights: number[] = [];
+    for (let z = 0; z > -30; z -= dt * PLAYER.runSpeed) {
+      aim = stepSpring(aim, ground(0, z), low.aimTime, dt);
+      const from = { x: 0, y: aim.value + low.lift, z };
+      camera = stepHeight(camera, from.y + back.y, slopeRise(from, back, low.along, low.clearance, ground), low.riseTime, low.snap, dt);
+      const y = camera.height;
+      expect(y, `z ${z.toFixed(1)}`).toBeGreaterThan(ground(0, z + back.z) + low.safety);
+      heights.push(y);
+    }
+    const speeds = heights.slice(1).map((y, i) => (y - (heights[i] ?? y)) / dt);
+    const jolts = speeds.slice(1).map((v, i) => Math.abs(v - (speeds[i] ?? v)));
+    expect(Math.max(...jolts)).toBeLessThan(0.35);
+  });
+
+  it('di tanah datar kamera tidak dinaikkan; tanah tinggi di belakang menaikkannya secukupnya', () => {
+    const from = { x: 0, y: low.lift, z: 0 };
+    expect(slopeRise(from, back, low.along, low.clearance, () => 0)).toBe(0);
+    const wall = slopeRise(from, back, low.along, low.clearance, (_x, z) => (z > 4 ? 3 : 0));
+    expect(from.y + back.y + wall).toBeGreaterThanOrEqual(3 + low.clearance);
+  });
+
+  it('pegas sampai ke tujuan tanpa melewati jauh dan tidak bergantung pada laju bingkai', () => {
+    const run = (dt: number) => {
+      let s = { value: 0, speed: 0 };
+      let top = 0;
+      for (let t = 0; t < 1 - 1e-9; t += dt) {
+        s = stepSpring(s, 1, 0.3, dt);
+        top = Math.max(top, s.value);
+      }
+      return { end: s.value, top };
+    };
+    expect(run(1 / 60).end).toBeGreaterThan(0.95);
+    expect(run(1 / 60).top).toBeLessThan(1.01);
+    expect(run(1 / 30).end).toBeCloseTo(run(1 / 120).end, 1);
   });
 });

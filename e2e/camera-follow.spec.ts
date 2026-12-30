@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { hold, manual } from './clock';
+import { hold, manual, step } from './clock';
 import { expect, pulau, test } from './fixtures';
 
 test.use({ camera: 'follow' });
@@ -57,4 +57,35 @@ test('berjalan menuju kos Dago: kamera berbalik sehingga kos terlihat dari depan
   });
   await page.evaluate(() => window.__BB__?.freeze(true));
   await expect(page).toHaveScreenshot('kamera-ikut-ke-kos.png');
+});
+
+test('berlari menuruni jalan raya Lembang: kamera turun halus, tidak memantul & tidak masuk tanah (P1B-49)', async ({ game: { page } }) => {
+  await manual(page);
+  await page.evaluate(async () => {
+    const api = window.__BB__;
+    await api?.enterArea('bandung');
+    api?.placePlayer(1124, 640, 's');
+    api?.setCamera({ yaw: Math.PI });
+    await api?.settle();
+  });
+  await page.keyboard.down('ShiftLeft');
+  await page.keyboard.down('KeyW');
+  await step(page, 1);
+  const track = await page.evaluate(() => {
+    const api = window.__BB__;
+    if (!api) return [];
+    return Array.from({ length: 150 }, () => {
+      api.advance(1 / 30);
+      const { eye } = api.camera();
+      return { eye: eye.y, under: api.ground(eye.x, eye.z) ?? 0, z: api.player()?.y ?? 0 };
+    });
+  });
+  await page.keyboard.up('KeyW');
+  await page.keyboard.up('ShiftLeft');
+  const speeds = track.slice(1).map((p, i) => (p.eye - (track[i]?.eye ?? p.eye)) * 30);
+  const jolts = speeds.slice(1).map((v, i) => Math.abs(v - (speeds[i] ?? v)));
+  expect((track.at(-1)?.z ?? 0) - (track[0]?.z ?? 0)).toBeGreaterThan(12);
+  expect((track[0]?.eye ?? 0) - (track.at(-1)?.eye ?? 0)).toBeGreaterThan(1.5);
+  for (const p of track) expect(p.eye - p.under).toBeGreaterThan(0.45);
+  expect(Math.max(...jolts)).toBeLessThan(0.6);
 });

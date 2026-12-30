@@ -107,6 +107,24 @@ describe('tampilan tanah alami (P1-04b)', () => {
     expect(WATER.surface).toBeLessThan(0);
     expect(WATER.surface).toBeGreaterThan(-WATER_DEPTH);
   });
+  it('air tidak melayang keluar bibir tebing: pinggirannya berhenti sebelum tanah turun (P1B-48)', () => {
+    const [w, h] = [5, 4];
+    const terrain = Array.from({ length: w * h }, (_, i) => (i % w === 2 ? 'water' : 'grass'));
+    const levels = Array.from({ length: w * h }, (_, i) => (i < w * 2 ? 2 : 0));
+    const tiles = area(terrain, levels, w, h);
+    const water = buildWater({ ...tiles, field: heightfieldOf(tiles) });
+    const top = 2 * HEIGHT_STEP + WATER.surface;
+    const drawn = water.indices.map((v) => ({
+      x: water.positions[v * 3] ?? 0,
+      y: water.positions[v * 3 + 1] ?? 0,
+      z: water.positions[v * 3 + 2] ?? 0,
+    }));
+    const upper = drawn.filter((p) => Math.abs(p.y - top) < 1e-6);
+    const beside = upper.filter((p) => p.x < 2 || p.x > 3);
+    expect(beside.length).toBeGreaterThan(0);
+    expect(Math.max(...beside.map((p) => p.z))).toBeLessThan(2);
+    expect(Math.max(...upper.filter((p) => p.x > 2 && p.x < 3).map((p) => p.z))).toBe(2);
+  });
   it('air di dataran tinggi (sungai antar-ketinggian) ikut naik sesuai tingkatnya', () => {
     const water = buildWater(area(['water', 'water'], [2, 0]));
     const ys = water.positions.filter((_, i) => i % 3 === 1);

@@ -149,3 +149,49 @@ export function clearReach(from: Vec2, to: Vec2, boxes: readonly Box2[], margin:
   }
   return reach;
 }
+
+export interface Point3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface Damped {
+  value: number;
+  speed: number;
+}
+
+export function stepSpring(from: Damped, target: number, time: number, dt: number): Damped {
+  const omega = 2 / time;
+  const x = omega * dt;
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const gap = from.value - target;
+  const drift = (from.speed + omega * gap) * dt;
+  return { value: target + (gap + drift) * decay, speed: (from.speed - omega * drift) * decay };
+}
+
+export function stepHeight(
+  from: Damped | null,
+  base: number,
+  rise: number,
+  time: number,
+  snap: number,
+  dt: number | null,
+): Damped & { height: number } {
+  const target = base + rise;
+  const next = !dt || !from || Math.abs(target - from.value) > snap ? { value: target, speed: 0 } : stepSpring(from, target, time, dt);
+  return { ...next, height: Math.max(base, next.value) };
+}
+
+export function slopeRise(
+  from: Point3,
+  offset: Point3,
+  along: readonly number[],
+  clearance: number,
+  groundAt: (x: number, z: number) => number,
+): number {
+  return along.reduce((most, t) => {
+    const need = groundAt(from.x + offset.x * t, from.z + offset.z * t) + clearance * Math.min(1, t) - (from.y + offset.y * t);
+    return Math.max(most, need / t);
+  }, 0);
+}

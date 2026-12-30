@@ -14,13 +14,14 @@ import {
 import { SPRING } from '../../config/world';
 import { visibleCount } from '../nature/grass';
 import { waterSkyUniform } from '../../render/water';
-import { plumesOf, type Spring } from './spring';
+import type { Plume } from './spring';
 
 const S = SPRING.steam;
 
 const VERTEX = `
 attribute vec3 aAt;
 attribute vec3 aSeed;
+attribute vec2 aPace;
 uniform float steamTime;
 uniform vec4 steamRise;
 uniform vec4 steamShape;
@@ -29,12 +30,12 @@ varying float vAlpha;
 varying float vSeed;
 #include <fog_pars_vertex>
 void main() {
-  float t = fract( steamTime / steamRise.x + aSeed.x );
+  float t = fract( steamTime * aPace.y / steamRise.x + aSeed.x );
   float size = mix( steamShape.x, steamShape.y, sqrt( t ) ) * aSeed.y;
   float a = aSeed.z + t * 0.9;
   vec3 at = aAt;
-  at.y += steamRise.w + t * steamRise.y;
-  at.xz += vec2( 1.0, 0.45 ) * t * t * steamRise.z + vec2( sin( t * 5.0 + aSeed.z ), cos( t * 4.0 + aSeed.z ) ) * 0.18;
+  at.y += steamRise.w * min( 1.0, aPace.x ) + t * steamRise.y * aPace.x;
+  at.xz += vec2( 1.0, 0.45 ) * t * t * steamRise.z * aPace.x + vec2( sin( t * 5.0 + aSeed.z ), cos( t * 4.0 + aSeed.z ) ) * 0.18 * min( 1.0, aSeed.y );
   vec4 mvPosition = viewMatrix * vec4( at, 1.0 );
   mvPosition.xy += position.xy * size;
   float away = -mvPosition.z;
@@ -109,11 +110,10 @@ export class SteamView {
     this.object.visible = false;
   }
 
-  build(springs: readonly Spring[]): boolean {
-    const id = JSON.stringify(springs);
+  build(plumes: readonly Plume[]): boolean {
+    const id = JSON.stringify(plumes);
     if (id === this.built) return false;
     this.built = id;
-    const plumes = plumesOf(springs);
     this.total = plumes.length;
     this.object.geometry.dispose();
     const g = new InstancedBufferGeometry();
@@ -121,11 +121,13 @@ export class SteamView {
     g.setAttribute('position', corner.getAttribute('position'));
     g.setAttribute('aAt', new InstancedBufferAttribute(new Float32Array(plumes.flatMap((p) => [p.x, p.y, p.z])), 3));
     g.setAttribute('aSeed', new InstancedBufferAttribute(new Float32Array(plumes.flatMap((p) => [p.phase, p.size, p.spin])), 3));
+    g.setAttribute('aPace', new InstancedBufferAttribute(new Float32Array(plumes.flatMap((p) => [p.rise, p.pace])), 2));
     g.instanceCount = this.total;
     g.boundingSphere = new Sphere();
     if (plumes.length > 0) {
       g.boundingSphere.setFromPoints(plumes.map((p) => new Vector3(p.x, p.y + S.rise / 2, p.z)));
-      g.boundingSphere.radius += S.rise + S.size[1] + S.drift;
+      const [rise, size] = [Math.max(...plumes.map((p) => p.rise)), Math.max(...plumes.map((p) => p.size))];
+      g.boundingSphere.radius += (S.rise + S.drift) * rise + S.size[1] * size;
     }
     this.object.geometry = g;
     this.object.visible = this.total > 0;

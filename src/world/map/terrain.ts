@@ -356,6 +356,14 @@ export function buildWater(
     x >= 0 && y >= 0 && x < area.width && y < area.height && wetTile(area.terrain, tileIndex(area, x, y));
   const r = clampRegion(area, region);
   const n = WATER.look.subdiv;
+  const overhangs = (x: number, y: number, px: number, pz: number): boolean => {
+    const level = area.heights[tileIndex(area, x, y)] ?? 0;
+    return [Math.ceil(px) - 1, Math.floor(px)].some((tx) =>
+      [Math.ceil(pz) - 1, Math.floor(pz)].some(
+        (ty) => tx >= 0 && ty >= 0 && tx < area.width && ty < area.height && (area.heights[tileIndex(area, tx, ty)] ?? 0) < level,
+      ),
+    );
+  };
   const uniform = (x: number, y: number, surface: number): readonly number[] | null => {
     if (!isWater(x, y) || seaAt(area, x, y) < WORLD_VECTOR.coast.reach || surfaceOf(x, y) !== surface) return null;
     let first: number[] | null = null;
@@ -398,17 +406,21 @@ export function buildWater(
             if (isWater(x + dx, y + dy) && area.heights[tileIndex(area, x + dx, y + dy)] === area.heights[tileIndex(area, x, y)])
               surface = Math.max(surface ?? -Infinity, surfaceOf(x + dx, y + dy));
       if (surface === null) continue;
+      const bank = !isWater(x, y);
+      const loose = new Set<number>();
       const base = mesh.positions.length / 3;
       for (let j = 0; j <= n; j++)
         for (let i = 0; i <= n; i++) {
           const px = x + i / n;
           const pz = y + j / n;
+          if (bank && overhangs(x, y, px, pz)) loose.add(mesh.positions.length / 3);
           push(px, surface, pz, smoothFlow(field, px, pz), surface - elevation(area, px, pz));
         }
       for (let j = 0; j < n; j++)
         for (let i = 0; i < n; i++) {
           const a = base + j * (n + 1) + i;
           const b = a + n + 1;
+          if (loose.size > 0 && [a, a + 1, b, b + 1].some((v) => loose.has(v))) continue;
           mesh.indices.push(a, b, b + 1, a, b + 1, a + 1);
         }
     }

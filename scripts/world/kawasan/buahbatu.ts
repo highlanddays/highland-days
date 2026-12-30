@@ -233,12 +233,12 @@ m.item('sign', 1.2, 17.4, 0.4, 0.4, { text: 'sign.buahbatu', style: 'street' })
   .item('pos_ronda', 42.3, 8.2, 2.6, 2.2)
   .solid('bench', 34, 29.5, 1)
   .solid('bench', 39, 27.2, 1)
-  .solid('pot', 3, 30, 0.5, { flower: '#e04a5a' })
-  .solid('pot', 9, 30, 0.5, { flower: '#f2c94c' })
+  .solid('pot', 1.85, 30.3, 0.5, { flower: '#e04a5a' })
+  .solid('pot', 10.2, 30.6, 0.5, { flower: '#f2c94c' })
   .solid('pot', 3.5, 10.6, 0.5, { flower: '#f6f0ff' })
-  .solid('pot', 27.5, 10.6, 0.5, { flower: '#e04a5a' });
-for (let x = 3; x < 44; x += 10) m.solid('street_lamp', x, 17.6, 0.3);
-const poles = [8.6, 15.5, 21.3, 27.2, 34];
+  .solid('pot', 28.4, 10.6, 0.5, { flower: '#e04a5a' });
+for (const x of [3, 14.6, 23, 33, 43]) m.solid('street_lamp', x, 17.6, 0.3);
+const poles = [8.6, 15.5, 21.3, 27.2, 35.6];
 for (const x of poles) m.solid('power_pole', x, 10.4, 0.3);
 poles.slice(1).forEach((x, i) => m.prop('power_line', (x + (poles[i] ?? x)) / 2, 10.4, { length: x - (poles[i] ?? x) }));
 for (const [x, y, s] of [
@@ -266,7 +266,7 @@ for (const [x, y, f] of [
 for (const [model, x, y, s] of [
   ['bamboo', 12.5, 2.2, 1],
   ['bamboo', 38, 2, 1.1],
-  ['banana', 9.9, 29.4, 0.9],
+  ['banana', 10.25, 28.6, 0.9],
   ['banana', 18.6, 29.6, 1],
   ['banana', 32.8, 20.2, 1],
 ] as const)

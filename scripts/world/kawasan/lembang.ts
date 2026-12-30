@@ -184,7 +184,7 @@ m.fence(3, 22.5, 10.5, 22.5)
   .fence(45, 27.5, 45, 35)
   .prop('strawberry_plot', 6, 26, { cols: 3, rows: 5 })
   .item('sign', 7.5, 21.6, 1.8, 0.3, { text: 'sign.kebunWarga' })
-  .item('sign', 44.5, 17.2, 1.4, 0.3, { text: 'sign.lembang' })
+  .item('sign', 46.2, 17.2, 1.4, 0.3, { text: 'sign.lembang' })
   .item('sign', 30, 25.2, 1.6, 0.3, { text: 'sign.susuMurni' })
   .object('interact', 13, 21, { action: 'board:kebun_warga' }, 1, 1)
   .item('bulletin_board', 13.5, 21.7, 2.1, 0.45, { label: 'sign.kebunWarga' });
@@ -194,17 +194,18 @@ for (const [x, y] of [
   [42, 30],
   [40, 33.5],
 ] as const)
-  m.solid('haystack', x, y, 1.4);
-m.solid('haystack', 41, 17, 1.4)
+  m.solid('haystack', x, y, 2.2);
+m.solid('haystack', 43.2, 22.6, 2.2)
   .solid('pot', 7, 15.8, 0.5, { flower: '#f2c94c' })
   .solid('pot', 12, 15.8, 0.5, { flower: '#e04a5a' })
-  .solid('bench', 39.5, 16.6, 1)
+  .solid('bench', 41.2, 16.3, 1)
   .item('warung', 29.6, 15.4, 3, 3, { label: 'sign.warung' })
   .rock(19, 33, 1.3)
   .rock(27, 31.5)
   .rock(2, 33, 1.1);
-for (let x = 4; x < 48; x += 9) m.solid('power_pole', x, 17.3, 0.3);
-for (let x = 4; x + 9 < 48; x += 9) m.prop('power_line', x + 4.5, 17.3, { length: 9 });
+const poles = [4, 13, 22, 32, 43.2];
+for (const x of poles) m.solid('power_pole', x, 17.3, 0.3);
+poles.slice(1).forEach((x, i) => m.prop('power_line', (x + (poles[i] ?? x)) / 2, 17.3, { length: x - (poles[i] ?? x) }));
 for (const [x, y, s] of [
   [2, 2, 1.3],
   [6, 1.5, 1.1],
@@ -231,7 +232,7 @@ for (const [x, y, s] of [
 for (const [x, y, s] of [
   [27, 15.6, 1.1],
   [28, 12, 1],
-  [34, 21.6, 1],
+  [28.8, 23, 1],
   [21.5, 33.5, 1.2],
 ] as const)
   m.tree('tree', x, y, s);

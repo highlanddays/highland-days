@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HEIGHT_STEP, WATER } from '../../config/world';
+import { HEIGHT_STEP, WATER, WATERFALL } from '../../config/world';
 import type { AreaData, MapObject } from '../map/logic';
-import { foamPuffs, riverExits, ringPhase, waterSurface, waterfallOf, waterfallsOf } from './logic';
+import { fallReach, riverExits, waterSurface, waterfallOf, waterfallsOf } from './logic';
 
 const W = 6;
 const H = 8;
@@ -77,21 +77,26 @@ describe('air terjun', () => {
   });
 });
 
-describe('animasi buih & riak (fungsi waktu, deterministik)', () => {
-  it('buih tetap di depan tirai (z ≥ 0) dan dalam jari-jari', () => {
-    for (const t of [0, 0.7, 3.3])
-      for (const p of foamPuffs(7, t, 1)) {
-        expect(p.z).toBeGreaterThanOrEqual(0);
-        expect(Math.hypot(p.x, p.z)).toBeLessThanOrEqual(1.0001);
-      }
-    expect(foamPuffs(5, 1.2, 1)).toEqual(foamPuffs(5, 1.2, 1));
+describe('lemparan air terjun mengikuti bentuk tebing (P1B-48)', () => {
+  const clear = (reach: number, top: number, bottom: number, ground: (out: number) => number) => {
+    for (let out = 0.1; out < reach; out += 0.05) expect(top - (top - bottom) * (out / reach) ** 2).toBeGreaterThan(ground(out));
+  };
+
+  it('tebing tegak: air jatuh dekat dinding', () => {
+    expect(fallReach(3, 0, () => 0)).toBeCloseTo(WATERFALL.throw[0] * Math.sqrt(3));
   });
 
-  it('fase riak 0..1 berulang & tersebar rata', () => {
-    expect(ringPhase(0, 3, 0, 1.5)).toBe(0);
-    expect(ringPhase(1, 3, 0, 1.5)).toBeCloseTo(1 / 3);
-    expect(ringPhase(0, 3, 1.5, 1.5)).toBeCloseTo(0);
-    expect(ringPhase(0, 3, -0.3, 1.5)).toBeGreaterThanOrEqual(0);
+  it('tebing rendah yang turun dalam setengah meter: air tidak menyembur jauh melewati kolam', () => {
+    expect(fallReach(1, 0, (out) => Math.max(0, 1 - out * 2))).toBeLessThan(0.65);
+  });
+
+  it('tebing miring: air terlempar lebih jauh sehingga tidak menembus tanah', () => {
+    for (const slope of [1.5, 2, 4]) {
+      const ground = (out: number) => Math.max(0, 3 - 0.05 - out * slope);
+      const reach = fallReach(3, 0, ground);
+      expect(reach).toBeGreaterThan(WATERFALL.throw[0] * Math.sqrt(3));
+      clear(reach, 3, 0, ground);
+    }
   });
 });
 

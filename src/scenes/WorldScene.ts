@@ -47,10 +47,10 @@ import {
 import { OcclusionFader } from '../world/occlusion';
 import { applyGlow } from '../render/glow';
 import { WaterFx } from '../world/waterFx';
-import { SPRAY, WaterfallView } from '../world/water/mesh';
-import { nearestSprings, springAt, springsOf, type Spring } from '../world/water/spring';
+import { WaterfallView } from '../world/water/mesh';
+import { nearestSprings, plumesOf, springAt, springsOf, type Spring } from '../world/water/spring';
 import { SteamView } from '../world/water/steam';
-import { waterSurface } from '../world/water/logic';
+import { isWaterTile, waterSurface } from '../world/water/logic';
 import { decodeShore, shoreFile } from '../world/water/shoreFile';
 import { nearSea, shoreField, surfCues, type ShoreField } from '../world/water/swash';
 import { doorById, neighbours, placeKey } from '../world/travel/logic';
@@ -76,9 +76,14 @@ import {
   clearReach,
   lowView,
   rotateVec,
+  slopeRise,
   stepCamera,
+  stepHeight,
+  stepSpring,
   type CameraInput,
   type CameraRig,
+  type Damped,
+  type Point3,
   type Vec2,
 } from '../world/camera/logic';
 import { DRY, drip, seeded, splashBurst, stepWet, type WetState } from '../entities/player/wet';
@@ -329,6 +334,8 @@ export class WorldScene implements GameScene {
   private horizon: Mesh | null = null;
   private low: boolean | null = null;
   private pull = 1;
+  private aimHeight: Damped | null = null;
+  private cameraHeight: Damped | null = null;
   private detailAt: Vec2 | null = null;
   private detailReach = 0;
   private readonly reveal = new Reveal(FAR_VIEW.reveal.duration);
@@ -494,7 +501,7 @@ export class WorldScene implements GameScene {
     for (const r of this.reeds) setGrassDensity(r, profile().grass, focus, profile().grassFar);
     for (const r of this.rocks) r.count = visibleCount(Number(r.userData.total), profile().grass);
     this.showCarts(focus);
-    this.falls.update(time);
+    this.falls.update(time, focus, profile().grass);
     this.steam.update(time, focus, profile().grass);
     this.npcClock += dt;
     this.showNpcs(dt);
@@ -568,7 +575,7 @@ export class WorldScene implements GameScene {
     for (const r of this.rocks) r.count = visibleCount(Number(r.userData.total), profile().grass);
     this.showCarts(focus);
     if (focus) setGrassActors([focus]);
-    this.falls.update(time);
+    this.falls.update(time, focus, profile().grass);
     this.steam.update(time, focus, profile().grass);
     this.npcClock += dt;
     this.showNpcs(dt);
@@ -757,8 +764,9 @@ export class WorldScene implements GameScene {
     this.showPlayer(null);
   }
 
-  cameraState(): CameraRig {
-    return { ...this.rig, focus: { ...this.rig.focus }, pan: { ...this.rig.pan } };
+  cameraState(): CameraRig & { eye: Point3 } {
+    const { x, y, z } = this.world.camera.position;
+    return { ...this.rig, focus: { ...this.rig.focus }, pan: { ...this.rig.pan }, eye: { x, y, z } };
   }
 
   setHeld(kind: HeldKind | null): void {
@@ -1158,7 +1166,7 @@ export class WorldScene implements GameScene {
   private showSprings(area: AreaData, at: { x: number; z: number } | null): boolean {
     this.springs = springsOf(area);
     setWaterSprings(at ? nearestSprings(this.springs, at.x, at.z, SPRING.max) : this.springs);
-    return this.steam.build(this.springs);
+    return this.steam.build(plumesOf(this.springs));
   }
 
   private soak(area: AreaData, p: PlayerMotion): void {
@@ -1249,12 +1257,6 @@ export class WorldScene implements GameScene {
         }
     }
     this.revealChanges(at, now);
-    for (const fall of this.falls.object.children) {
-      const near = reach(fall, decor);
-      fall.traverse((n) => {
-        if (n.name === SPRAY) n.visible = near;
-      });
-    }
     void this.far?.focus(at.x, at.y, this.farLook());
     this.far?.setStride(profile().farStride);
     this.far?.sync(
@@ -1530,6 +1532,29 @@ export class WorldScene implements GameScene {
     return this.pull;
   }
 
+  private aimAt(ground: number, dt: number | null): number {
+    const { aimTime, snap } = WORLD_CAMERA.low;
+    const from = this.aimHeight;
+    this.aimHeight =
+      !dt || !from || Math.abs(ground - from.value) > snap ? { value: ground, speed: 0 } : stepSpring(from, ground, aimTime, dt);
+    return this.aimHeight.value;
+  }
+
+  private solidAt(area: AreaData, x: number, z: number): number {
+    const ground = standHeight(area, x, z);
+    return isWaterTile(area, Math.floor(x), Math.floor(z)) ? Math.max(ground, waterSurface(area, x, z)) : ground;
+  }
+
+  private riseOver(from: Point3, offset: Point3, low: typeof WORLD_CAMERA.low, dt: number | null): number {
+    const { area } = this;
+    if (!area) return 0;
+    const need = slopeRise(from, offset, low.along, low.clearance, (x, z) => this.solidAt(area, x, z));
+    const base = from.y + offset.y;
+    const next = stepHeight(this.cameraHeight, base, need, low.riseTime, low.snap, dt);
+    this.cameraHeight = next;
+    return next.height - base;
+  }
+
   private placeCamera(player: PlayerMotion, dt: number | null, input: CameraInput): void {
     if (!this.area) return;
     const { settings, width, height } = this.area;
@@ -1547,14 +1572,16 @@ export class WorldScene implements GameScene {
     if (!indoor) this.chaseCamera(player, dt, input);
     const { focus } = this.rig;
     const aim = lowView(low, WORLD_CAMERA, this.rig.zoom);
-    const y = standHeight(this.area, focus.x, focus.y) + aim.lift;
+    const area = this.area;
     const o = cameraOffset(this.rig, reach, aim.pitch);
     const k = low ? this.pullIn(focus, o, low, dt) : 1;
+    const y = this.aimAt(standHeight(area, focus.x, focus.y), dt) + aim.lift;
+    const rise = low ? this.riseOver({ x: focus.x, y, z: focus.y }, { x: o.x * k, y: o.y * k, z: o.z * k }, low, dt) : 0;
     const { camera } = this.world;
     const cx = focus.x + o.x * k;
     const cz = focus.y + o.z * k;
-    const floor = low ? Math.max(standHeight(this.area, cx, cz), waterSurface(this.area, cx, cz)) + low.clearance : -Infinity;
-    camera.position.set(cx, Math.max(y + o.y * k, floor), cz);
+    const floor = low ? this.solidAt(area, cx, cz) + low.safety : -Infinity;
+    camera.position.set(cx, Math.max(y + o.y * k + rise, floor), cz);
     camera.lookAt(focus.x, y, focus.y);
     this.environment.aim(focus.x, y, focus.y);
   }

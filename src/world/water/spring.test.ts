@@ -71,8 +71,8 @@ describe('mata air panas (P1B-37b2b2b2b1)', () => {
     expect(view.build([])).toBe(false);
     view.update(0, { x: 5, z: 6 }, 1);
     expect(view.count()).toBe(0);
-    expect(view.build(springs)).toBe(true);
-    expect(view.build(springs)).toBe(false);
+    expect(view.build(plumesOf(springs))).toBe(true);
+    expect(view.build(plumesOf(springs))).toBe(false);
     view.update(1, { x: 5, z: 6 }, 1);
     const full = view.count();
     expect(full).toBe(plumesOf(springs).length);
