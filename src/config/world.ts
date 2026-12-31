@@ -332,6 +332,7 @@ export const KAWASAN = {
   lembang: { area: 'bandung', x: 1036, z: 520, w: 48, h: 36, lift: 127 },
   buahbatu: { area: 'bandung', x: 1358, z: 1156, w: 44, h: 34, lift: 70 },
   tangkuban: { area: 'bandung', x: 1000, z: 235, w: 20, h: 20, lift: 227 },
+  kawah: { area: 'bandung', x: 960, z: 150, w: 100, h: 110, lift: 228 },
   air_panas: { area: 'bandung', x: 1264, z: 349, w: 50, h: 66, lift: 132 },
   dago: { area: 'bandung', x: 1080, z: 838, w: 18, h: 26, lift: 82 },
   kos: { area: 'bandung', x: 1079, z: 830, w: 94, h: 30, lift: 82 },
@@ -423,15 +424,18 @@ export const SURF = {
   foam: { trail: 2.2, linger: 2.5, amount: 0.9, spread: 0.6 },
   tint: { color: '#8fdccc', amount: 0.45 },
 } as const;
-export const SPRING_TYPES = ['hot'] as const;
+export const SPRING_TYPES = ['hot', 'crater'] as const;
 export type SpringType = (typeof SPRING_TYPES)[number];
 export const SPRING = {
   max: 4,
   edge: 1.4,
   reach: 3,
-  water: { hot: { shallow: '#8fd3b0', deep: '#2f9c86', milk: 0.88, fall: '#c6f0d8' } },
+  water: {
+    hot: { shallow: '#8fd3b0', deep: '#2f9c86', milk: 0.88, fall: '#c6f0d8' },
+    crater: { shallow: '#c3c6b6', deep: '#87928c', milk: 0.96, fall: '#dfe3da' },
+  },
   steam: {
-    plumes: 3,
+    kinds: { hot: { plumes: 3, size: 1, rise: 1 }, crater: { plumes: 2, size: 2.2, rise: 3 } },
     spread: 0.92,
     life: 7,
     rise: 2.6,
@@ -445,6 +449,7 @@ export const SPRING = {
   },
 } as const satisfies {
   water: Record<SpringType, { shallow: string; deep: string; milk: number; fall: string }>;
+  steam: { kinds: Record<SpringType, { plumes: number; size: number; rise: number }>; [key: string]: unknown };
   [key: string]: unknown;
 };
 export const WATER_FX = {

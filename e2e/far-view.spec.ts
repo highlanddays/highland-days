@@ -87,12 +87,12 @@ test('mode Kamera: Tetap kembali ke tampilan atas klasik, medan jauh tetap menut
   expect(s?.shown.length).toBeGreaterThan(0);
 });
 
-test('kamera rendah tetap di anggaran draw call & segitiga tiap tingkat kualitas (P1B-31b1)', async ({ game: { page } }, info) => {
-  test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
-  test.setTimeout(360_000);
-  await manual(page);
-  await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
-  for (const tier of TIERS)
+for (const tier of TIERS)
+  test(`kamera rendah tetap di anggaran draw call & segitiga di kualitas ${tier} (P1B-31b1)`, async ({ game: { page } }, info) => {
+    test.skip(info.project.name !== 'desktop', 'cukup sekali, pulau berat untuk GPU perangkat lunak');
+    test.setTimeout(360_000);
+    await manual(page);
+    await page.evaluate(() => window.__BB__?.enterArea('bandung', 'start'));
     for (const [x, y, yaw] of [
       [168, 176, 0.6],
       [150, 120, 0.6],
@@ -120,7 +120,7 @@ test('kamera rendah tetap di anggaran draw call & segitiga tiap tingkat kualitas
       expect(stats?.triangles, where).toBeLessThanOrEqual(TIER_BUDGET[tier].triangles);
       expect(stats?.calls, where).toBeLessThanOrEqual(TIER_BUDGET[tier].calls);
     }
-});
+  });
 
 test('benda dekat muncul dengan pudar halus saat berjalan, bukan tiba-tiba; teleport tanpa transisi (P1B-31c2)', async ({
   game: { page },

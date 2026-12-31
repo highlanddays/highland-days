@@ -8,6 +8,7 @@ import dago from '../scripts/world/kawasan/dago.ts';
 import kos from '../scripts/world/kawasan/kos.ts';
 import panggung from '../scripts/world/kawasan/panggung.ts';
 import pantai from '../scripts/world/kawasan/pantai.ts';
+import kawah from '../scripts/world/kawasan/kawah.ts';
 import tangkuban from '../scripts/world/kawasan/tangkuban.ts';
 import { VectorBuilder } from '../scripts/world/lib.ts';
 import { Keepout } from '../scripts/world/scatter.ts';
@@ -27,6 +28,7 @@ const MODULES: [string, Kawasan, keyof typeof KAWASAN][] = [
   ['cihampelas', cihampelas, 'cihampelas'],
   ['ciwidey', ciwidey, 'ciwidey'],
   ['dago', dago, 'dago'],
+  ['kawah', kawah, 'kawah'],
   ['kos', kos, 'kos'],
   ['panggung', panggung, 'panggung'],
   ['pantai', pantai, 'pantai'],

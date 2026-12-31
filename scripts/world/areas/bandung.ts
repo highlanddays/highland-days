@@ -11,6 +11,7 @@ import kos from '../kawasan/kos.ts';
 import lembang from '../kawasan/lembang.ts';
 import panggung from '../kawasan/panggung.ts';
 import pantai from '../kawasan/pantai.ts';
+import kawah from '../kawasan/kawah.ts';
 import tangkuban from '../kawasan/tangkuban.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 import { Keepout, inDisc, scatter } from '../scatter.ts';
@@ -517,11 +518,13 @@ for (const k of peaks) m.shape({ kind: 'hill', x: k.x, z: k.z, rx: k.rx, rz: k.r
 
 for (const r of ROADS) m.shape({ kind: 'path', ...r });
 for (const id of BLOK_IDS) m.include(blok[id], BLOK[id].dx, BLOK[id].dz, BLOK[id].lift);
+kawah.build?.(new Site(m, new Keepout(), KAWASAN.kawah));
 tangkuban.build?.(new Site(m, new Keepout(), KAWASAN.tangkuban));
 airpanas.build?.(new Site(m, new Keepout(), KAWASAN.air_panas));
 const slopes = new Keepout();
 for (const r of ROADS) slopes.line(r.points, r.width / 2 + 1.6);
 slopes.box(KAWASAN.air_panas.x, KAWASAN.air_panas.z, KAWASAN.air_panas.w, KAWASAN.air_panas.h, 3);
+slopes.box(KAWASAN.kawah.x, KAWASAN.kawah.z, KAWASAN.kawah.w, KAWASAN.kawah.h, 2);
 slopes.box(KAWASAN.lembang.x, KAWASAN.lembang.z, KAWASAN.lembang.w, KAWASAN.lembang.h, 4);
 new Isi(m, slopes, 3706)
   .groves([
@@ -538,6 +541,20 @@ new Isi(m, slopes, 3706)
     [1290, 334, 13, 8, ['pine', 'pine', 'tree']],
   ])
   .undergrowth(46, 9, (r) => [1130 + r() * 190, 408 + r() * 50]);
+new Isi(m, slopes, 3707)
+  .groves([
+    [1098, 420, 9, 6, ['pine', 'pine', 'tree']],
+    [1066, 420, 10, 6, ['pine', 'tree']],
+    [1092, 388, 9, 6, ['pine', 'pine']],
+    [1050, 392, 10, 7, ['pine', 'pine', 'tree']],
+    [1068, 362, 9, 6, ['pine', 'pine']],
+    [1024, 366, 10, 6, ['pine', 'pine']],
+    [1048, 336, 8, 5, ['pine']],
+    [1008, 332, 9, 5, ['pine', 'pine']],
+    [1038, 306, 8, 4, ['pine']],
+    [1002, 296, 8, 4, ['pine']],
+  ])
+  .undergrowth(40, 9, (r) => [1000 + r() * 100, 280 + r() * 160], 1.2);
 for (const l of lakes) m.shape({ kind: 'pond', points: ellipse(l.x, l.z, l.rx, l.rz, 0.08, l.seed), shore: 'sand' });
 const keepShore = new Keepout(mainland, 9);
 const toBeach = ([x, z]: Point): Point => [x + KAWASAN.pantai.x - PANTAI_LAMA.x, z + KAWASAN.pantai.z - PANTAI_LAMA.z];

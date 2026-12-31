@@ -22,6 +22,9 @@ const zone = (id: BlokId, x0: number, y0: number, x1: number, y1: number): Zone 
   return { x0: x0 + dx, y0: y0 + dz, x1: x1 + dx, y1: y1 + dz };
 };
 
+export const CLOSED: Record<string, readonly ((x: number, y: number) => boolean)[]> = {
+  bandung: [(x, y) => Math.hypot((x - KAWASAN.kawah.x - 50) / 38, (y - KAWASAN.kawah.z - 45) / 30) < 1],
+};
 export const DETAIL_ZONES: Record<string, Zone[]> = {
   bandung: [
     zone('kota', 0, 0, 320, 380),
@@ -29,7 +32,12 @@ export const DETAIL_ZONES: Record<string, Zone[]> = {
     zone('dago', 110, 80, 294, 164),
     zone('ciwidey', 40, 192, 164, 286),
     zone('buahbatu', 164, 164, 276, 262),
-    { x0: KAWASAN.tangkuban.x - 10, y0: KAWASAN.tangkuban.z - 10, x1: KAWASAN.tangkuban.x + 30, y1: KAWASAN.tangkuban.z + 30 },
+    {
+      x0: KAWASAN.kawah.x - 20,
+      y0: KAWASAN.kawah.z - 20,
+      x1: KAWASAN.kawah.x + KAWASAN.kawah.w + 20,
+      y1: KAWASAN.kawah.z + KAWASAN.kawah.h + 20,
+    },
     {
       x0: KAWASAN.air_panas.x - 20,
       y0: KAWASAN.air_panas.z - 20,

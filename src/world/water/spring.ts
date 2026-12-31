@@ -47,9 +47,10 @@ export const nearestSprings = (springs: readonly Spring[], x: number, z: number,
   [...springs].sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, count);
 
 export function plumesOf(springs: readonly Spring[]): Plume[] {
-  const { plumes, spread } = SPRING.steam;
+  const { kinds, spread } = SPRING.steam;
   const out: { rank: number; plume: Plume }[] = [];
   for (const s of springs) {
+    const { plumes, size, rise } = kinds[s.type];
     const count = Math.max(1, Math.round(s.radius * plumes));
     for (let i = 0; i < count; i++) {
       const seed = propSeed(s.x + i * 1.37, s.z - i * 0.71);
@@ -62,9 +63,9 @@ export function plumesOf(springs: readonly Spring[]): Plume[] {
           y: s.surface,
           z: s.z + Math.sin(angle) * reach,
           phase: (i * 0.618034 + seed) % 1,
-          size: 0.75 + seed * 0.5,
+          size: size * (0.75 + seed * 0.5),
           spin: seed * Math.PI * 2,
-          rise: 1,
+          rise,
           pace: 1,
         },
       });

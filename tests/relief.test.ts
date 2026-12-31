@@ -33,7 +33,7 @@ const nearCrest = (x: number, z: number, r: number) =>
 const slope = (x: number, z: number) =>
   (Math.abs(elevation(area, x + 2, z) - elevation(area, x - 2, z)) + Math.abs(elevation(area, x, z + 2) - elevation(area, x, z - 2))) / 4;
 const ledged = (x0: number, z0: number, x1: number, z1: number) => {
-  for (let t = 0; t <= 1; t += 0.0625) if (ledgeAt(area, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) > 0) return true;
+  for (let t = 0; t <= 1; t += 0.0078125) if (ledgeAt(area, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) > 0) return true;
   return false;
 };
 const centre = (k: { x: number; z: number; w: number; h: number }): [number, number] => [k.x + k.w / 2, k.z + k.h / 2];
@@ -245,7 +245,9 @@ describe('kawasan di teras kotanya (P1B-37b2b2b2a)', () => {
 
 describe('pemandian air panas di lereng timur Tangkuban (P1B-37b2b2b2b1)', () => {
   const { x, z, lift } = KAWASAN.air_panas;
-  const springs = springsOf(area).sort((a, b) => a.surface - b.surface);
+  const springs = springsOf(area)
+    .filter((s) => s.type === 'hot')
+    .sort((a, b) => a.surface - b.surface);
 
   it('tiga kolam berundak dari bawah ke atas, masing-masing rata di terasnya', () => {
     expect(springs.map((s) => Math.round(s.surface - WATER.surface))).toEqual([lift, lift + 2, lift + 4]);
@@ -303,5 +305,58 @@ describe('pemandian air panas di lereng timur Tangkuban (P1B-37b2b2b2b1)', () =>
         expect(Math.abs(at([qx, qz]) - at([px, pz])), `${px.toFixed(1)},${pz.toFixed(1)}`).toBeLessThan(0.75);
       }
     }
+  });
+});
+
+describe('kawah di puncak Tangkuban (P1B-37b2b2b2b2)', () => {
+  const { x, z, lift } = KAWASAN.kawah;
+  const lakes = springsOf(area)
+    .filter((s) => s.type === 'crater')
+    .sort((a, b) => b.radius - a.radius);
+  const lake = lakes[0] ?? { x: 0, z: 0, radius: 0, surface: 0 };
+  const deck: [number, number] = [x + 50, z + 88];
+  const round = Array.from({ length: 24 }, (_, i): [number, number] => [
+    Math.cos((i / 24) * Math.PI * 2),
+    Math.sin((i / 24) * Math.PI * 2),
+  ]);
+
+  it('danau kawah & dua kolam lumpur di dasar, dikelilingi bibir yang jauh lebih tinggi di semua arah', () => {
+    expect(lakes).toHaveLength(3);
+    expect(new Set(lakes.map((s) => s.surface)).size).toBe(1);
+    for (const [dx, dz] of round) {
+      let top = 0;
+      for (let r = 20; r <= 56; r += 1) top = Math.max(top, at([lake.x + dx * r, lake.z + dz * r]));
+      expect(top - lake.surface, `arah ${dx.toFixed(1)},${dz.toFixed(1)}`).toBeGreaterThan(8);
+    }
+  });
+
+  it('dinding atas tebing batu: tidak bisa dituruni dari sisi mana pun', () => {
+    for (const [dx, dz] of round)
+      expect(ledged(lake.x + dx * 20, lake.z + dz * 13, lake.x + dx * 56, lake.z + dz * 56), `arah ${dx.toFixed(1)},${dz.toFixed(1)}`).toBe(
+        true,
+      );
+    const reach = macroReach(centre(KAWASAN.lembang));
+    expect(reach(deck), 'pelataran').toBe(true);
+    expect(reach([lake.x, lake.z + lake.radius + 6]), 'dasar kawah').toBe(false);
+  }, 60_000);
+
+  it('pelataran pandang datar, menghadap danau, di ujung jalur pendakian', () => {
+    for (let px = x + 38; px <= x + 62; px += 2)
+      for (let pz = z + 82; pz <= z + 91; pz += 1) expect(Math.abs(at([px, pz]) - lift)).toBeLessThan(0.05);
+    const eye = lift + 2.5;
+    const [ex, ez] = [x + 50, z + 87];
+    const target = lake.surface + 0.2;
+    for (let t = 0.05; t < 0.98; t += 0.01)
+      expect(at([ex + (lake.x - ex) * t, ez + (lake.z - ez) * t]), `pandangan ${t.toFixed(2)}`).toBeLessThan(eye + (target - eye) * t);
+  });
+
+  it('bibir & lereng luar kawah tetap bisa dijalani (di bawah batas tebing batu)', () => {
+    let steepest = 0;
+    for (let pz = z - 16; pz < z + 110; pz += 2)
+      for (let px = x - 16; px < x + 116; px += 2) {
+        const d = Math.hypot((px - lake.x) / 44, (pz - lake.z) / 37);
+        if (d > 1) steepest = Math.max(steepest, Math.hypot(at([px + 1, pz]) - at([px - 1, pz]), at([px, pz + 1]) - at([px, pz - 1])) / 2);
+      }
+    expect(steepest).toBeLessThan(TERRAIN_SHAPE.rockGrade);
   });
 });

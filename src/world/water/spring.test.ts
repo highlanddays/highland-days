@@ -66,6 +66,17 @@ describe('mata air panas (P1B-37b2b2b2b1)', () => {
     for (const s of springs) expect(some.some((p) => p.y === s.surface)).toBe(true);
   });
 
+  it('kawah berasap lebih besar & lebih tinggi daripada kolam air panas (P1B-37b2b2b2b2)', () => {
+    const [hotPool] = springs;
+    if (!hotPool) throw new Error('kolam tidak terbaca');
+    const crater = plumesOf([{ ...hotPool, type: 'crater' }]);
+    const pool = plumesOf([hotPool]);
+    const mean = (list: readonly { size: number }[]) => list.reduce((sum, p) => sum + p.size, 0) / list.length;
+    expect(mean(crater)).toBeGreaterThan(mean(pool) * 1.5);
+    expect(crater.every((p) => p.rise > 1)).toBe(true);
+    expect(pool.every((p) => p.rise === 1)).toBe(true);
+  });
+
   it('uap satu gambar saja: dibangun sekali, hilang bila jauh atau kolamnya dilepas', () => {
     const view = new SteamView();
     expect(view.build([])).toBe(false);

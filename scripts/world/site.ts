@@ -83,6 +83,11 @@ export class Site {
     return this;
   }
 
+  fence(x0: number, z0: number, x1: number, z1: number): this {
+    this.m.fence(this.x + x0, this.z + z0, this.x + x1, this.z + z1);
+    return this;
+  }
+
   tree(model: P<'tree'>[0], x: number, z: number, scale = 1): this {
     this.m.tree(model, this.x + x, this.z + z, scale);
     return this;

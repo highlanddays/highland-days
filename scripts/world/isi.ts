@@ -59,7 +59,7 @@ export class Isi {
     return this;
   }
 
-  undergrowth(bushes: number, rocks: number, sample: (rand: () => number) => Point): this {
+  undergrowth(bushes: number, rocks: number, sample: (rand: () => number) => Point, largest = 1.4): this {
     const { m, keep, rand } = this;
     for (const [x, z] of scatter(rand, bushes, sample, ([x, z]) => keep.free(x, z, 1.4))) {
       keep.circle(x, z, 1.4);
@@ -67,7 +67,7 @@ export class Isi {
     }
     for (const [x, z] of scatter(rand, rocks, sample, ([x, z]) => keep.free(x, z, 1))) {
       keep.circle(x, z, 1);
-      m.rock(x, z, 0.7 + rand() * 0.7);
+      m.rock(x, z, 0.7 + rand() * (largest - 0.7));
     }
     return this;
   }

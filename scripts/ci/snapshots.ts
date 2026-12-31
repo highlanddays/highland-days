@@ -1,5 +1,5 @@
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { hostname, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import {
   SNAPSHOT_DIR,
@@ -12,6 +12,7 @@ import {
   staleLinux,
   type Snapshot,
 } from '../lib/ci.ts';
+import { deviceName } from '../lib/device.ts';
 import { ROOT, errorMessage, isMain, sh } from '../lib/proc.ts';
 
 const OUT = 'snapshots-linux';
@@ -90,7 +91,7 @@ function pull(run: string): void {
 export function refreshDevice(keep: (s: Snapshot) => boolean = () => true): string[] {
   const times = lastChanged(sh('git', ['log', '--format=%ct', '--name-only', '--', SNAPSHOT_DIR]).out);
   const edited = new Set(git(['ls-files', '-m', SNAPSHOT_DIR]));
-  const old = staleDevice(times, snapshotOs(process.platform, hostname())).filter((path) => {
+  const old = staleDevice(times, snapshotOs(process.platform, deviceName())).filter((path) => {
     const s = parseSnapshot(path);
     return s !== null && keep(s) && !edited.has(path) && existsSync(join(ROOT, path));
   });

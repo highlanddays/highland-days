@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER } from '../src/config/balance';
 import { pockets, reachFrom, reached } from '../src/world/map/reach';
 import { readBaked } from '../src/world/vector/load';
-import { DETAIL_ZONES } from './places';
+import { CLOSED, DETAIL_ZONES } from './places';
 import { loadWorld, worldIds } from './world-files';
 
 const REACH = { step: 0.25, pocket: 0.5, timeout: 180_000 };
@@ -29,7 +29,7 @@ describe.each(worldIds)('keterjangkauan %s (docs/10 §6, P1B-10d)', (id) => {
       if (!start) return;
       const reach = reachFrom(area, start, PLAYER, REACH.step, PLAYER.jumpHeight, box);
       const lost = pockets(area, reach)
-        .filter((p) => p.size >= REACH.pocket)
+        .filter((p) => p.size >= REACH.pocket && !CLOSED[id]?.some((closed) => closed(p.x, p.y)))
         .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)} (${p.size.toFixed(1)} m², tinggi ${p.level.toFixed(1)})`);
       expect(lost).toEqual([]);
       const away = spawns.filter(([, p]) => !reached(reach, p.x, p.y));
