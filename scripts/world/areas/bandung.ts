@@ -9,10 +9,12 @@ import ciwidey from '../kawasan/ciwidey.ts';
 import dago from '../kawasan/dago.ts';
 import kos from '../kawasan/kos.ts';
 import lembang from '../kawasan/lembang.ts';
+import mataair, { POOL } from '../kawasan/mataair.ts';
 import panggung from '../kawasan/panggung.ts';
 import pantai from '../kawasan/pantai.ts';
 import kawah from '../kawasan/kawah.ts';
 import tangkuban from '../kawasan/tangkuban.ts';
+import { drawStream, dressStream, groundOf, planStream, type Course } from '../sungai.ts';
 import { VectorBuilder, ellipse, roundedRect, type Point } from '../lib.ts';
 import { Keepout, inDisc, scatter } from '../scatter.ts';
 import { Site, type Anchor, type Kawasan } from '../site.ts';
@@ -65,12 +67,22 @@ const RIVERS: [BlokId, Line, boolean][] = [
   ['lembang', DITCH, true],
   ['lembang', [...RIVER.slice(0, 3), [157, 148, 4.4, 0.8]], false],
 ];
-const PONDS: { in: BlokId; x: number; z: number; rx: number; rz: number; seed: number; grass?: boolean; fresh?: boolean }[] = [
+const PONDS: {
+  in: BlokId;
+  x: number;
+  z: number;
+  rx: number;
+  rz: number;
+  seed: number;
+  grass?: boolean;
+  fresh?: boolean;
+  spring?: boolean;
+}[] = [
   { in: 'ciwidey', x: 112, z: 252, rx: 12, rz: 8, seed: 5 },
   { in: 'lembang', x: 132.5, z: 84.5, rx: 4.5, rz: 3, seed: 8, grass: true },
-  { in: 'kota', x: 85, z: 226.6, rx: 2, rz: 1.6, seed: 23, grass: true },
+  { in: 'kota', x: 85, z: 226.6, rx: 2, rz: 1.6, seed: 23, grass: true, spring: true },
   { in: 'lembang', x: 154, z: 154, rx: 15, rz: 9, seed: 51, fresh: true },
-  { in: 'kota', x: 166, z: 106.5, rx: 3, rz: 2.4, seed: 52, grass: true, fresh: true },
+  { in: 'kota', x: 166, z: 106.5, rx: 3, rz: 2.4, seed: 52, grass: true, fresh: true, spring: true },
 ];
 const OLD_ROADS: { points: Point[]; width: number }[] = [
   {
@@ -237,6 +249,7 @@ for (const o of PONDS)
     points: ellipse(o.x, o.z, o.rx, o.rz, o.grass ? 0.1 : 0.08, o.seed),
     shore: o.grass ? 'grass' : 'sand',
     ...(o.grass ? { shoreWidth: 0.3 } : {}),
+    ...(o.spring ? { spring: true } : {}),
   });
 for (const [id, x, y, w, h] of FIELDS) blok[id].shape({ kind: 'field', x, y, w, h });
 for (const [id, x, z, rx, rz, seed] of [
@@ -516,12 +529,62 @@ for (const d of domes)
   m.shape({ kind: 'plateau', points: ellipse(d.x, d.z, d.rx, d.rz, 0.12, 7), height: d.height, edge: 'slope', width: d.slope });
 for (const k of peaks) m.shape({ kind: 'hill', x: k.x, z: k.z, rx: k.rx, rz: k.rz, height: k.height, flat: k.flat });
 
+m.shape({ kind: 'plateau', points: roundedRect(1043, 438, 60, 67, 12), height: 129, edge: 'slope', width: 13 });
+
 for (const r of ROADS) m.shape({ kind: 'path', ...r });
 for (const id of BLOK_IDS) m.include(blok[id], BLOK[id].dx, BLOK[id].dz, BLOK[id].lift);
 kawah.build?.(new Site(m, new Keepout(), KAWASAN.kawah));
 tangkuban.build?.(new Site(m, new Keepout(), KAWASAN.tangkuban));
 airpanas.build?.(new Site(m, new Keepout(), KAWASAN.air_panas));
+mataair.build?.(new Site(m, new Keepout(), KAWASAN.mata_air));
+const HULU: Course = [
+  [KAWASAN.mata_air.x + POOL.x, KAWASAN.mata_air.z + POOL.z, 2, 0.45],
+  [1016, 364, 2, 0.4],
+  [1026, 376, 2.1, 0.4],
+  [1031, 390, 2.2, 0.4],
+  [1044, 402, 2.2, 0.4],
+  [1049, 416, 2.3, 0.4],
+  [1062, 428, 2.4, 0.45],
+  [1068, 442, 2.4, 0.45],
+  [1080, 454, 2.5, 0.45],
+  [1084, 468, 2.6, 0.45],
+  [1081, 482, 2.6, 0.45],
+  [1080, 494, 2.6, 0.45],
+  [1070, 505, 2.6, 0.45],
+];
+const LEMBANG_TIMUR: Course = [
+  [1070, 505, 2.2, 0.4],
+  [1063.5, 512, 2, 0.4],
+  [1062, 521, 2, 0.4],
+  [1062, 530, 2, 0.45],
+  [1062, 539, 2.2, 0.5],
+  [1061.6, 547.8, 2.2, 0.5],
+];
+const CURUG: Course = [
+  [1070, 505, 1.8, 0.4],
+  [1062, 508, 1.7, 0.35],
+  [1055, 512.5, 1.7, 0.35],
+  [1051, 518.6, 1.9, 0.35],
+];
+const lereng = groundOf(m);
+const streams = [
+  planStream(HULU, lereng, { start: POOL.level, end: 129 }),
+  planStream(LEMBANG_TIMUR, lereng, { start: 129, end: 127 }),
+  planStream(CURUG, lereng, { start: 129, end: 129 }),
+];
+for (const s of streams) drawStream(m, s);
 const slopes = new Keepout();
+for (const s of streams) {
+  slopes.line(s.points, 3.2);
+  m.clearAlong(
+    s.points.map(([x, z]): Point => [x, z]),
+    2.6,
+  );
+}
+streams.forEach((s, n) => {
+  dressStream(m, s, 370 + n);
+});
+slopes.box(KAWASAN.mata_air.x + 8, KAWASAN.mata_air.z + 2, 28, 24, 1);
 for (const r of ROADS) slopes.line(r.points, r.width / 2 + 1.6);
 slopes.box(KAWASAN.air_panas.x, KAWASAN.air_panas.z, KAWASAN.air_panas.w, KAWASAN.air_panas.h, 3);
 slopes.box(KAWASAN.kawah.x, KAWASAN.kawah.z, KAWASAN.kawah.w, KAWASAN.kawah.h, 2);

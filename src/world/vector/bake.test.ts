@@ -446,11 +446,15 @@ describe('sungai vektor (P1B-05a)', () => {
         [24, 5],
       ] as [number, number][],
     };
-    expect(riverIssues(parsed({ shapes: [toPond, { kind: 'pond', points: rect(22, 2, 6, 6) }] }))).toEqual([]);
+    const spring = { kind: 'pond' as const, points: rect(0.5, 10, 3, 5), spring: true };
+    const lake = { kind: 'pond' as const, points: rect(22, 2, 6, 6) };
+    expect(riverIssues(parsed({ shapes: [toPond, lake, spring] }))).toEqual([]);
+    expect(riverIssues(parsed({ shapes: [toPond, lake] })).join()).toContain('muncul begitu saja');
+    expect(riverIssues(parsed({ shapes: [toPond, lake, { ...spring, spring: false }] })).join()).toContain('muncul begitu saja');
     const tributary = {
       kind: 'river' as const,
       points: [
-        [2, 14],
+        [0, 14],
         [18, 14],
       ] as [number, number][],
     };
@@ -593,8 +597,9 @@ describe('pantai & laut sebagai batas pulau (P1B-09a)', () => {
         [14, 18],
       ] as [number, number][],
     };
-    expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 12) }, toSea] }))).toEqual([]);
-    expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 17) }, toSea] })).join()).toContain('buntu');
+    const spring = { kind: 'pond' as const, points: rect(12, 6, 4, 3), spring: true };
+    expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 12) }, spring, toSea] }))).toEqual([]);
+    expect(riverIssues(parsed({ shapes: [{ ...land, points: rect(2, 2, 26, 17) }, spring, toSea] })).join()).toContain('buntu');
   });
 });
 

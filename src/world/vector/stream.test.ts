@@ -21,6 +21,16 @@ const source = {
       ],
     },
     {
+      kind: 'pond',
+      spring: true,
+      points: [
+        [28, 28],
+        [32, 28],
+        [32, 32],
+        [28, 32],
+      ],
+    },
+    {
       kind: 'river',
       points: [
         [30, 30],

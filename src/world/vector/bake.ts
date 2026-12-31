@@ -15,7 +15,7 @@ import {
 } from '../map/logic';
 import { edgeDistance, insidePolygon, lineDistance, signedDistance, smoothstep, type Point } from './geometry';
 import { bytesOf, toBase64 } from './codec';
-import { riverHit, riverMouth, riverPath } from './river';
+import { riverHit, riverHead, riverMouth, riverPath } from './river';
 import { vectorAreaSchema, type BakedArea, type VectorArea, type VectorShape } from './schema';
 import { lotsOf, sealGaps } from './seal';
 import { flat } from '../map/pages';
@@ -63,6 +63,9 @@ interface Reach {
   margin: number;
 }
 
+const leveled = (r: RiverShape): boolean => r.points[0]?.[4] !== undefined;
+const valleyOf = (r: RiverShape): number => r.valley ?? WORLD_VECTOR.river.valley;
+
 const SAFE = 0.01;
 const reaches = new WeakMap<VectorShape, Reach | null>();
 
@@ -89,7 +92,8 @@ function reachOf(s: VectorShape): Reach | null {
   else if (s.kind === 'pond') r = around(s.points, Math.max(P.slope, (s.shoreWidth ?? P.shore) + soft));
   else if (s.kind === 'river') {
     const { box } = riverPath(s);
-    const reach = Math.max(P.slope, (s.shoreWidth ?? WORLD_VECTOR.river.shore) + soft) + 0.5;
+    const { shore, margin, lip } = WORLD_VECTOR.river;
+    const reach = Math.max(P.slope, (s.shoreWidth ?? shore) + soft, leveled(s) ? margin + lip + valleyOf(s) : 0) + 0.5;
     r = around(
       [
         [box.x0, box.z0],
@@ -183,17 +187,45 @@ function plateauCover(p: Shape<'plateau'>, x: number, z: number): number {
   return t;
 }
 
+interface Valley {
+  outer: number;
+  inner: number;
+  level: number;
+  bank: number;
+}
+
+function valleysAt(area: VectorArea, x: number, z: number): Valley[] {
+  const { margin, lip } = WORLD_VECTOR.river;
+  const out: Valley[] = [];
+  for (const r of only(area, 'river')) {
+    if (!leveled(r)) continue;
+    const valley = valleyOf(r);
+    const hit = riverHit(riverPath(r), x, z, margin + lip + valley);
+    if (!hit) continue;
+    const inner = 1 - smoothstep(margin, margin + lip, -hit.inside);
+    const outer = (1 - smoothstep(margin + lip / 2, margin + lip + valley, -hit.inside)) * (1 - smoothstep(0, valley, hit.behind));
+    if (outer > 0 || inner > 0) out.push({ outer: Math.max(outer, inner), inner, level: hit.level, bank: hit.bank });
+  }
+  return out;
+}
+
 export function plateauLevel(area: VectorArea, x: number, z: number): number {
   let h = 0;
   for (const p of plateausOf(area)) {
     const t = plateauCover(p, x, z);
     if (t > 0) h = h + (p.height * HEIGHT_STEP - h) * t;
   }
+  const valleys = valleysAt(area, x, z);
+  for (const v of valleys) h += (v.bank * HEIGHT_STEP - h) * v.outer;
+  for (const v of valleys) h += (v.level * HEIGHT_STEP - h) * v.inner;
   return h;
 }
 
 const uncarved = (area: VectorArea, x: number, z: number): number =>
-  only(area, 'plateau').reduce((left, p) => (p.carve ? left * (1 - plateauCover(p, x, z)) : left), 1);
+  valleysAt(area, x, z).reduce(
+    (left, v) => left * (1 - v.outer),
+    only(area, 'plateau').reduce((left, p) => (p.carve ? left * (1 - plateauCover(p, x, z)) : left), 1),
+  );
 
 export interface WaterHit {
   inside: number;
@@ -438,17 +470,31 @@ export function bakeFlow(area: VectorArea, terrain: readonly string[]): Int8Arra
 
 export function riverIssues(area: VectorArea): string[] {
   const rivers = only(area, 'river');
+  const ponds = only(area, 'pond');
+  const wet = (k: number, x: number, z: number) => rivers.some((o, j) => j !== k && (riverHit(riverPath(o), x, z, 0)?.inside ?? -1) > 0);
+  const edge = (e: { x: number; z: number; half: number }) =>
+    e.x - e.half <= 0 || e.z - e.half <= 0 || e.x + e.half >= area.width || e.z + e.half >= area.height;
+  const pondAt = (x: number, z: number) => ponds.filter((p) => insidePolygon(p.points, x, z));
+  const fed = (k: number, p: Shape<'pond'>) =>
+    p.spring === true ||
+    rivers.some((o, j) => {
+      const m = riverMouth(o);
+      return j !== k && insidePolygon(p.points, m.x, m.z);
+    });
   return rivers.flatMap((r, k) => {
     const m = riverMouth(r);
-    const edge = m.x - m.half <= 0 || m.z - m.half <= 0 || m.x + m.half >= area.width || m.z + m.half >= area.height;
-    const pond = only(area, 'pond').some((p) => insidePolygon(p.points, m.x, m.z));
-    const other = rivers.some((o, j) => j !== k && (riverHit(riverPath(o), m.x, m.z, 0)?.inside ?? -1) > 0);
+    const h = riverHead(r);
+    const out: string[] = [];
     const sea = only(area, 'coast').some((c) => !insidePolygon(c.points, m.x, m.z));
-    return edge || pond || other || sea
-      ? []
-      : [
-          `sungai #${String(k + 1)} buntu di (${m.x.toFixed(1)}, ${m.z.toFixed(1)}): hilirnya harus sampai tepi peta, kolam/danau, laut, atau sungai lain`,
-        ];
+    if (!edge(m) && pondAt(m.x, m.z).length === 0 && !wet(k, m.x, m.z) && !sea)
+      out.push(
+        `sungai #${String(k + 1)} buntu di (${m.x.toFixed(1)}, ${m.z.toFixed(1)}): hilirnya harus sampai tepi peta, kolam/danau, laut, atau sungai lain`,
+      );
+    if (!edge(h) && !wet(k, h.x, h.z) && !pondAt(h.x, h.z).some((p) => fed(k, p)))
+      out.push(
+        `sungai #${String(k + 1)} muncul begitu saja di (${h.x.toFixed(1)}, ${h.z.toFixed(1)}): hulunya harus mata air, danau yang dialiri, atau sungai lain`,
+      );
+    return out;
   });
 }
 
@@ -527,7 +573,7 @@ export function autoWaterfalls(area: VectorArea, grid: Pick<LogicGrid, 'terrain'
       const mx = (ax + bx) / 2;
       const mz = (az + bz) / 2;
       const cliff = Math.max(
-        0,
+        leveled(r) ? 1 : 0,
         ...plateaus.filter((p) => Math.abs(signedDistance(p.points, mx, mz)) < WORLD_VECTOR.fall.near).map((p) => cliffness(p, mx, mz)),
       );
       if (cliff < 0.5) {

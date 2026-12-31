@@ -7,6 +7,8 @@ export interface RiverPath {
   z: number[];
   half: number[];
   depth: number[];
+  level: number[];
+  bank: number[];
   box: { x0: number; z0: number; x1: number; z1: number };
 }
 
@@ -16,6 +18,10 @@ export interface RiverHit {
   depth: number;
   dx: number;
   dz: number;
+  dist: number;
+  level: number;
+  bank: number;
+  behind: number;
 }
 
 const cache = new WeakMap<RiverShape, RiverPath>();
@@ -23,11 +29,31 @@ const cache = new WeakMap<RiverShape, RiverPath>();
 const catmull = (a: number, b: number, c: number, d: number, t: number) =>
   0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
 
+function bankLine(path: RiverPath): number[] {
+  const { fall } = WORLD_VECTOR.river;
+  const { level } = path;
+  const out = [...level];
+  const cuts = level.flatMap((l, k) => (k > 0 && l !== level[k - 1] ? [k] : []));
+  cuts.forEach((k0, n) => {
+    const above = level[k0 - 1] ?? 0;
+    const below = level[k0] ?? 0;
+    const run = [0];
+    const end = cuts[n + 1] ?? level.length - 1;
+    for (let k = k0 + 1; k <= end; k++)
+      run.push((run.at(-1) ?? 0) + Math.hypot((path.x[k] ?? 0) - (path.x[k - 1] ?? 0), (path.z[k] ?? 0) - (path.z[k - 1] ?? 0)));
+    const pace = Math.max(fall, (above - below) / (run.at(-1) || 1));
+    run.forEach((s, i) => {
+      out[k0 + i] = Math.max(below, above - s * pace);
+    });
+  });
+  return out;
+}
+
 export function riverPath(r: RiverShape): RiverPath {
   const cached = cache.get(r);
   if (cached) return cached;
   const { width, depth, sample } = WORLD_VECTOR.river;
-  const pts = r.points.map((p) => ({ x: p[0], z: p[1], w: p[2] ?? r.width ?? width, d: p[3] ?? r.depth ?? depth }));
+  const pts = r.points.map((p) => ({ x: p[0], z: p[1], w: p[2] ?? r.width ?? width, d: p[3] ?? r.depth ?? depth, l: p[4] ?? NaN }));
   const n = pts.length;
   const at = (i: number) => {
     const first = pts[0] ?? { x: 0, z: 0, w: width, d: depth };
@@ -42,12 +68,21 @@ export function riverPath(r: RiverShape): RiverPath {
     }
     return pts[i] ?? first;
   };
-  const path: RiverPath = { x: [], z: [], half: [], depth: [], box: { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity } };
-  const push = (x: number, z: number, w: number, d: number) => {
+  const path: RiverPath = {
+    x: [],
+    z: [],
+    half: [],
+    depth: [],
+    level: [],
+    bank: [],
+    box: { x0: Infinity, z0: Infinity, x1: -Infinity, z1: -Infinity },
+  };
+  const push = (x: number, z: number, w: number, d: number, l: number) => {
     path.x.push(x);
     path.z.push(z);
     path.half.push(w / 2);
     path.depth.push(d);
+    path.level.push(l);
     const reach = w / 2;
     path.box.x0 = Math.min(path.box.x0, x - reach);
     path.box.z0 = Math.min(path.box.z0, z - reach);
@@ -63,11 +98,12 @@ export function riverPath(r: RiverShape): RiverPath {
     const steps = Math.max(1, Math.ceil(Math.hypot(c.x - b.x, c.z - b.z) / sample));
     for (let k = 0; k < steps; k++) {
       const t = k / steps;
-      push(catmull(a.x, b.x, c.x, d.x, t), catmull(a.z, b.z, c.z, d.z, t), b.w + (c.w - b.w) * t, b.d + (c.d - b.d) * t);
+      push(catmull(a.x, b.x, c.x, d.x, t), catmull(a.z, b.z, c.z, d.z, t), b.w + (c.w - b.w) * t, b.d + (c.d - b.d) * t, b.l);
     }
   }
   const last = pts[n - 1];
-  if (last) push(last.x, last.z, last.w, last.d);
+  if (last) push(last.x, last.z, last.w, last.d, last.l);
+  path.bank = bankLine(path);
   cache.set(r, path);
   return path;
 }
@@ -122,11 +158,26 @@ export function riverHit(path: RiverPath, x: number, z: number, reach: number): 
   const dz = (path.z[seg + 1] ?? 0) - (path.z[seg] ?? 0);
   const len = Math.hypot(dx, dz) || 1;
   const half = lerp(path.half);
-  return { inside: half - best, half, depth: lerp(path.depth), dx: dx / len, dz: dz / len };
+  const cell = along < 1e-6 && seg > 0 ? seg - 1 : seg;
+  const behind = seg === 0 ? Math.max(0, ((path.x[0] ?? 0) - x) * (dx / len) + ((path.z[0] ?? 0) - z) * (dz / len)) : 0;
+  return {
+    inside: half - best,
+    half,
+    depth: lerp(path.depth),
+    dx: dx / len,
+    dz: dz / len,
+    dist: best,
+    level: path.level[cell] ?? NaN,
+    bank: cell === seg ? lerp(path.bank) : (path.bank[seg] ?? NaN),
+    behind,
+  };
 }
 
-export function riverMouth(r: RiverShape): { x: number; z: number; half: number } {
+const riverEnd = (r: RiverShape, last: boolean): { x: number; z: number; half: number } => {
   const path = riverPath(r);
-  const k = path.x.length - 1;
+  const k = last ? path.x.length - 1 : 0;
   return { x: path.x[k] ?? 0, z: path.z[k] ?? 0, half: path.half[k] ?? 0 };
-}
+};
+
+export const riverMouth = (r: RiverShape) => riverEnd(r, true);
+export const riverHead = (r: RiverShape) => riverEnd(r, false);

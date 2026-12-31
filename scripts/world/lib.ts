@@ -59,6 +59,7 @@ export function shiftShape<T extends object>(shape: T, ox: number, oz: number, l
   if (s.kind === 'hill') Object.assign(s, { x: Number(s.x) + ox, z: Number(s.z) + oz });
   if (s.kind === 'field') Object.assign(s, { x: Number(s.x) + ox, y: Number(s.y) + oz });
   if (s.kind === 'plateau') s.height = Number(s.height) + lift;
+  if (s.kind === 'river') s.points = (s.points as number[][]).map((p) => (p[4] === undefined ? p : [...p.slice(0, 4), p[4] + lift]));
   return s as T;
 }
 

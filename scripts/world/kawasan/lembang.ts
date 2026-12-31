@@ -73,18 +73,6 @@ m.shape({ kind: 'flowers', density: 0.1 })
       [-1, 8.45, 1.1, 0.35],
     ],
   })
-  .shape({ kind: 'pond', points: ellipse(25.9, 1.4, 1.1, 0.9, 0.1, 22), shore: 'grass', shoreWidth: 0.2 })
-  .shape({
-    kind: 'river',
-    shore: 'grass',
-    shoreWidth: 0.2,
-    points: [
-      [26, 1.4, 2, 0.4],
-      [26, 10, 2, 0.45],
-      [26, 19, 2.2, 0.5],
-      [25.6, 27.8, 2.2, 0.5],
-    ],
-  })
   .shape({ kind: 'pond', points: ellipse(25, 30, 3, 2.3, 0.08, 9), shore: 'sand' })
   .shape({
     kind: 'river',

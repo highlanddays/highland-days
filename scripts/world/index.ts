@@ -1,6 +1,5 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { bakeBand, bakeVector as BakeVector, joinBands, prepare, shapesIn } from '../../src/world/vector/bake.ts';
 import type {
@@ -68,7 +67,7 @@ try {
     .filter((f) => f.endsWith('.ts'))
     .sort()) {
     const source = (
-      (await import(pathToFileURL(join(dir, file)).href)) as {
+      (await server.ssrLoadModule(`/scripts/world/areas/${file}`)) as {
         default: { toJSON(): object & { width: number; height: number } };
       }
     ).default.toJSON();

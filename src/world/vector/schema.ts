@@ -34,15 +34,18 @@ const pond = z.object({
   shore: material.optional(),
   shoreWidth: z.number().positive().optional(),
   depth: z.number().positive().optional(),
+  spring: z.boolean().optional(),
 });
 const riverPoint = z.union([
   point,
   z.tuple([z.number(), z.number(), z.number().positive()]),
   z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive()]),
+  z.tuple([z.number(), z.number(), z.number().positive(), z.number().positive(), z.number().int()]),
 ]);
 const river = z.object({
   kind: z.literal('river'),
   points: z.array(riverPoint).min(2),
+  valley: z.number().positive().optional(),
   width: z.number().positive().optional(),
   depth: z.number().positive().optional(),
   shore: material.optional(),

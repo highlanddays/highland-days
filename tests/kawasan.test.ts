@@ -8,6 +8,7 @@ import dago from '../scripts/world/kawasan/dago.ts';
 import kos from '../scripts/world/kawasan/kos.ts';
 import panggung from '../scripts/world/kawasan/panggung.ts';
 import pantai from '../scripts/world/kawasan/pantai.ts';
+import mataair from '../scripts/world/kawasan/mataair.ts';
 import kawah from '../scripts/world/kawasan/kawah.ts';
 import tangkuban from '../scripts/world/kawasan/tangkuban.ts';
 import { VectorBuilder } from '../scripts/world/lib.ts';
@@ -24,6 +25,7 @@ interface Out {
 
 const MODULES: [string, Kawasan, keyof typeof KAWASAN][] = [
   ['airpanas', airpanas, 'air_panas'],
+  ['mataair', mataair, 'mata_air'],
   ['braga', braga, 'braga'],
   ['cihampelas', cihampelas, 'cihampelas'],
   ['ciwidey', ciwidey, 'ciwidey'],

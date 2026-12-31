@@ -178,7 +178,10 @@ describe('panggang cepat dengan indeks ruang (P1B-37b2a)', { timeout: 60_000 }, 
       });
       expect(edgeDistance(coast.points, x, z, true)).toBe(edge);
       expect(edgeDistance(coast.points, x, z, true, WORLD_VECTOR.coast.reach)).toBe(Math.min(edge, WORLD_VECTOR.coast.reach));
-      expect(riverHit(path, x, z, 40)).toEqual(reference(x, z, 40));
+      const hit = riverHit(path, x, z, 40);
+      const old = reference(x, z, 40);
+      if (old === null) expect(hit).toBeNull();
+      else expect(hit).toMatchObject(old);
     }
   });
 });

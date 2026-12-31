@@ -25,6 +25,16 @@ const sample = (): ChunkBytes[] => {
         ],
       },
       {
+        kind: 'pond',
+        spring: true,
+        points: [
+          [18, 18],
+          [22, 18],
+          [22, 22],
+          [18, 22],
+        ],
+      },
+      {
         kind: 'river',
         points: [
           [20, 20],
