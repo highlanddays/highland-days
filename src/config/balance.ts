@@ -27,8 +27,8 @@ export const RELATIONSHIP = {
 export const SIM = { step: 1 / 60, maxSteps: 6, snap: 1 } as const;
 
 export const PLAYER = {
-  walkSpeed: 1.5,
-  runSpeed: 3.85,
+  walkSpeed: 1.65,
+  runSpeed: 4.2,
   edgeMargin: 0.35,
   turnDelay: 0.06,
   radius: 0.28,

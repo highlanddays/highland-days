@@ -40,6 +40,7 @@ import type { AvatarInfo } from './Player';
 import type { PlayerAnim } from './logic';
 import { armDrop, restPose } from './apose';
 import { DEFAULT_LEGS, blendPose, emotePose, poseOf, smooth, type EmoteId, type Legs, type Pose, type PoseBone } from './pose';
+import { raiseFeet, type Feet } from './stance';
 import { MAX_GAIN, REGION_FRAGMENT, emptyTints, readRegionInfo, regionTints, type RegionInfo } from './regions';
 
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little'] as const;
@@ -238,10 +239,13 @@ function measureLegs(humanoid: VRMHumanoid, apply: (pose: Pose) => void, refresh
   };
 }
 
+export type FeetOf = (pose: Pose, legs: Legs) => { body: number; feet: Feet } | null;
+
 export interface Character {
   root: Object3D;
   vrm: AvatarRig;
-  play(anim: PlayerAnim, time: number, dt: number | null, emote?: EmoteFrame | null): void;
+  readonly legs: Legs;
+  play(anim: PlayerAnim, time: number, dt: number | null, emote?: EmoteFrame | null, feet?: FeetOf): void;
   setWet(amount: number): void;
   setColors(colors: RegionColors): void;
   setFace(mood: Mood, talking: boolean): void;
@@ -351,6 +355,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
   return {
     root,
     vrm,
+    legs,
     info() {
       root.updateMatrixWorld(true);
       const size = new Box3().setFromObject(vrm.scene, true);
@@ -399,7 +404,7 @@ export async function createCharacter(look: Appearance, options: CharacterOption
       rig.reset();
       showFace(face, rig.look());
     },
-    play(anim, time, dt, emote) {
+    play(anim, time, dt, emote, feet) {
       if (anim !== current) {
         from = dt === null ? null : shown;
         span = (shown?.seat ?? 0) > 0.5 ? AVATAR.acts.sit.rise : AVATAR.blend;
@@ -412,8 +417,10 @@ export async function createCharacter(look: Appearance, options: CharacterOption
       const k = from ? smooth(since / span) : 1;
       if (k >= 1) from = null;
       shown = from ? blendPose(from, target, k) : target;
-      applyPose(shown);
-      body.position.y = ground + shown.lift - (shown.seat ?? 0) * drop;
+      const by = (shown.seat ?? 0) > 0 ? null : (feet?.(shown, legs) ?? null);
+      const placed = by ? raiseFeet(shown, legs, by.body, by.feet) : shown;
+      applyPose(placed);
+      body.position.y = ground + placed.lift - (shown.seat ?? 0) * drop;
       body.position.x = shown.shift ?? 0;
       rig.advance(dt ?? 0);
       showFace(face, rig.look());

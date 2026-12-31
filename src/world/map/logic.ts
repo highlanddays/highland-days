@@ -8,6 +8,7 @@ import {
   WATER,
   WATER_DEPTH,
   WORLD_VECTOR,
+  STAIRS,
 } from '../../config/world';
 import { bakeHeights, heightAt, type Heightfield, type Relief } from './height';
 import { cellOf, type Cells } from './pages';
@@ -218,6 +219,8 @@ export function rampsOf(area: AreaData): Ramp[] {
   return ramps;
 }
 
+export const stairCount = (rise: number): number => Math.max(2, Math.round(rise * STAIRS.perMeter));
+
 export const rampAt = (area: AreaData, x: number, y: number): Ramp | null =>
   rampsOf(area).find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) ?? null;
 
@@ -353,6 +356,25 @@ export function bridgeGuide(area: AreaData, x: number, y: number, move: { x: num
     return { x: b.ux * s, y: b.uy * s };
   }
   return move;
+}
+
+export function bodyLevel(area: AreaData, x: number, y: number): number {
+  const ramp = bridgeAt(area, x, y) ? null : rampAt(area, x, y);
+  const stand = standHeight(area, x, y);
+  if (!ramp) return stand;
+  const count = stairCount(ramp.rise);
+  const t = rampProgress(ramp, x, y) * count;
+  return stand + ((STAIRS.body * ramp.rise) / count) * Math.min(1, t / 2, (count - t) / 2);
+}
+
+export function footHeight(area: AreaData, x: number, y: number): number {
+  const ramp = bridgeAt(area, x, y) ? null : rampAt(area, x, y);
+  const stand = standHeight(area, x, y);
+  if (!ramp) return stand;
+  const count = stairCount(ramp.rise);
+  const length = ramp.dir === 'n' || ramp.dir === 's' ? ramp.h : ramp.w;
+  const step = Math.min(count, Math.floor((rampProgress(ramp, x, y) + STAIRS.nosing / length) * count) + 1);
+  return Math.max(stand, ramp.base + (step * ramp.rise) / count);
 }
 
 export function railBlocked(area: AreaData, x: number, y: number, r: number): boolean {

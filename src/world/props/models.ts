@@ -1,5 +1,6 @@
 import { CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry } from 'three';
 import { DOOR_STEP, STAIRS } from '../../config/world';
+import { stairCount } from '../map/logic';
 import { box, color, textured, texturedBox } from './kit';
 import { TEX } from './textures';
 
@@ -82,8 +83,8 @@ export function stairs(w: number, d: number, dir: keyof typeof STAIR_TURN, rise:
   const along = dir === 'n' || dir === 's';
   const width = along ? w : d;
   const length = along ? d : w;
-  const { footing: sink, perMeter, nosing, slab, jitter, density } = STAIRS;
-  const count = Math.max(2, Math.round(rise * perMeter));
+  const { footing: sink, nosing, slab, jitter, density } = STAIRS;
+  const count = stairCount(rise);
   const stepH = rise / count;
   const stepL = length / count;
   const inner = new Group();

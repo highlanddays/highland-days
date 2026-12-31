@@ -25,7 +25,7 @@ test('pemain bisa masuk sampai ke tengah kolam yang dalam (berenang), tanpa bata
     await window.__BB__?.enterArea('sandbox');
     window.__BB__?.placePlayer(31, 16.5, 's');
   });
-  const q = await walk(page, ['KeyS'], 6.5);
+  const q = await walk(page, ['KeyS'], 5.9);
   expect(q?.y).toBeGreaterThan(22);
   expect(q?.anim).toBe('swim');
   await page.evaluate(() => window.__BB__?.placePlayer(26.4, 22, 'e'));

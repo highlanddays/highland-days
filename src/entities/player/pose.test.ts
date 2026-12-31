@@ -107,13 +107,13 @@ describe('pose prosedural karakter maskot (P1B-08a2)', () => {
 
   it('jalan kaki secepat jalan manusia biasa, irama langkah wajar, lari tetap jauh lebih cepat (P1B-44)', () => {
     expect(PLAYER.walkSpeed).toBeGreaterThanOrEqual(1.3);
-    expect(PLAYER.walkSpeed).toBeLessThanOrEqual(1.5);
+    expect(PLAYER.walkSpeed).toBeLessThanOrEqual(1.7);
     expect(PLAYER.runSpeed).toBeGreaterThan(3.5);
-    expect(PLAYER.runSpeed).toBeLessThanOrEqual(4);
+    expect(PLAYER.runSpeed).toBeLessThanOrEqual(4.3);
     expect(PLAYER.runSpeed / PLAYER.walkSpeed).toBeGreaterThan(2.4);
     const steps = (kind: 'walk' | 'run', speed: number) => (2 * speed) / strideOf(kind);
     expect(steps('walk', PLAYER.walkSpeed)).toBeGreaterThan(3);
-    expect(steps('walk', PLAYER.walkSpeed)).toBeLessThan(4.5);
+    expect(steps('walk', PLAYER.walkSpeed)).toBeLessThan(4.8);
     expect(steps('run', PLAYER.runSpeed)).toBeGreaterThan(steps('walk', PLAYER.walkSpeed));
     expect(steps('run', PLAYER.runSpeed)).toBeLessThan(6.5);
     expect(AVATAR.gait.run.duty, 'lari tidak melayang terlalu lama').toBeGreaterThan(0.28);

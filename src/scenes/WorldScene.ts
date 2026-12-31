@@ -124,6 +124,8 @@ import {
   heightfieldOf,
   seaAt,
   standHeight,
+  footHeight,
+  bodyLevel,
   tileIndex,
   walkLevel,
   waterAt,
@@ -786,7 +788,7 @@ export class WorldScene implements GameScene {
   }
 
   private bodyAt(area: AreaData, p: PlayerMotion): number {
-    const ground = standHeight(area, p.x, p.y);
+    const ground = bodyLevel(area, p.x, p.y);
     return this.medium(area, p.x, p.y) === 'none' ? ground : bodyHeight(p.anim, ground, waterSurface(area, p.x, p.y), SWIM);
   }
 
@@ -1463,7 +1465,10 @@ export class WorldScene implements GameScene {
   private showPlayer(dt: number | null, input: CameraInput = STILL): void {
     const shown = this.shownPlayer();
     if (!this.area || !this.player || !shown) return;
-    this.playerView.apply(shown, this.bodyAt(this.area, shown), dt, jumpHeight(shown, PLAYER) + (this.bed ? SLEEP.lift : 0));
+    const area = this.area;
+    const dry = !this.bed && this.medium(area, shown.x, shown.y) === 'none';
+    const surface = dry ? (x: number, z: number) => footHeight(area, x, z) : null;
+    this.playerView.apply(shown, this.bodyAt(area, shown), dt, jumpHeight(shown, PLAYER) + (this.bed ? SLEEP.lift : 0), surface);
     this.placeCamera(shown, dt, input);
     const h = standHeight(this.area, shown.x, shown.y);
     this.occlusion.update(

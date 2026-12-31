@@ -124,7 +124,7 @@ for (const [name, still] of [
 ] as const)
   test(`snapshot ${name}`, async ({ game: { page } }) => {
     const key = still ? 'KeyS' : 'KeyD';
-    await swimTo(page, 6, key);
+    await swimTo(page, 5.4, key);
     if (still) {
       await page.keyboard.up(key);
       await step(page, 1.2);

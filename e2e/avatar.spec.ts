@@ -120,7 +120,7 @@ for (const [name, anim, still] of [
   test(`karakter maskot di air dalam: ${name} (P1B-08a2)`, async ({ game: { page } }) => {
     await stage(page, 'A', [31, 16.5, 's']);
     await page.keyboard.down('KeyS');
-    await step(page, 6);
+    await step(page, 5.4);
     if (still) {
       await page.keyboard.up('KeyS');
       await step(page, 1.2);

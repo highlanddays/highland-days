@@ -516,7 +516,7 @@ export const DOOR_STEP = {
   porch: { d: 1.6, h: 0.2 },
   farmhouse: { w: 1.8, d: 0.9, h: 0.2, gap: 0.11, depth: 4.6 },
 } as const;
-export const STAIRS = { footing: 0.4, perMeter: 4, nosing: 0.04, slab: 0.07, jitter: 0.012, density: 1.6 } as const;
+export const STAIRS = { footing: 0.4, perMeter: 10, nosing: 0.03, slab: 0.045, body: 0.6, jitter: 0.012, density: 1.6 } as const;
 export const PAVING = { across: 0.2, joint: 0.005, bevel: 0.016, surfaceMeters: 1, maxStretch: 0.05 } as const;
 export const SIGNS = {
   text: { px: 96, pad: 40, roughness: 0.7, font: { family: '"Nunito", sans-serif', weight: 800 } },
@@ -1024,11 +1024,12 @@ export const AVATAR = {
   height: { female: 1.3, male: 1.36 },
   blend: 0.16,
   rest: { arm: 1.12, forward: 0.1, elbow: 0.38, fingers: 0.45, thumb: 0.25 },
+  feet: { sole: [-0.3, 0.25, 0.8], ahead: 0.1, ease: 28, climb: 1.3, slack: 0.005, still: 0.002, fold: 0.3, even: 0.012, tilt: 0.6 },
   idle: { period: 3.6, chest: 0.03, arm: 0.03, head: 0.025, sway: 7.2, hip: 0.035, knee: 0.16, stance: 0.05, tilt: 0.05 },
   gait: {
     walk: {
-      stride: 0.68,
-      duty: 0.51,
+      stride: 0.7,
+      duty: 0.505,
       reach: 0.6,
       straight: 0.97,
       crouch: 0.02,
@@ -1056,8 +1057,8 @@ export const AVATAR = {
       fist: 0,
     },
     run: {
-      stride: 1.24,
-      duty: 0.29,
+      stride: 1.31,
+      duty: 0.285,
       reach: 0.65,
       straight: 0.98,
       crouch: 0.05,
